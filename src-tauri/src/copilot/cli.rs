@@ -25,7 +25,11 @@ const OLDEST_COMPATIBLE: &str = "1.0.114";
 const GITHUB_TEAM_ID: &str = "VEKTX9H2N7";
 
 /// The npm package for this Mac and its sha512, as the registry lists it.
+/// Elsewhere Humla downloads nothing and uses a CLI the user installed.
 fn pinned(arch: &str) -> Option<(&'static str, &'static str)> {
+    if !cfg!(target_os = "macos") {
+        return None;
+    }
     match arch {
         "aarch64" => Some((
             "copilot-darwin-arm64",
@@ -213,8 +217,11 @@ pub fn extract_binary(tgz: &[u8], dest: &Path) -> anyhow::Result<()> {
             let mut out = std::fs::File::create(&tmp)?;
             std::io::copy(&mut entry, &mut out)?;
             drop(out);
-            use std::os::unix::fs::PermissionsExt;
-            std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o755))?;
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o755))?;
+            }
             std::fs::rename(&tmp, dest)?;
             return Ok(());
         }
@@ -280,7 +287,7 @@ pub async fn download(
 ) -> anyhow::Result<PathBuf> {
     use futures_util::StreamExt;
     let (package, integrity) =
-        pinned(arch()).ok_or_else(|| anyhow!("Copilot isn't available for this Mac"))?;
+        pinned(arch()).ok_or_else(|| anyhow!("Humla can't download Copilot on this computer"))?;
     let url = format!("https://registry.npmjs.org/@github/{package}/-/{package}-{VERSION}.tgz");
     let r = crate::http::client()
         .get(&url)
@@ -442,6 +449,7 @@ mod tests {
         assert_eq!(native_binary(&bin, "aarch64"), Some(bin.canonicalize().unwrap()));
     }
 
+    #[cfg(unix)]
     #[test]
     fn the_npm_loader_resolves_to_its_platform_binary() {
         let dir = tempfile::tempdir().unwrap();
@@ -493,6 +501,7 @@ mod tests {
         assert!(verify_integrity(b"hello", "sha1-abc").is_err());
     }
 
+    #[cfg(unix)]
     #[test]
     fn the_binary_is_unpacked_executable_from_the_tarball() {
         let mut tar_bytes = Vec::new();

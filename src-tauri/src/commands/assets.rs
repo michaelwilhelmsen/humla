@@ -105,10 +105,7 @@ pub fn open_in_finder(app: AppHandle, path: String) -> Result<(), String> {
     if !requested.starts_with(&app_dir_canon) {
         return Err("path outside app data dir".into());
     }
-    std::process::Command::new("open")
-        .arg(&requested)
-        .spawn()
-        .map_err(|e| format!("open: {e}"))?;
+    open::that_detached(&requested).map_err(|e| format!("open: {e}"))?;
     Ok(())
 }
 

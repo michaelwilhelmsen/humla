@@ -8,6 +8,7 @@ import { slug } from "./ExportModal";
 import { Modal } from "./settings/components/Modal";
 import { Segmented } from "./settings/components/Segmented";
 import { Btn } from "./settings/components/Btn";
+import { isWindows, osWords } from "../lib/platform";
 
 // ⋯ → Save audio… (#224). A note's audio lives under
 // `recordings/<note id>/<take id>/playback.m4a`, which nobody can be expected to
@@ -27,6 +28,11 @@ const FORMATS: Record<AudioFormat, { label: string; filter: string }> = {
   wav: { label: "WAV", filter: "WAV audio" },
 };
 
+/** Windows has no AAC encoder to write M4A with. */
+function offeredFormats(): AudioFormat[] {
+  return isWindows() ? ["wav"] : ["m4a", "wav"];
+}
+
 function TakeRow({ label, value, missing, total }: {
   label: string;
   value: string;
@@ -43,7 +49,7 @@ function TakeRow({ label, value, missing, total }: {
       <span className={missing ? "text-[var(--color-text-muted)]" : undefined}>{label}</span>
       <span
         className={"tabular-nums " + (missing ? "text-[var(--color-text-muted)]" : "")}
-        title={missing ? "Not stored on this Mac, so the file leaves it out" : undefined}
+        title={missing ? `Not stored on this ${osWords().device}, so the file leaves it out` : undefined}
       >
         {value}
       </span>
@@ -66,7 +72,8 @@ export function SaveAudioModal({
   const pushError = useRecordingStore((s) => s.pushError);
   const audioForbidden = useNoteOrgPolicy(note.workspace_id).policy.audio_forbidden;
   const [takes, setTakes] = useState<TakeAudio[] | null>(null);
-  const [format, setFormat] = useState<AudioFormat>("m4a");
+  const formats = offeredFormats();
+  const [format, setFormat] = useState<AudioFormat>(formats[0]);
   const [busy, setBusy] = useState(false);
 
   // Asked on every open: a take can finish or lose its audio in between.
@@ -138,14 +145,14 @@ export function SaveAudioModal({
             </p>
           )}
 
-          {hasAudio && (
+          {hasAudio && formats.length > 1 && (
             <div className="flex items-center justify-between gap-4">
               <span className="text-sm">Format</span>
               <Segmented<AudioFormat>
                 label="Audio format"
                 value={format}
                 onChange={setFormat}
-                options={(Object.keys(FORMATS) as AudioFormat[]).map((value) => ({
+                options={formats.map((value) => ({
                   value,
                   label: FORMATS[value].label,
                 }))}

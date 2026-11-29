@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::LazyLock;
 use tauri::{AppHandle, Emitter, Manager};
 use tokio::io::{AsyncBufReadExt, BufReader};
-use tokio::process::Command;
+
 
 // Diarization runs in the `speaker-diarize` sidecar, a wrapper around the
 // FluidAudio Swift package, which downloads and compiles the CoreML models,
@@ -232,8 +232,11 @@ impl Engine {
 /// engine, and the other engine follows as the fallback for a missing model or
 /// a failed run, since labels from either beat none. Mirrored by
 /// `enginesToDownload` in `src/lib/diarizeEngine.ts`, which fetches what this
-/// falls back to.
+/// falls back to. Windows has community-1 only.
 pub fn engine_preference(selected: Engine, expected_speakers: Option<i64>) -> Vec<Engine> {
+    if cfg!(windows) {
+        return vec![Engine::Community1];
+    }
     let preferred = if expected_speakers.is_some_and(|n| n > NEMOTRON_MAX_SPEAKERS) {
         Engine::Community1
     } else {
@@ -398,7 +401,7 @@ pub async fn diarize_file(
         .to_str()
         .ok_or_else(|| anyhow!("non-utf8 audio path"))?;
 
-    let mut cmd = Command::new(&sidecar);
+    let mut cmd = crate::sidecar::command(&sidecar);
     cmd.arg(path_str);
     cmd.arg("--engine").arg(engine.arg());
     if engine.takes_speaker_hint() {
@@ -493,40 +496,9 @@ fn parse_segment_payload(stdout: &str) -> serde_json::Result<Vec<Segment>> {
     serde_json::from_str::<Vec<Segment>>(stdout.trim())
 }
 
-/// Mirror of audio-capture sidecar resolution: bundle path in production,
-/// `src-tauri/binaries/` in dev.
 fn sidecar_path(app: &AppHandle) -> Result<PathBuf> {
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(dir) = exe.parent() {
-            for name in [
-                "speaker-diarize",
-                "speaker-diarize-aarch64-apple-darwin",
-                "speaker-diarize-x86_64-apple-darwin",
-            ] {
-                let p = dir.join(name);
-                if p.exists() {
-                    return Ok(p);
-                }
-            }
-        }
-    }
-    if let Ok(cwd) = std::env::current_dir() {
-        for triple in ["aarch64-apple-darwin", "x86_64-apple-darwin"] {
-            let p = cwd.join(format!("src-tauri/binaries/speaker-diarize-{triple}"));
-            if p.exists() {
-                return Ok(p);
-            }
-            let p = cwd.join(format!("binaries/speaker-diarize-{triple}"));
-            if p.exists() {
-                return Ok(p);
-            }
-        }
-    }
-    // Fallback so tests / dev builds without the sidecar produce a clear
-    // error instead of a panic. The caller decides how to handle it
-    // (currently: log + skip diarization, leaving the transcript untagged).
     let _ = app;
-    Err(anyhow!("speaker-diarize sidecar not found"))
+    crate::sidecar::find("speaker-diarize").ok_or_else(|| anyhow!("speaker-diarize sidecar not found"))
 }
 
 /// Best-effort cleanup of the full-recording WAV. Logs and continues on
@@ -715,7 +687,7 @@ pub async fn status(app: &AppHandle, engine: Engine) -> Result<ModelStatus> {
             });
         }
     };
-    let output = Command::new(&sidecar)
+    let output = crate::sidecar::command(&sidecar)
         .arg("status")
         .arg("--engine")
         .arg(engine.arg())
@@ -808,7 +780,7 @@ static DOWNLOAD_TURN: LazyLock<tokio::sync::Mutex<()>> =
 
 async fn run_download(app: &AppHandle, engine: Engine, step: &mut DownloadStep) -> Result<()> {
     let sidecar = sidecar_path(app)?;
-    let mut child = Command::new(&sidecar)
+    let mut child = crate::sidecar::command(&sidecar)
         .arg("download")
         .arg("--engine")
         .arg(engine.arg())
@@ -867,7 +839,7 @@ async fn run_download(app: &AppHandle, engine: Engine, step: &mut DownloadStep) 
 
 pub async fn delete(app: &AppHandle, engine: Engine) -> Result<()> {
     let sidecar = sidecar_path(app)?;
-    let output = Command::new(&sidecar)
+    let output = crate::sidecar::command(&sidecar)
         .arg("delete")
         .arg("--engine")
         .arg(engine.arg())

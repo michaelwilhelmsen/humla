@@ -640,6 +640,9 @@ impl CaptureSink {
 pub struct LiveCapture {
     pub note_id: Option<String>,
     pub child: Option<Child>,
+    // How the live capture's sidecar is paused, resumed and stopped. Dropping
+    // it stops the sidecar on Windows.
+    pub control: Option<crate::sidecar::Control>,
     pub temp_dir: Option<PathBuf>,
     pub stop_tx: Option<mpsc::Sender<()>>,
     // Persisted-session bookkeeping. Allocated at `recording_start` and
@@ -705,6 +708,7 @@ impl LiveCapture {
                 return Err(busy);
             }
             stale = self.child.take();
+            self.control = None;
             self.note_id = None;
             self.temp_dir = None;
             self.reader = None;

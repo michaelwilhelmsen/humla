@@ -6,7 +6,7 @@
 // would create a layer of indirection without buying us reuse.
 
 import type { DiarizeDownloadProgress, DiarizeModelStatus, LocalWhisperModelStatus, SettingsKey } from "../../lib/ipc";
-import { DEFAULT_DIARIZE_ENGINE } from "../../lib/diarizeEngine";
+import { defaultDiarizeEngine } from "../../lib/diarizeEngine";
 import { SUMMARY_PRESETS, presetPromptForLang } from "../../lib/presets";
 import type { Theme } from "../../lib/theme";
 import { PALETTE_REGISTRY, type Palette } from "../../lib/palette";
@@ -42,7 +42,10 @@ export type { Provider } from "../../lib/providers";
 export const DEFAULTS: Record<EditableKey, string> = {
   language: "no",
   default_summary_preset: "meeting",
-  diarize_model: DEFAULT_DIARIZE_ENGINE,
+  // A getter, so the platform is read when the defaults are, not at import.
+  get diarize_model() {
+    return defaultDiarizeEngine();
+  },
   community1_threshold: "0.5",
   keep_audio: "false",
   transcribe_manually: "false",

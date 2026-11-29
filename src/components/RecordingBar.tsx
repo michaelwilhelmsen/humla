@@ -6,6 +6,7 @@ import { useRecordingStore, type ReplayRun } from "../lib/store";
 import { STEP_LABELS } from "../lib/recordingSteps";
 import { cn } from "../lib/cn";
 import { ProgressTrack } from "./ui/ProgressTrack";
+import { osWords, shortcutLabel } from "../lib/platform";
 
 // ~10s of active capture with the mic never rising above the audible floor
 // trips the "no audio detected" warning. Active time only — pauses don't count
@@ -42,7 +43,7 @@ export function noAudioWarning(device?: string | null): string {
     chars.length > MAX_DEVICE_NAME
       ? `${chars.slice(0, MAX_DEVICE_NAME - 1).join("").trimEnd()}…`
       : name;
-  return `No audio from ${shown} — check your input device in System Settings`;
+  return `No audio from ${shown} — check your input device in ${osWords().settings}`;
 }
 
 /**
@@ -658,7 +659,7 @@ export function RecordingBar({ noteId }: { noteId: string }) {
           <button
             onClick={recording ? pause : resume}
             className={cn("no-drag grid place-items-center w-[46px] border-l text-[var(--color-text)] transition-colors", ctrlEdge)}
-            title={recording ? "Pause (⌘R)" : "Resume (⌘R)"}
+            title={`${recording ? "Pause" : "Resume"} (${shortcutLabel("R")})`}
             aria-label={recording ? "Pause" : "Resume"}
           >
             {recording

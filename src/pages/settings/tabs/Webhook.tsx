@@ -8,6 +8,7 @@ import { Toggle } from "../components/Toggle";
 import { inputClass, type EditableKey } from "../types";
 import type { PolicyRule } from "../../../lib/orgPolicy";
 import { ManagedBadge } from "../ManagedRow";
+import { isWindows } from "../../../lib/platform";
 
 // Send to webhook (#213): rows in the Integrations section, below MCP, because
 // that is what it is: a way for the user's own tools to receive their notes.
@@ -207,7 +208,7 @@ function EndpointForm({ managed }: { managed: PolicyRule | null }) {
       </Row>
       <div className="py-3.5 space-y-3">
         <p className="text-xs text-[var(--color-text-muted)]">
-          The URL and headers are kept in the macOS Keychain on this Mac and never synced. Audio
+          {isWindows() ? "The URL and headers are kept in Credential Manager on this PC and never synced." : "The URL and headers are kept in the macOS Keychain on this Mac and never synced."} Audio
           is never sent.{" "}
           <button
             type="button"

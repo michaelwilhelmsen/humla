@@ -55,6 +55,7 @@ import { useProviderKey } from "../../../components/provider/useProviderKey";
 import type { StepContext } from "../types";
 import { StepShell } from "../StepShell";
 import { Select } from "../../../components/ui/Select";
+import { osWords } from "../../../lib/platform";
 
 // ---- Model routing (mirrors design/ONBOARDING.md § 4) ---------------------
 // Norwegian meetings get the National Library's NB Whisper; everything else
@@ -406,7 +407,7 @@ export function TranscriptionStep({ ctx }: { ctx: StepContext }) {
     <StepShell
       icon={<HardDriveDownload size={26} strokeWidth={1.6} />}
       title="How should Humla transcribe?"
-      subtitle="Run it privately on your Mac, or use a cloud API."
+      subtitle={`Run it privately on your ${osWords().device}, or use a cloud API.`}
     >
       <div className="w-full max-w-md flex flex-col gap-3 text-left">
         {/* Card A — On-device */}

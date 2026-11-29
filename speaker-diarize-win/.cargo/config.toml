@@ -1,0 +1,7 @@
+# sherpa-onnx's Windows static libraries are built against the static CRT (/MT),
+# so the Rust side must link the same one.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[target.aarch64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

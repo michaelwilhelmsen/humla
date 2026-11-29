@@ -1,13 +1,17 @@
-//! Notifications Humla posts through macOS's UserNotifications: whether it
-//! may, posting one with buttons, taking one back, and what the user clicked.
+//! Notifications Humla posts through macOS's UserNotifications or Windows
+//! toasts: whether it may, posting one with buttons, taking one back, and what
+//! the user clicked.
 
-// Off macOS there is no UserNotifications, so its click and permission paths
-// have no caller there.
+// Only macOS asks permission and takes notifications back, so those paths have
+// no caller elsewhere.
 #![cfg_attr(not(target_os = "macos"), allow(dead_code))]
 
 #[cfg(target_os = "macos")]
 mod center;
-#[cfg(not(target_os = "macos"))]
+#[cfg(windows)]
+#[path = "center_windows.rs"]
+mod center;
+#[cfg(not(any(target_os = "macos", windows)))]
 #[path = "center_other.rs"]
 mod center;
 mod permission;

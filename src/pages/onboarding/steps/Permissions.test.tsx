@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { mockTauri } from "../../../test/tauri";
 import { PermissionsStep } from "./Permissions";
+import { setPlatform } from "../../../lib/platform";
 import type { StepContext } from "../types";
 
 function ctx(): StepContext {
@@ -106,5 +107,51 @@ describe("onboarding permissions: system audio", () => {
     render(<PermissionsStep ctx={ctx()} />);
 
     expect(await screen.findByText(/macOS bundles system-audio capture/)).toBeTruthy();
+  });
+});
+
+describe("onboarding permissions on Windows", () => {
+  it("asks for the microphone only and points a refusal at Windows' privacy page", async () => {
+    setPlatform("windows");
+    const opened: unknown[] = [];
+    mockTauri({
+      permissions_status: () => ({
+        microphone: "denied",
+        screen: "unsupported",
+        systemAudio: "unsupported",
+        notifications: "granted",
+      }),
+      permissions_open_settings: (args) => {
+        opened.push(args);
+        return null;
+      },
+    });
+    render(<PermissionsStep ctx={ctx()} />);
+
+    expect(await screen.findByText(/Privacy & security → Microphone/)).toBeTruthy();
+    expect(screen.queryByText("System audio")).toBeNull();
+    expect(screen.queryByText(/Screen Recording/)).toBeNull();
+    expect(screen.queryByText(/macOS|System Settings/)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Open Windows Settings" }));
+    expect(opened).toEqual([{ kind: "microphone" }]);
+  });
+
+  it("continues once the microphone is on, with no system-audio skip", async () => {
+    setPlatform("windows");
+    mockTauri({
+      permissions_status: () => ({
+        microphone: "granted",
+        screen: "unsupported",
+        systemAudio: "unsupported",
+        notifications: "granted",
+      }),
+    });
+    const step = ctx();
+    render(<PermissionsStep ctx={step} />);
+
+    await screen.findByText("Microphone");
+    expect(screen.queryByText(/in-person meetings/)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(step.goNext).toHaveBeenCalled();
   });
 });

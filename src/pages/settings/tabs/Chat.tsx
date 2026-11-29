@@ -29,6 +29,7 @@ import { useWorkspaceScope, useLocalOnly } from "../../../lib/orgPolicy";
 import { ManagedRow } from "../ManagedRow";
 import { enforcedLlmProvider } from "./Summary";
 import type { SettingsHook } from "../useSettings";
+import { osWords } from "../../../lib/platform";
 
 // AI Chat provider setting (issue #44). A dedicated provider choice, separate
 // from transcription/summary: OpenAI (cloud, shared key) or Ollama (local).
@@ -124,7 +125,7 @@ export function ChatTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
       ) : (
         <Row
           label="Provider"
-          description="Local keeps your notes on your Mac. The others send them to the provider."
+          description={`Local keeps your notes on your ${osWords().device}. The others send them to the provider.`}
           control={
             <Select
               value={s.chat_provider}

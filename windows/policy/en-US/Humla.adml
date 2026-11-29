@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <displayName>Humla</displayName>
+  <description>Settings an administrator forces on Humla.</description>
+  <resources>
+    <stringTable>
+      <string id="Humla">Humla</string>
+      <string id="SUPPORTED_Humla">Humla for Windows</string>
+      <string id="LocalOnly">Keep processing on this PC</string>
+      <string id="LocalOnly_Help">When enabled, transcription runs on this PC and summaries, titles, chat, webhooks and MCP only use servers on this PC (loopback). Cloud AI providers are refused.</string>
+      <string id="TelemetryOff">Turn off anonymous usage counters</string>
+      <string id="TelemetryOff_Help">When enabled, Humla sends no anonymous usage counters.</string>
+      <string id="AudioForbidden">Forbid stored audio</string>
+      <string id="AudioForbidden_Help">When enabled, Humla writes, uploads and downloads no audio, and deletes audio it already stored on this PC once.</string>
+      <string id="PolicyReason">Reason shown to users</string>
+      <string id="PolicyReason_Help">A short text Humla shows next to the settings this policy forces.</string>
+      <string id="ServerUrl">Team server</string>
+      <string id="ServerUrl_Help">The http(s) address of the organisation's Humla server. Humla signs in only there, and drops an account stored for another server.</string>
+      <string id="DisableUpdater">Turn off automatic updates</string>
+      <string id="DisableUpdater_Help">When enabled, Humla never checks for or installs updates. Use this when IT rolls out new versions as MSI packages.</string>
+    </stringTable>
+    <presentationTable>
+      <presentation id="PolicyReason">
+        <textBox refId="PolicyReasonText"><label>Reason:</label></textBox>
+      </presentation>
+      <presentation id="ServerUrl">
+        <textBox refId="ServerUrlText"><label>Server address:</label></textBox>
+      </presentation>
+    </presentationTable>
+  </resources>
+</policyDefinitionResources>

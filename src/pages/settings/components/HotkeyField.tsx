@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { ipc } from "../../../lib/ipc";
 import {
-  DEFAULT_RECORD_HOTKEY,
   accelFromEvent,
+  defaultRecordHotkey,
   formatAccel,
+  hotkeyModifierHint,
   isModifierOnly,
 } from "../../../lib/hotkey";
 
@@ -56,7 +57,7 @@ export function HotkeyField() {
     }
     function onKey(e: KeyboardEvent) {
       // Capture phase + stopPropagation: while armed, this row swallows the
-      // keyboard so the app's own ⌘-shortcuts (and Escape-closes-the-dialog)
+      // keyboard so the app's own shortcuts (and Escape-closes-the-dialog)
       // can't fire on the combination being recorded.
       e.preventDefault();
       e.stopPropagation();
@@ -72,9 +73,7 @@ export function HotkeyField() {
       }
       // A modifier on its own is the user mid-press — stay armed and quiet.
       if (isModifierOnly(e.code)) return;
-      setHint(
-        "A global shortcut needs ⌘, ⌃ or ⌥ — otherwise it would swallow that key in every app.",
-      );
+      setHint(hotkeyModifierHint());
     }
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
@@ -123,9 +122,9 @@ export function HotkeyField() {
           <button
             type="button"
             className="nd-btn"
-            onClick={() => void apply(DEFAULT_RECORD_HOTKEY)}
+            onClick={() => void apply(defaultRecordHotkey())}
           >
-            Use {formatAccel(DEFAULT_RECORD_HOTKEY)}
+            Use {formatAccel(defaultRecordHotkey())}
           </button>
         )}
       </div>

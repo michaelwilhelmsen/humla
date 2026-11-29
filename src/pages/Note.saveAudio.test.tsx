@@ -5,6 +5,7 @@ import { renderApp } from "../test/app";
 import { makeNote } from "../test/fixtures";
 import { mockLayoutBox } from "../test/layout";
 import { useRecordingStore } from "../lib/store";
+import { setPlatform } from "../lib/platform";
 import type { TakeAudio } from "../lib/ipc";
 import type { mockTauri } from "../test/tauri";
 
@@ -106,6 +107,24 @@ describe("⋯ → Save audio", () => {
       ),
     );
     const options = (panel.mock.calls[1][0] as { options: { defaultPath: string } }).options;
+    expect(options.defaultPath).toBe("weekly-planning.wav");
+  });
+
+  it("saves WAV with no format picker on Windows, which can't write M4A", async () => {
+    setPlatform("windows");
+    const saved = vi.fn();
+    const panel = vi.fn((_args: unknown) => "C:\\Users\\me\\planning.wav");
+    open(ALL_THERE, { "plugin:dialog|save": panel, export_note_audio: saved });
+
+    await openSheet();
+    expect(screen.queryByRole("radio", { name: "M4A" })).toBeNull();
+    await userEvent.click(await screen.findByRole("button", { name: "Save…" }));
+    await waitFor(() =>
+      expect(saved).toHaveBeenCalledWith(
+        expect.objectContaining({ spec: { path: "C:\\Users\\me\\planning.wav", format: "wav" } }),
+      ),
+    );
+    const options = (panel.mock.calls[0][0] as { options: { defaultPath: string } }).options;
     expect(options.defaultPath).toBe("weekly-planning.wav");
   });
 

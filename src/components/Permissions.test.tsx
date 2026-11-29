@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { mockTauri } from "../test/tauri";
 import { Permissions } from "./Permissions";
+import { setPlatform } from "../lib/platform";
 
 // Microphone and screen granted, so the only buttons on screen are the
 // notifications row's.
@@ -128,5 +129,33 @@ describe("Settings → Permissions: system audio", () => {
 
     expect(await screen.findByText("Screen Recording")).toBeTruthy();
     expect(screen.queryByText("System audio")).toBeNull();
+  });
+});
+
+describe("Settings → Permissions on Windows", () => {
+  it("shows the microphone and notifications only, and opens Windows Settings", async () => {
+    setPlatform("windows");
+    const opened: unknown[] = [];
+    mockTauri({
+      permissions_status: () => ({
+        microphone: "denied",
+        screen: "unsupported",
+        systemAudio: "unsupported",
+        notifications: "granted",
+      }),
+      permissions_open_settings: (args) => {
+        opened.push(args);
+        return null;
+      },
+    });
+    render(<Permissions />);
+
+    expect(await screen.findByText("Microphone")).toBeTruthy();
+    expect(screen.getByText("Notifications")).toBeTruthy();
+    expect(screen.queryByText("System audio")).toBeNull();
+    expect(screen.queryByText("Screen Recording")).toBeNull();
+    expect(screen.getByText("For recordings started from the system tray or a link.")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Open Windows Settings" }));
+    expect(opened).toEqual([{ kind: "microphone" }]);
   });
 });

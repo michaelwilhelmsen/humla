@@ -19,6 +19,7 @@ import { templateOptions, useActiveWorkspaceId, useOrgContentVersion, useOrgs } 
 import { allowedUnderLocalOnly } from "../../../lib/providers";
 import { ManagedRow } from "../ManagedRow";
 import type { SettingsHook } from "../useSettings";
+import { osWords } from "../../../lib/platform";
 
 export function SummaryTab({
   s,
@@ -74,7 +75,7 @@ export function SummaryTab({
         ) : (
           <Row
             label="Provider"
-            description="Local keeps the transcript on your Mac. The others send it to the provider."
+            description={`Local keeps the transcript on your ${osWords().device}. The others send it to the provider.`}
             control={
               <Select
                 value={s.summary_provider}
@@ -166,7 +167,7 @@ export function SummaryTab({
                 ariaLabel="Copy Ollama pull command"
               />
               <p className="text-xs text-[var(--color-text-muted)]">
-                On a 16 GB Mac use <code>ollama pull {RECOMMENDED_OLLAMA_MODEL_16GB}</code> instead.{" "}
+                On a 16 GB {osWords().device} use <code>ollama pull {RECOMMENDED_OLLAMA_MODEL_16GB}</code> instead.{" "}
                 {RECOMMENDED_OLLAMA_MODEL} needs 24 GB.
               </p>
             </div>

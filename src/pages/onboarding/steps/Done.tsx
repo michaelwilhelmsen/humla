@@ -30,6 +30,7 @@ import { computeSetupStatus, type SetupStatus } from "../../../lib/setupStatus";
 import { LANGUAGES } from "../../../lib/languages";
 import type { StepContext } from "../types";
 import { StepShell } from "../StepShell";
+import { isWindows } from "../../../lib/platform";
 
 type PillTone = "ok" | "muted" | "warn";
 
@@ -145,7 +146,7 @@ export function DoneStep({ ctx }: { ctx: StepContext }) {
             s == null
               ? "Checking…"
               : s.systemAudioReady
-                ? "Granted"
+                ? isWindows() ? "Ready" : "Granted"
                 : "Skipped — in-person only"
           }
           tone={s == null ? "muted" : s.systemAudioReady ? "ok" : "muted"}

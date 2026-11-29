@@ -33,6 +33,7 @@ import { ChatHistoryControls } from "../components/ChatHistoryControls";
 import { ContextMenu, ContextMenuItem } from "../components/ContextMenu";
 import { Modal } from "./settings/components/Modal";
 import type { LayoutOutletContext } from "../components/Layout";
+import { collapsedRowInset } from "../lib/titleBar";
 import { useGlobalChatStore } from "../lib/globalChat";
 import { useCloudStore } from "../lib/cloud";
 import { useNotesStore } from "../lib/store";
@@ -149,7 +150,7 @@ export function Chat({
         data-tauri-drag-region
         className={cn(
           "relative z-30 h-12 shrink-0 flex items-center gap-2 pr-3",
-          sidebarCollapsed ? "pl-[116px]" : "pl-3",
+          sidebarCollapsed ? collapsedRowInset() : "pl-3",
         )}
       >
         <span className="truncate text-[13.5px] font-medium" title={barTitle}>

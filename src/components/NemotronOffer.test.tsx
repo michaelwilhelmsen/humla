@@ -5,6 +5,7 @@ import { emit } from "@tauri-apps/api/event";
 import { mockTauri } from "../test/tauri";
 import { useNemotronOffer } from "../lib/nemotronOffer";
 import { NemotronOffer } from "./NemotronOffer";
+import { setPlatform } from "../lib/platform";
 
 function deferred() {
   let resolve!: () => void;
@@ -71,6 +72,14 @@ describe("NemotronOffer", () => {
 
   it("is not shown once the install is on Nemotron 3", async () => {
     setup({ offer: "pending", engine: "nemotron3" });
+    const { container } = render(<NemotronOffer />);
+    await act(async () => {});
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("is never shown on Windows, which has no Nemotron 3", async () => {
+    setPlatform("windows");
+    setup({ offer: "pending", engine: "community1" });
     const { container } = render(<NemotronOffer />);
     await act(async () => {});
     expect(container).toBeEmptyDOMElement();

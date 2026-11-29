@@ -6,6 +6,7 @@ import { Combobox } from "../ui/Combobox";
 import { selectTriggerClass } from "../ui/Select";
 import { ipc, type CustomProbe } from "../../lib/ipc";
 import { useProviderKey } from "./useProviderKey";
+import { osWords } from "../../lib/platform";
 
 // The user's own OpenAI-compatible endpoint (#173): one base URL and an
 // optional key, shared by summaries, chat and transcription. Each surface
@@ -86,7 +87,7 @@ export function CustomEndpointCard({
       <div>
         <div className="text-sm">API key</div>
         <p className="text-xs text-[var(--color-text-muted)] mt-0.5 mb-2">
-          Optional, and kept in the Keychain. Sent as a bearer token; an endpoint that takes no
+          Optional, and kept in the {osWords().credentialStore}. Sent as a bearer token; an endpoint that takes no
           key gets no Authorization header.
         </p>
         <div className="flex gap-2">

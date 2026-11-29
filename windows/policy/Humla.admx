@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policyDefinitions xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <policyNamespaces>
+    <target prefix="humla" namespace="Humla.Policies.Humla" />
+    <using prefix="windows" namespace="Microsoft.Policies.Windows" />
+  </policyNamespaces>
+  <resources minRequiredRevision="1.0" />
+  <supportedOn>
+    <definitions>
+      <definition name="SUPPORTED_Humla" displayName="$(string.SUPPORTED_Humla)" />
+    </definitions>
+  </supportedOn>
+  <categories>
+    <category name="Humla" displayName="$(string.Humla)" />
+  </categories>
+  <policies>
+    <policy name="LocalOnly" class="Both" displayName="$(string.LocalOnly)" explainText="$(string.LocalOnly_Help)" key="SOFTWARE\Policies\Humla" valueName="local_only">
+      <parentCategory ref="Humla" />
+      <supportedOn ref="SUPPORTED_Humla" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="TelemetryOff" class="Both" displayName="$(string.TelemetryOff)" explainText="$(string.TelemetryOff_Help)" key="SOFTWARE\Policies\Humla" valueName="telemetry_off">
+      <parentCategory ref="Humla" />
+      <supportedOn ref="SUPPORTED_Humla" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="AudioForbidden" class="Both" displayName="$(string.AudioForbidden)" explainText="$(string.AudioForbidden_Help)" key="SOFTWARE\Policies\Humla" valueName="audio_forbidden">
+      <parentCategory ref="Humla" />
+      <supportedOn ref="SUPPORTED_Humla" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="PolicyReason" class="Both" displayName="$(string.PolicyReason)" explainText="$(string.PolicyReason_Help)" key="SOFTWARE\Policies\Humla" presentation="$(presentation.PolicyReason)">
+      <parentCategory ref="Humla" />
+      <supportedOn ref="SUPPORTED_Humla" />
+      <elements>
+        <text id="PolicyReasonText" valueName="policy_reason" maxLength="500" />
+      </elements>
+    </policy>
+    <policy name="ServerUrl" class="Both" displayName="$(string.ServerUrl)" explainText="$(string.ServerUrl_Help)" key="SOFTWARE\Policies\Humla" presentation="$(presentation.ServerUrl)">
+      <parentCategory ref="Humla" />
+      <supportedOn ref="SUPPORTED_Humla" />
+      <elements>
+        <text id="ServerUrlText" valueName="server_url" maxLength="500" required="true" />
+      </elements>
+    </policy>
+    <policy name="DisableUpdater" class="Machine" displayName="$(string.DisableUpdater)" explainText="$(string.DisableUpdater_Help)" key="SOFTWARE\Policies\Humla" valueName="updates_off">
+      <parentCategory ref="Humla" />
+      <supportedOn ref="SUPPORTED_Humla" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+  </policies>
+</policyDefinitions>

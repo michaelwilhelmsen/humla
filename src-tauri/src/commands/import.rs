@@ -132,17 +132,7 @@ pub async fn import_audio(
     cmd.stdout(Stdio::piped());
     cmd.stderr(Stdio::piped());
     cmd.kill_on_drop(true);
-    // Detach into a new session for parity with the live path (harmless here —
-    // import needs no TCC-bound permissions).
-    #[cfg(unix)]
-    unsafe {
-        cmd.pre_exec(|| {
-            if libc::setsid() == -1 {
-                // Non-fatal: continue without detaching.
-            }
-            Ok(())
-        });
-    }
+    crate::sidecar::prepare_capture(&mut cmd, false);
 
     let mut child = cmd
         .spawn()

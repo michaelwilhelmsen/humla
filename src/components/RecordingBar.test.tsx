@@ -3,6 +3,7 @@ import { act, render, screen } from "@testing-library/react";
 import { ROW_STEPS, RecordingBar, indicatorState, noAudioWarning } from "./RecordingBar";
 import { useRecordingStore, type ReplayRun } from "../lib/store";
 import type { RecordingStatus } from "../lib/ipc";
+import { setPlatform } from "../lib/platform";
 
 // #174. The warning fired correctly and said nothing useful: a pair of
 // headphones in another room held the macOS default input, and "check your
@@ -510,5 +511,14 @@ describe("the bar on a named step", () => {
     seedStep({ step: "writing_playback" });
     render(<RecordingBar noteId="n1" />);
     expect(screen.queryByTitle("Writing playback…")).toBeNull();
+  });
+});
+
+describe("noAudioWarning on Windows", () => {
+  it("points at Windows Settings", () => {
+    setPlatform("windows");
+    expect(noAudioWarning("Headset Microphone")).toBe(
+      "No audio from Headset Microphone — check your input device in Windows Settings",
+    );
   });
 });

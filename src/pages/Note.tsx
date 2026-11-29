@@ -52,7 +52,7 @@ import { computeSetupStatus } from "../lib/setupStatus";
 import { useOwnerName, useCloudStore } from "../lib/cloud";
 import { billingCta, planIsLive } from "../lib/billing";
 import { extractSpeakerLabels, renameSpeakerInTranscript } from "../lib/speakers";
-import { NEMOTRON_MAX_SPEAKERS } from "../lib/diarizeEngine";
+import { NEMOTRON_MAX_SPEAKERS, hasNemotron } from "../lib/diarizeEngine";
 import { SPEAKER_COUNT_OPTIONS, speakerCountLabel } from "../lib/speakerCount";
 import { htmlToText } from "../lib/noteList";
 import { formatDateChip, monthGrid, toTimeInput, withTime } from "../lib/noteDate";
@@ -87,6 +87,7 @@ import {
 import { ChatHistoryControls } from "../components/ChatHistoryControls";
 import { targetKey, type ChatTarget } from "../lib/chatTarget";
 import type { LayoutOutletContext } from "../components/Layout";
+import { collapsedRowInset } from "../lib/titleBar";
 import { SkeletonLines } from "../components/Skeleton";
 import { NoteEditor } from "../components/Editor";
 import { ContextMenu, ContextMenuItem } from "../components/ContextMenu";
@@ -105,6 +106,7 @@ import {
   renameSpeakerAcrossNotes,
 } from "../lib/crossNoteRename";
 import { cn } from "../lib/cn";
+import { osWords, shortcutLabel } from "../lib/platform";
 import { NoteAccessPicker } from "../components/NoteAccess";
 import {
   PANEL_FLOOR,
@@ -2287,7 +2289,7 @@ export function NoteToolbar({
   const ACTION_LABEL = "@max-[570px]:hidden";
 
   return (
-    <div data-tauri-drag-region className={cn("@container relative z-30 h-12 shrink-0 flex items-center gap-2 pr-3", sidebarCollapsed ? "pl-[116px]" : "pl-3")}>
+    <div data-tauri-drag-region className={cn("@container relative z-30 h-12 shrink-0 flex items-center gap-2 pr-3", sidebarCollapsed ? collapsedRowInset() : "pl-3")}>
       <Link
         to={backTo}
         className="no-drag inline-flex items-center gap-1.5 pl-1.5 pr-2.5 py-1.5 rounded-[var(--radius)] text-[13px] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-pill-hover)] transition-colors"
@@ -2304,7 +2306,7 @@ export function NoteToolbar({
             onClick={record}
             disabled={!!recordBlock}
             className="no-drag nd-btn"
-            title={recordBlock ?? "Record (⌘R)"}
+            title={recordBlock ?? `Record (${shortcutLabel("R")})`}
             aria-label="Record"
           >
             <Circle size={10} fill="currentColor" strokeWidth={0} className="text-[var(--color-record)]" />
@@ -2932,7 +2934,11 @@ function SpeakersPicker({
         const n = parseInt(v, 10);
         onChange(n > 0 ? n : null);
       }}
-      title={`Expected speakers. Community-1 uses this count; Nemotron 3 counts up to ${NEMOTRON_MAX_SPEAKERS} by itself, and a note set above ${NEMOTRON_MAX_SPEAKERS} always uses Community-1.`}
+      title={
+        hasNemotron()
+          ? `Expected speakers. Community-1 uses this count; Nemotron 3 counts up to ${NEMOTRON_MAX_SPEAKERS} by itself, and a note set above ${NEMOTRON_MAX_SPEAKERS} always uses Community-1.`
+          : "Expected speakers."
+      }
       options={SPEAKER_COUNT_OPTIONS}
     />
   );
@@ -4427,7 +4433,7 @@ function DiagnosticsLinks({ noteId }: { noteId: string }) {
           type="button"
           onClick={openDiag}
           className="underline hover:text-[var(--color-text)]"
-          title="Open diagnostics folder in Finder"
+          title={`Open diagnostics folder in ${osWords().fileManager}`}
         >
           Diagnostics ({diagFiles.length})
         </button>
@@ -4437,7 +4443,7 @@ function DiagnosticsLinks({ noteId }: { noteId: string }) {
           type="button"
           onClick={openAudio}
           className="underline hover:text-[var(--color-text)]"
-          title="Open retained audio folder in Finder"
+          title={`Open retained audio folder in ${osWords().fileManager}`}
         >
           Audio ({audioFiles.length})
         </button>

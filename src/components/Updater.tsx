@@ -23,6 +23,7 @@ export function Updater() {
     void runCheck(false);
 
     async function runCheck(manual: boolean) {
+      if (!(await ipc.updatesAllowed().catch(() => true))) return;
       setPhase({ kind: "checking" });
       try {
         const update = await check();

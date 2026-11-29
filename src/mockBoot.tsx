@@ -5,7 +5,8 @@
 // unlayered utilities losing to Tailwind, hints stacking into a wall of text,
 // a control that renders but is invisible.
 //
-// Pick a scenario with ?case=<name>. Add scenarios to CASES below. Each one
+// Pick a scenario with ?case=<name>, and ?platform=windows to see the Windows
+// build. Add scenarios to CASES below. Each one
 // names the step to render and the IPC answers that put it in the state under
 // review, so scenarios from past reviews stay runnable as the harness moves on
 // to the next step.
@@ -65,6 +66,12 @@ import "@fontsource/hanken-grotesk/600.css";
 import "@fontsource/hanken-grotesk/700.css";
 import "@fontsource/dm-mono/400.css";
 import "./styles/globals.css";
+import { setPlatform } from "./lib/platform";
+import { defaultRecordHotkey } from "./lib/hotkey";
+
+// ?platform=windows renders as the Windows build would. Pinned before the
+// scenarios below are built, since some of them read it.
+setPlatform(new URLSearchParams(location.search).get("platform") === "windows" ? "windows" : null);
 
 type Handler = (args: unknown) => unknown;
 // A scenario carries everything that varies between steps — which step it is
@@ -978,7 +985,7 @@ function retentionCase(keepAudio: boolean, manual: boolean): Scenario {
     wrap: settingsWrap,
     render: () => <RetentionHarness keepAudio={keepAudio} manual={manual} />,
     ipc: {
-      record_hotkey_get: () => "Command+Control+KeyR",
+      record_hotkey_get: () => defaultRecordHotkey(),
       record_hotkey_set: () => null,
       permissions_status: () => ({ microphone: "granted", screen: "granted", systemAudio: "granted", notifications: "granted" }),
       stored_audio_stats: () => ({ notes: 0, files: 0, bytes: 0, noteIds: [] }),
@@ -1601,8 +1608,8 @@ const CASES: Record<string, Scenario> = {
   ),
 
   // --- #21: menu-bar mode. Off (the default), on, and with no shortcut set.
-  menubar: menubarCase(false, "Command+Control+KeyR"),
-  "menubar-on": menubarCase(true, "Command+Control+KeyR"),
+  menubar: menubarCase(false, defaultRecordHotkey()),
+  "menubar-on": menubarCase(true, defaultRecordHotkey()),
   "menubar-nohotkey": menubarCase(false, ""),
 
   // --- #146: the toolbar at the widths the body column really gets. The

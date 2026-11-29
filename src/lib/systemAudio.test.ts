@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PermissionsStatus } from "./ipc";
 import { offersSystemAudioSwitch, systemAudioKind, systemAudioReady } from "./systemAudio";
+import { setPlatform } from "./platform";
 
 function s(screen: string, systemAudio?: string): PermissionsStatus {
   return { microphone: "granted", screen, systemAudio, notifications: "granted" } as PermissionsStatus;
@@ -28,5 +29,14 @@ describe("system audio permission", () => {
     expect(offersSystemAudioSwitch(s("granted", "granted"))).toBe(false);
     expect(offersSystemAudioSwitch(s("denied", "not_determined"))).toBe(false);
     expect(offersSystemAudioSwitch(s("granted", "unsupported"))).toBe(false);
+  });
+});
+
+describe("system audio on Windows", () => {
+  it("is always ready and never offers the macOS switch, whatever the statuses say", () => {
+    setPlatform("windows");
+    expect(systemAudioReady(s("unsupported", "unsupported"))).toBe(true);
+    expect(systemAudioReady(s("denied", "denied"))).toBe(true);
+    expect(offersSystemAudioSwitch(s("granted", "not_determined"))).toBe(false);
   });
 });

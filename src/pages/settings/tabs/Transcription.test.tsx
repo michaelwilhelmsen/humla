@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TranscriptionTab } from "./Transcription";
+import { setPlatform } from "../../../lib/platform";
 import { mockTauri } from "../../../test/tauri";
 import type { ProviderConfig } from "../../../lib/ipc";
 import { DEFAULTS, EMPTY_DIARIZE_STATE, EMPTY_LOCAL_STATE, type EditableKey } from "../types";
@@ -68,5 +69,21 @@ describe("TranscriptionTab's model passes (#217)", () => {
   it("shows no clean model while cleaning is off", () => {
     renderTab({ provider: "openai", model: "whisper-1" }, { clean_transcripts: "false" });
     expect(screen.queryByRole("combobox", { name: "Default (gpt-6.2-sol)" })).toBeNull();
+  });
+});
+
+describe("TranscriptionTab's speaker labels", () => {
+  it("offers both engines on macOS", () => {
+    renderTab({ provider: "openai", model: "whisper-1" });
+    expect(screen.getByRole("radio", { name: /Nemotron 3/ })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: /Community-1/ })).toBeTruthy();
+  });
+
+  it("shows Community-1 alone and no picker on Windows", () => {
+    setPlatform("windows");
+    renderTab({ provider: "openai", model: "whisper-1" });
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.queryByText(/Nemotron/)).toBeNull();
+    expect(screen.getByText("Community-1 (clustering)")).toBeTruthy();
   });
 });

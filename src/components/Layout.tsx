@@ -10,6 +10,9 @@ import { CaptureIndicator, indicatorState } from "./RecordingBar";
 import { useCaptureElapsed } from "../lib/captureClock";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { bindBackendListeners, useRecordingStore } from "../lib/store";
+import { isWindows } from "../lib/platform";
+import { expandButtonLeft } from "../lib/titleBar";
+import { cn } from "../lib/cn";
 
 // Passed down to routed pages via <Outlet context>. The Note toolbar uses it
 // to inset its top-left content clear of the floating expand button + the
@@ -69,6 +72,8 @@ export function Layout() {
   const onCaptureNote =
     subjectNoteId !== null && location.pathname === `/note/${subjectNoteId}`;
 
+  const windows = isWindows();
+
   return (
     <div className="flex h-full p-1.5 gap-1.5 bg-[var(--color-canvas)]">
       {/* Left nav is an inset rounded card floating on the canvas. The macOS
@@ -86,10 +91,12 @@ export function Layout() {
         {/* Drag strip on the main column too, so users can grab the
             window from anywhere along the title-bar zone, not just the
             sidebar. */}
-        <div
-          data-tauri-drag-region
-          className="absolute top-0 left-0 right-0 h-9 z-20"
-        />
+        {!windows && (
+          <div
+            data-tauri-drag-region
+            className="absolute top-0 left-0 right-0 h-9 z-20"
+          />
+        )}
         {/* Collapsed → expand toggle in the title-bar zone, just right of
             the traffic lights (Claude-desktop style). */}
         {collapsed && (
@@ -99,7 +106,10 @@ export function Layout() {
             data-tauri-drag-region="false"
             aria-label="Open sidebar"
             title="Open sidebar"
-            className="no-drag absolute top-1.5 left-[72px] z-40 grid place-items-center w-9 h-9 rounded-full text-[var(--color-text-muted)] hover:bg-[var(--color-pill-hover)] hover:text-[var(--color-text)] transition-colors"
+            className={cn(
+              "no-drag absolute top-1.5 z-40 grid place-items-center w-9 h-9 rounded-full text-[var(--color-text-muted)] hover:bg-[var(--color-pill-hover)] hover:text-[var(--color-text)] transition-colors",
+              expandButtonLeft(),
+            )}
           >
             <PanelLeft size={17} strokeWidth={1.7} />
           </button>

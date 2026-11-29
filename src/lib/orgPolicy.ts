@@ -5,6 +5,7 @@ import { useCloudStore } from "./cloud";
 import { useActiveWorkspaceId } from "./orgContent";
 import { allowedUnderLocalOnly } from "./providers";
 import type { AuditScope } from "./audit";
+import { isWindows, osWords } from "./platform";
 
 export { isLoopbackUrl } from "./loopback";
 
@@ -24,9 +25,14 @@ export type EffectivePolicy = {
   rules: PolicyRule[];
 };
 
-/** Who a managed configuration profile's rules name. Mirrors
- *  `org_policy::MANAGED_SOURCE`. */
-export const MANAGED_SOURCE = "This Mac's configuration";
+/** Who a managed configuration profile's (or Group Policy's) rules name.
+ *  Mirrors `org_policy::MANAGED_SOURCE`, one per platform. */
+export const MAC_MANAGED_SOURCE = "This Mac's configuration";
+export const WINDOWS_MANAGED_SOURCE = "This PC's configuration";
+
+export function managedSource(): string {
+  return isWindows() ? WINDOWS_MANAGED_SOURCE : MAC_MANAGED_SOURCE;
+}
 
 /** Mirrors `org_policy::OrgSummary`. */
 export type OrgSummary = {
@@ -176,7 +182,7 @@ export function policyRows(policy: EffectivePolicy, orgs: OrgSummary[] = []): Po
     const label = POLICY_LABEL[kind];
     switch (kind) {
       case "local_only":
-        return { label, value: "On this Mac only" };
+        return { label, value: `On this ${osWords().device} only` };
       case "retention_days":
         return { label, value: deletedAfter(policy.retention_days) };
       case "audio_forbidden":
@@ -214,7 +220,7 @@ export function policyGroups(status: Pick<PolicyStatus, "orgPolicies" | "orgs" |
   });
   const managed = policyRows(status.managed);
   if (managed.length > 0)
-    groups.push({ key: "managed", source: MANAGED_SOURCE, workspaces: [], everyWorkspace: true, rows: managed });
+    groups.push({ key: "managed", source: managedSource(), workspaces: [], everyWorkspace: true, rows: managed });
   return groups;
 }
 
@@ -282,7 +288,7 @@ export function useLocalOnly(): { managed: PolicyRule | null; known: boolean } {
  *  source of its first note rule that isn't the managed profile. */
 export function organisationRuleSource(policy: EffectivePolicy): string | null {
   const kinds: PolicyKind[] = ["local_only", "audio_forbidden", "retention_days"];
-  return policy.rules.find((r) => kinds.includes(r.kind) && r.source !== MANAGED_SOURCE)?.source ?? null;
+  return policy.rules.find((r) => kinds.includes(r.kind) && r.source !== managedSource())?.source ?? null;
 }
 
 /** The workspace name Settings shows on a section a policy can govern, or

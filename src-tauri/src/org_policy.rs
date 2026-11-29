@@ -560,14 +560,19 @@ pub(crate) fn governed_workspaces(config: Option<&OrgConfig>) -> BTreeMap<String
 // ---- the managed configuration profile --------------------------------------
 
 /// The name a managed configuration profile's policies are shown under.
+#[cfg(not(windows))]
 pub(crate) const MANAGED_SOURCE: &str = "This Mac's configuration";
+/// The name Group Policy's settings are shown under.
+#[cfg(windows)]
+pub(crate) const MANAGED_SOURCE: &str = "This PC's configuration";
 const MANAGED_FLAGS: [&str; 3] = ["local_only", "telemetry_off", "audio_forbidden"];
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
+#[cfg_attr(all(windows, test), allow(dead_code))]
 const MANAGED_KEYS: [&str; 5] = ["local_only", "telemetry_off", "audio_forbidden", "policy_reason", "server_url"];
 
 /// A forced preference value, as far as the profile's keys care.
 #[derive(Clone, Debug, PartialEq)]
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "macos", windows)), allow(dead_code))]
 pub(crate) enum ManagedValue {
     Bool(bool),
     Text(String),
@@ -692,7 +697,56 @@ fn read_forced() -> BTreeMap<String, ManagedValue> {
     read_forced_in("no.humla.app")
 }
 
-#[cfg(all(not(target_os = "macos"), not(test)))]
+/// Group Policy writes under `Software\Policies`, which users can't write.
+/// The machine's policy wins over the user's.
+#[cfg(all(windows, not(test)))]
+fn read_forced() -> BTreeMap<String, ManagedValue> {
+    let mut out = read_policy_key(windows_registry::CURRENT_USER);
+    out.append(&mut read_policy_key(windows_registry::LOCAL_MACHINE));
+    out
+}
+
+#[cfg(windows)]
+const POLICY_KEY: &str = "SOFTWARE\\Policies\\Humla";
+
+#[cfg(windows)]
+#[cfg_attr(test, allow(dead_code))]
+fn read_policy_key(root: &windows_registry::Key) -> BTreeMap<String, ManagedValue> {
+    use windows_registry::Type;
+    let mut out = BTreeMap::new();
+    let Ok(key) = root.open(POLICY_KEY) else { return out };
+    for name in MANAGED_KEYS {
+        let value = match key.get_type(name) {
+            Err(_) => continue,
+            Ok(Type::U32) => match key.get_u32(name) {
+                Ok(n) => ManagedValue::Bool(n != 0),
+                Err(_) => ManagedValue::Other,
+            },
+            Ok(Type::String | Type::ExpandString) => match key.get_string(name) {
+                Ok(s) => ManagedValue::Text(s),
+                Err(_) => ManagedValue::Other,
+            },
+            Ok(_) => ManagedValue::Other,
+        };
+        out.insert(name.to_string(), value);
+    }
+    out
+}
+
+/// IT turned automatic updates off for this machine.
+pub(crate) fn updates_off() -> bool {
+    #[cfg(windows)]
+    {
+        windows_registry::LOCAL_MACHINE
+            .open(POLICY_KEY)
+            .and_then(|k| k.get_u32("updates_off"))
+            .is_ok_and(|n| n != 0)
+    }
+    #[cfg(not(windows))]
+    false
+}
+
+#[cfg(all(not(any(target_os = "macos", windows)), not(test)))]
 fn read_forced() -> BTreeMap<String, ManagedValue> {
     BTreeMap::new()
 }

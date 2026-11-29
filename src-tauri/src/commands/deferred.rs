@@ -25,7 +25,7 @@ use std::process::Stdio;
 use std::sync::Arc;
 use tauri::{AppHandle, Emitter, Manager, State};
 use tokio::io::{AsyncBufReadExt, BufReader};
-use tokio::process::Command;
+
 use tokio::sync::Semaphore;
 
 // ---------------------------------------------------------------------------
@@ -801,15 +801,12 @@ async fn replay_retained_stream(
     ));
     std::fs::create_dir_all(&temp_dir).map_err(err)?;
     let sidecar = sidecar_path(app)?;
-    let mut cmd = Command::new(&sidecar);
+    let mut cmd = crate::sidecar::command(&sidecar);
     cmd.arg("--import").arg(wav);
     cmd.arg("--out").arg(&temp_dir);
     cmd.stdout(Stdio::piped());
     cmd.stderr(Stdio::piped());
     cmd.kill_on_drop(true);
-    // No `setsid` detach here, unlike the live path: that exists so macOS TCC
-    // attributes microphone / screen capture to the sidecar's own binary, and a
-    // replay opens neither — it reads a WAV we already own.
     let mut child = cmd
         .spawn()
         .map_err(|e| format!("spawn audio-capture (replay): {e}"))?;

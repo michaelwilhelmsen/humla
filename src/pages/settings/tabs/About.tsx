@@ -9,6 +9,7 @@ import { Row, Section } from "../components/Section";
 import { Toggle } from "../components/Toggle";
 import { ManagedRow } from "../ManagedRow";
 import { policySource, useDevicePolicy } from "../../../lib/orgPolicy";
+import { osWords } from "../../../lib/platform";
 
 const REPO_URL = "https://github.com/michaelwilhelmsen/humla";
 
@@ -198,7 +199,7 @@ export function AboutTab() {
         <Row label="Privacy">
           <p className="text-sm">No tracking, no profiles, no third-party analytics.</p>
           <p className="text-xs text-[var(--color-text-muted)] mt-2">
-            Your notes, audio, and transcripts stay on your Mac. Cloud
+            Your notes, audio, and transcripts stay on your {osWords().device}. Cloud
             transcription / summarisation only sends data to OpenAI when
             you explicitly select cloud providers.
           </p>
@@ -213,11 +214,11 @@ export function AboutTab() {
               {dataDir || "—"}
             </code>
             <Btn onClick={() => dataDir && ipc.openInFinder(dataDir)} disabled={!dataDir}>
-              Open in Finder
+              Open in {osWords().fileManager}
             </Btn>
           </div>
           <p className="text-xs text-[var(--color-text-muted)] mt-2">
-            Back up <code>notes.sqlite</code> to move your library to another Mac.
+            Back up <code>notes.sqlite</code> to move your library to another {osWords().device}.
           </p>
         </Row>
       </Section>

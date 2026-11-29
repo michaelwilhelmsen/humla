@@ -8,6 +8,7 @@ import { cn } from "../lib/cn";
 import { noteActivity } from "../lib/noteActivity";
 import { useRecordingStore } from "../lib/store";
 import { formatTime, useCaptureElapsed } from "../lib/captureClock";
+import { hasCommandKey } from "../lib/platform";
 
 // Selection intent reported to the parent. Only the shift flag matters (range
 // vs toggle); works for a modifier-click, the checkbox, and the keyboard toggle.
@@ -28,9 +29,9 @@ const STATE_COLOR: Record<NoteState, string> = {
 // One note in a grid view (All notes, Folder). Nothing above the grid says
 // when, so the card carries its own full date.
 //
-// A modifier-click selects instead of navigating: Cmd toggles, Shift extends a
-// range. Ctrl is excluded — on macOS ctrl-click is the OS secondary click, so
-// treating it as a selection modifier triple-fires. The checkbox is a sibling
+// A modifier-click selects instead of navigating: Cmd (Ctrl on Windows)
+// toggles, Shift extends a range. Ctrl is excluded on macOS — ctrl-click is the
+// OS secondary click there, so treating it as a selection modifier triple-fires. The checkbox is a sibling
 // of the <Link>, never nested inside the anchor, so toggling it cannot
 // navigate; Space on a focused card toggles too, leaving Enter to the link.
 // Its own component so only the card whose capture this is pays the tick.
@@ -75,7 +76,7 @@ export function NoteCard({
   const shiftRef = useRef(false);
 
   function handleClick(e: MouseEvent) {
-    if (onSelect && (e.metaKey || e.shiftKey)) {
+    if (onSelect && (hasCommandKey(e) || e.shiftKey)) {
       e.preventDefault();
       onSelect({ shiftKey: e.shiftKey });
     }

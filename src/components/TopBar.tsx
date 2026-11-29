@@ -3,6 +3,7 @@ import { Moon, Plus, Sun } from "lucide-react";
 import { ipc } from "../lib/ipc";
 import { useNotesStore } from "../lib/store";
 import { useThemeStore } from "../lib/theme";
+import { shortcutLabel } from "../lib/platform";
 
 function resolveEffectiveTheme(theme: "system" | "light" | "dark"): "light" | "dark" {
   if (theme !== "system") return theme;
@@ -58,7 +59,7 @@ export function TopBar() {
       <button
         type="button"
         onClick={newNote}
-        title="⌘N"
+        title={shortcutLabel("N")}
         className="nd-btn nd-btn-primary no-drag"
       >
         <Plus size={15} strokeWidth={1.8} />

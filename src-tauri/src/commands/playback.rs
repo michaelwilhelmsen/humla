@@ -57,6 +57,7 @@ pub(super) async fn write_playback_assets(
 
 /// AAC at this rate is about 0.24 MB a minute for 16 kHz mono speech, against
 /// 1.9 MB for the WAV it replaces (#226).
+#[cfg(target_os = "macos")]
 const PLAYBACK_AAC_BITRATE: &str = "32000";
 
 /// Write a take's playback audio into `session_dir`: the per-source full WAVs
@@ -93,7 +94,9 @@ async fn build_playback(
     let (keep, from, drop_other) = match encode_aac(&wav_out, &m4a_out).await {
         Ok(()) => ("playback.m4a", &m4a_out, "playback.wav"),
         Err(e) => {
-            eprintln!("playback: AAC encode failed, keeping WAV: {e}");
+            if cfg!(target_os = "macos") {
+                eprintln!("playback: AAC encode failed, keeping WAV: {e}");
+            }
             ("playback.wav", &wav_out, "playback.m4a")
         }
     };
@@ -105,6 +108,13 @@ async fn build_playback(
     Ok(())
 }
 
+/// Only a Mac has an AAC encoder Humla can use; elsewhere a take keeps its WAV.
+#[cfg(not(target_os = "macos"))]
+async fn encode_aac(_wav: &std::path::Path, _m4a: &std::path::Path) -> anyhow::Result<()> {
+    anyhow::bail!("no AAC encoder on this platform")
+}
+
+#[cfg(target_os = "macos")]
 async fn encode_aac(wav: &std::path::Path, m4a: &std::path::Path) -> anyhow::Result<()> {
     let out = tokio::process::Command::new("/usr/bin/afconvert")
         .args(["-f", "m4af", "-d", "aac", "-b", PLAYBACK_AAC_BITRATE])

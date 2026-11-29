@@ -53,6 +53,8 @@ async-trait = "0.1"
 chrono = "0.4"
 parking_lot = "0.12"
 dirs = "7"
+# Opens folders and settings pages in the platform's own handler.
+open = "5"
 libc = "0.2"
 # Native save panel for the note-export flow (issue #18). Frontend picks the
 # target path via the JS `save()` dialog; `export_note` writes to it.
@@ -107,6 +109,9 @@ default = ["cloud"]
 # teams UI stays present but inert — no sync worker, no sync networking.
 cloud = ["dep:cloud-sync"]
 custom-protocol = ["tauri/custom-protocol"]
+# whisper.cpp on the GPU through Vulkan, for Windows. Building it needs the
+# Vulkan SDK; at run time a machine without a Vulkan device falls back to the CPU.
+vulkan = ["whisper-rs/vulkan"]
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-updater = "2"
@@ -134,3 +139,11 @@ debug = false
 # and `cargo test`. Scoped to that one package.
 [profile.dev.package.echo-probe]
 opt-level = 3
+
+[target.'cfg(windows)'.dependencies]
+windows-native-keyring-store = "1.1"
+# Group Policy settings under HKLM/HKCU\Software\Policies\Humla.
+windows-registry = "0.6"
+tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
+# Toasts with buttons; the notification plugin's own toasts have none.
+tauri-winrt-notification = "0.8"

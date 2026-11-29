@@ -1,5 +1,6 @@
 import type { OrgInvite } from "./cloud";
 import { deletedAfter, POLICY_LABEL } from "./orgPolicy";
+import { osWords } from "./platform";
 
 export type ConsentItem = { label: string; value: string };
 
@@ -28,14 +29,14 @@ export function inviteConsent(invite: OrgInvite): InviteConsent {
   const policy = invite.policy;
   if (!policy) {
     return {
-      lead: `${orgs} policies will apply to Humla on this Mac. They can keep AI processing on this Mac, turn off keeping recorded audio, and delete notes after a set time.`,
+      lead: `${orgs} policies will apply to Humla on this ${osWords().device}. They can keep AI processing on this ${osWords().device}, turn off keeping recorded audio, and delete notes after a set time.`,
       items: [],
       reason: "",
       visibility,
     };
   }
   const items: ConsentItem[] = [];
-  if (policy.local_only) items.push({ label: POLICY_LABEL.local_only, value: "On this Mac only" });
+  if (policy.local_only) items.push({ label: POLICY_LABEL.local_only, value: `On this ${osWords().device} only` });
   if (policy.retention_days > 0) {
     items.push({ label: POLICY_LABEL.retention_days, value: deletedAfter(policy.retention_days) });
   }
@@ -43,8 +44,8 @@ export function inviteConsent(invite: OrgInvite): InviteConsent {
   if (policy.telemetry_off) items.push({ label: POLICY_LABEL.telemetry_off, value: "Off" });
   return {
     lead: items.length
-      ? `${orgs} policies will apply to Humla on this Mac:`
-      : `${org} sets no policies on this Mac.`,
+      ? `${orgs} policies will apply to Humla on this ${osWords().device}:`
+      : `${org} sets no policies on this ${osWords().device}.`,
     items,
     reason: items.length ? (invite.policy_reason ?? "").trim() : "",
     visibility,

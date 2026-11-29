@@ -14,6 +14,7 @@ mod presets;
 mod wav;
 mod playback_mix;
 mod recording;
+mod sidecar;
 mod menubar;
 mod deep_link;
 mod notifications;
@@ -34,6 +35,7 @@ pub mod sync;
 
 use std::sync::Arc;
 use parking_lot::Mutex;
+#[cfg(target_os = "macos")]
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::{Emitter, Manager};
 
@@ -115,7 +117,14 @@ pub fn run_with_sync<F>(make_sync: F)
 where
     F: FnOnce(sync::SyncContext) -> Arc<dyn sync::SyncObserver> + Send + 'static,
 {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // Windows starts a second process for a `humla://` link or a second
+    // launch; this hands it to the running one. It must be the first plugin.
+    #[cfg(windows)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
+        menubar::show_main_window(app);
+    }));
+    builder
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
@@ -224,8 +233,10 @@ where
                 transcribing: Arc::new(Mutex::new(std::collections::HashSet::new())),
                 copilot: Arc::new(copilot::Runtime::default()),
             });
-            let menu = build_menu(app.handle())?;
-            app.set_menu(menu)?;
+            // The app menu is macOS's; on Windows it would sit as a menu bar
+            // inside the window.
+            #[cfg(target_os = "macos")]
+            app.set_menu(build_menu(app.handle())?)?;
             app.on_menu_event(|app, event| {
                 if event.id().as_ref() == "check-for-updates" {
                     let _ = app.emit("menu://check-for-updates", ());
@@ -356,6 +367,11 @@ where
                 use tauri_plugin_deep_link::DeepLinkExt;
                 app.manage(deep_link::Held::default());
                 deep_link::release_after_limit(app.handle());
+                // An installed build has the scheme from its installer.
+                #[cfg(all(windows, debug_assertions))]
+                if let Err(e) = app.deep_link().register_all() {
+                    eprintln!("[deep-link] register: {e}");
+                }
                 let handle = app.handle().clone();
                 app.deep_link()
                     .on_open_url(move |event| deep_link::open(&handle, event.urls()));
@@ -552,6 +568,7 @@ where
             commands::launch_at_login_get,
             commands::launch_at_login_set,
             app_relaunch,
+            updates_allowed,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri app")
@@ -602,6 +619,13 @@ where
 /// Nothing verifies the child came up. If the exec fails there is no UI left to
 /// report it to, and the user is no worse off than with the silent close this
 /// replaces.
+/// Whether this app may look for updates: IT can turn them off by Group Policy
+/// when it rolls out new versions itself.
+#[tauri::command]
+fn updates_allowed() -> bool {
+    !org_policy::updates_off()
+}
+
 #[tauri::command]
 fn app_relaunch() {
     match std::env::current_exe() {
@@ -619,6 +643,7 @@ fn app_relaunch() {
     unsafe { libc::_exit(0) };
 }
 
+#[cfg(target_os = "macos")]
 fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let app_name = app
         .config()

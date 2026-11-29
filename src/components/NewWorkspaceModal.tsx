@@ -24,6 +24,7 @@ import { useCloudSignIn } from "../lib/useCloudSignIn";
 import { TwoFactorCodeForm } from "./TwoFactorCodeForm";
 import { MicrosoftSignIn } from "./MicrosoftSignIn";
 import { Modal } from "../pages/settings/components/Modal";
+import { osWords } from "../lib/platform";
 
 // Creating a workspace, end to end, in one sheet.
 //
@@ -155,7 +156,7 @@ function PricingPanel({
       <ul className="flex flex-col gap-2">
         {[
           { Icon: Users, text: "Notes, summaries and transcripts shared with your team" },
-          { Icon: RefreshCw, text: "Synced across your devices and backed up off your Mac" },
+          { Icon: RefreshCw, text: `Synced across your devices and backed up off your ${osWords().device}` },
           { Icon: MessageCircle, text: "Chat across everyone's notes, not just your own" },
         ].map(({ Icon, text }) => (
           <li key={text} className="flex items-start gap-2 text-sm">
@@ -206,7 +207,7 @@ function ConnectStage({ onClose }: { onClose: () => void }) {
       <Body>
         <Head
           title="Create a team workspace"
-          blurb="Humla works fully offline and your notes live on your Mac. A workspace is how you share them with other people."
+          blurb={`Humla works fully offline and your notes live on your ${osWords().device}. A workspace is how you share them with other people.`}
         />
         <PricingPanel trial />
         <Err>{error}</Err>

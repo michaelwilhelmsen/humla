@@ -11,7 +11,7 @@ import { CleanModelRow } from "../components/CleanModelRow";
 import { Select } from "../../../components/ui/Select";
 import { ProviderKeyCard, type KeyProvider } from "../../../components/provider/ProviderKeyCard";
 import { CustomEndpointCard } from "../../../components/provider/CustomEndpoint";
-import { NEMOTRON_MAX_SPEAKERS } from "../../../lib/diarizeEngine";
+import { NEMOTRON_MAX_SPEAKERS, hasNemotron } from "../../../lib/diarizeEngine";
 import { KEY_ONLY_PROVIDERS } from "../../../lib/providers";
 import { LANGUAGES, languageOptionLabel } from "../../../lib/languages";
 import { enforceLocalOnly, useWorkspaceScope, useLocalOnly } from "../../../lib/orgPolicy";
@@ -234,6 +234,8 @@ export function TranscriptionTab({
       </Section>
 
       <Section title="Speaker labels">
+        {hasNemotron() ? (
+        <>
         <EngineOption
           label="Nemotron 3 (end-to-end)"
           description={`Limit: ${NEMOTRON_MAX_SPEAKERS} speakers.`}
@@ -269,6 +271,23 @@ export function TranscriptionTab({
             onDelete={() => deleteDiarize("community1")}
           />
         </EngineOption>
+        </>
+        ) : (
+          <div className="py-3.5">
+            <div className="text-sm">Community-1 (clustering)</div>
+            <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
+              Uses the note’s speaker count. On Auto it can merge a meeting one person dominates into one speaker.
+            </p>
+            <div className="mt-3">
+              <DiarizeModelManager
+                state={diarize.community1}
+                cost="22 MB. Setup takes 20–30 s."
+                onDownload={() => downloadDiarize("community1")}
+                onDelete={() => deleteDiarize("community1")}
+              />
+            </div>
+          </div>
+        )}
         <Disclosure label="Advanced">
           <ThresholdRow
             label="Community-1 clustering threshold"

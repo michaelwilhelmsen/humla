@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { afterEach } from "vitest";
 import { cleanup, configure } from "@testing-library/react";
 import { mockIPC } from "@tauri-apps/api/mocks";
+import { setPlatform } from "../lib/platform";
 
 // findBy*'s default 1s can flake under parallel test workers when a
 // component chains async loads (cloud status → members). Generous ceiling;
@@ -20,6 +21,7 @@ afterEach(() => {
   // async after afterEach and need a live invoke. Park a benign handler
   // instead; each test installs its own via mockTauri().
   mockIPC(async () => null);
+  setPlatform(null);
 });
 
 // Radix primitives (#114) lean on browser APIs jsdom doesn't implement:

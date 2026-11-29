@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ipc, type PermissionKind, type PermissionStatus, type PermissionsStatus } from "../lib/ipc";
 import { systemAudioKind } from "../lib/systemAudio";
+import { isWindows, osWords } from "../lib/platform";
 
 const LABEL: Record<PermissionKind, string> = {
   microphone: "Microphone",
@@ -9,13 +10,14 @@ const LABEL: Record<PermissionKind, string> = {
   notifications: "Notifications",
 };
 
-const HELP: Record<PermissionKind, string> = {
-  microphone: "Required to record your voice.",
-  screen: "Required to capture system audio (the other side of meetings).",
-  systemAudio: "Required to capture the other side of meetings.",
-  notifications:
-    "For recordings started from the menu bar or a link.",
-};
+function help(kind: PermissionKind): string {
+  switch (kind) {
+    case "microphone": return "Required to record your voice.";
+    case "screen": return "Required to capture system audio (the other side of meetings).";
+    case "systemAudio": return "Required to capture the other side of meetings.";
+    case "notifications": return `For recordings started from the ${osWords().tray} or a link.`;
+  }
+}
 
 function statusLabel(s: PermissionStatus): { text: string; tone: "ok" | "bad" | "muted" } {
   switch (s) {
@@ -83,13 +85,17 @@ export function Permissions() {
   }
 
   if (!status) return null;
-  const audioKind = systemAudioKind(status);
+  // Windows records system audio without a permission.
+  const audioKind = isWindows() ? null : systemAudioKind(status);
+  const kinds: PermissionKind[] = audioKind
+    ? ["microphone", audioKind, "notifications"]
+    : ["microphone", "notifications"];
 
   // Rows, not cards: the settings Section around this draws the card and the
   // hairlines between its children.
   return (
     <>
-      {(["microphone", audioKind, "notifications"] as PermissionKind[]).map((kind) => {
+      {kinds.map((kind) => {
         const s = statusLabel(status[kind]);
         // Microphone can be prompted only when it's "not_determined". Screen
         // Recording always reports "denied" until CGRequestScreenCaptureAccess
@@ -129,7 +135,7 @@ export function Permissions() {
                   {s.text}
                 </span>
               </div>
-              <p className="text-xs text-[var(--color-text-muted)] mt-1">{HELP[kind]}</p>
+              <p className="text-xs text-[var(--color-text-muted)] mt-1">{help(kind)}</p>
             </div>
             <div className="flex gap-2 shrink-0">
               {showRequest && (
@@ -146,7 +152,7 @@ export function Permissions() {
                   onClick={() => open(kind)}
                   className="px-3 py-1.5 rounded-md text-sm border border-[var(--color-line-visible)] bg-[var(--color-surface)] hover:border-[var(--color-text)] transition-colors"
                 >
-                  Open System Settings
+                  Open {osWords().settings}
                 </button>
               )}
             </div>

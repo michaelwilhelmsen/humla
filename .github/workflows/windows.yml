@@ -1,0 +1,92 @@
+# The Windows build. Started by hand only: CI minutes are shared, so it never
+# runs on push.
+name: Windows build
+
+on:
+  workflow_dispatch:
+    inputs:
+      vulkan:
+        description: Build whisper.cpp with Vulkan
+        type: boolean
+        default: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      COPILOT_SKIP_CLI_DOWNLOAD: "1"
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      HUMLA_WIN_SIGN: ${{ vars.HUMLA_WIN_SIGN }}
+      HUMLA_WIN_SIGN_ENDPOINT: ${{ vars.HUMLA_WIN_SIGN_ENDPOINT }}
+      HUMLA_WIN_SIGN_ACCOUNT: ${{ vars.HUMLA_WIN_SIGN_ACCOUNT }}
+      HUMLA_WIN_SIGN_PROFILE: ${{ vars.HUMLA_WIN_SIGN_PROFILE }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            src-tauri
+            audio-capture-win
+            speaker-diarize-win
+
+      - name: Vulkan SDK
+        if: ${{ inputs.vulkan }}
+        uses: jakoch/install-vulkan-sdk-action@v1
+        with:
+          install_runtime: true
+          cache: true
+
+      - run: pnpm install --frozen-lockfile
+
+      # tauri-build refuses to compile while a declared sidecar is missing, the
+      # sidecars' own builds included. The bundle step checks none is left empty.
+      - name: Sidecar placeholders
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force src-tauri/binaries | Out-Null
+          foreach ($n in "audio-capture", "speaker-diarize", "humla-mcp") {
+            $p = "src-tauri/binaries/$n-x86_64-pc-windows-msvc.exe"
+            if (-not (Test-Path $p)) { New-Item -ItemType File $p | Out-Null }
+          }
+
+      - name: Tests
+        working-directory: src-tauri
+        run: cargo test --lib --target x86_64-pc-windows-msvc
+
+      - name: Sidecars
+        shell: pwsh
+        run: |
+          ./scripts/build-sidecar-win.ps1
+          ./scripts/build-diarize-win.ps1
+          cargo build --release --bin humla-mcp --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc
+          Copy-Item src-tauri/target/x86_64-pc-windows-msvc/release/humla-mcp.exe src-tauri/binaries/humla-mcp-x86_64-pc-windows-msvc.exe
+
+      - name: Bundle
+        shell: pwsh
+        run: |
+          Get-ChildItem src-tauri/binaries/*-x86_64-pc-windows-msvc.exe | ForEach-Object {
+            if ($_.Length -eq 0) { throw "$($_.Name) is still a placeholder" }
+          }
+          $features = if ("${{ inputs.vulkan }}" -eq "true") { "--features", "vulkan" } else { @() }
+          pnpm tauri build --target x86_64-pc-windows-msvc -- @features
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: humla-windows
+          path: |
+            src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msi/*.msi
+            src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msi/*.sig
+            windows/policy/**

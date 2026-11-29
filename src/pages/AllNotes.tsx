@@ -9,6 +9,7 @@ import { NoteFilters } from "../components/NoteFilters";
 import { useCloudStore } from "../lib/cloud";
 import { BulkActionBar } from "../components/BulkActionBar";
 import { Modal } from "./settings/components/Modal";
+import { shortcutLabel } from "../lib/platform";
 
 export function AllNotes() {
   const navigate = useNavigate();
@@ -189,7 +190,7 @@ export function AllNotes() {
                 className="px-2 py-0.5 border border-[var(--color-line-visible)] rounded text-xs"
                 style={{ fontFamily: "var(--font-code)" }}
               >
-                ⌘N
+                {shortcutLabel("N")}
               </kbd>
               <span>to start a new note</span>
             </div>

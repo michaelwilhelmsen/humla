@@ -8,11 +8,24 @@
 // with no translation table between the two sides to keep in sync.
 
 import type { RecordingPhase } from "./ipc";
+import { isWindows } from "./platform";
 
-// ⌃⌘R. See `DEFAULT_RECORD_HOTKEY` in `src-tauri/src/menubar.rs` for why this
-// combination and not another — it is the half of the pair that carries the
-// reasoning. Change both.
-export const DEFAULT_RECORD_HOTKEY = "Command+Control+KeyR";
+// ⌃⌘R on macOS, Ctrl+Alt+R on Windows. See `DEFAULT_RECORD_HOTKEY` in
+// `src-tauri/src/menubar.rs` for why these combinations and not others — it is
+// the half of the pair that carries the reasoning. Change both.
+export const MAC_RECORD_HOTKEY = "Command+Control+KeyR";
+export const WINDOWS_RECORD_HOTKEY = "Control+Alt+KeyR";
+
+export function defaultRecordHotkey(): string {
+  return isWindows() ? WINDOWS_RECORD_HOTKEY : MAC_RECORD_HOTKEY;
+}
+
+/** Why a combination without a real modifier can't be recorded. */
+export function hotkeyModifierHint(): string {
+  return isWindows()
+    ? "A global shortcut needs Ctrl or Alt — otherwise it would swallow that key in every app."
+    : "A global shortcut needs ⌘, ⌃ or ⌥ — otherwise it would swallow that key in every app.";
+}
 
 type ModifierState = {
   code: string;
@@ -50,7 +63,7 @@ export function accelFromEvent(e: ModifierState): string | null {
   if (e.shiftKey) mods.push("Shift");
 
   // At least one modifier that isn't Shift. A global hotkey with no modifier
-  // swallows that key in every app on the Mac, and ⇧H is just how you type an
+  // swallows that key in every app, and ⇧H is just how you type an
   // H — neither is a shortcut the user can live with.
   if (!e.metaKey && !e.ctrlKey && !e.altKey) return null;
 
@@ -94,9 +107,10 @@ const KEY_GLYPHS: Record<string, string> = {
   BracketRight: "]",
 };
 
-/** An accelerator as macOS would print it — `"Alt+Shift+KeyH"` → `"⌥⇧H"`. */
+/** An accelerator as the OS prints it — `"Alt+Shift+KeyH"` → `"⌥⇧H"` on macOS, `"Alt+Shift+H"` on Windows. */
 export function formatAccel(accel: string): string {
   if (!accel.trim()) return "None";
+  if (isWindows()) return formatAccelWindows(accel);
   const tokens = accel.split("+").map((t) => t.trim()).filter(Boolean);
   const glyphs: string[] = [];
   let key = "";
@@ -110,6 +124,46 @@ export function formatAccel(accel: string): string {
   }
   glyphs.sort((a, b) => MOD_ORDER.indexOf(a) - MOD_ORDER.indexOf(b));
   return glyphs.join("") + key;
+}
+
+const WINDOWS_MODS: Record<string, string> = {
+  Super: "Win",
+  Command: "Win",
+  Cmd: "Win",
+  Meta: "Win",
+  Control: "Ctrl",
+  Ctrl: "Ctrl",
+  Alt: "Alt",
+  Option: "Alt",
+  Shift: "Shift",
+};
+const WINDOWS_MOD_ORDER = ["Win", "Ctrl", "Alt", "Shift"];
+
+const WINDOWS_KEYS: Record<string, string> = {
+  ArrowUp: "Up",
+  ArrowDown: "Down",
+  ArrowLeft: "Left",
+  ArrowRight: "Right",
+  Enter: "Enter",
+  Tab: "Tab",
+  Escape: "Esc",
+  Backspace: "Backspace",
+  Delete: "Delete",
+};
+
+function formatAccelWindows(accel: string): string {
+  const mods: string[] = [];
+  let key = "";
+  for (const token of accel.split("+").map((t) => t.trim()).filter(Boolean)) {
+    const mod = WINDOWS_MODS[token];
+    if (mod) {
+      if (!mods.includes(mod)) mods.push(mod);
+      continue;
+    }
+    key = WINDOWS_KEYS[token] ?? keyGlyph(token);
+  }
+  mods.sort((a, b) => WINDOWS_MOD_ORDER.indexOf(a) - WINDOWS_MOD_ORDER.indexOf(b));
+  return [...mods, key].filter(Boolean).join("+");
 }
 
 function keyGlyph(code: string): string {

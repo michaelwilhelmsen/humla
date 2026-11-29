@@ -97,8 +97,12 @@ use api_keys::read_provider_api_key;
 pub(crate) const DEFAULT_LANGUAGE: &str = "no";
 // The diarization engine when `diarize_model` is unset. Only a fresh install
 // has no row, since `db::migrate_diarize_engine` writes one for every other.
-// Mirrored by `DEFAULT_DIARIZE_ENGINE` in `src/lib/diarizeEngine.ts`.
+// Mirrored by `defaultDiarizeEngine` in `src/lib/diarizeEngine.ts`.
+#[cfg(not(windows))]
 const DEFAULT_DIARIZE_MODEL: &str = "nemotron3";
+/// Nemotron 3 runs only on Apple's Neural Engine.
+#[cfg(windows)]
+const DEFAULT_DIARIZE_MODEL: &str = "community1";
 
 // Matches the sidecar's own default. Stored as a string and parsed at use.
 const DEFAULT_COMMUNITY1_THRESHOLD: &str = "0.5";
@@ -438,35 +442,7 @@ fn session_changed_for_sync(app: &AppHandle, note_id: &str, session_id: &str) {
 }
 
 fn sidecar_path(_app: &AppHandle) -> Result<PathBuf, String> {
-    // 1) Production / `tauri build`: Tauri copies external binaries next to
-    //    the main executable inside the .app bundle's MacOS folder, with the
-    //    triple suffix stripped. So look for ../MacOS/audio-capture first.
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(dir) = exe.parent() {
-            let candidates = [
-                dir.join("audio-capture"),
-                dir.join("audio-capture-aarch64-apple-darwin"),
-                dir.join("audio-capture-x86_64-apple-darwin"),
-            ];
-            for c in candidates {
-                if c.exists() {
-                    return Ok(c);
-                }
-            }
-        }
-    }
-
-    // 2) Dev (`tauri dev`): the binary lives under src-tauri/binaries/.
-    if let Ok(cwd) = std::env::current_dir() {
-        for triple in ["aarch64-apple-darwin", "x86_64-apple-darwin"] {
-            let p = cwd.join(format!("src-tauri/binaries/audio-capture-{triple}"));
-            if p.exists() { return Ok(p); }
-            let p = cwd.join(format!("binaries/audio-capture-{triple}"));
-            if p.exists() { return Ok(p); }
-        }
-    }
-
-    Err("audio-capture sidecar not found".into())
+    crate::sidecar::find("audio-capture").ok_or_else(|| "audio-capture sidecar not found".into())
 }
 
 #[cfg(test)]

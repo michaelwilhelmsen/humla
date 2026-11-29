@@ -3,6 +3,7 @@
 // that earns the next step's permission prompts, and a single CTA.
 import { Mic, FileText, Sparkles, ShieldCheck } from "lucide-react";
 import type { StepContext } from "../types";
+import { osWords } from "../../../lib/platform";
 
 const FEATURES = [
   {
@@ -13,7 +14,7 @@ const FEATURES = [
   {
     icon: FileText,
     title: "Transcribe",
-    body: "On your Mac, or via an API.",
+    body: () => `On your ${osWords().device}, or via an API.`,
   },
   {
     icon: Sparkles,
@@ -51,7 +52,7 @@ export function WelcomeStep({ ctx }: { ctx: StepContext }) {
                 {f.title}
               </div>
               <div className="text-xs leading-snug text-[var(--color-text-muted)]">
-                {f.body}
+                {typeof f.body === "function" ? f.body() : f.body}
               </div>
             </div>
           );
@@ -66,7 +67,7 @@ export function WelcomeStep({ ctx }: { ctx: StepContext }) {
           className="mt-0.5 shrink-0 text-[var(--color-success)]"
         />
         <span>
-          Private by default — your notes and audio stay on your Mac unless you
+          Private by default — your notes and audio stay on your {osWords().device} unless you
           choose otherwise.
         </span>
       </div>

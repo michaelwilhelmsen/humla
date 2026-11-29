@@ -1,4 +1,5 @@
 import { ipc, type DiarizeDownloadProgress, type DiarizeEngine } from "./ipc";
+import { isWindows } from "./platform";
 
 export const DIARIZE_ENGINES: DiarizeEngine[] = ["nemotron3", "community1"];
 
@@ -13,11 +14,23 @@ export const NEMOTRON_MAX_SPEAKERS = 8;
 
 // Mirrors `DEFAULT_DIARIZE_MODEL` (commands.rs) and `Engine::from_setting`
 // (diarize.rs): an unset `diarize_model` is a fresh install, on Nemotron 3,
-// since the upgrade migration writes a row for every other install.
-export const DEFAULT_DIARIZE_ENGINE: DiarizeEngine = "nemotron3";
+// since the upgrade migration writes a row for every other install. The
+// Windows sidecar has Community-1 only, so there it is the one engine.
+export const MAC_DEFAULT_DIARIZE_ENGINE: DiarizeEngine = "nemotron3";
+export const WINDOWS_DEFAULT_DIARIZE_ENGINE: DiarizeEngine = "community1";
+
+export function defaultDiarizeEngine(): DiarizeEngine {
+  return isWindows() ? WINDOWS_DEFAULT_DIARIZE_ENGINE : MAC_DEFAULT_DIARIZE_ENGINE;
+}
+
+/** Whether this platform can run Nemotron 3 (`engine_preference` in diarize.rs). */
+export function hasNemotron(): boolean {
+  return !isWindows();
+}
 
 export function selectedDiarizeEngine(stored: string | null): DiarizeEngine {
-  if (stored === null) return DEFAULT_DIARIZE_ENGINE;
+  if (!hasNemotron()) return "community1";
+  if (stored === null) return defaultDiarizeEngine();
   return stored === "nemotron3" ? "nemotron3" : "community1";
 }
 
@@ -26,7 +39,7 @@ export function selectedDiarizeEngine(stored: string | null): DiarizeEngine {
  *  when a run with it fails (`engine_preference` / `retry_engine` in
  *  diarize.rs). It goes first because it is the small one. */
 export function enginesToDownload(selected: DiarizeEngine): DiarizeEngine[] {
-  return selected === "community1" ? ["community1"] : ["community1", selected];
+  return selected === "community1" || !hasNemotron() ? ["community1"] : ["community1", selected];
 }
 
 /** Fetches whichever of those models aren't on disk yet, one at a time. Never

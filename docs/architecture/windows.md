@@ -1,0 +1,41 @@
+# Humla on Windows
+
+The plan and its decisions are in [research/windows-port.md](../research/windows-port.md). This page is what the code does.
+
+## Sidecars
+
+| macOS | Windows | Notes |
+|---|---|---|
+| `audio-capture/` (Swift) | `audio-capture-win/` (Rust, WASAPI) | Same CLI and JSON events; the Rust app can't tell them apart except for the control channel. |
+| `speaker-diarize/` (Swift, FluidAudio) | `speaker-diarize-win/` (Rust, sherpa-onnx) | Community-1 class only; Nemotron 3 reports itself unavailable, so `engine_preference` falls back. |
+| `humla-mcp` | `humla-mcp.exe` | Same crate. |
+
+`crate::sidecar` finds a sidecar (`find`, `exe_name`), starts it without a console window (`command`, `no_window`) and steers the live capture (`Control`):
+
+- macOS: signals. SIGUSR1 pause, SIGUSR2 resume, SIGTERM stop, and `setsid` so TCC judges the sidecar's own binary.
+- Windows: one line per command on stdin (`pause`, `resume`, `stop`); stdin closing means stop. Only the live capture reads stdin; import and replay ignore it.
+
+## Platform pieces in the app
+
+- **Secrets**: Windows Credential Manager (`windows-native-keyring-store`). An entry holds at most 2560 bytes of UTF-16, so `keychain::set` splits a longer secret over `<account>.partN` entries.
+- **Managed settings**: Group Policy under `HKLM` / `HKCU` `\SOFTWARE\Policies\Humla`, machine over user (`org_policy::read_forced`). Templates: `windows/policy/Humla.admx` + `en-US/Humla.adml`. `updates_off` (machine only) turns the updater off (`updates_allowed`).
+- **Notifications**: WinRT toasts with buttons (`notifications/center_windows.rs`). No permission prompt and no taking a toast back.
+- **Deep links and second launches**: `tauri-plugin-single-instance` hands them to the running app; the MSI registers `humla://`, a dev build registers it at start.
+- **Playback audio**: WAV. There is no AAC encoder; synced M4A takes from a Mac play in WebView2 but can't be joined into a saved file yet.
+- **Whisper**: CPU by default; `--features vulkan` builds whisper.cpp for Vulkan (needs the Vulkan SDK), falling back to the CPU where no device exists.
+- **Copilot**: no download; a CLI the user installed is used if found.
+- **App menu**: macOS only. The tray bee is gold, since Windows doesn't recolour it.
+
+## Building
+
+`tauri.windows.conf.json` overlays the macOS config: MSI target, `.ico`, no Metal resource, offline WebView2, a fixed upgrade code, and `scripts/sign-windows.ps1` as the sign command (`HUMLA_WIN_SIGN` = `artifact` or `signtool`; unset leaves it unsigned).
+
+`.github/workflows/windows.yml` builds everything on `windows-latest`. It runs only when started by hand.
+
+On a Mac, `cargo check --target x86_64-pc-windows-gnu` (mingw-w64 from Homebrew) catches most compile errors without a Windows machine:
+
+```bash
+BINDGEN_EXTRA_CLANG_ARGS_x86_64_pc_windows_gnu="--target=x86_64-w64-mingw32 --sysroot=/opt/homebrew/opt/mingw-w64/toolchain-x86_64/x86_64-w64-mingw32" cargo check --target x86_64-pc-windows-gnu --all-targets
+```
+
+It needs empty `binaries/<name>-x86_64-pc-windows-gnu.exe` placeholders for the three sidecars.

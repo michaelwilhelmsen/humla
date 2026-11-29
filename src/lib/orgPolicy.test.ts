@@ -3,8 +3,12 @@ import sttConfig from "../../src-tauri/src/stt/config.rs?raw";
 import policySrc from "../../src-tauri/src/org_policy.rs?raw";
 import vectors from "./loopbackVectors.json";
 import redate from "./redateVectors.json";
+import { setPlatform } from "./platform";
 import {
-  MANAGED_SOURCE,
+  MAC_MANAGED_SOURCE,
+  POLICY_LABEL,
+  WINDOWS_MANAGED_SOURCE,
+  managedSource,
   NO_POLICY,
   ON_DEVICE_WHISPER,
   enforceLocalOnly,
@@ -86,12 +90,12 @@ describe("policyGroups", () => {
         { org_id: "b", workspaces: ["w-b"], policy: NO_POLICY },
         { org_id: "c", workspaces: ["w-c"], policy: NO_POLICY },
       ],
-      managed: { ...NO_POLICY, telemetry_off: true, rules: [rule("telemetry_off", MANAGED_SOURCE)] },
+      managed: { ...NO_POLICY, telemetry_off: true, rules: [rule("telemetry_off", managedSource())] },
     });
     expect(groups.map((g) => [g.source, g.workspaces, g.rows.map((r) => r.label)])).toEqual([
       ["Humla", ["w-a"], ["AI processing"]],
       ["Screenpartner", ["w-b"], ["Opening notes"]],
-      [MANAGED_SOURCE, [], ["Send anonymous usage counters"]],
+      [managedSource(), [], ["Send anonymous usage counters"]],
     ]);
   });
 });
@@ -171,8 +175,16 @@ describe("policySource", () => {
   });
 });
 
-describe("MANAGED_SOURCE", () => {
-  it("mirrors org_policy::MANAGED_SOURCE", () => {
-    expect(policySrc).toContain(`pub(crate) const MANAGED_SOURCE: &str = "${MANAGED_SOURCE}";`);
+describe("managedSource", () => {
+  it("mirrors org_policy::MANAGED_SOURCE on both platforms", () => {
+    expect(policySrc).toContain(`pub(crate) const MANAGED_SOURCE: &str = "${MAC_MANAGED_SOURCE}";`);
+    expect(policySrc).toContain(`pub(crate) const MANAGED_SOURCE: &str = "${WINDOWS_MANAGED_SOURCE}";`);
+  });
+
+  it("names this PC on Windows", () => {
+    setPlatform("windows");
+    expect(managedSource()).toBe(WINDOWS_MANAGED_SOURCE);
+    const rows = policyRows({ ...NO_POLICY, local_only: true, rules: [rule("local_only")] });
+    expect(rows.map((r) => [r.label, r.value])).toEqual([[POLICY_LABEL.local_only, "On this PC only"]]);
   });
 });

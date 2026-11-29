@@ -47,6 +47,7 @@ import {
   isModelInstalled,
 } from "../../../lib/localModels";
 import { Select } from "../../../components/ui/Select";
+import { osWords } from "../../../lib/platform";
 
 // Mirrors Settings → Summary defaults (settings/types.ts DEFAULTS).
 const DEFAULT_OPENAI_SUMMARY_MODEL = "gpt-5.4-mini";
@@ -403,7 +404,7 @@ export function SummaryStep({ ctx }: { ctx: StepContext }) {
                   )}
                 </div>
                 <p className="mt-1 text-xs leading-relaxed text-[var(--color-text-muted)]">
-                  Private — keeps the transcript on your Mac. Needs Ollama + ~6 GB RAM.
+                  Private — keeps the transcript on your {osWords().device}. Needs Ollama + ~6 GB RAM.
                 </p>
               </div>
             </div>
@@ -580,7 +581,7 @@ function PullCommand({ copied, onCopy }: { copied: boolean; onCopy: () => void }
         </button>
       </div>
       <p className="text-[11px] text-[var(--color-text-muted)]">
-        On a 16 GB Mac, use <code>ollama pull {RECOMMENDED_OLLAMA_MODEL_16GB}</code> instead
+        On a 16 GB {osWords().device}, use <code>ollama pull {RECOMMENDED_OLLAMA_MODEL_16GB}</code> instead
         — {RECOMMENDED_OLLAMA_MODEL} needs ~24 GB+.
       </p>
     </div>

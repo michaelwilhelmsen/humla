@@ -24,7 +24,9 @@ import { SetupNag } from "./SetupNag";
 import { ImportDialog } from "./ImportDialog";
 import { ChatConversations } from "./ChatConversations";
 import { useCloudStore } from "../lib/cloud";
-import { trafficLightSpacerCssPx, useZoomStore } from "../lib/zoom";
+import { useZoomStore } from "../lib/zoom";
+import { shortcutLabel } from "../lib/platform";
+import { navTopInsetPx } from "../lib/titleBar";
 
 // Humla mark sourced from humla-small.svg — single-path silhouette of
 // the bee's head + antennae arc. Uses currentColor so it inherits text
@@ -176,7 +178,7 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
       <div
         data-tauri-drag-region
         className="w-full shrink-0"
-        style={{ height: `${trafficLightSpacerCssPx(zoom)}px` }}
+        style={{ height: `${navTopInsetPx(zoom)}px` }}
       />
 
       {/* Brand */}
@@ -213,7 +215,7 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
           className="flex-1 text-sm min-w-0 bg-transparent"
         />
         <kbd className="shrink-0 px-1.5 py-0.5 text-[10px] text-[var(--color-text-disabled)] border border-[var(--color-line-visible)] rounded tabular-nums">
-          ⌘K
+          {shortcutLabel("K")}
         </kbd>
       </div>
 
@@ -339,7 +341,7 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
         icon={SettingsIcon}
         label="Settings"
         active={location.pathname.startsWith("/settings")}
-        title="⌘,"
+        title={shortcutLabel(",")}
       />
       <AccountRow />
 

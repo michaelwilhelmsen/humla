@@ -1,0 +1,32 @@
+[package]
+name = "speaker-diarize-win"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Humla's speaker-diarize sidecar for Windows: sherpa-onnx in place of FluidAudio"
+
+[[bin]]
+name = "speaker-diarize"
+path = "src/main.rs"
+
+[dependencies]
+# Static: the Windows build links sherpa-onnx's MT (static CRT) libraries, so
+# the exe ships alone. See .cargo/config.toml for the matching CRT flag.
+sherpa-onnx = { version = "=2.0.2", default-features = false, features = ["static"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+hound = "3.5"
+ureq = "2.12"
+sha2 = "0.10"
+bzip2 = "0.6"
+tar = "0.4"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+lto = "thin"
+strip = true
+
+# Its own workspace root: not a member of src-tauri's.
+[workspace]

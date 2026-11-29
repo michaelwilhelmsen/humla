@@ -1,0 +1,31 @@
+[package]
+name = "audio-capture"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+publish = false
+description = "Windows audio-capture sidecar for Humla: WASAPI mic + loopback, VAD chunker, import decoding"
+
+# Its own workspace, so it never joins src-tauri's.
+[workspace]
+
+[[bin]]
+name = "audio-capture"
+path = "src/main.rs"
+
+[dependencies]
+serde_json = "1"
+symphonia = { version = "0.6.1", features = ["all"] }
+
+[target.'cfg(windows)'.dependencies]
+wasapi = "0.28.0"
+windows = { version = "0.62.2", features = [
+    "Win32_Foundation",
+    "Win32_System_Power",
+    "Win32_System_Performance",
+] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

@@ -3,10 +3,12 @@
 // System Audio Recording on macOS 14.2+ and Screen Recording before that, which
 // has no prompt of its own (System Settings opens and a focus re-poll picks up
 // the switch) and only works after a relaunch through `ipc.relaunchApp`.
+// Windows asks nothing for system audio, so the step shows its card only on macOS.
 import { useEffect, useRef, useState } from "react";
 import { ShieldCheck, Mic, MonitorSpeaker, Bell, RotateCw, ArrowRight } from "lucide-react";
 import { ipc, type PermissionStatus, type PermissionsStatus } from "../../../lib/ipc";
 import { systemAudioKind, systemAudioReady } from "../../../lib/systemAudio";
+import { isWindows, osWords } from "../../../lib/platform";
 import type { StepContext } from "../types";
 import { StepShell } from "../StepShell";
 
@@ -66,7 +68,7 @@ export function PermissionsStep({ ctx }: { ctx: StepContext }) {
     try {
       const s = await ipc.permissionsStatus();
       // Only Screen Recording needs a relaunch.
-      if (systemAudioKind(s) === "systemAudio") {
+      if (isWindows() || systemAudioKind(s) === "systemAudio") {
         setStatus(s);
         return;
       }
@@ -176,13 +178,19 @@ export function PermissionsStep({ ctx }: { ctx: StepContext }) {
     }
   }
 
+  const windows = isWindows();
+  const os = osWords();
+  const subtitle = windows
+    ? "Humla needs your microphone."
+    : "System audio is only needed for remote calls.";
+
   // First status read still in flight — keep the shell chrome stable.
   if (!status) {
     return (
       <StepShell
         icon={<ShieldCheck size={26} strokeWidth={1.6} />}
         title="Grant recording permissions"
-        subtitle="System audio is only needed for remote calls."
+        subtitle={subtitle}
       />
     );
   }
@@ -198,7 +206,7 @@ export function PermissionsStep({ ctx }: { ctx: StepContext }) {
     <StepShell
       icon={<ShieldCheck size={26} strokeWidth={1.6} />}
       title="Grant recording permissions"
-      subtitle="System audio is only needed for remote calls."
+      subtitle={subtitle}
     >
       <div className="w-full max-w-md flex flex-col gap-3 text-left">
         {/* Microphone — required */}
@@ -221,8 +229,9 @@ export function PermissionsStep({ ctx }: { ctx: StepContext }) {
               </p>
               {micBlocked && (
                 <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-danger)]">
-                  Microphone access was declined. Enable it in System Settings,
-                  then return here.
+                  {windows
+                    ? "Microphone access is off. Turn it on in Settings → Privacy & security → Microphone, then return here."
+                    : "Microphone access was declined. Enable it in System Settings, then return here."}
                 </p>
               )}
             </div>
@@ -233,7 +242,7 @@ export function PermissionsStep({ ctx }: { ctx: StepContext }) {
                   onClick={() => openSettings("microphone")}
                   className="nd-btn"
                 >
-                  Open System Settings
+                  Open {os.settings}
                 </button>
               ) : (
                 <button
@@ -250,6 +259,7 @@ export function PermissionsStep({ ctx }: { ctx: StepContext }) {
         </div>
 
         {/* System audio — skippable */}
+        {!windows && (
         <div className="rounded-[var(--radius)] border border-[var(--color-line)] bg-[var(--color-surface)] px-4 py-3.5">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
@@ -317,6 +327,7 @@ export function PermissionsStep({ ctx }: { ctx: StepContext }) {
             </div>
           )}
         </div>
+        )}
 
         {/* Notifications — optional */}
         <div className="rounded-[var(--radius)] border border-[var(--color-line)] bg-[var(--color-surface)] px-4 py-3.5">
@@ -334,7 +345,7 @@ export function PermissionsStep({ ctx }: { ctx: StepContext }) {
                 <StatusPill status={status.notifications} />
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-text-muted)]">
-                Optional. For recordings started from the menu bar or a link.
+                Optional. For recordings started from the {os.tray} or a link.
               </p>
             </div>
             <div className="shrink-0">
@@ -345,7 +356,7 @@ export function PermissionsStep({ ctx }: { ctx: StepContext }) {
                   disabled={askingNotifications}
                   className="nd-btn"
                 >
-                  {askingNotifications ? "Waiting for macOS…" : "Allow notifications"}
+                  {askingNotifications ? `Waiting for ${os.name}…` : "Allow notifications"}
                 </button>
               ) : status.notifications === "denied" ? (
                 <button
@@ -353,7 +364,7 @@ export function PermissionsStep({ ctx }: { ctx: StepContext }) {
                   onClick={() => openSettings("notifications")}
                   className="nd-btn"
                 >
-                  Open System Settings
+                  Open {os.settings}
                 </button>
               ) : null}
             </div>

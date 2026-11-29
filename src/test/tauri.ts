@@ -1,4 +1,5 @@
 import { mockIPC } from "@tauri-apps/api/mocks";
+import { defaultRecordHotkey } from "../lib/hotkey";
 
 type Handler = (args: unknown) => unknown;
 
@@ -46,7 +47,7 @@ export function mockTauri(
       case "recording_state":
         return "idle";
       case "record_hotkey_get":
-        return "Command+Control+KeyR";
+        return defaultRecordHotkey();
       case "launch_at_login_get":
         return false;
       case "note_timeline_repair":

@@ -10,6 +10,7 @@ import type { SettingsHook } from "../useSettings";
 import { retainsAudio } from "../../../lib/audioGate";
 import { policySource, useWorkspaceScope, useOrgPolicy } from "../../../lib/orgPolicy";
 import { ManagedRow } from "../ManagedRow";
+import { isWindows, osWords } from "../../../lib/platform";
 
 // Recording section: capture permissions, audio retention, and menu-bar mode
 // (#21) — the triggers that start a recording from outside the window.
@@ -24,6 +25,10 @@ export function RecordingSection({
   const manualTranscription = s.transcribe_manually === "true";
   const closeToTray = s.close_to_tray === "true";
   const keepAwake = s.keep_awake !== "false";
+  const { device, tray } = osWords();
+  const trayTitle = isWindows() ? "System tray" : "Menu bar";
+  const keepAwakeLabel = `Keep ${device} awake while recording`;
+  const keepInTrayLabel = `Keep running in the ${tray}`;
   return (
     <>
       <Section title="Permissions">
@@ -70,7 +75,7 @@ export function RecordingSection({
         {keeping && (
           <Row
             label="Transcribe manually"
-            description="Lighter on your Mac while recording."
+            description={`Lighter on your ${device} while recording.`}
             control={
               <Toggle
                 label="Transcribe manually"
@@ -87,11 +92,11 @@ export function RecordingSection({
 
       <Section title="Power">
         <Row
-          label="Keep Mac awake while recording"
-          description="Stops your Mac from going to sleep during a recording."
+          label={keepAwakeLabel}
+          description={`Stops your ${device} from going to sleep during a recording.`}
           control={
             <Toggle
-              label="Keep Mac awake while recording"
+              label={keepAwakeLabel}
               checked={keepAwake}
               onChange={(on) => update("keep_awake", on ? "true" : "false")}
             />
@@ -99,25 +104,31 @@ export function RecordingSection({
         />
       </Section>
 
-      <Section title="Menu bar">
+      <Section title={trayTitle}>
         <Row
           label="Open at login"
-          description="Starts in the menu bar, without a window. If Humla is in Login Items in System Settings, remove it there."
+          description={
+            isWindows()
+              ? "Starts in the system tray, without a window."
+              : "Starts in the menu bar, without a window. If Humla is in Login Items in System Settings, remove it there."
+          }
           control={<LaunchAtLoginField />}
         />
         <Row
-          label="Keep running in the menu bar"
+          label={keepInTrayLabel}
           // Off by default, so closing the window still quits until the user
           // opts in — and the copy states which of the two regimes is in force
           // rather than describing the switch.
           description={
             closeToTray
-              ? "Closing the window keeps Humla in the menu bar."
-              : "Closing the window quits Humla."
+              ? `Closing the window keeps Humla in the ${tray}.`
+              : isWindows()
+                ? "Closing the window exits Humla."
+                : "Closing the window quits Humla."
           }
           control={
             <Toggle
-              label="Keep running in the menu bar"
+              label={keepInTrayLabel}
               checked={closeToTray}
               onChange={(on) => update("close_to_tray", on ? "true" : "false")}
             />

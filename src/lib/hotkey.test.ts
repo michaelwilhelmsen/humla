@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
+import menubarSrc from "../../src-tauri/src/menubar.rs?raw";
+import { setPlatform } from "./platform";
 import {
-  DEFAULT_RECORD_HOTKEY,
+  MAC_RECORD_HOTKEY,
+  WINDOWS_RECORD_HOTKEY,
   accelFromEvent,
+  defaultRecordHotkey,
   formatAccel,
+  hotkeyModifierHint,
   isModifierOnly,
   resolveHotkeyAction,
 } from "./hotkey";
@@ -73,7 +78,7 @@ describe("accelFromEvent", () => {
 
 describe("formatAccel", () => {
   it("renders the default as macOS glyphs", () => {
-    expect(formatAccel(DEFAULT_RECORD_HOTKEY)).toBe("⌃⌘R");
+    expect(formatAccel(defaultRecordHotkey())).toBe("⌃⌘R");
   });
 
   it("orders glyphs the way macOS does, whatever order the accel is in", () => {
@@ -88,6 +93,41 @@ describe("formatAccel", () => {
 
   it("says so when there is no shortcut at all", () => {
     expect(formatAccel("")).toBe("None");
+  });
+});
+
+describe("on Windows", () => {
+  it("defaults to Ctrl+Alt+R", () => {
+    setPlatform("windows");
+    expect(defaultRecordHotkey()).toBe(WINDOWS_RECORD_HOTKEY);
+    expect(formatAccel(defaultRecordHotkey())).toBe("Ctrl+Alt+R");
+  });
+
+  it("spells modifiers out in Windows' order", () => {
+    setPlatform("windows");
+    expect(formatAccel("Shift+Alt+Command+Control+KeyJ")).toBe("Win+Ctrl+Alt+Shift+J");
+    expect(formatAccel("Control+Shift+ArrowUp")).toBe("Ctrl+Shift+Up");
+    expect(formatAccel("Control+Alt+Comma")).toBe("Ctrl+Alt+,");
+    expect(formatAccel("")).toBe("None");
+  });
+
+  // The default must be a combination accelFromEvent would record, so
+  // pressing it again is a no-op.
+  it("records the default exactly as it is written", () => {
+    expect(accelFromEvent(key("KeyR", { ctrlKey: true, altKey: true }))).toBe(WINDOWS_RECORD_HOTKEY);
+  });
+
+  it("names the modifiers a Windows keyboard has", () => {
+    setPlatform("windows");
+    expect(hotkeyModifierHint()).toContain("Ctrl or Alt");
+    expect(hotkeyModifierHint()).not.toMatch(/[⌘⌃⌥]/);
+  });
+});
+
+describe("DEFAULT_RECORD_HOTKEY", () => {
+  it("mirrors menubar::DEFAULT_RECORD_HOTKEY on both platforms", () => {
+    expect(menubarSrc).toContain(`pub const DEFAULT_RECORD_HOTKEY: &str = "${MAC_RECORD_HOTKEY}";`);
+    expect(menubarSrc).toContain(`pub const DEFAULT_RECORD_HOTKEY: &str = "${WINDOWS_RECORD_HOTKEY}";`);
   });
 });
 

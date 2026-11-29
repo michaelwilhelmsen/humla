@@ -1,0 +1,4 @@
+# The sidecar ships as a single exe, so the C runtime is linked in rather
+# than needing the Visual C++ redistributable on the user's machine.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

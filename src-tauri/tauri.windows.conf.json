@@ -1,0 +1,22 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "targets": ["msi"],
+    "icon": ["icons/icon.ico", "icons/icon.png"],
+    "resources": null,
+    "windows": {
+      "webviewInstallMode": { "type": "offlineInstaller" },
+      "digestAlgorithm": "sha256",
+      "signCommand": "powershell -NoProfile -ExecutionPolicy Bypass -File ../scripts/sign-windows.ps1 %1",
+      "wix": {
+        "language": ["en-US"],
+        "upgradeCode": "423e9313-2106-50c6-9aba-f8e6f5fdad5b"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "windows": { "installMode": "passive" }
+    }
+  }
+}

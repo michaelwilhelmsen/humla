@@ -20,6 +20,7 @@ use crate::recording::{
     CaptureSink, ChunkRecord, ChunkSource, DiagnosticPayload, ErrorPayload, Inflight, Phase,
     SidecarEvent, SinkMode, StartClaim, Step,
 };
+use crate::sidecar::{Control, Ctl};
 use crate::{db, local_whisper, sessions, AppState};
 use std::path::PathBuf;
 use std::process::Stdio;
@@ -332,29 +333,13 @@ pub(super) async fn write_chunks_json(target: &std::path::Path, chunks: &[ChunkR
 #[tauri::command]
 pub fn recording_pause(state: State<AppState>) -> Result<(), String> {
     let s = state.recording.lock();
-    let child = s.child.as_ref().ok_or("not recording")?;
-    let pid = child.id().ok_or("no pid")? as i32;
-    #[cfg(unix)]
-    unsafe {
-        if libc::kill(pid, libc::SIGUSR1) != 0 {
-            return Err(format!("kill: {}", std::io::Error::last_os_error()));
-        }
-    }
-    Ok(())
+    s.control.as_ref().ok_or("not recording")?.send(Ctl::Pause)
 }
 
 #[tauri::command]
 pub fn recording_resume(state: State<AppState>) -> Result<(), String> {
     let s = state.recording.lock();
-    let child = s.child.as_ref().ok_or("not recording")?;
-    let pid = child.id().ok_or("no pid")? as i32;
-    #[cfg(unix)]
-    unsafe {
-        if libc::kill(pid, libc::SIGUSR2) != 0 {
-            return Err(format!("kill: {}", std::io::Error::last_os_error()));
-        }
-    }
-    Ok(())
+    s.control.as_ref().ok_or("not recording")?.send(Ctl::Resume)
 }
 
 #[tauri::command]
@@ -370,14 +355,9 @@ pub fn recording_state(state: State<AppState>) -> Result<&'static str, String> {
 }
 
 /// Stop a sidecar left behind by a session that never went through
-/// `recording_stop`: SIGTERM, a short grace, then kill.
+/// `recording_stop`: a stop, a short grace, then kill.
 pub(super) async fn stop_stale_child(mut c: tokio::process::Child) {
-    if let Some(pid) = c.id() {
-        #[cfg(unix)]
-        unsafe {
-            libc::kill(pid as i32, libc::SIGTERM);
-        }
-    }
+    crate::sidecar::stop_without_control(&c);
     let _ = tokio::time::timeout(std::time::Duration::from_secs(2), c.wait()).await;
     let _ = c.kill().await;
 }
@@ -491,19 +471,7 @@ pub async fn recording_start(
     cmd.stdout(Stdio::piped());
     cmd.stderr(Stdio::piped());
     cmd.kill_on_drop(true);
-    // Detach the child into a new session so macOS TCC doesn't tie its
-    // microphone / screen-recording authorization to the parent dev binary.
-    // Without this, the sidecar inherits the parent's TCC "responsible process"
-    // and is silently denied even though its own binary is granted.
-    #[cfg(unix)]
-    unsafe {
-        cmd.pre_exec(|| {
-            if libc::setsid() == -1 {
-                // Non-fatal: continue without detaching.
-            }
-            Ok(())
-        });
-    }
+    crate::sidecar::prepare_capture(&mut cmd, true);
 
     let mut child = match cmd.spawn() {
         Ok(c) => c,
@@ -557,6 +525,7 @@ pub async fn recording_start(
     {
         let mut s = state.recording.lock();
         s.note_id = Some(note_id.clone());
+        s.control = Some(Control::take(&mut child));
         s.child = Some(child);
         s.temp_dir = Some(temp_dir);
         s.inflight = inflight.clone();
@@ -630,6 +599,7 @@ pub async fn recording_start(
             {
                 s.note_id = None;
                 s.child = None;
+                s.control = None;
                 s.temp_dir = None;
                 s.reader = None;
                 s.inflight = Arc::new(parking_lot::Mutex::new(Vec::new()));
@@ -689,7 +659,7 @@ pub async fn recording_stop(
     state: State<'_, AppState>,
 ) -> Result<(), String> {
     let stop_pressed = std::time::Instant::now();
-    let (child, note_id, temp_dir, inflight, reader, lock_id, lock_heartbeat, deferred) = {
+    let (child, control, note_id, temp_dir, inflight, reader, lock_id, lock_heartbeat, deferred) = {
         let mut s = state.recording.lock();
         // `note_id` deliberately stays set until the post-stop snapshot: it is
         // what lets a chunk finishing during the drain append to the note live
@@ -698,6 +668,7 @@ pub async fn recording_stop(
         // shutdown was asked for rather than a sidecar crash.
         let note_id = s.begin_stop().map_err(str::to_string)?;
         let child = s.child.take();
+        let control = s.control.take();
         let temp_dir = s.temp_dir.take();
         // The reader holds a clone of this same Arc, so chunks emitted during
         // shutdown still land in the list we drain below. Swap in a fresh
@@ -710,7 +681,7 @@ pub async fn recording_stop(
         // stop emits next has to carry it, and the snapshot is taken after the
         // drain.
         let deferred = !s.sink.transcribes_on_arrival();
-        (child, note_id, temp_dir, inflight, reader, lock_id, lock_heartbeat, deferred)
+        (child, control, note_id, temp_dir, inflight, reader, lock_id, lock_heartbeat, deferred)
     };
 
     // Stop heartbeating and release the shared-note lock immediately, so a
@@ -739,19 +710,14 @@ pub async fn recording_stop(
     let clock = StopClock::new(stop_pressed);
     let t_sidecar = std::time::Instant::now();
     if let Some(mut child) = child {
-        // Send SIGTERM so the Swift sidecar runs its shutdown handler:
-        // closes the writers (emitting any final chunk + full_recording
-        // events), emits `stopped`, then exits. Wait up to 8 s for a
-        // graceful exit before falling back to SIGKILL. 8 s is generous
-        // for a normal stop (writer.close is synchronous and fast), but
-        // ScreenCaptureKit's `stopCapture()` has been observed to stall
-        // for multiple seconds; the sidecar now closes writers BEFORE
-        // awaiting stopCapture, but the longer grace gives an extra
-        // safety margin so SIGKILL never truncates emitted-but-unread
-        // chunk events.
-        if let Some(pid) = child.id() {
-            #[cfg(unix)]
-            unsafe { libc::kill(pid as i32, libc::SIGTERM); }
+        // The sidecar's stop closes its writers, emits the final chunk and
+        // full_recording events, then exits. ScreenCaptureKit's stop can stall
+        // for seconds, so the grace before a kill is long.
+        match &control {
+            Some(c) => {
+                let _ = c.send(Ctl::Stop);
+            }
+            None => crate::sidecar::stop_without_control(&child),
         }
         let waited = tokio::time::timeout(std::time::Duration::from_secs(8), child.wait()).await;
         if waited.is_err() {

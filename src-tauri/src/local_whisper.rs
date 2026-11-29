@@ -544,11 +544,10 @@ mod model_tests {
     use super::*;
 
     fn installed_model() -> PathBuf {
-        let home = std::env::var("HOME").unwrap();
-        let model = PathBuf::from(format!(
-            "{home}/Library/Application Support/no.humla.app/models/{}",
-            default_model().filename
-        ));
+        let model = dirs::data_dir()
+            .unwrap()
+            .join("no.humla.app/models")
+            .join(default_model().filename);
         assert!(model.exists(), "model not downloaded: {}", model.display());
         model
     }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { RecordingSection } from "./Recording";
+import { setPlatform } from "../../../lib/platform";
 import { AboutTab } from "./About";
 import { MemoryRouter } from "react-router-dom";
 import { mockTauri } from "../../../test/tauri";
@@ -64,5 +65,21 @@ describe("Send anonymous usage counters", () => {
       expect(screen.getByRole("switch", { name: "Send anonymous usage counters" })).toHaveAttribute("aria-checked", "false"),
     );
     expect(screen.getByRole("switch", { name: "Send anonymous usage counters" })).toBeDisabled();
+  });
+});
+
+describe("Recording on Windows", () => {
+  it("speaks of this PC and the system tray, never the Mac or the menu bar", async () => {
+    setPlatform("windows");
+    mockTauri({ record_hotkey_get: () => "Control+Alt+KeyR" });
+    const { container } = render(
+      <RecordingSection s={settings({ keep_audio: "true" })} update={async () => {}} />,
+    );
+    expect(screen.getByText("System tray")).toBeTruthy();
+    expect(screen.getByRole("switch", { name: "Keep PC awake while recording" })).toBeTruthy();
+    expect(screen.getByRole("switch", { name: "Keep running in the system tray" })).toBeTruthy();
+    expect(screen.getByText("Closing the window exits Humla.")).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Ctrl+Alt+R" })).toBeTruthy();
+    expect(container.textContent).not.toMatch(/Mac|menu bar|System Settings/);
   });
 });

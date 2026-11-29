@@ -629,6 +629,7 @@ export const ipc = {
   // plugin's relaunch closed the app without ever bringing it back. The Rust
   // side spawns the replacement first. Never resolves — the process is gone.
   relaunchApp: () => invoke<void>("app_relaunch"),
+  updatesAllowed: () => invoke<boolean>("updates_allowed"),
   noteTimeline: (noteId: string) =>
     invoke<TimelineEntry[]>("note_timeline", { noteId }),
   // Clean a note's transcript (#217): a model rewrites it as a clean read

@@ -15,6 +15,7 @@ import { Toggle } from "./Toggle";
 import { CustomModelField } from "../../../components/provider/CustomEndpoint";
 import type { PolicyRule } from "../../../lib/orgPolicy";
 import { ManagedRow } from "../ManagedRow";
+import { osWords } from "../../../lib/platform";
 
 type LocalModelSummary = {
   id: string;
@@ -143,7 +144,7 @@ export function ProviderConfigForm({
       ) : (
         <Row
           label="Provider"
-          description="Where audio is transcribed — on this Mac or a cloud API."
+          description={`Where audio is transcribed — on this ${osWords().device} or a cloud API.`}
           control={
             <Select
               value={provider}

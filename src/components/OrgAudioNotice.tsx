@@ -3,6 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import { ipc } from "../lib/ipc";
 import type { AudioSweep } from "../lib/orgPolicy";
 import { Modal } from "../pages/settings/components/Modal";
+import { osWords } from "../lib/platform";
 
 // The one-time notice for an organisation's `audio_forbidden`. The audio gate
 // is closed from the moment the policy arrives; this deletes what is already
@@ -58,7 +59,7 @@ export function OrgAudioNotice() {
         <div className="flex flex-col gap-4">
           <p className="text-sm leading-relaxed">
             {due.org_name} doesn't allow stored audio.{" "}
-            {due.all ? "Audio on this Mac will be deleted." : "Audio of its notes on this Mac will be deleted."}
+            {due.all ? `Audio on this ${osWords().device} will be deleted.` : `Audio of its notes on this ${osWords().device} will be deleted.`}
           </p>
           {error && <p className="text-xs text-[var(--color-danger)]">{error}</p>}
           <div className="flex justify-end">

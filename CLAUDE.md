@@ -55,7 +55,7 @@ Feature detail lives in `docs/features/` and `docs/architecture/`; read the link
 
 - Engine choice is per note in `diarize::choose_engine` (pure rule `engine_preference`); every pass goes through `diarize_and_maybe_clean`, which retries with the other engine. → [diarization and echo](docs/features/diarization-and-echo.md)
 - Speaker corrections after the split live in `refine_pieces`, which the transcript string, `serialize_timeline` and the diagnostics dump all run; never correct speakers in only one of them. A model's moves (`boundaries::review_note`) go into `timeline.jsonl`, and the transcript is rebuilt from it. → [diarization and echo](docs/features/diarization-and-echo.md#from-segments-to-turns)
-- Mirrored, pinned by tests reading the Rust files — change both: `DEFAULT_DIARIZE_MODEL` / `Engine::from_setting` / `NEMOTRON_MAX_SPEAKERS` ↔ `DEFAULT_DIARIZE_ENGINE` / `selectedDiarizeEngine` / `NEMOTRON_MAX_SPEAKERS`, and `Engine::label` ↔ `DIARIZE_ENGINE_LABEL` (all in `src/lib/diarizeEngine.ts`). `enginesToDownload` must fetch what `engine_preference` falls back to. Speaker counts (Auto, 1–12) come from one list, `src/lib/speakerCount.ts`.
+- Mirrored, pinned by tests reading the Rust files — change both: `DEFAULT_DIARIZE_MODEL` (one per platform) / `Engine::from_setting` / `NEMOTRON_MAX_SPEAKERS` ↔ `MAC_` / `WINDOWS_DEFAULT_DIARIZE_ENGINE` / `selectedDiarizeEngine` / `NEMOTRON_MAX_SPEAKERS`, and `Engine::label` ↔ `DIARIZE_ENGINE_LABEL` (all in `src/lib/diarizeEngine.ts`). `enginesToDownload` must fetch what `engine_preference` falls back to; Windows has Community-1 only. Speaker counts (Auto, 1–12) come from one list, `src/lib/speakerCount.ts`.
 - FluidAudio is **pinned exactly at 0.17.4**; any bump is checked for output changes. Never use a split W8A8 Nemotron preset (wrong on M1-class Neural Engines); check preset changes on M1–M3.
 - Community-1 threshold polarity: stored `community1_threshold` higher → **more** speakers. The sidecar converts it (`fluidAudioClusteringThreshold`); never pass it raw. The speaker-count hint is the control; don't try to fix `Auto` by re-tuning `clusteringThreshold` or adding automatic retries.
 - Echo-pass changes on takes over ten minutes must be judged against several baselines, never one; keep `echo-probe`'s `cancel` as the two-pass reference.
@@ -101,7 +101,7 @@ Feature detail lives in `docs/features/` and `docs/architecture/`; read the link
 ### Cloud session
 
 - The password is only a fallback and is dropped the first time the server answers `two_factor_required`. The sync worker never signs in; it reports `signed_out` / `two_factor_required`. A change made while a workspace is 2FA-locked is never dropped.
-- A managed configuration profile (`org_policy::managed`, source "This Mac's configuration") counts only forced values, reads a policy key of the wrong type as on, never sets retention, and pins `server_url` by writing `cloud_base_url` and dropping the whole stored account; forcing `audio_forbidden` to `true` owes the one-time audio sweep (`mac-configuration`). → [cloud and private notes](docs/features/cloud-and-private-notes.md)
+- A managed configuration profile (`org_policy::managed`, source "This Mac's configuration"; on Windows Group Policy, "This PC's configuration") counts only forced values, reads a policy key of the wrong type as on, never sets retention, and pins `server_url` by writing `cloud_base_url` and dropping the whole stored account; forcing `audio_forbidden` to `true` owes the one-time audio sweep (`mac-configuration`). → [cloud and private notes](docs/features/cloud-and-private-notes.md)
 
 ### Backend runtime
 
@@ -111,6 +111,12 @@ Feature detail lives in `docs/features/` and `docs/architecture/`; read the link
 - Secrets go through `crate::keychain` (`read` / `read_or` / `write`), cached per account on `AppState.keychain_cache`; not `keyring_core::Entry` directly; `keychain::entry` sets the store first.
 - HTTP clients come from `crate::http::client` / `client_builder` (cloud-sync: its own `http::client`), never `reqwest::Client::new` / `builder`: they turn proxies off (macOS proxy settings would catch local servers) and install ring, without which reqwest panics. A test enforces it.
 - `window.prompt` / `confirm` / `alert` are blocked in the Tauri webview; use inline UI or the Modal component.
+
+### Windows
+
+- Platform differences live behind `cfg` in the Rust app and `src/lib/platform.ts` in the UI; macOS behaviour stays byte-identical. → [windows](docs/architecture/windows.md)
+- Sidecars are found, started and steered only through `crate::sidecar` (`find`, `command`, `Control`). The Windows capture sidecar takes `pause` / `resume` / `stop` on stdin and treats EOF as stop; keep `audio-capture-win` and the Swift sidecar on one CLI and event contract.
+- The Windows build runs only by hand (`.github/workflows/windows.yml`, `workflow_dispatch`); never give it a push trigger.
 
 ### Frontend and design
 

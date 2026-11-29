@@ -52,7 +52,12 @@ use crate::{db, AppState};
 ///
 /// Written in the order [`accelFromEvent`](../../src/lib/hotkey.ts) produces,
 /// so re-recording this exact combination is a no-op rather than a re-register.
+#[cfg(not(windows))]
 pub const DEFAULT_RECORD_HOTKEY: &str = "Command+Control+KeyR";
+/// Windows has no ⌘, and Win-key combinations belong to the shell. Mirrored in
+/// `src/lib/hotkey.ts`.
+#[cfg(windows)]
+pub const DEFAULT_RECORD_HOTKEY: &str = "Control+Alt+KeyR";
 
 /// Settings row holding the accelerator. An empty value means "no hotkey";
 /// an absent row means "never configured", which resolves to the default.
@@ -316,12 +321,16 @@ fn in_pause_bars(ax: f32, ay: f32) -> bool {
     in_rounded_rect(ax, ay, PAUSE_BAR_CENTRE, PAUSE_BAR_HALF_W, PAUSE_HALF_H, PAUSE_RADIUS)
 }
 
+/// Windows draws tray icons as they are, on a light or a dark taskbar, so the
+/// bee is Humla's gold there; macOS recolours its black template.
+const IDLE_BEE: (u8, u8, u8) = if cfg!(windows) { (0xff, 0xdc, 0x6c) } else { (0, 0, 0) };
+
 /// The image for a glyph, paired with whether macOS should treat it as a
 /// template. Returned together so the two can never get out of step — a red
 /// disc drawn as a template would come out flat black.
 fn icon_for(glyph: TrayGlyph) -> (Image<'static>, bool) {
     let rgba = match glyph {
-        TrayGlyph::Idle => bee_glyph_rgba(ICON_PX, (0, 0, 0)),
+        TrayGlyph::Idle => bee_glyph_rgba(ICON_PX, IDLE_BEE),
         TrayGlyph::Recording => disc_glyph_rgba(ICON_PX, in_stop_square),
         TrayGlyph::Paused => disc_glyph_rgba(ICON_PX, in_pause_bars),
     };
@@ -453,7 +462,8 @@ pub(crate) fn validate_accel(accel: &str) -> Result<(), String> {
         )
     });
     if !has_real_modifier {
-        return Err("A global shortcut needs ⌘, ⌃ or ⌥ — otherwise it would swallow that key in every app.".into());
+        let keys = if cfg!(windows) { "Ctrl or Alt" } else { "⌘, ⌃ or ⌥" };
+        return Err(format!("A global shortcut needs {keys} — otherwise it would swallow that key in every app."));
     }
     Ok(())
 }

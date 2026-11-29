@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { selectedDiarizeEngine } from "./diarizeEngine";
+import { hasNemotron, selectedDiarizeEngine } from "./diarizeEngine";
 import { ipc, onDiarizeDownloadProgress, type DiarizeDownloadProgress } from "./ipc";
 import { writeSetting } from "./settingsBus";
 
@@ -34,7 +34,7 @@ export async function loadNemotronOffer(): Promise<void> {
   const was = current();
   const pending: OfferSetting = "pending";
   show(
-    offer === pending && selectedDiarizeEngine(engine) !== "nemotron3"
+    hasNemotron() && offer === pending && selectedDiarizeEngine(engine) !== "nemotron3"
       ? { stage: "offered", error: was.stage === "offered" ? was.error : null }
       : { stage: "hidden" },
   );

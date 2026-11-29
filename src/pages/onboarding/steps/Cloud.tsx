@@ -75,6 +75,7 @@ import { useCloudSignIn } from "../../../lib/useCloudSignIn";
 import { TwoFactorCodeForm } from "../../../components/TwoFactorCodeForm";
 import { MicrosoftSignIn } from "../../../components/MicrosoftSignIn";
 import { StepShell } from "../StepShell";
+import { osWords } from "../../../lib/platform";
 
 type Option = "solo" | "team" | "existing";
 
@@ -117,7 +118,7 @@ export function CloudStep({ ctx }: { ctx: StepContext }) {
       <StepShell
         icon={<Cloud size={26} strokeWidth={1.6} />}
         title="Humla Cloud"
-        subtitle="Humla is free on your Mac — Cloud is for teams: $5 per seat/mo after a 14-day trial."
+        subtitle={`Humla is free on your ${osWords().device} — Cloud is for teams: $5 per seat/mo after a 14-day trial.`}
       />
     );
   }
@@ -126,14 +127,14 @@ export function CloudStep({ ctx }: { ctx: StepContext }) {
     <StepShell
       icon={<Cloud size={26} strokeWidth={1.6} />}
       title="Humla Cloud"
-      subtitle="Humla is free on your Mac — Cloud is for teams: $5 per seat/mo after a 14-day trial."
+      subtitle={`Humla is free on your ${osWords().device} — Cloud is for teams: $5 per seat/mo after a 14-day trial.`}
     >
       <div className="w-full max-w-md flex flex-col gap-3 text-left">
         {/* Option 1 — Just me (free, preselected). */}
         <OptionCard
           icon={<User size={18} strokeWidth={1.8} />}
-          title="Just me, on this Mac"
-          blurb="Free forever. No account, nothing leaves your Mac."
+          title={`Just me, on this ${osWords().device}`}
+          blurb={`Free forever. No account, nothing leaves your ${osWords().device}.`}
           selected={option === "solo"}
           onSelect={() => setOption("solo")}
         />

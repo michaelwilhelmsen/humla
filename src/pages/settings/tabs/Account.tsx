@@ -12,7 +12,8 @@ import { ValuePill } from "../components/ValuePill";
 import { Toggle } from "../components/Toggle";
 import type { SettingsHook } from "../useSettings";
 import { ManagedRow } from "../ManagedRow";
-import { MANAGED_SOURCE, usePolicyGroups } from "../../../lib/orgPolicy";
+import { managedSource, usePolicyGroups } from "../../../lib/orgPolicy";
+import { osWords } from "../../../lib/platform";
 
 const inputCls =
   "w-full text-sm px-3 py-2 rounded-md border border-[var(--color-line-visible)] bg-[var(--color-surface)] focus:border-[var(--color-text-muted)] transition-colors";
@@ -69,7 +70,7 @@ export function InvitesSection() {
 function ServerRow({ url, managed }: { url: string; managed?: boolean }) {
   const value = <ValuePill>{url}</ValuePill>;
   return managed ? (
-    <ManagedRow label="Server" source={MANAGED_SOURCE} reason="" control={value} />
+    <ManagedRow label="Server" source={managedSource()} reason="" control={value} />
   ) : (
     <Row label="Server" control={value} />
   );
@@ -236,7 +237,7 @@ export function AccountTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
           <ServerRow url={status.base_url} managed={status.server_managed} />
           <Row
             label="Upload recording audio"
-            description="Transcripts and summaries always sync. Off keeps audio on this Mac. Personal notes never leave it."
+            description={`Transcripts and summaries always sync. Off keeps audio on this ${osWords().device}. Personal notes never leave it.`}
             control={
               <Toggle
                 label="Upload recording audio"
@@ -248,7 +249,7 @@ export function AccountTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
           {!status.server_managed && (
             <Row
               label="Disconnect server"
-              description="Signs you out. Your notes stay on this Mac."
+              description={`Signs you out. Your notes stay on this ${osWords().device}.`}
               control={
                 <Btn onClick={disconnect} disabled={busy} aria-label="Disconnect server">
                   <span className="inline-flex items-center gap-1.5">
@@ -357,7 +358,7 @@ export function AccountTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
     <Section title="Connect to sync">
       <div className="py-3.5 flex flex-col gap-3">
         <p className="text-sm text-[var(--color-text-muted)]">
-          Humla works fully offline. Your notes always live on your Mac first.
+          Humla works fully offline. Your notes always live on your {osWords().device} first.
         </p>
         {error && <div className="text-xs text-[var(--color-danger)]">{error}</div>}
         {/* Humla Cloud pitch: the one place the hosted offer gets to sell

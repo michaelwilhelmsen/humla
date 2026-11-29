@@ -30,6 +30,7 @@ import { TranscriptionStep } from "./steps/Transcription";
 import { SummaryStep } from "./steps/Summary";
 import { CloudStep } from "./steps/Cloud";
 import { DoneStep } from "./steps/Done";
+import { isWindows } from "../../lib/platform";
 
 // The step registry. Order comes from STEP_ORDER; this maps each ID to its
 // component. Every step is now real — the wizard walks end to end.
@@ -179,7 +180,7 @@ export function Onboarding({
     <div className="relative h-full w-full flex flex-col bg-[var(--color-canvas)]">
       {/* Drag strip so the frameless window is still movable and the macOS
           traffic lights stay grabbable (the takeover has no nav card). */}
-      <div data-tauri-drag-region className="absolute top-0 left-0 right-0 h-9 z-10" />
+      {!isWindows() && <div data-tauri-drag-region className="absolute top-0 left-0 right-0 h-9 z-10" />}
 
       {/* Soft progress bar. A thin animated fill — not dots, not a counter. */}
       <div

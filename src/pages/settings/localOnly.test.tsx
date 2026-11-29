@@ -7,7 +7,7 @@ import { TranscriptionTab } from "./tabs/Transcription";
 import { IntegrationsSection } from "./tabs/Integrations";
 import { mockTauri } from "../../test/tauri";
 import type { ProviderConfig } from "../../lib/ipc";
-import { MANAGED_SOURCE, NO_POLICY, type EffectivePolicy } from "../../lib/orgPolicy";
+import { managedSource, NO_POLICY, type EffectivePolicy } from "../../lib/orgPolicy";
 import { DEFAULTS, EMPTY_DIARIZE_STATE, EMPTY_LOCAL_STATE, type EditableKey } from "./types";
 
 const LOCAL_ONLY: EffectivePolicy = {
@@ -108,9 +108,9 @@ describe("under local_only", () => {
 describe("under a managed profile's local_only", () => {
   const MANAGED: EffectivePolicy = {
     ...NO_POLICY,
-    org_name: MANAGED_SOURCE,
+    org_name: managedSource(),
     local_only: true,
-    rules: [{ kind: "local_only", source: MANAGED_SOURCE, reason: "" }],
+    rules: [{ kind: "local_only", source: managedSource(), reason: "" }],
   };
 
   beforeEach(() => {

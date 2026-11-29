@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { ipc, onRecordingDiagnostic, onRecordingError, onTranscriptionKeptLocal, onRecordingStatus, onSummary, onSummaryStatus, onTitleStatus, onCleanStatus, onTranscribeStatus, onDiarizeStatus, onTranscript, onTranscriptReplaced, onNotesChanged, onSyncStatus, onSyncConflict, onLocalWhisperProgress, onLocalWhisperDownloadError, type Client, type Folder, type Note, type RecordingDiagnostic, type RecordingStatus, type Step } from "./ipc";
 import { onOrgInvitesChanged, useCloudStore } from "./cloud";
+import { osWords } from "./platform";
 
 type NotesState = {
   notes: Note[];
@@ -401,7 +402,7 @@ let recordingNoteId: string | null = null;
 // when it finishes we can tell the user if the file yielded no transcript.
 let importingNoteId: string | null = null;
 export function keptLocalMessage(source: string): string {
-  return `Transcription stays on this Mac for ${source || "your organisation"}.`;
+  return `Transcription stays on this ${osWords().device} for ${source || "your organisation"}.`;
 }
 
 export function bindBackendListeners() {

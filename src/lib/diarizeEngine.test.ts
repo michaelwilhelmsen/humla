@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 import commandsRs from "../../src-tauri/src/commands.rs?raw";
 import diarizeRs from "../../src-tauri/src/diarize.rs?raw";
 import { mockTauri } from "../test/tauri";
+import { setPlatform } from "./platform";
 import type { DiarizeEngine } from "./ipc";
 import {
-  DEFAULT_DIARIZE_ENGINE,
+  MAC_DEFAULT_DIARIZE_ENGINE,
   NEMOTRON_MAX_SPEAKERS,
+  WINDOWS_DEFAULT_DIARIZE_ENGINE,
+  defaultDiarizeEngine,
   downloadDiarizeModels,
   downloadProgress,
   enginesToDownload,
@@ -13,8 +16,12 @@ import {
 } from "./diarizeEngine";
 
 describe("diarizeEngine.ts mirrors the Rust side", () => {
-  it("has the same default engine as commands.rs", () => {
-    expect(commandsRs).toContain(`const DEFAULT_DIARIZE_MODEL: &str = "${DEFAULT_DIARIZE_ENGINE}";`);
+  it("has the same default engine as commands.rs, per platform", () => {
+    expect(commandsRs).toContain(`const DEFAULT_DIARIZE_MODEL: &str = "${MAC_DEFAULT_DIARIZE_ENGINE}";`);
+    expect(commandsRs).toContain(`const DEFAULT_DIARIZE_MODEL: &str = "${WINDOWS_DEFAULT_DIARIZE_ENGINE}";`);
+    expect(commandsRs).toMatch(
+      new RegExp(`#\\[cfg\\(windows\\)\\]\\s*const DEFAULT_DIARIZE_MODEL: &str = "${WINDOWS_DEFAULT_DIARIZE_ENGINE}";`),
+    );
   });
 
   it("has the same Nemotron speaker limit as diarize.rs", () => {
@@ -90,6 +97,16 @@ describe("downloadDiarizeModels", () => {
     const { downloads, done } = run({ failing: ["community1"] });
     await done;
     expect(downloads).toEqual(["community1", "nemotron3"]);
+  });
+});
+
+describe("on Windows, where only Community-1 exists", () => {
+  it("defaults to, selects and downloads Community-1 alone", async () => {
+    setPlatform("windows");
+    expect(defaultDiarizeEngine()).toBe("community1");
+    expect(selectedDiarizeEngine(null)).toBe("community1");
+    expect(selectedDiarizeEngine("nemotron3")).toBe("community1");
+    expect(enginesToDownload("nemotron3")).toEqual(["community1"]);
   });
 });
 

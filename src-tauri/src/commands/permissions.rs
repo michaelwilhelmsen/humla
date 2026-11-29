@@ -83,7 +83,7 @@ async fn run_sidecar_cmd_for(
     timeout: std::time::Duration,
 ) -> Result<String, String> {
     let path = super::sidecar_path(app)?;
-    let child = tokio::process::Command::new(&path)
+    let child = crate::sidecar::command(&path)
         .arg(mode)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -142,23 +142,31 @@ pub async fn permissions_request(app: AppHandle, kind: String) -> Result<Permiss
 
 #[tauri::command]
 pub async fn permissions_open_settings(kind: String) -> Result<(), String> {
-    let url = match kind.as_str() {
+    let url = settings_url(&kind).ok_or("unknown kind")?;
+    open::that_detached(url).map_err(|e| format!("open: {e}"))
+}
+
+#[cfg(target_os = "macos")]
+fn settings_url(kind: &str) -> Option<&'static str> {
+    Some(match kind {
         "microphone" => "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone",
         // System Audio Recording is listed in the same pane.
         "screen" | "systemAudio" => {
             "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"
         }
         "notifications" => "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=no.humla.app",
-        _ => return Err("unknown kind".into()),
-    };
-    tokio::process::Command::new("open")
-        .arg(url)
-        .spawn()
-        .map_err(|e| format!("open: {e}"))?
-        .wait()
-        .await
-        .map_err(|e| e.to_string())?;
-    Ok(())
+        _ => return None,
+    })
+}
+
+/// Windows asks no permission for system audio, so there is no page for it.
+#[cfg(not(target_os = "macos"))]
+fn settings_url(kind: &str) -> Option<&'static str> {
+    Some(match kind {
+        "microphone" => "ms-settings:privacy-microphone",
+        "notifications" => "ms-settings:notifications",
+        _ => return None,
+    })
 }
 
 #[cfg(test)]

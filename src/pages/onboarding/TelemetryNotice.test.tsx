@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { mockTauri } from "../../test/tauri";
-import { MANAGED_SOURCE, NO_POLICY, type EffectivePolicy } from "../../lib/orgPolicy";
+import { managedSource, NO_POLICY, type EffectivePolicy } from "../../lib/orgPolicy";
 import { TelemetryNotice } from "./TelemetryNotice";
 
 const telemetryOff: EffectivePolicy = {
@@ -52,9 +52,9 @@ describe("TelemetryNotice", () => {
   it("never opts in under this Mac's configuration, before any sign-in", async () => {
     const managed: EffectivePolicy = {
       ...NO_POLICY,
-      org_name: MANAGED_SOURCE,
+      org_name: managedSource(),
       telemetry_off: true,
-      rules: [{ kind: "telemetry_off", source: MANAGED_SOURCE, reason: "" }],
+      rules: [{ kind: "telemetry_off", source: managedSource(), reason: "" }],
     };
     const { writes, events } = backend(null, () => ({ policy: managed, device: managed, orgs: [], retention: {} }));
     render(<TelemetryNotice />);
