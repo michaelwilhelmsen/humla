@@ -306,7 +306,7 @@ pub async fn locate(app_data: &Path) -> Option<PathBuf> {
 /// The version Humla runs. Without `--no-auto-update` the CLI reports the
 /// newer copy it would update itself to.
 pub async fn version(binary: &Path) -> Option<String> {
-    let run = tokio::process::Command::new(binary)
+    let run = crate::sidecar::command(binary)
         .args(["--no-auto-update", "--version"])
         .stdin(std::process::Stdio::null())
         .kill_on_drop(true)
@@ -402,9 +402,9 @@ mod tests {
         assert_eq!(
             managed_paths(dir.path()),
             [
-                root.join(VERSION).join("copilot"),
-                root.join("1.0.120/copilot"),
-                root.join("1.0.115/copilot"),
+                root.join(VERSION).join(BIN),
+                root.join("1.0.120").join(BIN),
+                root.join("1.0.115").join(BIN),
             ]
         );
     }
@@ -413,17 +413,18 @@ mod tests {
     fn a_download_leaves_only_the_pinned_version() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path().join("copilot");
-        write(&root.join("1.0.104/copilot"), MACH_O);
-        write(&root.join(VERSION).join("copilot"), MACH_O);
+        write(&root.join("1.0.104").join(BIN), MACH_O);
+        write(&root.join(VERSION).join(BIN), MACH_O);
         std::fs::create_dir_all(root.join("notes")).unwrap();
 
         remove_other_downloads(dir.path());
 
         assert!(!root.join("1.0.104").exists());
-        assert!(root.join(VERSION).join("copilot").is_file());
+        assert!(root.join(VERSION).join(BIN).is_file());
         assert!(root.join("notes").is_dir());
     }
 
+    #[cfg(not(windows))]
     #[test]
     fn candidates_run_from_explicit_to_the_login_shell() {
         let home = Path::new("/Users/u");
@@ -510,6 +511,7 @@ mod tests {
         assert_eq!(native_binary(&link, "x86_64"), None);
     }
 
+    #[cfg(not(windows))]
     #[test]
     fn a_hoisted_platform_package_is_found_too() {
         let dir = tempfile::tempdir().unwrap();

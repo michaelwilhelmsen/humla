@@ -80,8 +80,14 @@ jobs:
           Get-ChildItem src-tauri/binaries/*-x86_64-pc-windows-msvc.exe | ForEach-Object {
             if ($_.Length -eq 0) { throw "$($_.Name) is still a placeholder" }
           }
-          $features = if ("${{ inputs.vulkan }}" -eq "true") { "--features", "vulkan" } else { @() }
-          pnpm tauri build --target x86_64-pc-windows-msvc -- @features
+          # An absolute path without spaces, so the sign command neither depends on
+          # the CLI's working directory nor needs quoting.
+          $script = (Resolve-Path scripts/sign-windows.ps1).Path
+          if ($script -match " ") { throw "the checkout path has a space: $script" }
+          $sign = @{ bundle = @{ windows = @{ signCommand = "powershell -NoProfile -ExecutionPolicy Bypass -File $script %1" } } }
+          $sign | ConvertTo-Json -Depth 4 | Set-Content -Encoding utf8 "$env:RUNNER_TEMP/sign.json"
+          $features = if ("${{ inputs.vulkan }}" -eq "true") { @("--features", "vulkan") } else { @() }
+          pnpm tauri build --target x86_64-pc-windows-msvc --config "$env:RUNNER_TEMP/sign.json" @features
 
       - uses: actions/upload-artifact@v4
         with:

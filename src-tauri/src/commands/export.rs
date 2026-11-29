@@ -247,7 +247,7 @@ fn is_m4a(path: &Path) -> bool {
 /// decodes it to.
 #[cfg(not(target_os = "macos"))]
 fn m4a_duration_ms(path: &Path) -> Option<u64> {
-    crate::aac::decode_16k_mono(path).ok().map(|s| s.len() as u64 / 16)
+    crate::aac::length_16k_mono(path).map(|samples| samples / 16)
 }
 
 /// A take's AAC playback length, from `afinfo`. Only 16 kHz mono counts, the

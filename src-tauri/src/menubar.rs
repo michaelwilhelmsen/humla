@@ -54,10 +54,10 @@ use crate::{db, AppState};
 /// so re-recording this exact combination is a no-op rather than a re-register.
 #[cfg(not(windows))]
 pub const DEFAULT_RECORD_HOTKEY: &str = "Command+Control+KeyR";
-/// Windows has no ⌘, and Win-key combinations belong to the shell. Mirrored in
-/// `src/lib/hotkey.ts`.
+/// Windows has no ⌘, Win-key combinations belong to the shell, and Ctrl+Alt is
+/// AltGr on European layouts, so Shift joins it. Mirrored in `src/lib/hotkey.ts`.
 #[cfg(windows)]
-pub const DEFAULT_RECORD_HOTKEY: &str = "Control+Alt+KeyR";
+pub const DEFAULT_RECORD_HOTKEY: &str = "Control+Alt+Shift+KeyR";
 
 /// Settings row holding the accelerator. An empty value means "no hotkey";
 /// an absent row means "never configured", which resolves to the default.
@@ -74,6 +74,7 @@ const ID_START: &str = "menubar-start";
 const ID_STOP: &str = "menubar-stop";
 const ID_OPEN: &str = "menubar-open";
 const ID_QUIT: &str = "menubar-quit";
+const ID_UPDATES: &str = "menubar-updates";
 
 /// Live menu-bar handles, managed on the app so [`on_phase`] can reach them
 /// from the recording pipeline.
@@ -350,17 +351,16 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     let stop = MenuItem::with_id(app, ID_STOP, "Stop recording", false, None::<&str>)?;
     let open = MenuItem::with_id(app, ID_OPEN, "Open Humla", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, ID_QUIT, "Quit Humla", true, None::<&str>)?;
-    let menu = Menu::with_items(
-        app,
-        &[
-            &start,
-            &stop,
-            &PredefinedMenuItem::separator(app)?,
-            &open,
-            &PredefinedMenuItem::separator(app)?,
-            &quit,
-        ],
-    )?;
+    // On macOS this lives in the app menu, which Windows doesn't have.
+    let updates = MenuItem::with_id(app, ID_UPDATES, "Check for updates…", true, None::<&str>)?;
+    let separator = PredefinedMenuItem::separator(app)?;
+    let separator2 = PredefinedMenuItem::separator(app)?;
+    let mut items: Vec<&dyn tauri::menu::IsMenuItem<tauri::Wry>> = vec![&start, &stop, &separator, &open];
+    if cfg!(windows) {
+        items.push(&updates);
+    }
+    items.extend([&separator2 as &dyn tauri::menu::IsMenuItem<tauri::Wry>, &quit]);
+    let menu = Menu::with_items(app, &items)?;
 
     let tray = TrayIconBuilder::with_id("humla-tray")
         .icon(icon_for(TrayGlyph::Idle).0)
@@ -376,6 +376,10 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
             // can never resolve to the wrong one.
             ID_START | ID_STOP => toggle_recording(app),
             ID_OPEN => show_main_window(app),
+            ID_UPDATES => {
+                show_main_window(app);
+                let _ = app.emit("menu://check-for-updates", ());
+            }
             ID_QUIT => app.exit(0),
             _ => {}
         })

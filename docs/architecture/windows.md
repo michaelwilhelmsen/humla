@@ -28,7 +28,7 @@ The plan and its decisions are in [research/windows-port.md](../research/windows
 
 ## Building
 
-`tauri.windows.conf.json` overlays the macOS config: MSI target, `.ico`, no Metal resource, offline WebView2, a fixed upgrade code, and `scripts/sign-windows.ps1` as the sign command (`HUMLA_WIN_SIGN` = `artifact` or `signtool`; unset leaves it unsigned).
+`tauri.windows.conf.json` overlays the macOS config: MSI target, `.ico`, no Metal resource, offline WebView2, and a fixed upgrade code. The workflow adds `scripts/sign-windows.ps1` as the sign command by absolute path (`HUMLA_WIN_SIGN` = `artifact` or `signtool`; unset leaves it unsigned); a local `tauri build` signs nothing.
 
 `.github/workflows/windows.yml` builds everything on `windows-latest`. It runs only when started by hand, and GitHub offers a manual run only once the file is on the default branch.
 

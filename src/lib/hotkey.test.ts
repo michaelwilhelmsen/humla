@@ -97,10 +97,10 @@ describe("formatAccel", () => {
 });
 
 describe("on Windows", () => {
-  it("defaults to Ctrl+Alt+R", () => {
+  it("defaults to Ctrl+Alt+Shift+R", () => {
     setPlatform("windows");
     expect(defaultRecordHotkey()).toBe(WINDOWS_RECORD_HOTKEY);
-    expect(formatAccel(defaultRecordHotkey())).toBe("Ctrl+Alt+R");
+    expect(formatAccel(defaultRecordHotkey())).toBe("Ctrl+Alt+Shift+R");
   });
 
   it("spells modifiers out in Windows' order", () => {
@@ -114,7 +114,7 @@ describe("on Windows", () => {
   // The default must be a combination accelFromEvent would record, so
   // pressing it again is a no-op.
   it("records the default exactly as it is written", () => {
-    expect(accelFromEvent(key("KeyR", { ctrlKey: true, altKey: true }))).toBe(WINDOWS_RECORD_HOTKEY);
+    expect(accelFromEvent(key("KeyR", { ctrlKey: true, altKey: true, shiftKey: true }))).toBe(WINDOWS_RECORD_HOTKEY);
   });
 
   it("names the modifiers a Windows keyboard has", () => {

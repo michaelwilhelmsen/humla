@@ -70,6 +70,19 @@ pub fn decode_16k_mono(path: &Path) -> anyhow::Result<Vec<i16>> {
     Ok(out)
 }
 
+/// A 16 kHz AAC file's length in samples, from its headers alone. The sample
+/// entry's channel count can't be trusted (Apple's encoder writes 2 for mono),
+/// so mono is left for [`decode_16k_mono`] to check.
+pub fn length_16k_mono(path: &Path) -> Option<u64> {
+    let bytes = std::fs::read(path).ok()?;
+    let t = Track::read(&bytes)?;
+    if t.media_scale != 16_000 {
+        return None;
+    }
+    let (skip, keep) = edit_window(&bytes).unwrap_or((0, None));
+    Some(keep.unwrap_or_else(|| t.media_duration.saturating_sub(skip)))
+}
+
 /// The encoder's priming and padding: the samples to skip at the start and,
 /// when the file says, how many to keep after them. Apple's encoder writes them
 /// as iTunes gapless info, other encoders as an edit list.
@@ -77,13 +90,16 @@ fn edit_window(bytes: &[u8]) -> Option<(u64, Option<u64>)> {
     itunes_gapless(bytes).or_else(|| edit_list(bytes))
 }
 
-/// `iTunSMPB`: hex fields, the second the priming and the fourth the length.
+/// `iTunSMPB` in moov/udta/meta/ilst: hex fields, the second the priming and
+/// the fourth the length.
 fn itunes_gapless(bytes: &[u8]) -> Option<(u64, Option<u64>)> {
-    let at = bytes.windows(8).position(|w| w == b"iTunSMPB")?;
-    let rest = &bytes[at..];
-    let data = rest.windows(4).position(|w| w == b"data")?;
-    let size = u32_at(rest, data.checked_sub(4)?)? as usize;
-    let text = rest.get(data + 12..data - 4 + size)?;
+    let udta = path(bytes, &[b"moov", b"udta"])?;
+    let meta = child(udta, b"meta")?;
+    let ilst = child(meta.get(4..)?, b"ilst")?;
+    let freeform = boxes(ilst).filter(|(kind, _)| kind == b"----").map(|(_, body)| body).find(|body| {
+        child(body, b"name").and_then(|n| n.get(4..)) == Some(b"iTunSMPB".as_slice())
+    })?;
+    let text = child(freeform, b"data")?.get(8..)?;
     let fields: Vec<u64> = std::str::from_utf8(text)
         .ok()?
         .split_whitespace()
@@ -94,9 +110,10 @@ fn itunes_gapless(bytes: &[u8]) -> Option<(u64, Option<u64>)> {
 }
 
 fn edit_list(bytes: &[u8]) -> Option<(u64, Option<u64>)> {
-    let movie_scale = full_box_field(bytes, b"mvhd", 12)?;
-    let media_scale = full_box_field(bytes, b"mdhd", 12)?;
-    let elst = find_box(bytes, b"elst")?;
+    let movie_scale = timescale(path(bytes, &[b"moov", b"mvhd"])?)?;
+    let trak = path(bytes, &[b"moov", b"trak"])?;
+    let media_scale = Track::read(bytes)?.media_scale;
+    let elst = path(trak, &[b"edts", b"elst"])?;
     let version = *elst.first()?;
     if u32_at(elst, 4)? == 0 {
         return None;
@@ -111,29 +128,65 @@ fn edit_list(bytes: &[u8]) -> Option<(u64, Option<u64>)> {
     Some((skip, keep))
 }
 
-/// A 32-bit field `offset` bytes into a version-0 full box's payload.
-fn full_box_field(bytes: &[u8], kind: &[u8; 4], offset: usize) -> Option<u32> {
-    let payload = find_box(bytes, kind)?;
-    if *payload.first()? != 0 {
-        // Version 1 widens the times before the timescale by eight bytes.
-        return u32_at(payload, offset + 8);
-    }
-    u32_at(payload, offset)
+/// The first track's timescale and length.
+struct Track {
+    media_scale: u32,
+    media_duration: u64,
 }
 
-/// The payload of the first box of `kind`, found by its type bytes.
-fn find_box<'a>(bytes: &'a [u8], kind: &[u8; 4]) -> Option<&'a [u8]> {
-    let at = bytes.windows(4).position(|w| w == kind)?;
-    let size = u32_at(bytes, at.checked_sub(4)?)? as usize;
-    bytes.get(at + 4..(at - 4).checked_add(size)?)
+impl Track {
+    fn read(bytes: &[u8]) -> Option<Track> {
+        let trak = path(bytes, &[b"moov", b"trak"])?;
+        let mdia = child(trak, b"mdia")?;
+        let mdhd = child(mdia, b"mdhd")?;
+        let media_duration = match *mdhd.first()? {
+            1 => u64_at(mdhd, 24)?,
+            _ => u32_at(mdhd, 16)? as u64,
+        };
+        Some(Track { media_scale: timescale(mdhd)?, media_duration })
+    }
+}
+
+/// The timescale of an `mvhd` or `mdhd` body.
+fn timescale(body: &[u8]) -> Option<u32> {
+    u32_at(body, if *body.first()? == 1 { 20 } else { 12 })
+}
+
+/// The boxes laid end to end in `buf`, as (type, body).
+fn boxes(buf: &[u8]) -> impl Iterator<Item = ([u8; 4], &[u8])> {
+    let mut at = 0usize;
+    std::iter::from_fn(move || {
+        let size = u32_at(buf, at)? as u64;
+        let kind: [u8; 4] = buf.get(at + 4..at + 8)?.try_into().ok()?;
+        let (header, size) = match size {
+            0 => (8, (buf.len() - at) as u64),
+            1 => (16, u64_at(buf, at + 8)?),
+            n => (8, n),
+        };
+        let end = at.checked_add(usize::try_from(size).ok()?)?;
+        if size < header as u64 || end > buf.len() {
+            return None;
+        }
+        let body = &buf[at + header..end];
+        at = end;
+        Some((kind, body))
+    })
+}
+
+fn child<'a>(buf: &'a [u8], kind: &[u8; 4]) -> Option<&'a [u8]> {
+    boxes(buf).find(|(k, _)| k == kind).map(|(_, body)| body)
+}
+
+fn path<'a>(buf: &'a [u8], kinds: &[&[u8; 4]]) -> Option<&'a [u8]> {
+    kinds.iter().try_fold(buf, |inner, kind| child(inner, kind))
 }
 
 fn u32_at(b: &[u8], i: usize) -> Option<u32> {
-    Some(u32::from_be_bytes(b.get(i..i + 4)?.try_into().ok()?))
+    Some(u32::from_be_bytes(b.get(i..i.checked_add(4)?)?.try_into().ok()?))
 }
 
 fn u64_at(b: &[u8], i: usize) -> Option<u64> {
-    Some(u64::from_be_bytes(b.get(i..i + 8)?.try_into().ok()?))
+    Some(u64::from_be_bytes(b.get(i..i.checked_add(8)?)?.try_into().ok()?))
 }
 
 #[cfg(all(test, target_os = "macos"))]
@@ -166,6 +219,51 @@ mod tests {
         let decoded = super::decode_16k_mono(&m4a).unwrap();
         assert_eq!(decoded.len(), reference.len());
         assert_eq!(decoded.len(), tone.len());
+        assert_eq!(super::length_16k_mono(&m4a), Some(tone.len() as u64), "the headers agree");
         assert!(decoded.iter().any(|s| s.unsigned_abs() > 1_000), "the tone survives");
+    }
+}
+
+#[cfg(test)]
+mod box_tests {
+    use super::*;
+
+    fn bx(kind: &[u8; 4], body: &[u8]) -> Vec<u8> {
+        let mut out = ((body.len() + 8) as u32).to_be_bytes().to_vec();
+        out.extend_from_slice(kind);
+        out.extend_from_slice(body);
+        out
+    }
+
+    fn full_v0(fields: &[u32]) -> Vec<u8> {
+        let mut out = vec![0u8; 4];
+        for f in fields {
+            out.extend_from_slice(&f.to_be_bytes());
+        }
+        out
+    }
+
+    /// An `mdat` holding the bytes `elst` ahead of a moov with an edit list.
+    fn file_with_edit_list() -> Vec<u8> {
+        let mvhd = bx(b"mvhd", &full_v0(&[0, 0, 1000, 3000]));
+        let mdhd = bx(b"mdhd", &full_v0(&[0, 0, 16_000, 50_176]));
+        let elst = bx(b"elst", &full_v0(&[1, 3000, 2112, 0x0001_0000]));
+        let trak = bx(b"trak", &[bx(b"edts", &elst), bx(b"mdia", &mdhd)].concat());
+        let moov = bx(b"moov", &[mvhd, trak].concat());
+        let mdat = bx(b"mdat", b"\0\0\0\x10elst\0\0\0\0\xff\xff\xff\xff");
+        [bx(b"ftyp", b"M4A "), mdat, moov].concat()
+    }
+
+    #[test]
+    fn the_edit_list_is_read_from_the_track_not_from_the_audio() {
+        assert_eq!(edit_window(&file_with_edit_list()), Some((2112, Some(48_000))));
+    }
+
+    #[test]
+    fn a_truncated_box_ends_the_walk() {
+        let mut file = file_with_edit_list();
+        file.truncate(file.len() - 3);
+        assert_eq!(edit_window(&file), None);
+        assert_eq!(boxes(&[0, 0, 0, 4, b'f', b'r']).count(), 0);
     }
 }

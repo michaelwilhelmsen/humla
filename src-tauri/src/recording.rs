@@ -1631,9 +1631,15 @@ mod tests {
     const BUSY: &str = "already recording";
 
     fn a_sleeping_child() -> Child {
-        tokio::process::Command::new("sleep")
-            .arg("30")
-            .kill_on_drop(true)
+        #[cfg(unix)]
+        let mut cmd = tokio::process::Command::new("sleep");
+        #[cfg(unix)]
+        cmd.arg("30");
+        #[cfg(windows)]
+        let mut cmd = tokio::process::Command::new("powershell");
+        #[cfg(windows)]
+        cmd.args(["-NoProfile", "-Command", "Start-Sleep -Seconds 30"]);
+        cmd.kill_on_drop(true)
             .spawn()
             .expect("spawn sleep")
     }

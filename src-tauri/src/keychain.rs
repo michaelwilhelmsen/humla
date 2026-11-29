@@ -85,13 +85,19 @@ pub fn write(cache: &Cache, account: &'static str, value: Option<&str>) -> Resul
 }
 
 /// The Windows Credential Manager holds at most 2560 bytes of UTF-16 per
-/// entry, so a longer secret is split across `<account>.partN` entries and the
-/// account itself names how many there are.
+/// entry, so a longer secret is split across `<account>.part<gen>.<i>` entries
+/// and the account itself names the generation and how many there are. A write
+/// lands a new generation before the account points at it, so a failure part
+/// way leaves the old secret readable.
 const PART_UNITS: Option<usize> = if cfg!(windows) { Some(1200) } else { None };
 const PARTS_MARK: &str = "\u{1}humla-parts:";
 
-fn part_account(account: &str, i: usize) -> String {
-    format!("{account}.part{i}")
+fn part_account(account: &str, generation: u32, i: usize) -> String {
+    format!("{account}.part{generation}.{i}")
+}
+
+fn parts_mark(generation: u32, count: usize) -> String {
+    format!("{PARTS_MARK}{generation}:{count}")
 }
 
 /// `value` cut into pieces of at most `units` UTF-16 code units each.
@@ -109,57 +115,96 @@ fn split_units(value: &str, units: usize) -> Vec<String> {
     parts
 }
 
-fn parts_count(stored: &str) -> Option<usize> {
-    stored.strip_prefix(PARTS_MARK)?.parse().ok()
+/// The generation and part count an account's mark names.
+fn parts_of(stored: &str) -> Option<(u32, usize)> {
+    let (generation, count) = stored.strip_prefix(PARTS_MARK)?.split_once(':')?;
+    Some((generation.parse().ok()?, count.parse().ok()?))
+}
+
+/// Makes the entry for an account; the store's own in production.
+type MakeEntry<'a> = &'a dyn Fn(&str) -> Result<Entry, Error>;
+
+fn store_entry(account: &str) -> Result<Entry, Error> {
+    Entry::new(SERVICE, account)
 }
 
 fn get(entry: &Entry, account: &str) -> Result<String, Error> {
+    get_with(entry, account, &store_entry)
+}
+
+fn set(entry: &Entry, account: &str, value: &str) -> Result<(), String> {
+    set_with(entry, account, value, &store_entry, PART_UNITS)
+}
+
+fn delete(entry: &Entry, account: &str) -> Result<(), String> {
+    let old = current_parts(entry, PART_UNITS);
+    match entry.delete_credential() {
+        Ok(()) | Err(Error::NoEntry) => {}
+        Err(e) => return Err(format!("keychain delete: {e}")),
+    }
+    if let Some((generation, n)) = old {
+        delete_parts(account, generation, n, &store_entry);
+    }
+    Ok(())
+}
+
+fn get_with(entry: &Entry, account: &str, make: MakeEntry) -> Result<String, Error> {
     let stored = entry.get_password()?;
-    let Some(n) = parts_count(&stored) else { return Ok(stored) };
+    let Some((generation, n)) = parts_of(&stored) else { return Ok(stored) };
     let mut value = String::new();
     for i in 0..n {
-        value.push_str(&Entry::new(SERVICE, &part_account(account, i))?.get_password()?);
+        value.push_str(&make(&part_account(account, generation, i))?.get_password()?);
     }
     Ok(value)
 }
 
-fn set(entry: &Entry, account: &str, value: &str) -> Result<(), String> {
+/// The parts the account points at now. Never read where secrets aren't split,
+/// so macOS asks the Keychain nothing extra.
+fn current_parts(entry: &Entry, units: Option<usize>) -> Option<(u32, usize)> {
+    units?;
+    entry.get_password().ok().as_deref().and_then(parts_of)
+}
+
+fn set_with(
+    entry: &Entry,
+    account: &str,
+    value: &str,
+    make: MakeEntry,
+    units: Option<usize>,
+) -> Result<(), String> {
     let fail = |e: Error| format!("keychain write: {e}");
-    delete_parts(entry, account)?;
-    match PART_UNITS.filter(|units| value.encode_utf16().count() > *units) {
-        None => entry.set_password(value).map_err(fail),
+    let old = current_parts(entry, units);
+    match units.filter(|units| value.encode_utf16().count() > *units) {
+        None => entry.set_password(value).map_err(fail)?,
         Some(units) => {
+            let generation = old.map_or(0, |(g, _)| g.wrapping_add(1));
             let parts = split_units(value, units);
             for (i, part) in parts.iter().enumerate() {
-                Entry::new(SERVICE, &part_account(account, i))
-                    .and_then(|e| e.set_password(part))
-                    .map_err(fail)?;
+                let written = make(&part_account(account, generation, i)).and_then(|e| e.set_password(part));
+                if let Err(e) = written {
+                    delete_parts(account, generation, i, make);
+                    return Err(fail(e));
+                }
             }
-            entry.set_password(&format!("{PARTS_MARK}{}", parts.len())).map_err(fail)
+            if let Err(e) = entry.set_password(&parts_mark(generation, parts.len())) {
+                delete_parts(account, generation, parts.len(), make);
+                return Err(fail(e));
+            }
         }
     }
-}
-
-fn delete(entry: &Entry, account: &str) -> Result<(), String> {
-    delete_parts(entry, account)?;
-    match entry.delete_credential() {
-        Ok(()) | Err(Error::NoEntry) => Ok(()),
-        Err(e) => Err(format!("keychain delete: {e}")),
-    }
-}
-
-fn delete_parts(entry: &Entry, account: &str) -> Result<(), String> {
-    if PART_UNITS.is_none() {
-        return Ok(());
-    }
-    let Some(n) = entry.get_password().ok().as_deref().and_then(parts_count) else { return Ok(()) };
-    for i in 0..n {
-        match Entry::new(SERVICE, &part_account(account, i)).and_then(|e| e.delete_credential()) {
-            Ok(()) | Err(Error::NoEntry) => {}
-            Err(e) => return Err(format!("keychain delete: {e}")),
-        }
+    if let Some((generation, n)) = old {
+        delete_parts(account, generation, n, make);
     }
     Ok(())
+}
+
+/// Best effort: a part left behind is unreachable, never read.
+fn delete_parts(account: &str, generation: u32, count: usize, make: MakeEntry) {
+    for i in 0..count {
+        if let Ok(e) = make(&part_account(account, generation, i)) {
+            let _ = e.delete_credential();
+        }
+    }
 }
 
 fn non_blank(s: &str) -> Option<String> {
@@ -181,8 +226,29 @@ mod tests {
     }
 
     #[test]
-    fn only_the_mark_names_a_part_count() {
-        assert_eq!(parts_count(&format!("{PARTS_MARK}3")), Some(3));
-        assert_eq!(parts_count("sk-humla-parts:3"), None);
+    fn only_the_mark_names_parts() {
+        assert_eq!(parts_of(&parts_mark(4, 3)), Some((4, 3)));
+        assert_eq!(parts_of("sk-humla-parts:4:3"), None);
+        assert_eq!(parts_of(&format!("{PARTS_MARK}3")), None);
+    }
+
+    /// The split path, against an in-memory store of the test's own.
+    #[test]
+    fn a_long_secret_survives_rewrites_and_its_old_parts_go() {
+        use keyring_core::api::CredentialStoreApi;
+        let store = keyring_core::mock::Store::new().unwrap();
+        let make = |a: &str| store.build(SERVICE, a, None);
+        let account = "split-test";
+        let entry = make(account).unwrap();
+        let long = "x".repeat(3000);
+        let longer = "y".repeat(2500);
+        set_with(&entry, account, &long, &make, Some(1200)).unwrap();
+        assert_eq!(get_with(&entry, account, &make).unwrap(), long);
+        set_with(&entry, account, &longer, &make, Some(1200)).unwrap();
+        assert_eq!(get_with(&entry, account, &make).unwrap(), longer);
+        assert!(make(&part_account(account, 0, 0)).unwrap().get_password().is_err(), "generation 0 is gone");
+        set_with(&entry, account, "short", &make, Some(1200)).unwrap();
+        assert_eq!(get_with(&entry, account, &make).unwrap(), "short");
+        assert!(make(&part_account(account, 1, 0)).unwrap().get_password().is_err(), "generation 1 is gone");
     }
 }

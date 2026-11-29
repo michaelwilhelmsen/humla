@@ -10,11 +10,11 @@
 import type { RecordingPhase } from "./ipc";
 import { isWindows } from "./platform";
 
-// ⌃⌘R on macOS, Ctrl+Alt+R on Windows. See `DEFAULT_RECORD_HOTKEY` in
+// ⌃⌘R on macOS, Ctrl+Alt+Shift+R on Windows. See `DEFAULT_RECORD_HOTKEY` in
 // `src-tauri/src/menubar.rs` for why these combinations and not others — it is
 // the half of the pair that carries the reasoning. Change both.
 export const MAC_RECORD_HOTKEY = "Command+Control+KeyR";
-export const WINDOWS_RECORD_HOTKEY = "Control+Alt+KeyR";
+export const WINDOWS_RECORD_HOTKEY = "Control+Alt+Shift+KeyR";
 
 export function defaultRecordHotkey(): string {
   return isWindows() ? WINDOWS_RECORD_HOTKEY : MAC_RECORD_HOTKEY;

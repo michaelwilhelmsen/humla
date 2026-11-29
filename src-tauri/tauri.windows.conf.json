@@ -17,7 +17,6 @@
         "type": "offlineInstaller"
       },
       "digestAlgorithm": "sha256",
-      "signCommand": "powershell -NoProfile -ExecutionPolicy Bypass -File ../scripts/sign-windows.ps1 %1",
       "wix": {
         "language": [
           "en-US"
