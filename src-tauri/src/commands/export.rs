@@ -243,8 +243,16 @@ fn is_m4a(path: &Path) -> bool {
     path.extension().is_some_and(|e| e.eq_ignore_ascii_case("m4a"))
 }
 
+/// A take's AAC playback length. Only 16 kHz mono counts, the format the join
+/// decodes it to.
+#[cfg(not(target_os = "macos"))]
+fn m4a_duration_ms(path: &Path) -> Option<u64> {
+    crate::aac::decode_16k_mono(path).ok().map(|s| s.len() as u64 / 16)
+}
+
 /// A take's AAC playback length, from `afinfo`. Only 16 kHz mono counts, the
 /// format the join decodes it to.
+#[cfg(target_os = "macos")]
 fn m4a_duration_ms(path: &Path) -> Option<u64> {
     let out = std::process::Command::new("/usr/bin/afinfo").arg(path).output().ok()?;
     if !out.status.success() {
@@ -253,6 +261,7 @@ fn m4a_duration_ms(path: &Path) -> Option<u64> {
     afinfo_duration_ms(&String::from_utf8_lossy(&out.stdout))
 }
 
+#[cfg(target_os = "macos")]
 /// `afinfo` reports the frames left once the encoder's priming and padding are
 /// trimmed, which is what a decode gives back.
 fn afinfo_duration_ms(text: &str) -> Option<u64> {
@@ -298,6 +307,27 @@ impl Drop for Scratch {
 /// Join `sources` into one file at `dest`. It is built in a scratch dir and
 /// only copied over `dest` once it is whole, so a failure never leaves a
 /// half-written file where the user asked for one.
+#[cfg(target_os = "macos")]
+fn decode_m4a(source: &Path, decoded: &Path) -> Result<(), String> {
+    let result = std::process::Command::new("/usr/bin/afconvert")
+        .args(["-f", "WAVE", "-d", "LEI16@16000"])
+        .arg(source)
+        .arg(decoded)
+        .output()
+        .map_err(|e| format!("decode audio: {e}"))?;
+    if !result.status.success() {
+        let stderr = String::from_utf8_lossy(&result.stderr);
+        return Err(format!("decode audio: {}", stderr.trim()));
+    }
+    Ok(())
+}
+
+#[cfg(not(target_os = "macos"))]
+fn decode_m4a(source: &Path, decoded: &Path) -> Result<(), String> {
+    let samples = crate::aac::decode_16k_mono(source).map_err(|e| format!("decode audio: {e}"))?;
+    crate::wav::write_i16_mono_16k_sync(decoded, &samples).map_err(|e| format!("decode audio: {e}"))
+}
+
 pub(crate) fn write_note_audio(sources: &[PathBuf], format: AudioFormat, dest: &Path) -> Result<(), String> {
     if sources.is_empty() {
         return Err("This note has no audio stored on this device.".into());
@@ -311,16 +341,7 @@ pub(crate) fn write_note_audio(sources: &[PathBuf], format: AudioFormat, dest: &
             continue;
         }
         let decoded = scratch.0.join(format!("take-{i}.wav"));
-        let result = std::process::Command::new("/usr/bin/afconvert")
-            .args(["-f", "WAVE", "-d", "LEI16@16000"])
-            .arg(source)
-            .arg(&decoded)
-            .output()
-            .map_err(|e| format!("decode audio: {e}"))?;
-        if !result.status.success() {
-            let stderr = String::from_utf8_lossy(&result.stderr);
-            return Err(format!("decode audio: {}", stderr.trim()));
-        }
+        decode_m4a(source, &decoded)?;
         pcm.push(decoded);
     }
     let wav = scratch.0.join("audio.wav");
@@ -505,6 +526,7 @@ mod tests {
         assert!(saved[..16_000].iter().all(|&s| s == 1));
     }
 
+    #[cfg(target_os = "macos")]
     #[test]
     fn afinfo_length_is_its_valid_frames() {
         let text = "File type ID:   m4af\nData format:     1 ch,  16000 Hz, aac  (0x00000000) 0 bits/channel\n\

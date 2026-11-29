@@ -21,16 +21,20 @@ The plan and its decisions are in [research/windows-port.md](../research/windows
 - **Managed settings**: Group Policy under `HKLM` / `HKCU` `\SOFTWARE\Policies\Humla`, machine over user (`org_policy::read_forced`). Templates: `windows/policy/Humla.admx` + `en-US/Humla.adml`. `updates_off` (machine only) turns the updater off (`updates_allowed`).
 - **Notifications**: WinRT toasts with buttons (`notifications/center_windows.rs`). No permission prompt and no taking a toast back.
 - **Deep links and second launches**: `tauri-plugin-single-instance` hands them to the running app; the MSI registers `humla://`, a dev build registers it at start.
-- **Playback audio**: WAV. There is no AAC encoder; synced M4A takes from a Mac play in WebView2 but can't be joined into a saved file yet.
+- **Playback audio**: WAV, since there is no AAC encoder. A Mac's `playback.m4a` plays in WebView2, and `crate::aac` decodes it for Save audio, trimming the encoder's priming from its iTunes gapless info or edit list.
 - **Whisper**: CPU by default; `--features vulkan` builds whisper.cpp for Vulkan (needs the Vulkan SDK), falling back to the CPU where no device exists.
-- **Copilot**: no download; a CLI the user installed is used if found.
+- **Copilot**: the `copilot-win32-x64` / `-arm64` npm package, checked against its pinned sha512 (there is no `codesign` check), or a CLI the user installed with npm.
 - **App menu**: macOS only. The tray bee is gold, since Windows doesn't recolour it.
 
 ## Building
 
 `tauri.windows.conf.json` overlays the macOS config: MSI target, `.ico`, no Metal resource, offline WebView2, a fixed upgrade code, and `scripts/sign-windows.ps1` as the sign command (`HUMLA_WIN_SIGN` = `artifact` or `signtool`; unset leaves it unsigned).
 
-`.github/workflows/windows.yml` builds everything on `windows-latest`. It runs only when started by hand.
+`.github/workflows/windows.yml` builds everything on `windows-latest`. It runs only when started by hand, and GitHub offers a manual run only once the file is on the default branch.
+
+To ship Windows in a release, download the workflow's artifact for the release commit and run `HUMLA_WINDOWS_BUNDLE=<dir> pnpm release`: the MSI and its signature are uploaded and `latest.json` gets a `windows-x86_64` entry.
+
+Third-party licences the Windows build adds are in `THIRD_PARTY_NOTICES.md`, which the MSI installs.
 
 On a Mac, `cargo check --target x86_64-pc-windows-gnu` (mingw-w64 from Homebrew) catches most compile errors without a Windows machine:
 

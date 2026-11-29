@@ -22,10 +22,30 @@ pub const VERSION: &str = "1.0.114";
 const OLDEST_COMPATIBLE: &str = "1.0.114";
 
 /// GitHub's Apple team, which signs the CLI binary.
+#[cfg(target_os = "macos")]
 const GITHUB_TEAM_ID: &str = "VEKTX9H2N7";
 
+/// The CLI's file name: `copilot`, or `copilot.exe` on Windows.
+const BIN: &str = if cfg!(windows) { "copilot.exe" } else { "copilot" };
+
+/// The npm package for this machine and its sha512, as the registry lists it.
+#[cfg(windows)]
+fn pinned(arch: &str) -> Option<(&'static str, &'static str)> {
+    match arch {
+        "x86_64" => Some((
+            "copilot-win32-x64",
+            "sha512-yAVpmoYDd9wy9C+zTpx+J1378J3a/aTKXm5jRvHhe8OVsYSt3fG7BiRfHT5T4NwLBkJnrlJaLNe0LOsVPdqwRA==",
+        )),
+        "aarch64" => Some((
+            "copilot-win32-arm64",
+            "sha512-xPFBZYeGUDcaP0Ve48vhIk9dZLWmmpdztY6fgc3+vNAJ7njdFZkUvejjAmNUCFLRhC06PPMAKbPCJY0/7Xq+2Q==",
+        )),
+        _ => None,
+    }
+}
+
 /// The npm package for this Mac and its sha512, as the registry lists it.
-/// Elsewhere Humla downloads nothing and uses a CLI the user installed.
+#[cfg(not(windows))]
 fn pinned(arch: &str) -> Option<(&'static str, &'static str)> {
     if !cfg!(target_os = "macos") {
         return None;
@@ -53,7 +73,7 @@ fn npm_arch(arch: &str) -> &str {
 
 /// Where Humla keeps a CLI it downloaded.
 pub fn managed_path(app_data: &Path) -> PathBuf {
-    app_data.join("copilot").join(VERSION).join("copilot")
+    app_data.join("copilot").join(VERSION).join(BIN)
 }
 
 /// Humla's downloads: the pinned version first, then older ones still on the
@@ -67,7 +87,7 @@ pub fn managed_paths(app_data: &Path) -> Vec<PathBuf> {
             let name = entry.file_name().into_string().ok()?;
             let key = version_key(&name)?;
             let compatible = key >= version_key(OLDEST_COMPATIBLE)?;
-            (name != VERSION && compatible).then(|| (key, entry.path().join("copilot")))
+            (name != VERSION && compatible).then(|| (key, entry.path().join(BIN)))
         })
         .collect();
     older.sort_by(|a, b| b.0.cmp(&a.0));
@@ -145,11 +165,20 @@ pub fn candidates(
         home.join(".volta/bin"),
         home.join("bin"),
     ] {
-        push(dir.join("copilot"));
+        push(dir.join(BIN));
+    }
+    // npm's global prefix on Windows, where its shim is a `.cmd` file.
+    if cfg!(windows) {
+        if let Some(appdata) = std::env::var_os("APPDATA") {
+            let modules = Path::new(&appdata).join("npm/node_modules/@github");
+            let package = platform_package(arch());
+            push(modules.join("copilot/node_modules/@github").join(&package).join(BIN));
+            push(modules.join(&package).join(BIN));
+        }
     }
     if let Some(shell) = shell {
         for dir in shell.path.split(':').filter(|d| d.starts_with('/')) {
-            push(Path::new(dir).join("copilot"));
+            push(Path::new(dir).join(BIN));
         }
         if let Some(prefix) = &shell.npm_prefix {
             push(Path::new(prefix).join("bin/copilot"));
@@ -157,6 +186,9 @@ pub fn candidates(
     }
     out
 }
+
+/// A Windows executable starts `MZ`.
+const PE_MAGIC: [u8; 2] = *b"MZ";
 
 const MACH_O_MAGICS: [[u8; 4]; 3] = [
     [0xcf, 0xfa, 0xed, 0xfe], // 64-bit, little-endian
@@ -170,7 +202,7 @@ pub fn native_binary(path: &Path, arch: &str) -> Option<PathBuf> {
     let real = std::fs::canonicalize(path).ok()?;
     let mut head = [0u8; 4];
     std::fs::File::open(&real).ok()?.read_exact(&mut head).ok()?;
-    if MACH_O_MAGICS.contains(&head) {
+    if MACH_O_MAGICS.contains(&head) || (cfg!(windows) && head.starts_with(&PE_MAGIC)) {
         return Some(real);
     }
     if !head.starts_with(b"#!") {
@@ -178,14 +210,20 @@ pub fn native_binary(path: &Path, arch: &str) -> Option<PathBuf> {
     }
     // The loader is `<prefix>/lib/node_modules/@github/copilot/npm-loader.js`;
     // npm puts the platform package beneath it or, hoisted, beside it.
-    let package = format!("copilot-darwin-{}", npm_arch(arch));
+    let package = platform_package(arch);
     let pkg_dir = real.parent()?;
     [
-        pkg_dir.join("node_modules/@github").join(&package).join("copilot"),
-        pkg_dir.parent()?.join(&package).join("copilot"),
+        pkg_dir.join("node_modules/@github").join(&package).join(BIN),
+        pkg_dir.parent()?.join(&package).join(BIN),
     ]
     .into_iter()
     .find_map(|p| native_binary(&p, arch).filter(|_| p.is_file()))
+}
+
+/// npm's platform package for this OS and `arch`.
+fn platform_package(arch: &str) -> String {
+    let os = if cfg!(windows) { "win32" } else { "darwin" };
+    format!("copilot-{os}-{}", npm_arch(arch))
 }
 
 /// The first candidate that resolves to a native binary.
@@ -205,12 +243,12 @@ pub fn verify_integrity(bytes: &[u8], integrity: &str) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Unpack `package/copilot` from an npm tarball to `dest`, executable.
+/// Unpack the CLI from an npm tarball to `dest`, executable.
 pub fn extract_binary(tgz: &[u8], dest: &Path) -> anyhow::Result<()> {
     let mut archive = tar::Archive::new(flate2::read::GzDecoder::new(tgz));
     for entry in archive.entries()? {
         let mut entry = entry?;
-        if entry.path()?.as_ref() == Path::new("package/copilot") {
+        if entry.path()?.as_ref() == Path::new("package").join(BIN) {
             let parent = dest.parent().context("destination has no parent")?;
             std::fs::create_dir_all(parent)?;
             let tmp = parent.join(".copilot.partial");
@@ -320,7 +358,14 @@ pub async fn download(
     Ok(dest)
 }
 
+/// On Windows the pinned sha512 is the check; there is no `codesign`.
+#[cfg(not(target_os = "macos"))]
+async fn verify_signature(_binary: &Path) -> anyhow::Result<()> {
+    Ok(())
+}
+
 /// Refuse a binary GitHub didn't sign.
+#[cfg(target_os = "macos")]
 async fn verify_signature(binary: &Path) -> anyhow::Result<()> {
     let requirement = format!("=anchor apple generic and certificate leaf[subject.OU] = \"{GITHUB_TEAM_ID}\"");
     let status = tokio::process::Command::new("/usr/bin/codesign")

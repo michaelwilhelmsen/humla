@@ -95,6 +95,9 @@ tar = "0.4"
 flate2 = "1"
 sha2 = "0.11"
 base64 = "0.23"
+# The AAC a Mac recorded, decoded where `afconvert` isn't. MPL-2.0; see
+# THIRD_PARTY_NOTICES.md.
+symphonia = { version = "0.6.1", default-features = false, features = ["aac", "isomp4"] }
 # `humla://` links. Same minor as `@tauri-apps/plugin-deep-link` in package.json.
 tauri-plugin-deep-link = "~2.6"
 

@@ -108,6 +108,15 @@ pub async fn write_pcm16_mono_16k(
     Ok(())
 }
 
+/// [`write_i16_mono_16k`] for a caller off the async runtime.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub fn write_i16_mono_16k_sync(path: &std::path::Path, samples: &[i16]) -> anyhow::Result<()> {
+    let mut out = pcm16_header(samples.len());
+    out.extend(samples.iter().flat_map(|s| s.to_le_bytes()));
+    std::fs::write(path, out)?;
+    Ok(())
+}
+
 /// Write 16-bit samples out as a 16 kHz mono PCM WAV, a chunk at a time.
 pub async fn write_i16_mono_16k(path: &std::path::Path, samples: &[i16]) -> anyhow::Result<()> {
     use tokio::io::AsyncWriteExt;

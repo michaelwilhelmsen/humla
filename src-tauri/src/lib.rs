@@ -12,6 +12,8 @@ mod echo;
 mod languages;
 mod presets;
 mod wav;
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+mod aac;
 mod playback_mix;
 mod recording;
 mod sidecar;

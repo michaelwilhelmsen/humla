@@ -10,6 +10,8 @@
 #   - Versions in package.json + tauri.conf.json + Cargo.toml all match
 #   - That version is greater than the latest GitHub release
 #   - Optional: cargo-sweep (`cargo install cargo-sweep`), which prunes target/
+#   - Optional: HUMLA_WINDOWS_BUNDLE=<dir> holding the Windows workflow's
+#     artifact (Humla_<version>_x64_en-US.msi + .msi.sig), to ship Windows too
 #
 # Usage: pnpm release   (or: ./scripts/release.sh)
 set -euo pipefail
@@ -137,6 +139,22 @@ echo "  $DMG"
 echo "  $TARBALL (payload reports $TARBALL_VERSION)"
 echo "  $SIG_FILE"
 
+# The Windows MSI comes from the Windows workflow, built from this same commit.
+WIN_MSI=""
+WIN_SIG=""
+if [[ -n "${HUMLA_WINDOWS_BUNDLE:-}" ]]; then
+  WIN_MSI="$HUMLA_WINDOWS_BUNDLE/Humla_${VERSION}_x64_en-US.msi"
+  WIN_SIG="$WIN_MSI.sig"
+  for f in "$WIN_MSI" "$WIN_SIG"; do
+    if [[ ! -f "$f" ]]; then
+      echo "error: HUMLA_WINDOWS_BUNDLE has no $(basename "$f") for $VERSION" >&2
+      exit 1
+    fi
+  done
+  echo "  $WIN_MSI"
+  echo "  $WIN_SIG"
+fi
+
 PUB_DATE=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 DOWNLOAD_URL="https://github.com/michaelwilhelmsen/humla/releases/download/$TAG/$(basename "$TARBALL")"
 
@@ -160,10 +178,13 @@ DOWNLOAD_URL="$DOWNLOAD_URL" \
 PLATFORM="$PLATFORM" \
 SIG_FILE="$SIG_FILE" \
 LATEST_JSON="$LATEST_JSON" \
+WIN_MSI="$WIN_MSI" \
+WIN_SIG="$WIN_SIG" \
 node <<'NODE_EOF'
 const fs = require('fs');
+const path = require('path');
 const {
-  VERSION, TAG, PUB_DATE, DOWNLOAD_URL, PLATFORM, SIG_FILE, LATEST_JSON,
+  VERSION, TAG, PUB_DATE, DOWNLOAD_URL, PLATFORM, SIG_FILE, LATEST_JSON, WIN_MSI, WIN_SIG,
 } = process.env;
 const manifest = {
   version: VERSION,
@@ -176,6 +197,12 @@ const manifest = {
     },
   },
 };
+if (WIN_MSI) {
+  manifest.platforms['windows-x86_64'] = {
+    signature: fs.readFileSync(WIN_SIG, 'utf8').trim(),
+    url: `https://github.com/michaelwilhelmsen/humla/releases/download/${TAG}/${path.basename(WIN_MSI)}`,
+  };
+}
 fs.writeFileSync(LATEST_JSON, JSON.stringify(manifest, null, 2));
 NODE_EOF
 
@@ -210,7 +237,8 @@ Existing installs will offer to auto-update from the menu (Humla → Check for U
   "$DMG" \
   "$TARBALL" \
   "$SIG_FILE" \
-  "$LATEST_JSON"
+  "$LATEST_JSON" \
+  ${WIN_MSI:+"$WIN_MSI" "$WIN_SIG"}
 
 echo
 echo "✅ Released $TAG"
