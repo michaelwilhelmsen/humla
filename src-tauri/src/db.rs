@@ -539,12 +539,22 @@ pub fn create_note(
     default_preset: &str,
     workspace: &str,
 ) -> Result<Note> {
+    create_note_in_folder(conn, default_language, default_preset, workspace, None)
+}
+
+pub fn create_note_in_folder(
+    conn: &Connection,
+    default_language: &str,
+    default_preset: &str,
+    workspace: &str,
+    folder_id: Option<&str>,
+) -> Result<Note> {
     let id = uuid::Uuid::new_v4().to_string();
     let now = now_ms();
     conn.execute(
         "INSERT INTO notes (id, title, body, transcript, summary, audio_path, summary_preset, folder_id, language, summary_provider, expected_speakers, created_at, updated_at, workspace_id)
-         VALUES (?1, '', '', '', '', NULL, ?2, NULL, ?3, '', NULL, ?4, ?4, ?5)",
-        params![id, default_preset, default_language, now, workspace],
+         VALUES (?1, '', '', '', '', NULL, ?2, ?3, ?4, '', NULL, ?5, ?5, ?6)",
+        params![id, default_preset, folder_id, default_language, now, workspace],
     )?;
     get_note(conn, &id)
 }
@@ -5731,5 +5741,15 @@ mod tests {
 
         let listed = list_notes_filtered(&conn, NoteFilter::default(), "", 10).unwrap();
         assert_eq!(listed[0].summary, "Launch slipped two weeks.");
+    }
+
+    #[test]
+    fn create_note_in_folder_sets_folder_id() {
+        let dir = tempfile::tempdir().unwrap();
+        let conn = open(&dir.path().join("createfolder.sqlite")).unwrap();
+        let unfiled = create_note_in_folder(&conn, "en", "meeting", "", None).unwrap();
+        assert_eq!(unfiled.folder_id, None);
+        let filed = create_note_in_folder(&conn, "en", "meeting", "", Some("f1")).unwrap();
+        assert_eq!(filed.folder_id.as_deref(), Some("f1"));
     }
 }
