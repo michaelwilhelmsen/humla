@@ -85,6 +85,8 @@ jobs:
           $script = (Resolve-Path scripts/sign-windows.ps1).Path
           if ($script -match " ") { throw "the checkout path has a space: $script" }
           $sign = @{ bundle = @{ windows = @{ signCommand = "powershell -NoProfile -ExecutionPolicy Bypass -File $script %1" } } }
+          # Without the updater key there is no .sig, only the MSI.
+          if (-not $env:TAURI_SIGNING_PRIVATE_KEY) { $sign.bundle.createUpdaterArtifacts = $false }
           $sign | ConvertTo-Json -Depth 4 | Set-Content -Encoding utf8 "$env:RUNNER_TEMP/sign.json"
           $features = if ("${{ inputs.vulkan }}" -eq "true") { @("--features", "vulkan") } else { @() }
           pnpm tauri build --target x86_64-pc-windows-msvc --config "$env:RUNNER_TEMP/sign.json" @features
