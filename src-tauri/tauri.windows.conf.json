@@ -4,6 +4,10 @@
     "targets": [
       "msi"
     ],
+    "externalBin": [
+      "binaries/audio-capture",
+      "binaries/speaker-diarize"
+    ],
     "icon": [
       "icons/icon.ico",
       "icons/icon.png"

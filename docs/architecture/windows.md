@@ -8,7 +8,7 @@ The plan and its decisions are in [research/windows-port.md](../research/windows
 |---|---|---|
 | `audio-capture/` (Swift) | `audio-capture-win/` (Rust, WASAPI) | Same CLI and JSON events; the Rust app can't tell them apart except for the control channel. |
 | `speaker-diarize/` (Swift, FluidAudio) | `speaker-diarize-win/` (Rust, sherpa-onnx) | Community-1 class only; Nemotron 3 reports itself unavailable, so `engine_preference` falls back. |
-| `humla-mcp` | `humla-mcp.exe` | Same crate. |
+| `humla-mcp` | `humla-mcp.exe` | Same crate; on Windows the bundle takes it as the app's own second binary, not from `binaries/`. |
 
 `crate::sidecar` finds a sidecar (`find`, `exe_name`), starts it without a console window (`command`, `no_window`) and steers the live capture (`Control`):
 
@@ -42,4 +42,4 @@ On a Mac, `cargo check --target x86_64-pc-windows-gnu` (mingw-w64 from Homebrew)
 BINDGEN_EXTRA_CLANG_ARGS_x86_64_pc_windows_gnu="--target=x86_64-w64-mingw32 --sysroot=/opt/homebrew/opt/mingw-w64/toolchain-x86_64/x86_64-w64-mingw32" cargo check --target x86_64-pc-windows-gnu --all-targets
 ```
 
-It needs empty `binaries/<name>-x86_64-pc-windows-gnu.exe` placeholders for the three sidecars.
+It needs empty `binaries/<name>-x86_64-pc-windows-gnu.exe` placeholders for `audio-capture` and `speaker-diarize`.

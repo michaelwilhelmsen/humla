@@ -57,7 +57,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force src-tauri/binaries | Out-Null
-          foreach ($n in "audio-capture", "speaker-diarize", "humla-mcp") {
+          foreach ($n in "audio-capture", "speaker-diarize") {
             $p = "src-tauri/binaries/$n-x86_64-pc-windows-msvc.exe"
             if (-not (Test-Path $p)) { New-Item -ItemType File $p | Out-Null }
           }
@@ -71,16 +71,18 @@ jobs:
         run: |
           ./scripts/build-sidecar-win.ps1
           ./scripts/build-diarize-win.ps1
-          cargo build --release --bin humla-mcp --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc
-          Copy-Item src-tauri/target/x86_64-pc-windows-msvc/release/humla-mcp.exe src-tauri/binaries/humla-mcp-x86_64-pc-windows-msvc.exe
 
       # whisper.cpp's Vulkan shader generator is a nested CMake project that finds
       # no compiler under the Visual Studio generator; Ninja in a developer shell does.
       - uses: ilammy/msvc-dev-cmd@v1
         if: ${{ inputs.vulkan }}
 
+      # whisper.cpp's nested CMake builds pass MAX_PATH under the checkout's
+      # target folder; the release build goes to a short one.
       - name: Bundle
         shell: pwsh
+        env:
+          CARGO_TARGET_DIR: C:\t
         run: |
           Get-ChildItem src-tauri/binaries/*-x86_64-pc-windows-msvc.exe | ForEach-Object {
             if ($_.Length -eq 0) { throw "$($_.Name) is still a placeholder" }
@@ -104,6 +106,6 @@ jobs:
         with:
           name: humla-windows
           path: |
-            src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msi/*.msi
-            src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msi/*.sig
+            C:/t/x86_64-pc-windows-msvc/release/bundle/msi/*.msi
+            C:/t/x86_64-pc-windows-msvc/release/bundle/msi/*.sig
             windows/policy/**
