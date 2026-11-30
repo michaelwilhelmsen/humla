@@ -74,6 +74,11 @@ jobs:
           cargo build --release --bin humla-mcp --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc
           Copy-Item src-tauri/target/x86_64-pc-windows-msvc/release/humla-mcp.exe src-tauri/binaries/humla-mcp-x86_64-pc-windows-msvc.exe
 
+      # whisper.cpp's Vulkan shader generator is a nested CMake project that finds
+      # no compiler under the Visual Studio generator; Ninja in a developer shell does.
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: ${{ inputs.vulkan }}
+
       - name: Bundle
         shell: pwsh
         run: |
@@ -88,7 +93,11 @@ jobs:
           # Without the updater key there is no .sig, only the MSI.
           if (-not $env:TAURI_SIGNING_PRIVATE_KEY) { $sign.bundle.createUpdaterArtifacts = $false }
           $sign | ConvertTo-Json -Depth 4 | Set-Content -Encoding utf8 "$env:RUNNER_TEMP/sign.json"
-          $features = if ("${{ inputs.vulkan }}" -eq "true") { @("--features", "vulkan") } else { @() }
+          $features = @()
+          if ("${{ inputs.vulkan }}" -eq "true") {
+            $features = @("--features", "vulkan")
+            $env:CMAKE_GENERATOR = "Ninja"
+          }
           pnpm tauri build --target x86_64-pc-windows-msvc --config "$env:RUNNER_TEMP/sign.json" @features
 
       - uses: actions/upload-artifact@v4
