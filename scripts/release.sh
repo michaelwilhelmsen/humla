@@ -10,8 +10,9 @@
 #   - Versions in package.json + tauri.conf.json + Cargo.toml all match
 #   - That version is greater than the latest GitHub release
 #   - Optional: cargo-sweep (`cargo install cargo-sweep`), which prunes target/
-#   - Optional: HUMLA_WINDOWS_BUNDLE=<dir> holding the Windows workflow's
-#     artifact (Humla_<version>_x64_en-US.msi + .msi.sig), to ship Windows too
+#   - Optional: HUMLA_WINDOWS_RUN=<run id> of a green Windows workflow run on
+#     this very commit, to ship Windows too. Its MSI is signed for the updater
+#     here, so the key never leaves this Mac.
 #
 # Usage: pnpm release   (or: ./scripts/release.sh)
 set -euo pipefail
@@ -139,20 +140,45 @@ echo "  $DMG"
 echo "  $TARBALL (payload reports $TARBALL_VERSION)"
 echo "  $SIG_FILE"
 
-# The Windows MSI comes from the Windows workflow, built from this same commit.
+# The Windows MSI comes from the Windows workflow run on this same commit.
 WIN_MSI=""
 WIN_SIG=""
-if [[ -n "${HUMLA_WINDOWS_BUNDLE:-}" ]]; then
-  WIN_MSI="$HUMLA_WINDOWS_BUNDLE/Humla_${VERSION}_x64_en-US.msi"
+if [[ -n "${HUMLA_WINDOWS_RUN:-}" ]]; then
+  IFS='|' read -r RUN_WORKFLOW RUN_CONCLUSION RUN_SHA < <(
+    gh run view "$HUMLA_WINDOWS_RUN" --json workflowName,conclusion,headSha \
+      --jq '"\(.workflowName)|\(.conclusion)|\(.headSha)"'
+  )
+  if [[ "$RUN_WORKFLOW" != "Windows build" || "$RUN_CONCLUSION" != "success" ]]; then
+    echo "error: run $HUMLA_WINDOWS_RUN is '$RUN_WORKFLOW', $RUN_CONCLUSION; need a green Windows build" >&2
+    exit 1
+  fi
+  if [[ "$RUN_SHA" != "$(git rev-parse HEAD)" ]]; then
+    echo "error: run $HUMLA_WINDOWS_RUN built $RUN_SHA, but this release is $(git rev-parse HEAD)" >&2
+    echo "  push this commit, then: gh workflow run windows.yml --ref $(git rev-parse --abbrev-ref HEAD)" >&2
+    exit 1
+  fi
+  WIN_DIR="$(mktemp -d)"
+  gh run download "$HUMLA_WINDOWS_RUN" -n humla-windows -D "$WIN_DIR"
+  WIN_MSI="$WIN_DIR/dist-windows/Humla_${VERSION}_x64_en-US.msi"
   WIN_SIG="$WIN_MSI.sig"
-  for f in "$WIN_MSI" "$WIN_SIG"; do
-    if [[ ! -f "$f" ]]; then
-      echo "error: HUMLA_WINDOWS_BUNDLE has no $(basename "$f") for $VERSION" >&2
-      exit 1
-    fi
-  done
-  echo "  $WIN_MSI"
-  echo "  $WIN_SIG"
+  if [[ ! -f "$WIN_MSI" ]]; then
+    echo "error: run $HUMLA_WINDOWS_RUN has no $(basename "$WIN_MSI")" >&2
+    exit 1
+  fi
+  # .env.notarise names the key by path; the signer reads that variable as the
+  # key itself, so the path goes in through -f and the password stays in the env.
+  (
+    # shellcheck disable=SC1091
+    source .env.notarise
+    KEY_PATH="$TAURI_SIGNING_PRIVATE_KEY"
+    unset TAURI_SIGNING_PRIVATE_KEY
+    pnpm -s tauri signer sign -f "$KEY_PATH" "$WIN_MSI" >/dev/null
+  )
+  if [[ ! -s "$WIN_SIG" ]]; then
+    echo "error: signing $WIN_MSI wrote no signature" >&2
+    exit 1
+  fi
+  echo "  $WIN_MSI (run $HUMLA_WINDOWS_RUN, signed here)"
 fi
 
 PUB_DATE=$(date -u +"%Y-%m-%dT%H:%M:%SZ")

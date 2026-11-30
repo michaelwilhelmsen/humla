@@ -32,7 +32,7 @@ The plan and its decisions are in [research/windows-port.md](../research/windows
 
 `.github/workflows/windows.yml` builds everything on `windows-latest`. It runs only when started by hand, and GitHub offers a manual run only once the file is on the default branch.
 
-To ship Windows in a release, download the workflow's artifact for the release commit and run `HUMLA_WINDOWS_BUNDLE=<dir> pnpm release`: the MSI and its signature are uploaded and `latest.json` gets a `windows-x86_64` entry.
+The updater key stays on the release Mac and is not a GitHub secret, so the workflow's MSI has no `.sig`. To ship Windows in a release, push the release commit, run the workflow on it, then `HUMLA_WINDOWS_RUN=<run id> pnpm release`: the script checks the run is green and built that commit, downloads the MSI, signs it with the key from `.env.notarise`, uploads both and adds a `windows-x86_64` entry to `latest.json`.
 
 Third-party licences the Windows build adds are in `THIRD_PARTY_NOTICES.md`, which the MSI installs.
 
