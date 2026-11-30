@@ -50,3 +50,4 @@ x-posts/
 # rest is per machine.
 .claude/*
 !.claude/settings.json
+dist-windows/

@@ -101,11 +101,15 @@ jobs:
             $env:CMAKE_GENERATOR = "Ninja"
           }
           pnpm tauri build --target x86_64-pc-windows-msvc --config "$env:RUNNER_TEMP/sign.json" @features
+          # upload-artifact only takes files under the checkout.
+          New-Item -ItemType Directory -Force dist-windows | Out-Null
+          Copy-Item C:/t/x86_64-pc-windows-msvc/release/bundle/msi/* dist-windows/
 
       - uses: actions/upload-artifact@v4
         with:
           name: humla-windows
+          if-no-files-found: error
           path: |
-            C:/t/x86_64-pc-windows-msvc/release/bundle/msi/*.msi
-            C:/t/x86_64-pc-windows-msvc/release/bundle/msi/*.sig
+            dist-windows/*.msi
+            dist-windows/*.sig
             windows/policy/**
