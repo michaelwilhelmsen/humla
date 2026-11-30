@@ -1176,6 +1176,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(not(windows))]
     fn a_note_up_to_eight_speakers_prefers_the_selected_engine() {
         for hint in [None, Some(1), Some(3), Some(8)] {
             assert_eq!(
@@ -1187,6 +1188,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(not(windows))]
     fn a_note_above_eight_speakers_prefers_community1_whichever_is_selected() {
         assert_eq!(
             engine_preference(Engine::Community1, Some(9)),
@@ -1195,6 +1197,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(not(windows))]
     fn a_note_above_eight_speakers_prefers_community1() {
         assert_eq!(
             engine_preference(Engine::Nemotron3, Some(9)),
@@ -1203,6 +1206,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(not(windows))]
     fn community1_selected_falls_back_to_nemotron_only_when_its_model_is_missing() {
         // A Sortformer install moved to community-1 may never have fetched it.
         for hint in [None, Some(4)] {
@@ -1215,6 +1219,16 @@ mod tests {
             engine_preference(Engine::Community1, Some(12)),
             vec![Engine::Community1, Engine::Nemotron3]
         );
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn windows_has_community1_alone() {
+        for selected in [Engine::Community1, Engine::Nemotron3] {
+            for hint in [None, Some(4), Some(12)] {
+                assert_eq!(engine_preference(selected, hint), vec![Engine::Community1]);
+            }
+        }
     }
 
     fn candidate(engine: Engine, downloaded: bool, demoted: bool) -> Candidate {

@@ -1,0 +1,2 @@
+# Tests read source files and match on "\n"; a Windows checkout keeps LF too.
+* text=auto eol=lf

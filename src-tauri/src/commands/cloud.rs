@@ -2289,7 +2289,7 @@ mod tests {
         assert!(check_configure(None, "").is_ok());
         assert!(check_configure(Some("https://sync.example.org"), "https://sync.example.org").is_ok());
         let refused = check_configure(Some("https://sync.example.org"), "").unwrap_err();
-        assert!(refused.contains("This Mac's configuration"), "{refused}");
+        assert!(refused.contains(crate::org_policy::MANAGED_SOURCE), "{refused}");
         assert!(check_configure(Some("https://sync.example.org"), "https://sync.humla.team").is_err());
     }
 
