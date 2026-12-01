@@ -137,7 +137,7 @@ fn set(entry: &Entry, account: &str, value: &str) -> Result<(), String> {
 }
 
 fn delete(entry: &Entry, account: &str) -> Result<(), String> {
-    let old = current_parts(entry, PART_UNITS);
+    let old = current_parts(entry, PART_UNITS).map_err(|e| format!("keychain delete: {e}"))?;
     match entry.delete_credential() {
         Ok(()) | Err(Error::NoEntry) => {}
         Err(e) => return Err(format!("keychain delete: {e}")),
@@ -153,16 +153,31 @@ fn get_with(entry: &Entry, account: &str, make: MakeEntry) -> Result<String, Err
     let Some((generation, n)) = parts_of(&stored) else { return Ok(stored) };
     let mut value = String::new();
     for i in 0..n {
-        value.push_str(&make(&part_account(account, generation, i))?.get_password()?);
+        let part = make(&part_account(account, generation, i))?.get_password().map_err(|e| match e {
+            // The account names this part, so its absence is damage: reading it
+            // as no secret would show a signed-out Copilot or an unset webhook.
+            Error::NoEntry => Error::Invalid(account.to_string(), format!("part {i} of {n} is missing")),
+            e => e,
+        })?;
+        value.push_str(&part);
     }
     Ok(value)
 }
 
 /// The parts the account points at now. Never read where secrets aren't split,
-/// so macOS asks the Keychain nothing extra.
-fn current_parts(entry: &Entry, units: Option<usize>) -> Option<(u32, usize)> {
-    units?;
-    entry.get_password().ok().as_deref().and_then(parts_of)
+/// so macOS asks the Keychain nothing extra. An account that can't be read
+/// fails the caller: taking it for "no parts" would write a generation the
+/// account may still point at, or leave the old secret's parts behind.
+fn current_parts(entry: &Entry, units: Option<usize>) -> Result<Option<(u32, usize)>, Error> {
+    if units.is_none() {
+        return Ok(None);
+    }
+    match entry.get_password() {
+        Ok(stored) => Ok(parts_of(&stored)),
+        // Neither names parts: no entry, or a value that isn't text.
+        Err(Error::NoEntry | Error::BadEncoding(_)) => Ok(None),
+        Err(e) => Err(e),
+    }
 }
 
 fn set_with(
@@ -173,7 +188,7 @@ fn set_with(
     units: Option<usize>,
 ) -> Result<(), String> {
     let fail = |e: Error| format!("keychain write: {e}");
-    let old = current_parts(entry, units);
+    let old = current_parts(entry, units).map_err(fail)?;
     match units.filter(|units| value.encode_utf16().count() > *units) {
         None => entry.set_password(value).map_err(fail)?,
         Some(units) => {
@@ -250,5 +265,65 @@ mod tests {
         set_with(&entry, account, "short", &make, Some(1200)).unwrap();
         assert_eq!(get_with(&entry, account, &make).unwrap(), "short");
         assert!(make(&part_account(account, 1, 0)).unwrap().get_password().is_err(), "generation 1 is gone");
+    }
+
+    #[test]
+    fn a_missing_part_is_an_error_not_an_absent_secret() {
+        use keyring_core::api::CredentialStoreApi;
+        let store = keyring_core::mock::Store::new().unwrap();
+        let make = |a: &str| store.build(SERVICE, a, None);
+        let account = "missing-part-test";
+        let entry = make(account).unwrap();
+        set_with(&entry, account, &"x".repeat(3000), &make, Some(1200)).unwrap();
+        make(&part_account(account, 0, 1)).unwrap().delete_credential().unwrap();
+        let read = get_with(&entry, account, &make);
+        assert!(matches!(read, Err(Error::Invalid(..))), "{read:?}");
+    }
+
+    /// A write that can't tell which parts the account points at refuses,
+    /// rather than writing generation 0 over the parts it may still be using.
+    #[test]
+    fn a_write_refuses_when_the_account_cannot_be_read() {
+        use keyring_core::api::CredentialStoreApi;
+        let store = keyring_core::mock::Store::new().unwrap();
+        let make = |a: &str| store.build(SERVICE, a, None);
+        let account = "unreadable-test";
+        let entry = make(account).unwrap();
+        let long = "x".repeat(3000);
+        set_with(&entry, account, &long, &make, Some(1200)).unwrap();
+        let mock: &keyring_core::mock::Cred = entry.as_any().downcast_ref().unwrap();
+        mock.set_error(Error::Invalid("mock".into(), "unreadable".into()));
+        assert!(set_with(&entry, account, &"y".repeat(3000), &make, Some(1200)).is_err());
+        assert_eq!(get_with(&entry, account, &make).unwrap(), long, "the old secret is intact");
+    }
+
+    /// The real Credential Manager, run by the Windows build: one entry holds
+    /// at most 2560 bytes of UTF-16, and a longer secret round-trips in parts
+    /// that go with it.
+    #[cfg(windows)]
+    #[test]
+    fn credential_manager_keeps_a_secret_over_its_entry_limit() {
+        const ACCOUNT: &str = "humla-test-long-secret";
+        const SINGLE: &str = "humla-test-entry-limit";
+        let single = entry(SINGLE).unwrap();
+        single.set_password(&"a".repeat(1280)).expect("1280 UTF-16 units fit one entry");
+        assert!(matches!(single.set_password(&"a".repeat(1281)), Err(Error::TooLong(..))));
+        single.delete_credential().unwrap();
+
+        let long = "é😀x".repeat(1000); // 4000 UTF-16 units
+        write(&new_cache(), ACCOUNT, None).unwrap();
+        write(&new_cache(), ACCOUNT, Some(&long)).unwrap();
+        assert_eq!(read(&new_cache(), ACCOUNT).unwrap().as_deref(), Some(long.as_str()));
+        let mark = entry(ACCOUNT).unwrap().get_password().unwrap();
+        assert_eq!(parts_of(&mark), Some((0, 4)));
+
+        write(&new_cache(), ACCOUNT, Some("short")).unwrap();
+        assert_eq!(read(&new_cache(), ACCOUNT).unwrap().as_deref(), Some("short"));
+        for i in 0..4 {
+            let part = entry(&part_account(ACCOUNT, 0, i)).unwrap().get_password();
+            assert!(matches!(part, Err(Error::NoEntry)), "part {i} is gone");
+        }
+        write(&new_cache(), ACCOUNT, None).unwrap();
+        assert_eq!(read(&new_cache(), ACCOUNT).unwrap(), None);
     }
 }
