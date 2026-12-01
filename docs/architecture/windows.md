@@ -17,7 +17,7 @@ The plan and its decisions are in [research/windows-port.md](../research/windows
 
 ## Platform pieces in the app
 
-- **Secrets**: Windows Credential Manager (`windows-native-keyring-store`). An entry holds at most 2560 bytes of UTF-16, so `keychain::set` splits a longer secret over `<account>.partN` entries.
+- **Secrets**: Windows Credential Manager (`windows-native-keyring-store`). An entry holds at most 2560 bytes of UTF-16 (1280 code units; the store returns `TooLong` above it), so `keychain::set` splits a secret over 1200 units into `<account>.part<gen>.<i>` entries and the account names the generation and part count. A missing part reads as an error, never as no secret, and a write or delete refuses when it can't read which parts the account points at. In practice only `webhook_config` gets that long.
 - **Managed settings**: Group Policy under `HKLM` / `HKCU` `\SOFTWARE\Policies\Humla`, machine over user (`org_policy::read_forced`). Templates: `windows/policy/Humla.admx` + `en-US/Humla.adml`. `updates_off` (machine only) turns the updater off (`updates_allowed`).
 - **Notifications**: WinRT toasts with buttons (`notifications/center_windows.rs`). No permission prompt and no taking a toast back.
 - **Deep links and second launches**: `tauri-plugin-single-instance` hands them to the running app; the MSI registers `humla://`, a dev build registers it at start.
