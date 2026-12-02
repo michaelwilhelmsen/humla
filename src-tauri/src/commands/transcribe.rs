@@ -161,8 +161,29 @@ pub(super) async fn transcribe_chunk(
         api_key: api_key.as_deref(),
         base_url: custom_base_url.as_deref().or(provider_cfg.base_url()),
     };
-    let crate::stt::TranscribeResult { text, words, detected_language } =
-        adapter.transcribe(ctx, &path).await?;
+    let mut result = adapter.transcribe(ctx, &path).await?;
+    // A looping chunk becomes the next chunk's prompt and the loop carries
+    // on, so a chunk that loops with the trail is decoded again without it.
+    // Deepgram never reads the trail.
+    let audio_ms = wav::pcm16_mono_16k_data(&path).ok().map(|(_, bytes)| bytes / 32);
+    if trail_snapshot.is_some()
+        && provider_cfg.provider() != crate::providers::ProviderId::Deepgram
+        && decode_loops(&result.text, audio_ms)
+    {
+        eprintln!("transcribe: {source:?} chunk looped with the trail prompt, decoding it again without");
+        let ctx = crate::stt::TranscribeCtx {
+            model: provider_cfg.model(),
+            language: &language,
+            bias_terms: &vocab_terms,
+            prior_context: None,
+            api_key: api_key.as_deref(),
+            base_url: custom_base_url.as_deref().or(provider_cfg.base_url()),
+        };
+        result = adapter.transcribe(ctx, &path).await?;
+    }
+    // A loop the retry didn't break stays in the note but out of the trail.
+    let feeds_trail = !decode_loops(&result.text, audio_ms);
+    let crate::stt::TranscribeResult { text, words, detected_language } = result;
     if is_likely_hallucination(&text, &language) {
         return Ok(());
     }
@@ -279,7 +300,9 @@ pub(super) async fn transcribe_chunk(
     // behind that no timeline accounts for (ADR-0004). The trail still
     // advances: the next chunk decodes better for having seen this one.
     if !sink.streams_to_note() {
-        sink.trail(source).lock().push(&trimmed);
+        if feeds_trail {
+            sink.trail(source).lock().push(&trimmed);
+        }
         return Ok(());
     }
 
@@ -304,7 +327,9 @@ pub(super) async fn transcribe_chunk(
         let conn = state.db.lock();
         db::append_transcript(&conn, &note_id, &trimmed, " ")?
     };
-    sink.trail(source).lock().push(&trimmed);
+    if feeds_trail {
+        sink.trail(source).lock().push(&trimmed);
+    }
     let _ = app.emit(
         "transcript_replaced",
         TranscriptPayload {
@@ -668,15 +693,46 @@ pub(super) fn drop_incidental_stream_hallucinations(chunks: Vec<ChunkRecord>) ->
         .collect()
 }
 
-fn is_repetition_collapse(text: &str) -> bool {
-    let words: Vec<String> = text
-        .split_whitespace()
+/// Share of a decode's 4-grams that repeat an earlier one, above which it
+/// counts as a loop.
+const LOOP_REPEATED_4GRAM_SHARE: f32 = 0.15;
+/// Words per second of chunk audio above which a decode counts as a loop.
+/// Fast speech runs about 3.
+const LOOP_WORDS_PER_SEC: f32 = 5.0;
+/// Fewest words a decode needs before either loop test reads it.
+const LOOP_MIN_WORDS: usize = 20;
+
+/// Whether a decode reads as a loop: too many repeated 4-grams, or more words
+/// than its audio could hold. Catches the long-phrase loops
+/// `is_repetition_collapse` misses (A A B B B C C with 8+ word phrases).
+pub(super) fn decode_loops(text: &str, audio_ms: Option<u64>) -> bool {
+    let words = normalized_words(text);
+    if words.len() < LOOP_MIN_WORDS {
+        return false;
+    }
+    if let Some(ms) = audio_ms.filter(|&ms| ms > 0) {
+        if words.len() as f32 / (ms as f32 / 1000.0) > LOOP_WORDS_PER_SEC {
+            return true;
+        }
+    }
+    let grams: Vec<&[String]> = words.windows(4).collect();
+    let mut seen = std::collections::HashSet::new();
+    let repeated = grams.iter().filter(|g| !seen.insert(**g)).count();
+    repeated as f32 / grams.len() as f32 > LOOP_REPEATED_4GRAM_SHARE
+}
+
+fn normalized_words(text: &str) -> Vec<String> {
+    text.split_whitespace()
         .map(|w| {
             w.trim_matches(|c: char| !c.is_alphanumeric())
                 .to_lowercase()
         })
         .filter(|w| !w.is_empty())
-        .collect();
+        .collect()
+}
+
+fn is_repetition_collapse(text: &str) -> bool {
+    let words = normalized_words(text);
     let n = words.len();
     if n < 6 {
         return false;
@@ -1070,6 +1126,41 @@ mod incidental_stream_tests {
 #[cfg(test)]
 mod repetition_tests {
     use super::*;
+
+    #[test]
+    fn decode_loop_catches_long_phrases_repeated_a_few_times() {
+        // Phrases of 8+ words, each said two or three times: too long and too
+        // few repeats for `is_repetition_collapse`.
+        let a = "we should look at the numbers again before the board meeting ";
+        let b = "and then send the summary to everyone on the team ";
+        let c = "so they have it before friday morning ";
+        let s = format!("{a}{a}{b}{b}{b}{c}{c}");
+        assert!(!is_repetition_collapse(&s));
+        assert!(decode_loops(&s, None));
+    }
+
+    #[test]
+    fn decode_loop_leaves_ordinary_speech_alone() {
+        let s = "So the plan is to ship the first version in March, then collect \
+                 feedback from the pilot customers and decide in April whether we \
+                 build the export or the calendar sync next.";
+        assert!(!decode_loops(s, Some(12_000)));
+        assert!(!decode_loops(s, None));
+    }
+
+    #[test]
+    fn decode_loop_catches_more_words_than_the_audio_holds() {
+        let s = "one two three four five six seven eight nine ten eleven twelve \
+                 thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty \
+                 twentyone twentytwo";
+        assert!(decode_loops(s, Some(3_000)));
+        assert!(!decode_loops(s, Some(10_000)));
+    }
+
+    #[test]
+    fn decode_loop_ignores_short_decodes() {
+        assert!(!decode_loops("yeah yeah yeah yeah yeah yeah", Some(500)));
+    }
 
     #[test]
     fn collapse_detects_long_phrase_loop() {
