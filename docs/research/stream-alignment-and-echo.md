@@ -584,7 +584,7 @@ echo removed (median, suppressed) and echo words, raw → live / offline:
 | 3.9 min, seeded | 22.1 / 21.1 dB | 671 → 7 / 8 |
 | 3.5 min, no timing, lock at 11 s | 29.2 / 28.6 dB | 713 → 38 / 8 |
 | 21 min, headphones | no echo; mic untouched | — |
-| 64 min, a second path 21 ms off, the filter never converges | 14.3 / 12.0 dB | pending |
+| 64 min, hybrid Teams meeting with many in the room, a second path 21 ms off, the filter never converges | 14.3 / 12.0 dB | pending |
 | 66 min | 21.0 / 20.4 dB | pending |
 | 84 min, echo only in the last minutes | 13.0 / 13.0 dB | pending |
 
