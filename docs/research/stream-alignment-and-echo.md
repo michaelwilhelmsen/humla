@@ -540,3 +540,71 @@ waits on this (#193).
 - Hybrid meetings: does the per-voice check hold with several people in the
   room and the remote voices on the speakers, and does the echo crowd the
   diarizer's slots? One real meeting answers both.
+
+## 9. Cancelling live (#257)
+
+The transcript's mic text comes from the raw mic chunks, so the far end's
+words land under "You" wherever the text dedup's 60% match misses them. The
+echo pass's cancelled mic, transcribed instead, left 1 echo word of 1,602 on
+the take in #257. To get that into the live transcript, the canceller has to
+run while the take is captured, before the mic is cut into chunks.
+
+`echo_probe::live::LiveCanceller` is that canceller: the same MDF filter and
+residual suppressor as `aec`, one causal pass, both streams pushed as they
+arrive. The lag is searched for on the way (a GCC-PHAT window every second
+until found, then every 4 s). Until a lag is found the filter gets a silent
+reference and the mic passes through unchanged, one block late. Rules the
+real takes forced:
+
+- A lag more than 20 ms from the one in use needs three windows that don't
+  overlap, and the lag in use being heard again cancels it. On one take the
+  far end's own canceller leaked the user's voice back into the system stream
+  about 1.5 s late, and three overlapping windows over one stretch of the
+  user's speech were enough to jump there (58 false jumps in 64 minutes).
+- The first lag needs two windows that don't overlap, for the same reason.
+- When the lag moves, the filter's taps move with it (`Mdf::shift_taps`), so
+  a step doesn't cost a reconvergence.
+- The filter's margin is 30 ms, not 5, so a lag that moves earlier before the
+  search follows stays inside the filter.
+- Seeded with the capture's start offset (`capture_timing`, known when
+  recording starts, a lower bound on the lag since the path adds to it), the
+  echo is cancelled from the first second; unseeded, the first lock took 11–32 s.
+
+`echo-probe live` simulates a capture on a take (`--timing` seeds it), and
+`eval/live_echo_eval.py` transcribes the system stream and the raw, live and
+offline mics with whisper-cli and counts the mic words the system stream also
+has within 2 s. Whole-file Whisper needs Silero VAD here: without it the
+cleaned mic's long silences loop.
+
+Six of the owner's takes (2026-09 to 2026-11, built-in speakers unless noted,
+live seeded from the capture timing where the take has one). Echo removed is
+the median where echo dominates, suppressed; echo words are mic words the
+system stream also has within 2 s, from large-v3-turbo with Silero VAD:
+
+| Take | Echo removed, live / offline | Echo words, raw → live / offline |
+|---|---|---|
+| 3.9 min, English | 22.1 / 21.1 dB | 671 → 7 / 8 |
+| 3.5 min, English, no capture timing, lock at 11 s | 29.2 / 28.6 dB | 713 → 38 / 8 |
+| 21 min, headphones | no echo; mic untouched | — |
+| 64 min, hybrid Teams meeting with many in the room, a second path 21 ms off | 14.4 / 12.0 dB | 2,422 → 124 / 269 |
+| 66 min | 21.6 / 20.4 dB | 6,396 → 56 / 72 (30 s pieces) |
+| 84 min, echo only in its last minutes | 12.7 / 13.0 dB | sys transcribed no words |
+
+The unseeded take's extra echo words are the 11 s before its lock. In the
+hybrid meeting the mic is mostly the room, in near-constant double talk, so the
+filter rarely sees echo alone; live still beats offline there, and the room's
+voices stay. Whole-file whisper-cli is a poor judge of a cleaned mic: without
+VAD it loops on the silences, and with VAD it dropped most of the 66-minute
+take's speech (134 words against 869 in 30 s pieces), so the eval transcribes
+in 30 s pieces, as Humla does in chunks. Pass `--lang`: one mic was detected as
+Turkish.
+
+The user's level where only they talk changed by −0.0 dB on every take, and
+spot-checked phrases of theirs survive word for word, the same as offline,
+while the remote speech in those windows is gone. Processing is 0.5–11 s for
+the lag search and about 19.5 s for the canceller per hour of audio on one M1
+Max core, under 1% of a core while recording.
+
+Not yet measured, and only measurable once it runs in the capture sidecar:
+double talk in a live call, the output volume changing mid-call, and an
+output device change.

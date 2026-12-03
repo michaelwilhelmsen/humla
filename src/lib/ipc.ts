@@ -475,7 +475,8 @@ export type StoredAudioStats = {
 export const ipc = {
   listNotes: () => invoke<Note[]>("notes_list"),
   getNote: (id: string) => invoke<Note>("notes_get", { id }),
-  createNote: () => invoke<Note>("notes_create"),
+  createNote: (folderId?: string | null) =>
+    invoke<Note>("notes_create", { folderId: folderId ?? null }),
   updateNote: (
     id: string,
     patch: Partial<Pick<Note, "title" | "body" | "transcript" | "summary" | "summary_preset" | "language" | "summary_provider" | "expected_speakers">>,

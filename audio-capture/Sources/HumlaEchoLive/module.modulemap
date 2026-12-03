@@ -1,0 +1,5 @@
+module HumlaEchoLive {
+    header "humla_echo_live.h"
+    link "humla_echo_live"
+    export *
+}

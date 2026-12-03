@@ -10,6 +10,7 @@
 //!   with drift and steps.
 //! - [`autocorr`] — the same lag from a mixed `playback.wav` alone.
 //! - [`aec`] — reference-based echo cancellation for the diarize input.
+//! - [`live`] — the same canceller run causally while a take is captured.
 //! - [`sample`] — a stream held as 16-bit integers or as floats.
 //! - [`timing`] — the app's `capture-<session>.json`, to split a lag into the
 //!   capture's start offset and the output path.
@@ -18,6 +19,7 @@ pub mod aec;
 pub mod autocorr;
 pub mod delay;
 pub mod fft;
+pub mod live;
 pub mod sample;
 pub mod stats;
 pub mod synth;

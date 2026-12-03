@@ -5,16 +5,16 @@ How a capture becomes a transcript, what the stop chain does, and how a deferred
 ## Data flow during a recording
 
 1. **`recording_start`** spawns the `audio-capture` sidecar via `setsid` (detached, so TCC prompts go to Humla, not Terminal). The diarize sidecar is not spawned here; it runs once, after stop.
-2. **Sidecar capture** — `AVAudioEngine` (mic) and a Core Audio process tap or `ScreenCaptureKit` (system, chosen by `permissions::system_audio_source`) feed two independent writer pairs. Each source has its own `ChunkWriter` (VAD-bounded WAV chunks, 1.0–15 s, rotating on 500 ms silence) and `FullRecordingWriter` (`mic-full.wav` / `sys-full.wav`). Stdout: `{event:"chunk", source:"mic"|"sys", path, start_ms}`, and per source `{event:"full_recording", source, path, duration_ms}` on shutdown. No mixer.
+2. **Sidecar capture** — `AVAudioEngine` (mic) and a Core Audio process tap or `ScreenCaptureKit` (system, chosen by `permissions::system_audio_source`) feed two independent writer pairs. Each source has its own `ChunkWriter` (VAD-bounded WAV chunks, 1.0–15 s, rotating on 500 ms silence) and `FullRecordingWriter` (`mic-full.wav` / `sys-full.wav`). The mic's chunks are cut after live echo cancellation (#257), its full WAV before it; see [audio-capture](audio-capture-and-notifications.md). Stdout: `{event:"chunk", source:"mic"|"sys", path, start_ms}`, and per source `{event:"full_recording", source, path, duration_ms}` on shutdown. No mixer.
 3. **Rust reader thread** spawns `transcribe_chunk(source, …)` per chunk on a tokio task tracked in `LiveCapture.inflight`, against the capture's **`CaptureSink`** (rolling context, `chunk_log`, and whether `note.transcript` moves as text arrives: `SinkMode::Live` / `Deferred` / `Replay`). Chunks serialise on `transcribe_gate` so each `prior_context` sees a fresh trail. With **Transcribe manually** on (#146) the sink is `Deferred`: the chunk WAV is deleted on arrival and nothing is dispatched.
 4. **`transcribe_chunk`**:
    1. Resolve language (`note.language || global`) and provider (`read_transcribe_config(state).resolve(&language)`).
    2. Skip near-silent chunks via the `wav::rms` gate (`silence_rms_threshold`, default 0.005).
    3. Take `transcribe_gate`; build `bias_terms` from custom vocabulary and `prior_context` from the per-source `TranscriptTrail` (`mic_trail` / `sys_trail`, kept apart so bilingual calls don't drift across streams).
-   4. Call the provider through `stt::BatchSttAdapter`.
+   4. Call the provider through `stt::BatchSttAdapter`. A decode that loops (`decode_loops`: over 15% repeated 4-grams, or over 5 words per second of chunk audio) is decoded once more without the trail, and that result is kept (#257). Deepgram, which ignores the trail, is not retried.
    5. Run `is_likely_hallucination`, `strip_attribution_tail`, repetition-collapse and cross-chunk loop guards.
    6. `db::append_transcript(text, separator)` with raw text; labels come after stop.
-   7. Push the text into the matching trail.
+   7. Push the text into the matching trail, unless it still loops.
    8. Emit `transcript_replaced` with the full transcript.
 5. **Frontend** — `useRecordingStore` applies `transcript_replaced` to `useNotesStore`. The live transcript is plain text in arrival order; pills appear once the post-stop diarize adds labels. The tail keeps arriving after stop (#182): drain chunks emit `transcript_replaced` through `Stopping` too.
 6. **`recording_stop`** — SIGTERM the sidecar → 3 s grace → SIGKILL → drain inflight and reader handles, *then* snapshot `chunk_log`. `recording_status` carries `pending` / `done` for the drain (one progress bar, *Finishing transcript…*), then the `Diarizing` phase with named steps. The elapsed timer stays, frozen. The backend owns the single capture slot through the whole chain: `recording_start` and `import_audio` refuse on `StopState`. The same indicator renders compact in `Layout`.

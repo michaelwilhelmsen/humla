@@ -35,6 +35,7 @@ ever take the plugin's plain-banner path, and the tests that run
 
 - The Swift sidecars: `audio-capture` (AVFoundation, ScreenCaptureKit) and
   `speaker-diarize` (FluidAudio on CoreML), their build scripts and `swift test`.
+  The `echo-live` library `audio-capture` links builds and tests here; linking it does not.
 - Metal and the Neural Engine: on-device Whisper on the GPU, `default.metallib`,
   the diarize models.
 - Running the app: `pnpm tauri dev`, the Keychain, permission prompts,

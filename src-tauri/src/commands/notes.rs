@@ -61,7 +61,7 @@ pub(crate) fn default_private(conn: &rusqlite::Connection, workspace: &str) -> b
 }
 
 #[tauri::command]
-pub fn notes_create(state: State<AppState>) -> Result<Note, String> {
+pub fn notes_create(state: State<AppState>, folder_id: Option<String>) -> Result<Note, String> {
     // New notes inherit the user's defaults for language + summary preset.
     // Both are overridable per-note from the note view; pre-feature notes
     // (empty language) fall back at transcribe / summary time.
@@ -77,8 +77,15 @@ pub fn notes_create(state: State<AppState>) -> Result<Note, String> {
         // Stamp the note with the active workspace so it syncs there (and only
         // shows there). Personal ("") notes stay local.
         let workspace = super::cloud::active_workspace(&conn);
-        let note =
-            db::create_note(&conn, &default_language, &default_preset, &workspace).map_err(err)?;
+        let folder = folder_id.as_deref().filter(|s| !s.is_empty());
+        let note = db::create_note_in_folder(
+            &conn,
+            &default_language,
+            &default_preset,
+            &workspace,
+            folder,
+        )
+        .map_err(err)?;
         if default_private(&conn, &workspace) {
             db::set_note_private(&conn, &note.id, true).map_err(err)?;
             db::get_note(&conn, &note.id).map_err(err)?

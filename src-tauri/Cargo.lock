@@ -1200,6 +1200,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d0881ea181b1df73ff77ffaaf9c7544ecc11e82fba9b5f27b262a3c73a332555"
 
 [[package]]
+name = "echo-live"
+version = "0.1.0"
+dependencies = [
+ "echo-probe",
+ "serde_json",
+]
+
+[[package]]
 name = "echo-probe"
 version = "0.1.0"
 dependencies = [
@@ -2026,7 +2034,7 @@ checksum = "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87"
 
 [[package]]
 name = "humla"
-version = "0.83.0"
+version = "0.84.0"
 dependencies = [
  "anyhow",
  "apple-native-keyring-store",

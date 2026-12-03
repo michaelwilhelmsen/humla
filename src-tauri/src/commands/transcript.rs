@@ -30,6 +30,10 @@ pub(super) struct LabelledPiece {
     /// a boundary move hands the piece words from an earlier chunk and the
     /// base drops to that chunk's start.
     pub(super) base_ms: u64,
+    /// Whether the chunk the piece came from has capitals or sentence
+    /// punctuation anywhere. Without either, a lowercase opening or a missing
+    /// full stop says nothing about where a sentence ends.
+    pub(super) chunk_cased: bool,
 }
 
 /// Wrap a chunk's full text + words as a single labelled piece. Used by
@@ -42,6 +46,7 @@ pub(super) fn single_piece(c: &ChunkRecord, label: Option<String>) -> Vec<Labell
         words: display_words(c),
         source: c.source,
         base_ms: c.start_ms,
+        chunk_cased: carries_case_cues(&c.text),
     }]
 }
 
@@ -159,6 +164,7 @@ pub(super) fn split_by_labels(
                     words: vec![word],
                     source: c.source,
                     base_ms: c.start_ms,
+                    chunk_cased: carries_case_cues(&c.text),
                 });
             }
         }
@@ -328,6 +334,7 @@ const BRIDGE_MAX_DURATION_MS: u64 = 3_500;
 ///   - P has a label,
 ///   - the previous labelled piece and the next labelled piece both
 ///     have the same label as each other, different from P's,
+///   - both of them were heard on P's stream,
 ///   - P has word timestamps available (so we can measure duration),
 ///   - P's text has at most `BRIDGE_MAX_WORDS` words AND its acoustic
 ///     span is at most `BRIDGE_MAX_DURATION_MS`.
@@ -364,13 +371,18 @@ pub(super) fn bridge_short_interjections(pieces: &mut [LabelledPiece]) {
         if span_ms > BRIDGE_MAX_DURATION_MS {
             continue;
         }
+        let source = pieces[i].source;
         let prev_label = pieces[..i]
             .iter()
             .rev()
-            .find_map(|p| p.label.clone());
+            .find(|p| p.label.is_some())
+            .filter(|p| p.source == source)
+            .and_then(|p| p.label.clone());
         let next_label = pieces[i + 1..]
             .iter()
-            .find_map(|p| p.label.clone());
+            .find(|p| p.label.is_some())
+            .filter(|p| p.source == source)
+            .and_then(|p| p.label.clone());
         let (Some(prev), Some(next)) = (prev_label, next_label) else {
             continue;
         };
@@ -434,10 +446,25 @@ fn piece_starts_continuation(text: &str) -> bool {
         .unwrap_or(false)
 }
 
-/// Collapse "text continuation chains" — consecutive pieces where each
-/// pair signals "still one sentence" via text cues (previous ends
-/// without a terminator AND current starts with a lowercase letter or
-/// ellipsis). Within such a chain, if labels disagree, one wins and
+/// Whether `text` has a capital letter or a sentence terminator anywhere.
+pub(super) fn carries_case_cues(text: &str) -> bool {
+    text.chars().any(|c| c.is_uppercase() || matches!(c, '.' | '!' | '?'))
+}
+
+/// Whether `next` can carry on `prev`'s sentence for the chain rule: one
+/// stream, both chunks cased, `prev` left open and `next` opening lowercase.
+fn continues_sentence(prev: &LabelledPiece, next: &LabelledPiece) -> bool {
+    prev.source == next.source
+        && prev.chunk_cased
+        && next.chunk_cased
+        && !piece_ends_terminator(&prev.text)
+        && piece_starts_continuation(&next.text)
+}
+
+/// Collapse "text continuation chains" — consecutive pieces of one stream
+/// where each pair signals "still one sentence" via text cues (previous
+/// ends without a terminator AND current starts with a lowercase letter or
+/// ellipsis), read only where both chunks are cased. Within such a chain, if labels disagree, one wins and
 /// the whole chain is relabelled to it.
 ///
 /// Winner selection:
@@ -474,8 +501,7 @@ pub(super) fn absorb_text_continuation_chains(pieces: &mut [LabelledPiece]) {
         let mut end = i;
         while end + 1 < pieces.len()
             && end - i + 1 < CONTINUATION_CHAIN_MAX_LEN
-            && !piece_ends_terminator(&pieces[end].text)
-            && piece_starts_continuation(&pieces[end + 1].text)
+            && continues_sentence(&pieces[end], &pieces[end + 1])
         {
             end += 1;
         }
@@ -1002,6 +1028,7 @@ mod tests {
             words: word_vec,
             source: ChunkSource::Sys,
             base_ms: 0,
+            chunk_cased: true,
         }
     }
 
@@ -1032,6 +1059,7 @@ mod tests {
             words: word_vec,
             source: ChunkSource::Sys,
             base_ms: 0,
+            chunk_cased: true,
         }
     }
 
@@ -1055,6 +1083,7 @@ mod tests {
             words,
             source: ChunkSource::Sys,
             base_ms,
+            chunk_cased: true,
         }
     }
 
@@ -1562,6 +1591,60 @@ mod tests {
         absorb_text_continuation_chains(&mut pieces);
         // Both should share a label after absorption.
         assert_eq!(pieces[0].label, pieces[1].label);
+    }
+
+    #[test]
+    fn continuation_chain_reads_no_cues_from_uncased_chunks() {
+        // Whisper sometimes returns a chunk with no capitals or full stops.
+        // Every boundary in it then looks like "still one sentence", so the
+        // rule would hand real speaker changes to whoever said most.
+        let mut pieces = vec![
+            piece(Some("Speaker 1"), "so we moved the launch to friday and", true),
+            piece(Some("Speaker 2"), "that works for me", true),
+            piece(Some("Speaker 1"), "then the docs go out monday", true),
+        ];
+        for p in &mut pieces {
+            p.chunk_cased = false;
+        }
+        absorb_text_continuation_chains(&mut pieces);
+        assert_eq!(
+            labels(&pieces),
+            vec![Some("Speaker 1".into()), Some("Speaker 2".into()), Some("Speaker 1".into())]
+        );
+    }
+
+    #[test]
+    fn continuation_chain_stays_within_one_stream() {
+        let mut pieces = vec![
+            piece(Some("You"), "And then I told them that", true),
+            piece(Some("Speaker 2"), "we would ship it in March.", true),
+        ];
+        pieces[0].source = ChunkSource::Mic;
+        absorb_text_continuation_chains(&mut pieces);
+        assert_eq!(labels(&pieces), vec![Some("You".into()), Some("Speaker 2".into())]);
+    }
+
+    #[test]
+    fn bridge_keeps_an_interjection_from_the_other_stream() {
+        // A short "yeah" on the mic between two system pieces of one remote
+        // speaker is the user's, not the remote speaker's.
+        let mut pieces = vec![
+            piece(Some("Speaker 2"), "so what I was saying about", true),
+            piece(Some("You"), "yeah", true),
+            piece(Some("Speaker 2"), "the migration plan", true),
+        ];
+        pieces[1].source = ChunkSource::Mic;
+        bridge_short_interjections(&mut pieces);
+        assert_eq!(pieces[1].label.as_deref(), Some("You"));
+    }
+
+    #[test]
+    fn case_cues_need_a_capital_or_a_terminator() {
+        assert!(carries_case_cues("we said Friday"));
+        assert!(carries_case_cues("that works for me."));
+        assert!(carries_case_cues("really?"));
+        assert!(!carries_case_cues("that works for me, then monday"));
+        assert!(!carries_case_cues(""));
     }
 
     #[test]
