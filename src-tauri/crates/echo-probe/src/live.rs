@@ -31,6 +31,11 @@ const JUMP_MEMORY_S: f64 = 60.0;
 /// The first lag also needs windows that don't overlap, though fewer than a
 /// jump: one stretch of a voice in both streams can't lock it alone.
 const FIRST_INDEPENDENT: usize = 2;
+/// Where a lag measured after a seed may replace it as a first lock would:
+/// the path adds to the start offset, and a Bluetooth output can add hundreds
+/// of milliseconds.
+const SEED_BELOW_MS: f64 = 20.0;
+const SEED_ABOVE_MS: f64 = 1_000.0;
 
 #[derive(Clone, Debug)]
 pub struct LiveConfig {
@@ -180,6 +185,8 @@ pub struct LiveCanceller {
     /// Valid windows (start, lag) before a lag is found, or far from the one in
     /// use since it was last heard; at most [`JUMP_MEMORY_S`] old.
     elsewhere: Vec<(usize, f64)>,
+    /// The seed, while no measured lag has confirmed or replaced it.
+    seeded: Option<f64>,
     jump_memory: usize,
     /// The last valid window agreed with the lag in use: search at the slow
     /// hop. A disagreeing one, a possible step, goes back to the fast one.
@@ -207,8 +214,8 @@ impl LiveCanceller {
             .max(1.0) as usize;
         let window = (cfg.delay.window_s * rate_f).round() as usize;
         let max_lag = (cfg.delay.max_lag_ms / 1000.0 * rate_f).round() as usize;
-        let lag_ms = cfg.seed_ms;
-        Self {
+        let seed = cfg.seed_ms;
+        let mut me = Self {
             rate: rate_f,
             b,
             partitions,
@@ -218,7 +225,7 @@ impl LiveCanceller {
             stage: Suppressor::new(b, &cfg.aec),
             next_block: 0,
             pending: None,
-            lag_ms,
+            lag_ms: None,
             window,
             max_lag,
             fft: Fft::new((window + 2 * max_lag).next_power_of_two()),
@@ -226,13 +233,11 @@ impl LiveCanceller {
             next_window: 0,
             recent: Vec::new(),
             elsewhere: Vec::new(),
+            seeded: None,
             jump_memory: (JUMP_MEMORY_S * rate_f) as usize,
             steady: false,
-            locked_at_s: lag_ms.map(|_| 0.0),
-            changes: lag_ms
-                .map(|lag_ms| LagChange { at_s: 0.0, lag_ms })
-                .into_iter()
-                .collect(),
+            locked_at_s: None,
+            changes: Vec::new(),
             windows: 0,
             valid_windows: 0,
             all: Tally::new(b),
@@ -243,7 +248,24 @@ impl LiveCanceller {
             emitted: 0,
             buffers: Buffers::new(b),
             cfg,
+        };
+        if let Some(lag) = seed {
+            me.seed(lag);
         }
+        me
+    }
+
+    /// Start cancelling at `lag_ms` before one is measured, if none is yet.
+    /// The first lag measured within reach of it confirms or replaces it.
+    pub fn seed(&mut self, lag_ms: f64) {
+        if self.lag_ms.is_some() || !lag_ms.is_finite() {
+            return;
+        }
+        let at_s = (self.next_block * self.b) as f64 / self.rate;
+        self.lag_ms = Some(lag_ms);
+        self.seeded = Some(lag_ms);
+        self.locked_at_s = Some(at_s);
+        self.changes.push(LagChange { at_s, lag_ms });
     }
 
     pub fn push_mic(&mut self, samples: &[f32]) {
@@ -433,18 +455,34 @@ impl LiveCanceller {
         self.valid_windows += 1;
         let found = peak.lag / self.rate * 1000.0;
         let step = self.cfg.delay.step_ms;
+        let plausible = self
+            .seeded
+            .map(|seed| (seed - SEED_BELOW_MS, seed + SEED_ABOVE_MS));
         let candidate = match self.lag_ms {
             None => {
                 self.remember(start, found);
-                self.consensus(self.cfg.agreeing, FIRST_INDEPENDENT)
+                self.consensus(self.cfg.agreeing, FIRST_INDEPENDENT, None)
+            }
+            // A seed is a lower bound, short by the output and acoustic path:
+            // the first lag measured above it replaces it as a first lock would.
+            Some(cur)
+                if (cur - found).abs() > step
+                    && plausible.is_some_and(|(lo, hi)| (lo..=hi).contains(&found)) =>
+            {
+                self.steady = false;
+                self.remember(start, found);
+                self.consensus(self.cfg.agreeing, FIRST_INDEPENDENT, plausible)
             }
             Some(cur) if (cur - found).abs() > JUMP_MS => {
                 self.steady = false;
                 self.remember(start, found);
-                self.consensus(self.cfg.agreeing, self.cfg.agreeing)
+                self.consensus(self.cfg.agreeing, self.cfg.agreeing, None)
             }
             Some(cur) => {
                 self.steady = (cur - found).abs() <= step;
+                if self.steady {
+                    self.seeded = None;
+                }
                 // The lag in use is still heard: whatever pointed elsewhere was
                 // something else, such as the user's voice coming back in the
                 // system stream from the far end.
@@ -457,6 +495,7 @@ impl LiveCanceller {
             }
         };
         let Some(lag) = candidate else { return };
+        self.seeded = None;
         // Moves under a twentieth of a millisecond are noise in the estimate.
         if self.lag_ms.is_some_and(|cur| (cur - lag).abs() < 0.05) {
             return;
@@ -487,22 +526,31 @@ impl LiveCanceller {
     /// A lag at least `total` of the remembered windows find, `independent`
     /// of them not overlapping: overlapping windows hear the same audio, and
     /// one long stretch of speech would otherwise outvote the echo.
-    fn consensus(&self, total: usize, independent: usize) -> Option<f64> {
+    fn consensus(
+        &self,
+        total: usize,
+        independent: usize,
+        within: Option<(f64, f64)>,
+    ) -> Option<f64> {
         let step = self.cfg.delay.step_ms;
-        self.elsewhere.iter().find_map(|&(_, lag)| {
-            let (mut last, mut apart): (Option<usize>, usize) = (None, 0);
-            let mut lags = Vec::new();
-            for &(at, other) in &self.elsewhere {
-                if (other - lag).abs() <= step {
-                    lags.push(other);
-                    if last.is_none_or(|l| at >= l + self.window) {
-                        last = Some(at);
-                        apart += 1;
+        let inside = |lag: f64| within.is_none_or(|(lo, hi)| (lo..=hi).contains(&lag));
+        self.elsewhere
+            .iter()
+            .filter(|&&(_, lag)| inside(lag))
+            .find_map(|&(_, lag)| {
+                let (mut last, mut apart): (Option<usize>, usize) = (None, 0);
+                let mut lags = Vec::new();
+                for &(at, other) in &self.elsewhere {
+                    if (other - lag).abs() <= step {
+                        lags.push(other);
+                        if last.is_none_or(|l| at >= l + self.window) {
+                            last = Some(at);
+                            apart += 1;
+                        }
                     }
                 }
-            }
-            (lags.len() >= total && apart >= independent).then(|| median(&lags).unwrap_or(lag))
-        })
+                (lags.len() >= total && apart >= independent).then(|| median(&lags).unwrap_or(lag))
+            })
     }
 
     /// Drop what neither the lag search nor the filter can still read.
@@ -709,5 +757,33 @@ mod tests {
         };
         let (erle, _, _, _) = scores(&cfg, live, 5.0);
         assert!(erle > 25.0, "ERLE {erle:.1} dB");
+    }
+
+    #[test]
+    fn a_seed_short_of_the_path_is_replaced_soon() {
+        // The start offset leaves out the output and acoustic path. Replaced
+        // as soon as an unseeded run would lock (11 s in this scenario).
+        let s = scenario(&ScenarioConfig {
+            dur_s: 60.0,
+            ..Default::default()
+        });
+        let live = LiveConfig {
+            seed_ms: Some(129.0),
+            ..LiveConfig::default()
+        };
+        let (_, report) = simulate(&s.mic, &s.sys, s.rate, live, 100.0, 60.0);
+        eprintln!("short seed: {:?}", report.changes);
+        let last = report.changes.last().unwrap();
+        assert!((last.lag_ms - 157.0).abs() < 1.0, "{:?}", report.changes);
+        assert!(last.at_s < 12.0, "{:?}", report.changes);
+    }
+
+    #[test]
+    fn a_seed_after_the_capture_started_takes_effect() {
+        let mut live = LiveCanceller::new(16_000, LiveConfig::default());
+        live.push_mic(&[0.0; 8_000]);
+        live.seed(157.0);
+        live.seed(300.0);
+        assert_eq!(live.lag_ms(), Some(157.0));
     }
 }
