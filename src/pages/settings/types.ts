@@ -51,6 +51,7 @@ export const DEFAULTS: Record<EditableKey, string> = {
   clean_model: "",
   speaker_check: "true",
   close_to_tray: "false",
+  auto_detect_meetings: "true",
   sync_audio: "true",
   custom_vocabulary: "",
   summary_model: "gpt-5.4-mini",

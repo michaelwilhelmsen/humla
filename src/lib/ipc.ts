@@ -255,6 +255,9 @@ export type SettingsKey =
   // it with the OS can fail and that has to be reported.
   | "close_to_tray"
   | "record_hotkey"
+  // Meeting detection (#83). Default on; only the string "false" turns it off.
+  // Writing it, or `developer_mode`, restarts the monitor (`mic_monitor::refresh`).
+  | "auto_detect_meetings"
   // Onboarding wizard (v0.31): completion flag + resume cursor. Both are
   // plain settings rows so the grandfathering migration and the frontend
   // takeover guard read the same source of truth.
@@ -545,6 +548,8 @@ export const ipc = {
   /** Whether Humla's own login item is installed (#207). */
   launchAtLoginGet: () => invoke<boolean>("launch_at_login_get"),
   launchAtLoginSet: (on: boolean) => invoke<void>("launch_at_login_set", { on }),
+  /** Whether this Mac can run meeting detection (macOS 14 and later). */
+  meetingDetectionSupported: () => invoke<boolean>("meeting_detection_supported"),
   appDataDir: () => invoke<string>("app_data_dir"),
   // CPU architecture of the running process ("aarch64", "x86_64", …).
   // Onboarding uses it to steer Intel Macs toward cloud transcription.

@@ -24,6 +24,8 @@ export function RecordingSection({
   const manualTranscription = s.transcribe_manually === "true";
   const closeToTray = s.close_to_tray === "true";
   const keepAwake = s.keep_awake !== "false";
+  const detectMeetings = s.auto_detect_meetings !== "false";
+  const detectionSupported = useMeetingDetectionSupported();
   return (
     <>
       <Section title="Permissions">
@@ -99,6 +101,25 @@ export function RecordingSection({
         />
       </Section>
 
+      <Section title="Meetings">
+        <Row
+          label="Detect meetings"
+          description={
+            detectionSupported
+              ? "Sees when a meeting app uses the microphone, never what it hears."
+              : "Needs macOS 14 or later."
+          }
+          control={
+            <Toggle
+              label="Detect meetings"
+              checked={detectionSupported && detectMeetings}
+              disabled={!detectionSupported}
+              onChange={(on) => update("auto_detect_meetings", on ? "true" : "false")}
+            />
+          }
+        />
+      </Section>
+
       <Section title="Menu bar">
         <Row
           label="Open at login"
@@ -131,6 +152,23 @@ export function RecordingSection({
       </Section>
     </>
   );
+}
+
+// Supported until the backend says otherwise, like its own version check.
+function useMeetingDetectionSupported() {
+  const [supported, setSupported] = useState(true);
+  useEffect(() => {
+    let cancelled = false;
+    ipc.meetingDetectionSupported()
+      .then((ok) => {
+        if (!cancelled) setSupported(ok !== false);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return supported;
 }
 
 // Turning the toggle off is going-forward only — existing notes keep their

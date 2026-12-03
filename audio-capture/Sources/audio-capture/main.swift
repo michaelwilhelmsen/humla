@@ -114,6 +114,8 @@ if allArgs.count >= 2 {
         let ok = CGRequestScreenCaptureAccess()
         printJSON(["screen": ok ? "granted" : "denied"])
         exit(ok ? 0 : 1)
+    case "monitor":
+        runMonitor(reportUnknown: allArgs.contains("--report-unknown"))
     default:
         break
     }
@@ -1449,8 +1451,7 @@ let originalParentPid = getppid()
 let parentWatchdog = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "parent.watchdog"))
 parentWatchdog.schedule(deadline: .now() + 2, repeating: 2)
 parentWatchdog.setEventHandler {
-    let current = getppid()
-    if current == 1 || (originalParentPid != 1 && current != originalParentPid) {
+    if Responsibility.launcherGone(original: originalParentPid) {
         exit(0)
     }
 }

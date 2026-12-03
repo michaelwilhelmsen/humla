@@ -15,6 +15,7 @@ mod wav;
 mod playback_mix;
 mod recording;
 mod menubar;
+mod mic_monitor;
 mod deep_link;
 mod notifications;
 mod sessions;
@@ -341,6 +342,7 @@ where
                 });
             }
             notifications::install(app.handle());
+            mic_monitor::install(app.handle());
             // Tray + global hotkey. Last in setup so a failure here can't stop
             // the app from coming up — the menu bar is an extra surface, not a
             // precondition for using Humla.
@@ -396,6 +398,7 @@ where
             commands::notes_set_client,
             commands::settings_get,
             commands::settings_set,
+            commands::meeting_detection_supported,
             commands::webhook_get_endpoint,
             commands::webhook_set_endpoint,
             commands::webhook_destination,
@@ -569,6 +572,7 @@ where
             // our DB writes are synced before this point. _exit(0) skips
             // atexit entirely and lets the process terminate cleanly.
             if let tauri::RunEvent::Exit = event {
+                mic_monitor::shutdown(_app_handle);
                 unsafe { libc::_exit(0) };
             }
             // Clicking Humla in Finder / Spotlight while it sits hidden in the

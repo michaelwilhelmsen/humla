@@ -437,7 +437,7 @@ fn session_changed_for_sync(app: &AppHandle, note_id: &str, session_id: &str) {
     app.state::<AppState>().sync.session_upserted(note_id, session_id);
 }
 
-fn sidecar_path(_app: &AppHandle) -> Result<PathBuf, String> {
+pub(crate) fn sidecar_path(_app: &AppHandle) -> Result<PathBuf, String> {
     // 1) Production / `tauri build`: Tauri copies external binaries next to
     //    the main executable inside the .app bundle's MacOS folder, with the
     //    triple suffix stripped. So look for ../MacOS/audio-capture first.

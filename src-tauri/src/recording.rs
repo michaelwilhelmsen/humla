@@ -725,6 +725,11 @@ impl LiveCapture {
         }
     }
 
+    /// No capture is starting, running or stopping.
+    pub fn is_idle(&self) -> bool {
+        !self.starting && self.note_id.is_none() && self.stop_in_progress().is_none()
+    }
+
     /// Move the slot into its stop sequence and return the note it holds.
     /// `note_id` deliberately stays set — the tail of the transcript keeps
     /// appending live through the drain — so `Draining` is what refuses a new
