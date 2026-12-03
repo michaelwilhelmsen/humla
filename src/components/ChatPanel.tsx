@@ -1,7 +1,6 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Markdown } from "./Markdown";
 import { open as openExternal } from "@tauri-apps/plugin-shell";
 import {
   AlertTriangle,
@@ -74,10 +73,6 @@ import { htmlToText } from "../lib/noteList";
 // a tall sidebar on first paint — the point is to avoid loading hundreds, not to
 // make the common case take two round-trips.
 const PAGE_SIZE = 30;
-
-const Markdown = memo(function Markdown({ source }: { source: string }) {
-  return <ReactMarkdown remarkPlugins={[remarkGfm]}>{source}</ReactMarkdown>;
-});
 
 function partsText(m: ChatMessageDto): string {
   return m.parts

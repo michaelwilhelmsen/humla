@@ -3,9 +3,11 @@ import { useParams, useNavigate } from "react-router-dom";
 import { Folder as FolderIcon } from "lucide-react";
 import { useNotesStore } from "../lib/store";
 import { indexById, matchesFilter, NO_FILTER, type NoteFilter } from "../lib/noteList";
+import { useNoteSelection } from "../lib/useNoteSelection";
 import { NoteCard } from "../components/NoteCard";
 import { NoteFilters } from "../components/NoteFilters";
 import { useCloudStore } from "../lib/cloud";
+import { BulkNotesActions } from "../components/BulkNotesActions";
 
 export function Folder() {
   const { id } = useParams<{ id: string }>();
@@ -16,10 +18,6 @@ export function Folder() {
   const recorded = useNotesStore((s) => s.recordedNoteIds);
   const myId = useCloudStore((s) => s.status.user?.id ?? null);
   const [filter, setFilter] = useState<NoteFilter>(NO_FILTER);
-
-  // A filter narrowing one folder says nothing about the next one, and carried
-  // across it reads as an empty folder rather than as a filter.
-  useEffect(() => setFilter(NO_FILTER), [id]);
 
   const folder = useMemo(() => folders.find((f) => f.id === id), [folders, id]);
   const folderNotes = useMemo(
@@ -37,6 +35,16 @@ export function Folder() {
       ),
     [folderNotes, filter, recorded, myId],
   );
+  const orderedIds = useMemo(() => filtered.map((n) => n.id), [filtered]);
+  const selection = useNoteSelection(notes, orderedIds);
+  const { clearSelection } = selection;
+
+  // A filter narrowing one folder says nothing about the next one, and carried
+  // across it reads as an empty folder rather than as a filter.
+  useEffect(() => {
+    setFilter(NO_FILTER);
+    clearSelection();
+  }, [id, clearSelection]);
 
   if (!folder) {
     return (
@@ -102,12 +110,17 @@ export function Folder() {
                   client={n.client_id ? clientById.get(n.client_id) : undefined}
                   recorded={recorded.has(n.id)}
                   showFolder={false}
+                  selected={selection.selected.has(n.id)}
+                  selectionActive={selection.selected.size > 0}
+                  onSelect={(e) => selection.onSelectRow(n.id, e)}
                 />
               ))}
             </ul>
           </div>
         )}
       </div>
+
+      <BulkNotesActions selection={selection} />
     </div>
   );
 }

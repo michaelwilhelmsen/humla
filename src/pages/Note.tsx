@@ -1,8 +1,7 @@
 import { Link, useNavigate, useOutletContext, useParams } from "react-router-dom";
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { Markdown } from "../components/Markdown";
 import {
   Building2,
   Calendar,
@@ -115,16 +114,6 @@ import {
   writePanelOpen,
   writePanelWidth,
 } from "../lib/notePanel";
-
-// Memoized Markdown renderer. ReactMarkdown's parse step is O(N) over
-// the source string and we paint summaries that can hit 10K+ chars on
-// long meetings; without memoization, every parent re-render (each
-// body keystroke, each summary delta, each recording tick) re-parses
-// the same string. Wrapping in memo + a stable `source` prop turns
-// that into a single parse per actual content change.
-const Markdown = memo(function Markdown({ source }: { source: string }) {
-  return <ReactMarkdown remarkPlugins={[remarkGfm]}>{source}</ReactMarkdown>;
-});
 
 /** Kick off a summary, surfacing any failure as a toast.
  *

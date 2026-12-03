@@ -146,3 +146,23 @@ describe("Folder filter reset", () => {
     expect(screen.getByRole("button", { name: "Status" }).textContent).toContain("Any status");
   });
 });
+
+describe("Folder multi-select", () => {
+  it("selects multiple notes and opens the bulk action bar with Export", async () => {
+    mockTauri();
+    useNotesStore.setState({
+      folders: [{ id: "f1", name: "Work", created_at: 0, updated_at: 0 }],
+      notes: [
+        makeNote({ id: "n1", title: "Alpha", folder_id: "f1", summary: "s1", created_at: 2 }),
+        makeNote({ id: "n2", title: "Beta", folder_id: "f1", summary: "s2", created_at: 1 }),
+      ],
+    });
+    renderFolder();
+
+    await userEvent.click(screen.getByRole("checkbox", { name: /Select Alpha/i }));
+    await userEvent.click(screen.getByRole("checkbox", { name: /Select Beta/i }));
+
+    expect(screen.getByText("2 selected")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Export/i })).toBeTruthy();
+  });
+});
