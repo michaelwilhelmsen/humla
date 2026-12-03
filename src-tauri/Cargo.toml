@@ -25,9 +25,10 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 # echo-probe measures stream alignment and echo (see
 # docs/research/stream-alignment-and-echo.md). Its `delay` and `aec` modules are
 # also what the app's echo pass runs; its CLI is built only when asked
-# for: `cargo run --release -p echo-probe -- …`.
+# for: `cargo run --release -p echo-probe -- …`. echo-live wraps its live
+# canceller in a C ABI, linked into the capture sidecar by build-sidecar.sh.
 [workspace]
-members = ["crates/cloud-sync", "crates/echo-probe"]
+members = ["crates/cloud-sync", "crates/echo-probe", "crates/echo-live"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
