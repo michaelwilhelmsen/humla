@@ -1,26 +1,11 @@
+import CaptureCore
 import Foundation
 
-// Per-stream delivery timing, for the `capture_timing` diagnostic.
-//
-// Each stream's full WAV — and every chunk's `start_ms` — counts frames from
-// that stream's own first delivered frame, and `build_playback_wav` sums the
-// two streams sample by sample from index 0. Nothing measured whether index 0
-// of mic-full.wav and index 0 of sys-full.wav are the same instant, or whether
-// a stream keeps pace with the clock across silence, pauses and device
-// changes. This does, so a start offset, delivery gaps and clock drift can be
-// read apart from the acoustic and output latency an echo measurement also
-// contains.
-//
-// Foundation only, on purpose: the caller converts its buffers' timestamps to
-// host seconds, and this does arithmetic on them. That keeps it compilable on
-// its own, away from AVFoundation and ScreenCaptureKit. Timestamps and counts
-// only — no audio, and no device names (#174).
-
-/// A buffer whose timestamp lands more than this far from where the previous
-/// one ended is counted as a gap (later) or an overlap (earlier) rather than as
-/// jitter. `max_jitter_ms` reports what stayed under it, so the threshold can
-/// be checked against the stream it was applied to.
-let deliveryGapThreshold: Double = 0.005
+// Per-stream delivery timing, for the `capture_timing` diagnostic: where each
+// interval's first frame fell on the host clock and in the WAV, and whether the
+// frames after it kept pace. `StreamPlacer` puts the audio where its stamps
+// say; this records what the stamps were. Foundation only, and timestamps and
+// counts only: no audio, and no device names (#174).
 
 /// Each interval keeps the position of at most this many discontinuities; the
 /// counts and totals stay exact beyond it.
@@ -33,8 +18,7 @@ final class StreamTiming {
     private struct Interval {
         /// What opened it: "start", "resume" or "device_change".
         let openedBy: String
-        /// 16 kHz frames this stream had written before the interval — where
-        /// its first frame landed in the full WAV.
+        /// Where its first frame landed in the full WAV, after placement.
         let startFrame: Int
         /// Host time of the interval's first frame: the buffer's own timestamp,
         /// or its arrival when it carried none (`stampFromArrival`).
@@ -75,27 +59,22 @@ final class StreamTiming {
         lock.unlock()
     }
 
-    /// Host seconds of the first frame noted, nil before one.
-    func firstStamp() -> Double? {
-        lock.lock()
-        defer { lock.unlock() }
-        return intervals.first?.firstStamp
-    }
-
     /// Record one buffer that reached the writers.
     ///
     /// - `stamp`: host seconds of its first frame, `nil` if it carried none.
     /// - `arrival`: host seconds when the callback received it.
     /// - `inFrames` / `inRate`: its length at the source rate.
     /// - `outFrames`: the 16 kHz frames it put into the full WAV — 0 when the
-    ///   converter held them back or the write was skipped.
-    func note(stamp: Double?, arrival: Double, inFrames: Int, inRate: Double, outFrames: Int) {
+    ///   converter held them back.
+    /// - `frame`: where the first of them landed, after any silence placed
+    ///   before it.
+    func note(stamp: Double?, arrival: Double, inFrames: Int, inRate: Double, outFrames: Int, at frame: Int) {
         let duration = inRate > 0 ? Double(inFrames) / inRate : 0
         let at = stamp ?? arrival
         lock.lock()
         defer { lock.unlock() }
-        let startFrame = framesWritten
-        framesWritten += outFrames
+        let startFrame = frame
+        framesWritten = max(framesWritten, frame + outFrames)
         if let reason = pendingOpen {
             pendingOpen = nil
             intervals.append(Interval(
@@ -134,6 +113,14 @@ final class StreamTiming {
         current.outFrames += outFrames
         current.buffers += 1
         intervals[intervals.count - 1] = current
+    }
+
+    /// A converter's flushed tail, written at `frame` when capture stopped.
+    func noteTail(frames: Int, at frame: Int) {
+        lock.lock()
+        defer { lock.unlock() }
+        framesWritten = max(framesWritten, frame + frames)
+        if !intervals.isEmpty { intervals[intervals.count - 1].outFrames += frames }
     }
 
     /// This stream's timing, ready for JSONSerialization: every host time made

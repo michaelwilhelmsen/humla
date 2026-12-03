@@ -1,6 +1,7 @@
 import Foundation
 import AppKit
 import AVFoundation
+import CaptureCore
 import CoreAudio
 import ScreenCaptureKit
 import CoreMedia
@@ -230,11 +231,8 @@ final class ChunkWriter {
     private var written: AVAudioFrameCount = 0
     private var chunkPeak: Float = 0
     private var silentRun: AVAudioFrameCount = 0
-    // Total frames written across ALL chunks since the writer opened. Used
-    // to compute each chunk's start_ms relative to this stream's t=0 (the
-    // first frame this writer ever received). Each stream has its own
-    // timeline; the offline diarize pass aligns chunks within their own
-    // full.wav, so per-stream-relative is the right anchor.
+    // Frames written across all chunks: each chunk's `start_ms` counts from
+    // the capture's epoch, frame 0 of both streams' WAVs.
     private var totalFramesWritten: AVAudioFrameCount = 0
     private var chunkStartFrames: AVAudioFrameCount = 0
     private let queue: DispatchQueue
@@ -491,13 +489,68 @@ func hostSecondsNow() -> Double {
     AVAudioTime.seconds(forHostTime: mach_absolute_time())
 }
 
-/// Every host time `capture_timing` reports is relative to this instant. Taken
-/// here, before either stream starts: main.swift initialises its globals in
-/// order, so this runs ahead of `engine.start()` below.
+/// Frame 0 of both WAVs, and what every host time `capture_timing` reports is
+/// relative to. Taken here, before either stream starts: main.swift
+/// initialises its globals in order, so this runs ahead of `engine.start()`
+/// below.
 let timingEpoch = hostSecondsNow()
 
 let micTiming = StreamTiming()
 let sysTiming = StreamTiming()
+
+let pauseClock = PauseClock()
+let micPlacer = StreamPlacer(epoch: timingEpoch, pauses: pauseClock)
+let sysPlacer = StreamPlacer(epoch: timingEpoch, pauses: pauseClock)
+
+/// Writes one stream's placed audio, the silence before it first, to its chunk
+/// consumer and then to its full recording. False when the full recording
+/// turned it away.
+func writePlaced(_ samples: [Float], _ p: Placement, chunks: ([Float]) -> Void, full: FullRecordingWriter) -> Bool {
+    var silence = p.silence
+    while silence > 0 {
+        let zeros = [Float](repeating: 0, count: min(silence, Int(targetSampleRate)))
+        chunks(zeros)
+        guard let buf = makeBuffer(zeros), full.write(buf) else { return false }
+        silence -= zeros.count
+    }
+    let kept = p.skip > 0 ? Array(samples.dropFirst(p.skip)) : samples
+    guard let buf = makeBuffer(kept) else { return true }
+    chunks(kept)
+    return full.write(buf)
+}
+
+/// The mic's chunks are the live canceller's output when it runs.
+func micChunks(_ samples: [Float]) {
+    if let echo = liveEcho {
+        echo.pushMic(samples)
+    } else if let buf = makeBuffer(samples) {
+        micWriter.write(buf)
+    }
+}
+
+func sysChunks(_ samples: [Float]) {
+    if let buf = makeBuffer(samples) { sysWriter.write(buf) }
+    liveEcho?.pushSys(samples)
+}
+
+/// What a converter still holds when its input ends.
+func flushConverter(_ conv: AVAudioConverter) -> [Float] {
+    var tail: [Float] = []
+    for _ in 0..<8 {
+        guard let out = AVAudioPCMBuffer(pcmFormat: targetFormat, frameCapacity: 4096) else { break }
+        var error: NSError?
+        let status = conv.convert(to: out, error: &error) { _, s in
+            s.pointee = .endOfStream
+            return nil
+        }
+        if status == .error { break }
+        if out.frameLength > 0, let chans = out.floatChannelData {
+            tail += UnsafeBufferPointer(start: chans[0], count: Int(out.frameLength))
+        }
+        if status == .endOfStream || out.frameLength == 0 { break }
+    }
+    return tail
+}
 
 // MARK: - Live echo cancellation (#257)
 
@@ -506,12 +559,12 @@ let sysTiming = StreamTiming()
 let liveEcho: LiveEcho? = {
     let sysSource = args.firstIndex(of: "--sys-source").flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil }
     if isImport || sysSource == "none" || args.contains("--no-live-echo") { return nil }
+    // Both streams are placed on one epoch, so the echo trails sys by the
+    // output and acoustic path alone; 0 is the lower bound the canceller
+    // expects as a seed.
     let echo = LiveEcho(
         sampleRate: targetSampleRate,
-        startOffsetMs: {
-            guard let mic = micTiming.firstStamp(), let sys = sysTiming.firstStamp() else { return nil }
-            return (sys - mic) * 1000
-        },
+        seedLagMs: 0,
         write: { samples in
             if let buf = makeBuffer(samples) { micWriter.write(buf) }
         }
@@ -752,7 +805,9 @@ func emitCaptureTiming() {
     }
     let payload: [String: Any] = [
         "event": "capture_timing",
-        "version": 1,
+        // 2: the WAVs are placed by stamp, so a gap or overlap is no longer a
+        // step in them.
+        "version": 2,
         "gap_threshold_ms": millis(deliveryGapThreshold),
         "streams": [
             micTiming.report(source: "mic", epoch: timingEpoch),
@@ -827,6 +882,9 @@ func hasPlacedMonoSource(_ format: AVAudioFormat) -> Bool {
 
 let engine = AVAudioEngine()
 var micConverter: AVAudioConverter?
+/// Held across a tap callback's convert and write, and by the flush at stop,
+/// which leaves `micConverter` nil so no callback converts after it.
+let micLock = NSLock()
 
 // Build the mic converter for `inFormat` and install the capture tap. Factored
 // out so both initial setup and post-device-change recovery install an
@@ -834,13 +892,18 @@ var micConverter: AVAudioConverter?
 func installMicTap(_ input: AVAudioInputNode, format inFormat: AVAudioFormat) {
     // Input 1 whenever there are more than two channels, whatever the layout:
     // an interface's layout says nothing about which input the mic is on.
+    micLock.lock()
     micConverter = monoConverter(from: inFormat, firstChannel: inFormat.channelCount > 2)
+    micPlacer.converterReplaced()
+    micLock.unlock()
     // Both callers are on the main thread (startup, and device-change
     // recovery). Cached rather than re-resolved per heartbeat — see `InputDevice`.
     inputDevice.set(resolveInputDeviceName())
     tappedInputDevice.set(engine.inputNode.auAudioUnit.deviceID)
     input.installTap(onBus: 0, bufferSize: 4096, format: inFormat) { buffer, when in
         let arrival = hostSecondsNow()
+        micLock.lock()
+        defer { micLock.unlock() }
         guard let conv = micConverter else { return }
         let ratio = targetSampleRate / inFormat.sampleRate
         let cap = AVAudioFrameCount(Double(buffer.frameLength) * ratio + 1024)
@@ -856,30 +919,36 @@ func installMicTap(_ input: AVAudioInputNode, format inFormat: AVAudioFormat) {
             status.pointee = .haveData
             return buffer
         }
-        var written = 0
-        if status != .error, out.frameLength > 0,
-           let chans = out.floatChannelData {
-            let n = Int(out.frameLength)
-            let arr = Array(UnsafeBufferPointer(start: chans[0], count: n))
+        guard status != .error else { return }
+        var arr: [Float] = []
+        if out.frameLength > 0, let chans = out.floatChannelData {
+            arr = Array(UnsafeBufferPointer(start: chans[0], count: Int(out.frameLength)))
             recordMicStats(samples: arr)
-            if let buf = makeBuffer(arr) {
-                if let echo = liveEcho { echo.pushMic(arr) } else { micWriter.write(buf) }
-                guard micFullWriter.write(buf) else { return }
-                written = n
-            }
         }
-        // Noted whenever the converter took the buffer, even when it gave
-        // nothing back yet: those frames are held, not lost. One the full
-        // writer turned away returned above, as if it had never arrived.
-        if status != .error {
-            micTiming.note(
-                stamp: when.isHostTimeValid ? AVAudioTime.seconds(forHostTime: when.hostTime) : nil,
-                arrival: arrival,
-                inFrames: Int(buffer.frameLength),
-                inRate: buffer.format.sampleRate,
-                outFrames: written
-            )
-        }
+        let stamp = when.isHostTimeValid ? AVAudioTime.seconds(forHostTime: when.hostTime) : nil
+        let inFrames = Int(buffer.frameLength)
+        let inRate = buffer.format.sampleRate
+        // Nil for a buffer stamped inside a pause, which is left out.
+        guard let p = micPlacer.place(frames: arr.count, stamp: stamp, arrival: arrival, inFrames: inFrames, inRate: inRate) else { return }
+        // Noted even when the converter gave nothing back yet: those frames are
+        // held, not lost. One the full writer turned away is not, as if it had
+        // never arrived.
+        guard writePlaced(arr, p, chunks: micChunks, full: micFullWriter) else { return }
+        micTiming.note(stamp: stamp, arrival: arrival, inFrames: inFrames, inRate: inRate, outFrames: arr.count - min(p.skip, arr.count), at: p.frame)
+    }
+}
+
+/// Writes what the mic converter still holds, and stops the tap converting.
+func flushMicConverter() {
+    micLock.lock()
+    defer { micLock.unlock() }
+    guard let conv = micConverter else { return }
+    micConverter = nil
+    let tail = flushConverter(conv)
+    guard !tail.isEmpty else { return }
+    let p = micPlacer.placeTail(frames: tail.count)
+    if writePlaced(tail, p, chunks: micChunks, full: micFullWriter) {
+        micTiming.noteTail(frames: tail.count, at: p.frame)
     }
 }
 
@@ -932,10 +1001,17 @@ final class SystemAudioOutput: NSObject, SCStreamOutput {
     var converter: AVAudioConverter?
     var inFormat: AVAudioFormat?
     var bufferCount: Int = 0
+    /// Held across a buffer's convert and write, and by `flush`, which ends the
+    /// stream: ScreenCaptureKit delivers on its own queue until `stopCapture`.
+    private let lock = NSLock()
+    private var flushed = false
 
     func stream(_ stream: SCStream, didOutputSampleBuffer sampleBuffer: CMSampleBuffer, of type: SCStreamOutputType) {
         guard type == .audio else { return }
         let arrival = hostSecondsNow()
+        lock.lock()
+        defer { lock.unlock() }
+        guard !flushed else { return }
         bufferCount += 1
         if bufferCount == 1 {
             FileHandle.standardError.write(Data("scstream: first audio buffer received\n".utf8))
@@ -962,6 +1038,7 @@ final class SystemAudioOutput: NSObject, SCStreamOutput {
             inFormat = AVAudioFormat(streamDescription: &asbdCopy)
             if let inF = inFormat {
                 converter = AVAudioConverter(from: inF, to: targetFormat)
+                sysPlacer.converterReplaced()
                 FileHandle.standardError.write(Data(
                     "scstream: built converter inFormat=\(inF) → target\n".utf8
                 ))
@@ -1044,6 +1121,9 @@ final class SystemAudioOutput: NSObject, SCStreamOutput {
     /// tap's IOProc. Rebuilds the converter whenever the tap's format changes
     /// (an output device switch, or AirPods dropping into call mode).
     func ingest(_ inBuffer: AVAudioPCMBuffer, stamp: Double?, arrival: Double) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !flushed else { return }
         bufferCount += 1
         let f = inBuffer.format
         if inFormat == nil || inFormat?.sampleRate != f.sampleRate ||
@@ -1052,6 +1132,7 @@ final class SystemAudioOutput: NSObject, SCStreamOutput {
             inFormat?.commonFormat != f.commonFormat {
             inFormat = f
             converter = AVAudioConverter(from: f, to: targetFormat)
+            sysPlacer.converterReplaced()
             FileHandle.standardError.write(Data("tap: built converter inFormat=\(f) → target\n".utf8))
         }
         guard let conv = converter else { return }
@@ -1092,32 +1173,31 @@ final class SystemAudioOutput: NSObject, SCStreamOutput {
         let n = Int(out.frameLength)
         let arr = Array(UnsafeBufferPointer(start: chans[0], count: n))
         recordSysStats(samples: arr)
-        var written = 0
-        if let buf = makeBuffer(arr) {
-            sysWriter.write(buf)
-            liveEcho?.pushSys(arr)
-            guard sysFullWriter.write(buf) else { return }
-            written = n
-            if bufferCount == 1 {
-                FileHandle.standardError.write(Data(
-                    "sys: first buffer written to sysWriter (n=\(n) samples)\n".utf8
-                ))
-            }
-        } else {
-            if bufferCount <= 3 {
-                FileHandle.standardError.write(Data("sys: makeBuffer returned nil (n=\(n))\n".utf8))
-            }
+        // Nil for a buffer stamped inside a pause: a ScreenCaptureKit straggler.
+        guard let p = sysPlacer.place(frames: n, stamp: stamp, arrival: arrival, inFrames: Int(frames), inRate: inRate) else { return }
+        guard writePlaced(arr, p, chunks: sysChunks, full: sysFullWriter) else { return }
+        if bufferCount == 1 {
+            FileHandle.standardError.write(Data("sys: first buffer written (n=\(n) samples)\n".utf8))
         }
         // Only a buffer that got this far is noted, so one dropped on any of
-        // the early returns above shows up as a gap in what was written —
-        // which is the timeline the WAV actually has.
-        sysTiming.note(
-            stamp: stamp,
-            arrival: arrival,
-            inFrames: Int(frames),
-            inRate: inRate,
-            outFrames: written
-        )
+        // the early returns above shows up as a gap in what was written.
+        sysTiming.note(stamp: stamp, arrival: arrival, inFrames: Int(frames), inRate: inRate, outFrames: n - min(p.skip, n), at: p.frame)
+    }
+
+    /// Writes what the converter still holds and ends the stream: a buffer
+    /// delivered after this is dropped.
+    func flush() {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !flushed else { return }
+        flushed = true
+        guard let conv = converter else { return }
+        let tail = flushConverter(conv)
+        guard !tail.isEmpty else { return }
+        let p = sysPlacer.placeTail(frames: tail.count)
+        if writePlaced(tail, p, chunks: sysChunks, full: sysFullWriter) {
+            sysTiming.noteTail(frames: tail.count, at: p.frame)
+        }
     }
 }
 
@@ -1246,6 +1326,7 @@ var paused: Bool = false
 func pauseCapture() {
     if paused { return }
     paused = true
+    pauseClock.pause(at: hostSecondsNow())
     engine.pause()
     stopSystemTap()
     if let s = scStream {
@@ -1263,6 +1344,9 @@ func resumeCapture() {
     // to the interval before it.
     micTiming.openInterval("resume")
     sysTiming.openInterval("resume")
+    pauseClock.resume(at: hostSecondsNow())
+    micPlacer.openInterval()
+    sysPlacer.openInterval()
     do {
         try engine.start()
     } catch {
@@ -1391,6 +1475,9 @@ let shutdown: () -> Void = {
         engine.stop()
         // The tap stops synchronously, so it goes before the writers close.
         stopSystemTap()
+        // The converters' tails, before the canceller takes its last input.
+        flushMicConverter()
+        systemOutput.flush()
         // Flushes the cleaned mic into its chunk writer, which closes below.
         // stderr, as the parent logs it.
         if let echo = liveEcho {

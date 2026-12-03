@@ -9,25 +9,22 @@ final class LiveEcho {
     private let queue = DispatchQueue(label: "live.echo", qos: .userInitiated)
     private let handle: OpaquePointer
     private let write: ([Float]) -> Void
-    /// The system stream's first frame in ms after the mic's, once both have one.
-    private let startOffsetMs: () -> Double?
-    private var seeded = false
     private var finished = false
     /// About the size of a mic tap buffer, so the chunker's silence detection
     /// sees the same granularity it did on the raw mic.
     private var out = [Float](repeating: 0, count: 1024)
 
-    init?(sampleRate: Double, startOffsetMs: @escaping () -> Double?, write: @escaping ([Float]) -> Void) {
+    /// `seedLagMs`: where cancelling starts before a lag is measured.
+    init?(sampleRate: Double, seedLagMs: Double, write: @escaping ([Float]) -> Void) {
         guard let h = humla_echo_live_new(UInt32(sampleRate)) else { return nil }
         handle = h
-        self.startOffsetMs = startOffsetMs
         self.write = write
+        humla_echo_live_seed(h, seedLagMs)
     }
 
     func pushMic(_ samples: [Float]) {
         queue.async { [self] in
             guard !finished else { return }
-            seedOnce()
             samples.withUnsafeBufferPointer { humla_echo_live_push_mic(handle, $0.baseAddress, $0.count) }
             drain()
         }
@@ -36,7 +33,6 @@ final class LiveEcho {
     func pushSys(_ samples: [Float]) {
         queue.async { [self] in
             guard !finished else { return }
-            seedOnce()
             samples.withUnsafeBufferPointer { humla_echo_live_push_sys(handle, $0.baseAddress, $0.count) }
             drain()
         }
@@ -56,12 +52,6 @@ final class LiveEcho {
             humla_echo_live_free(handle)
             return String(cString: text)
         }
-    }
-
-    private func seedOnce() {
-        guard !seeded, let offset = startOffsetMs() else { return }
-        seeded = true
-        humla_echo_live_seed(handle, offset)
     }
 
     private func drain() {

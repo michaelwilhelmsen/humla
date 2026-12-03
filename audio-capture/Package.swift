@@ -8,9 +8,12 @@ let package = Package(
         // The live echo canceller, a Rust static library that
         // scripts/build-sidecar.sh builds into .build/echo-live first.
         .systemLibrary(name: "HumlaEchoLive", path: "Sources/HumlaEchoLive"),
+        // Foundation only, so `swift test` runs it without a microphone.
+        .target(name: "CaptureCore", path: "Sources/CaptureCore"),
+        .testTarget(name: "CaptureCoreTests", dependencies: ["CaptureCore"], path: "Tests/CaptureCoreTests"),
         .executableTarget(
             name: "audio-capture",
-            dependencies: ["HumlaEchoLive"],
+            dependencies: ["HumlaEchoLive", "CaptureCore"],
             path: "Sources/audio-capture",
             linkerSettings: [
                 .unsafeFlags(["-L", Context.packageDirectory + "/.build/echo-live"]),

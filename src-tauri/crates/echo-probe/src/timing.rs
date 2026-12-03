@@ -27,6 +27,8 @@ pub struct Alignment {
 #[derive(Debug, Default, Deserialize)]
 #[serde(default)]
 pub struct Timing {
+    /// 2 and up: the sidecar placed both streams by stamp on one epoch.
+    pub version: u32,
     pub gap_threshold_ms: f64,
     pub streams: Vec<StreamTiming>,
     pub devices: Devices,
@@ -85,9 +87,13 @@ impl CaptureFile {
     /// as `(seconds into the WAV, ms the lag moved by)`: each recorded gap or
     /// overlap, and each interval edge (a resume, a device change) by how long
     /// the stream was dark there. Sys losing time pushes the lag up; the mic
-    /// losing time pulls it down.
+    /// losing time pulls it down. None once the sidecar placed the streams by
+    /// stamp: it filled every gap and trimmed every overlap in the WAVs.
     pub fn known_discontinuities(&self) -> Vec<(f64, f64)> {
         let mut out = Vec::new();
+        if self.capture_timing.version >= 2 {
+            return out;
+        }
         for (source, sign) in [("sys", 1.0), ("mic", -1.0)] {
             let Some(stream) = self.stream(source) else { continue };
             for (k, interval) in stream.intervals.iter().enumerate() {
@@ -147,5 +153,15 @@ mod tests {
         // The resume: sys dark 10 470 ms (+), mic dark 9 980 ms (−).
         assert!(known.iter().any(|&(t, ms)| (t - 49.626).abs() < 1e-9 && (ms - 10_470.0).abs() < 1e-6));
         assert!(known.iter().any(|&(t, ms)| (t - 50.0).abs() < 1e-9 && (ms + 9_980.0).abs() < 1e-6));
+    }
+
+    #[test]
+    fn a_placed_take_has_no_discontinuities_in_its_wavs() {
+        let json = r#"{"capture_timing":{"version":2,"streams":[
+          {"source":"sys","frames_written":1426176,"intervals":[
+            {"opened_by":"start","start_frame":7872,"first_stamp_ms":492,"last_end_stamp_ms":50130,"jumps":[[320000,12]]},
+            {"opened_by":"resume","start_frame":801888,"first_stamp_ms":60600,"last_end_stamp_ms":100110}]}]}}"#;
+        let file: CaptureFile = serde_json::from_str(json).unwrap();
+        assert!(file.known_discontinuities().is_empty());
     }
 }

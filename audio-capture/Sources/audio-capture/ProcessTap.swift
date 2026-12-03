@@ -1,14 +1,15 @@
 import AVFoundation
+import CaptureCore
 import CoreAudio
 import Foundation
 
 // System audio from a Core Audio process tap (macOS 14.2+), fed through
 // `SystemAudioOutput.ingest` like a ScreenCaptureKit buffer. The tap arrives
 // at the output device's rate, so it is rebuilt when the default output or its
-// rate changes, and when it stalls or delivers exact silence while another
-// process plays. It delivers nothing until something plays and nothing across a
-// rebuild, while sys is lined up with the mic by sample index downstream, so
-// `deliver` writes those spans as silence timed from the host clock.
+// rate changes, and when `TapHealth` finds it stalled or exactly silent while
+// another process plays. It delivers nothing until something plays and nothing
+// across a rebuild; `StreamPlacer` turns those spans into silence from the
+// stamps.
 
 enum TapError: Error, CustomStringConvertible {
     case status(String, OSStatus)
@@ -47,21 +48,8 @@ final class SystemAudioTap {
     private var lastSignal: Double = 0
     private var everSignal = false
     // Health rebuilds, `control` only.
-    private var rebuildBackoff: Double = SystemAudioTap.backoffFloor
-    private var nextHealthRebuild: Double = 0
+    private var tapHealth = TapHealth(builtAt: 0)
     private var failedRebuilds = 0
-    // Alignment. `captureStart` is set before IO starts; `nextFrameAt` is
-    // touched by `deliver` alone, on `queue`, and survives a rebuild so the
-    // gap across it is filled.
-    private var captureStart: Double = 0
-    private var nextFrameAt: Double?
-
-    static let stallSeconds: Double = 3
-    static let silentSeconds: Double = 8
-    static let backoffFloor: Double = 30
-    static let backoffCeiling: Double = 600
-    static let padThreshold: Double = 0.1
-    static let padCeiling: Double = 6 * 3600
 
     init(output: SystemAudioOutput) {
         self.output = output
@@ -70,7 +58,6 @@ final class SystemAudioTap {
     func start() throws {
         try control.sync {
             stopped = false
-            captureStart = hostSecondsNow()
             try build()
             if !listening {
                 addListeners()
@@ -160,11 +147,7 @@ final class SystemAudioTap {
         guard err == noErr, let p = proc else { teardown(); throw TapError.status("AudioDeviceCreateIOProcIDWithBlock", err) }
         procID = p
 
-        let now = hostSecondsNow()
-        health.lock()
-        lastBuffer = now
-        lastSignal = now
-        health.unlock()
+        tapHealth.built(at: hostSecondsNow())
 
         err = AudioDeviceStart(aggregateID, procID)
         guard err == noErr else { teardown(); throw TapError.status("AudioDeviceStart", err) }
@@ -205,6 +188,7 @@ final class SystemAudioTap {
             FileHandle.standardError.write(Data("tap: rebuilding (\(why))\n".utf8))
             self.teardown()
             sysTiming.openInterval(interval)
+            sysPlacer.openInterval()
             do {
                 try self.build()
                 self.failedRebuilds = 0
@@ -255,37 +239,11 @@ final class SystemAudioTap {
         }
         health.unlock()
 
-        let at = stamp ?? arrival
-        let gap = at - (nextFrameAt ?? captureStart)
-        if gap > Self.padThreshold, gap < Self.padCeiling {
-            padSilence(gap, format: fmt, from: at - gap, arrival: arrival)
-        }
-        nextFrameAt = at + Double(frames) / fmt.sampleRate
         output.ingest(copy, stamp: stamp, arrival: arrival)
     }
 
-    /// Write `seconds` of silence in the tap's format, in one-second pieces,
-    /// through the same `ingest` a real buffer takes.
-    private func padSilence(_ seconds: Double, format fmt: AVAudioFormat, from start: Double, arrival: Double) {
-        FileHandle.standardError.write(Data("tap: filling \(String(format: "%.2f", seconds)) s with silence\n".utf8))
-        var remaining = AVAudioFrameCount((seconds * fmt.sampleRate).rounded())
-        let piece = AVAudioFrameCount(fmt.sampleRate)
-        var t = start
-        while remaining > 0 {
-            let n = min(piece, remaining)
-            guard let buf = AVAudioPCMBuffer(pcmFormat: fmt, frameCapacity: n) else { return }
-            buf.frameLength = n
-            for b in UnsafeMutableAudioBufferListPointer(buf.mutableAudioBufferList) {
-                if let d = b.mData { memset(d, 0, Int(b.mDataByteSize)) }
-            }
-            output.ingest(buf, stamp: t, arrival: arrival)
-            t += Double(n) / fmt.sampleRate
-            remaining -= n
-        }
-    }
-
-    /// Any sample that is not an exact zero. A call's comfort noise and codec
-    /// floor keep a healthy tap off zero.
+    /// Any sample that is not an exact zero. A process can run output and write
+    /// nothing but zeros, so a tap without one may still be fine.
     private static func carriesSignal(_ abl: [AudioBuffer]) -> Bool {
         for buf in abl {
             guard let p = buf.mData else { continue }
@@ -301,19 +259,14 @@ final class SystemAudioTap {
         guard !stopped, aggregateID != kAudioObjectUnknown else { return }
         let now = hostSecondsNow()
         health.lock()
-        let sinceBuffer = now - lastBuffer
-        let sinceSignal = now - lastSignal
+        let buffer = lastBuffer
+        let signal = lastSignal
         health.unlock()
-        let stalled = sinceBuffer > Self.stallSeconds
-        if !stalled, sinceSignal < Self.silentSeconds {
-            rebuildBackoff = Self.backoffFloor
-            nextHealthRebuild = 0
-            return
-        }
-        guard now >= nextHealthRebuild, Self.anotherProcessIsPlaying() else { return }
-        nextHealthRebuild = now + rebuildBackoff
-        rebuildBackoff = min(rebuildBackoff * 2, Self.backoffCeiling)
-        let why = stalled ? "no buffers for \(Int(sinceBuffer)) s" : "exact silence for \(Int(sinceSignal)) s"
+        let decision = tapHealth.check(
+            now: now, lastBuffer: buffer, lastSignal: signal, players: Self.otherProcessesPlaying()
+        )
+        guard case .rebuild(let reason) = decision else { return }
+        let why = reason == .stalled ? "no buffers" : "exact silence"
         rebuild("\(why) while another process plays audio")
     }
 
@@ -340,19 +293,22 @@ final class SystemAudioTap {
         }
     }
 
-    /// Whether any process other than Humla's own is running audio output.
-    private static func anotherProcessIsPlaying() -> Bool {
+    /// The process objects of every process but Humla's own running audio output.
+    private static func otherProcessesPlaying() -> Set<AudioObjectID> {
         var addr = AudioObjectPropertyAddress(
             mSelector: kAudioProcessPropertyIsRunningOutput,
             mScope: kAudioObjectPropertyScopeGlobal,
             mElement: kAudioObjectPropertyElementMain
         )
+        var playing: Set<AudioObjectID> = []
         for (obj, pid) in processes() where !isOwn(pid) {
             var running: UInt32 = 0
             var size = UInt32(MemoryLayout<UInt32>.size)
-            if AudioObjectGetPropertyData(obj, &addr, 0, nil, &size, &running) == noErr, running != 0 { return true }
+            if AudioObjectGetPropertyData(obj, &addr, 0, nil, &size, &running) == noErr, running != 0 {
+                playing.insert(obj)
+            }
         }
-        return false
+        return playing
     }
 
     // MARK: listeners
