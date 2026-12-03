@@ -11,6 +11,27 @@ export type Release = {
 
 export const releases: Release[] = [
   {
+    version: "0.84.0",
+    date: "2026-12-03",
+    title: "Transcripts that stop looping, and quieter speakers heard",
+    summary: "Transcripts of calls no longer repeat themselves in loops, quieter speakers keep their own words, and a note you create inside a folder stays in it.",
+    paragraphs: [
+      "On some calls, Whisper got stuck repeating the same sentences. Each part of a recording is transcribed with the words before it as context, so the repetition carried on into the next part. Humla now spots a part that repeats itself, or holds more words than its audio could, transcribes it again without that context and keeps the cleaner result.",
+      "When Whisper left out capitals and full stops, Humla read every change of speaker as the middle of one sentence and gave the words to whoever talked most. On group calls, quieter people could lose everything they said. Humla now joins a sentence across speakers only where the text has capitals or punctuation to go by, and never joins your microphone with the other side of the call. Notes you already have change when you choose Detect speakers again.",
+      "A note you create inside a folder, with New note or ⌘N, now goes into that folder. The record hotkey and the menu bar still start an unfiled note.",
+      "Thanks to @stevenmanton, whose measurements in #257 found both transcript problems and showed how to fix them, and to @Wiktorxd-1 for the pull request that files new notes in their folder.",
+    ],
+    highlights: [
+      "A part of a recording that loops is transcribed again without the loop.",
+      "Quieter speakers keep their own words when the transcript has no punctuation.",
+      "Your microphone and the other side of a call no longer trade speaker labels.",
+      "New notes created in a folder stay in that folder.",
+    ],
+    issues: [
+      { title: "Transcript: stop the trail prompt carrying loops forward, and transcribe the echo-cancelled mic", reference: "#257", status: "Open", url: "https://github.com/michaelwilhelmsen/humla/issues/257" },
+    ],
+  },
+  {
     version: "0.83.0",
     date: "2026-11-27",
     title: "A tidier Transcript tab",
