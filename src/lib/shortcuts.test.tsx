@@ -64,6 +64,14 @@ describe("global record hotkey with the window on screen", () => {
     expect(calls.notes_create).toHaveLength(1);
   });
 
+  it("leaves the new note unfiled even with a folder on screen", async () => {
+    useNotesStore.setState({ folders: [{ id: "f1", name: "Engineering", created_at: 0, updated_at: 0 }] });
+    const calls = mount("/folder/f1");
+    await emit("menubar://toggle-record");
+    await waitFor(() => expect(calls.recording_start).toEqual([{ noteId: "fresh" }]));
+    expect(calls.notes_create).toEqual([{ folderId: null }]);
+  });
+
   it("stops a recording in flight", async () => {
     useRecordingStore.setState({ status: { noteId: "n1", phase: "recording" } });
     const calls = mount("/note/n1");
