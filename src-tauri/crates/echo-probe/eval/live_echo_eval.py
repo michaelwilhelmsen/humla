@@ -9,6 +9,8 @@ per segment), and counts:
 - echo words: mic words found in the system stream's transcript, as the same
   word within 2 s once the lag is taken off (and, stricter, as the same two
   consecutive words);
+- (the live run is seeded with the capture's start offset when Humla's
+  diagnostics hold the take's capture-<take>.json, as the app would be)
 - near-end words kept: of the raw mic's words that are not echo, the share the
   cleaned mic still has within 1 s. No reference transcript exists, so this
   stands in for "the user's own words survived".
@@ -117,8 +119,12 @@ def evaluate(args, take):
     if not (mic.exists() and sysw.exists()):
         print(f"skip {take}: needs mic.wav and sys.wav", file=sys.stderr)
         return None
-    live_out, live_s = run([args.echo_probe, "live", mic, sysw, "--out", out / "mic-live.wav",
-                            "--report", out / "live.json"])
+    live_cmd = [args.echo_probe, "live", mic, sysw, "--out", out / "mic-live.wav", "--report", out / "live.json"]
+    # The app knows the capture's start offset when recording starts, and seeds the lag with it.
+    timing = APP_DATA / "diagnostics" / take.parent.name / f"capture-{take.name}.json"
+    if timing.exists() and not args.no_seed:
+        live_cmd += ["--timing", timing]
+    live_out, live_s = run(live_cmd)
     off_out, off_s = run([args.echo_probe, "cancel", mic, sysw, "--out", out / "mic-offline.wav",
                           "--report", out / "offline.json"])
     (out / "live.txt").write_text(live_out)
@@ -169,6 +175,7 @@ def main():
     ap.add_argument("--vad-model")
     ap.add_argument("--lang", default="auto")
     ap.add_argument("--out", default="echo-eval")
+    ap.add_argument("--no-seed", action="store_true", help="don't seed the live lag from the capture timing")
     args = ap.parse_args()
     if not os.path.exists(args.echo_probe):
         sys.exit(f"no echo-probe at {args.echo_probe}: cargo build --release -p echo-probe (from src-tauri/)")
