@@ -6,7 +6,7 @@ use echo_probe::aec::{self, AecConfig};
 use echo_probe::autocorr::{autocorr_track, AutocorrConfig};
 use echo_probe::live;
 use echo_probe::delay::{lag_track, refine_steps, snap_steps, summarize, DelayConfig, DelayMap, LagPoint, TrackSummary};
-use echo_probe::stats::db_ratio;
+use echo_probe::stats::{db_ratio, median, percentile};
 use echo_probe::synth::{masked_energy, scenario, ScenarioConfig};
 use echo_probe::timing::{self, CaptureFile};
 use echo_probe::wav::{self, Wav};
@@ -38,12 +38,13 @@ echo-probe — how a take's mic and system streams line up, and its echo removed
                     [--linear-out FILE] [--echo-out FILE] [--report FILE]
       Cancel the system stream's echo out of the mic, for the diarize input.
 
-  echo-probe live <mic.wav> <sys.wav> --out FILE [--seed MS] [--piece MS]
-                  [--sys-late MS] [--report FILE]
+  echo-probe live <mic.wav> <sys.wav> --out FILE [--seed MS | --timing FILE]
+                  [--piece MS] [--sys-late MS] [--report FILE]
       Cancel as the capture would, while recording: one causal pass, the lag
       found on the way, both streams delivered in --piece ms pieces (100) with
-      sys --sys-late ms behind (60). Prints when the lag was found, the echo
-      removed and the processing time.
+      sys --sys-late ms behind (60). --timing seeds the lag with the capture's
+      start offset, which the app knows when recording starts. Prints when the
+      lag was found, the echo removed by span and the processing time.
 
   echo-probe selftest
       Run synthetic takes with known answers through all of the above.
@@ -519,12 +520,20 @@ fn cmd_cancel(args: &[String]) -> Result<(), String> {
 }
 
 fn cmd_live(args: &[String]) -> Result<(), String> {
-    let a = parse(args, &["--out", "--seed", "--piece", "--sys-late", "--report"], &[])?;
+    let a = parse(args, &["--out", "--seed", "--timing", "--piece", "--sys-late", "--report"], &[])?;
     let (mic_path, sys_path) = a.two_paths("<mic.wav> <sys.wav>")?;
     let out_path = a.path("--out").ok_or("--out FILE is required")?;
     refuse_app_data(&out_path)?;
     let (mic, sys) = read_pair(&mic_path, &sys_path)?;
-    let cfg = live::LiveConfig { seed_ms: a.f64("--seed")?, ..live::LiveConfig::default() };
+    let seed_ms = match (a.f64("--seed")?, a.path("--timing")) {
+        (Some(ms), _) => Some(ms),
+        (None, Some(p)) => {
+            let offset = timing::read(&p)?.alignment.start_offset_ms;
+            Some(offset.ok_or("the capture timing has no start offset")?)
+        }
+        (None, None) => None,
+    };
+    let cfg = live::LiveConfig { seed_ms, ..live::LiveConfig::default() };
     let piece = a.f64("--piece")?.unwrap_or(100.0);
     let late = a.f64("--sys-late")?.unwrap_or(60.0);
     let (cleaned, report) = live::simulate(&mic.samples, &sys.samples, mic.rate, cfg, piece, late);
@@ -538,6 +547,14 @@ fn cmd_live(args: &[String]) -> Result<(), String> {
         println!("  from {:>7.1} s: {:+.2} ms", c.at_s, c.lag_ms);
     }
     println!("lag windows: {} measured, {} valid", report.windows, report.valid_windows);
+    if let Some(last) = report.changes.last() {
+        let spans = attenuation_by_span(&mic.samples, &sys.samples, &cleaned, mic.rate, last.lag_ms);
+        let line: Vec<String> = spans
+            .iter()
+            .map(|(name, db)| format!("{name} {}", db.map(|v| format!("{v:.1} dB")).unwrap_or_else(|| "—".into())))
+            .collect();
+        println!("mic against output where sys (at the final lag) is loud, by span: {}", line.join(", "));
+    }
     println!("whole take:");
     print_aec(&report.all);
     println!("with a lag in hand:");
@@ -555,6 +572,45 @@ fn cmd_live(args: &[String]) -> Result<(), String> {
         write_json(&p, &serde_json::to_value(&report).map_err(|e| e.to_string())?)?;
     }
     Ok(())
+}
+
+/// Median attenuation of the mic per 16 ms block, over blocks where the
+/// system stream, read at `lag_ms`, is within 20 dB of its loud end (the 95th
+/// percentile). Unlike the
+/// canceller's own report it counts blocks before the lag was found, where
+/// nothing was removed.
+fn attenuation_by_span(mic: &[f32], sys: &[f32], out: &[f32], rate: u32, lag_ms: f64) -> Vec<(&'static str, Option<f64>)> {
+    let b = 256;
+    let back = (lag_ms / 1000.0 * rate as f64).round() as isize;
+    let energy = |x: &[f32]| x.iter().map(|&v| v as f64 * v as f64).sum::<f64>();
+    let blocks = mic.len().min(out.len()) / b;
+    let far: Vec<f64> = (0..blocks)
+        .map(|k| {
+            (k * b..(k + 1) * b)
+                .map(|n| n as isize - back)
+                .filter(|&i| i >= 0 && (i as usize) < sys.len())
+                .map(|i| (sys[i as usize] as f64).powi(2))
+                .sum()
+        })
+        .collect();
+    let Some(cut) = percentile(&far, 0.95).filter(|&p| p > 0.0).map(|p| p * 1e-2) else {
+        return Vec::new();
+    };
+    let per_s = rate as f64 / b as f64;
+    let span = |from_s: f64, to_s: f64| {
+        let values: Vec<f64> = (0..blocks)
+            .filter(|&k| far[k] >= cut && k as f64 >= from_s * per_s && (k as f64) < to_s * per_s)
+            .filter_map(|k| db_ratio(energy(&mic[k * b..(k + 1) * b]), energy(&out[k * b..(k + 1) * b]).max(1e-20)))
+            .collect();
+        median(&values)
+    };
+    vec![
+        ("0–16 s", span(0.0, 16.0)),
+        ("16–32 s", span(16.0, 32.0)),
+        ("32–60 s", span(32.0, 60.0)),
+        ("after 60 s", span(60.0, f64::INFINITY)),
+        ("all", span(0.0, f64::INFINITY)),
+    ]
 }
 
 fn cmd_session(args: &[String]) -> Result<(), String> {
