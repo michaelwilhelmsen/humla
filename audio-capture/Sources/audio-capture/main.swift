@@ -194,7 +194,7 @@ func emitError(_ msg: String) { emit(["event": "error", "message": msg]) }
 
 // MARK: - Target format: 16 kHz mono Float32 (in memory) → Int16 WAV on disk
 
-let targetSampleRate: Double = 16_000
+let targetSampleRate: Double = placementRate
 let targetFormat = AVAudioFormat(
     commonFormat: .pcmFormatFloat32,
     sampleRate: targetSampleRate,
@@ -502,34 +502,63 @@ let pauseClock = PauseClock()
 let micPlacer = StreamPlacer(epoch: timingEpoch, pauses: pauseClock)
 let sysPlacer = StreamPlacer(epoch: timingEpoch, pauses: pauseClock)
 
-/// Writes one stream's placed audio, the silence before it first, to its chunk
-/// consumer and then to its full recording. False when the full recording
-/// turned it away.
-func writePlaced(_ samples: [Float], _ p: Placement, chunks: ([Float]) -> Void, full: FullRecordingWriter) -> Bool {
-    var silence = p.silence
-    while silence > 0 {
-        let zeros = [Float](repeating: 0, count: min(silence, Int(targetSampleRate)))
-        chunks(zeros)
-        guard let buf = makeBuffer(zeros), full.write(buf) else { return false }
-        silence -= zeros.count
+/// One stream's converted audio on its way to the writers: placed by stamp,
+/// written to the full recording and then to the chunks, and noted in
+/// `capture_timing`. What the full recording turns away goes no further.
+struct PlacedStream {
+    let placer: StreamPlacer
+    let timing: StreamTiming
+    let full: FullRecordingWriter
+    let chunks: (_ samples: [Float], _ buffer: AVAudioPCMBuffer) -> Void
+
+    /// False when nothing was written: the input was stamped inside a pause,
+    /// or the full recording turned it away. Empty `samples` still count, as
+    /// frames the converter holds.
+    @discardableResult
+    func write(_ samples: [Float], stamp: Double?, arrival: Double, inFrames: Int, inRate: Double) -> Bool {
+        guard let p = placer.place(frames: samples.count, stamp: stamp, arrival: arrival, inFrames: inFrames, inRate: inRate),
+              write(samples, at: p) else { return false }
+        let kept = samples.count - min(p.skip, samples.count)
+        timing.note(stamp: stamp, arrival: arrival, inFrames: inFrames, inRate: inRate, outFrames: kept, at: p.frame)
+        return true
     }
-    let kept = p.skip > 0 ? Array(samples.dropFirst(p.skip)) : samples
-    guard let buf = makeBuffer(kept) else { return true }
-    chunks(kept)
-    return full.write(buf)
+
+    /// Writes what `conv` still holds now that its input has ended.
+    func writeTail(of conv: AVAudioConverter) {
+        let tail = flushConverter(conv)
+        guard !tail.isEmpty else { return }
+        let p = placer.placeTail(frames: tail.count)
+        if write(tail, at: p) { timing.noteTail(frames: tail.count, at: p.frame) }
+    }
+
+    private func write(_ samples: [Float], at p: Placement) -> Bool {
+        var silence = p.silence
+        while silence > 0 {
+            let n = min(silence, Int(targetSampleRate))
+            guard pass([Float](repeating: 0, count: n)) else { return false }
+            silence -= n
+        }
+        return pass(p.skip > 0 ? Array(samples.dropFirst(p.skip)) : samples)
+    }
+
+    private func pass(_ samples: [Float]) -> Bool {
+        guard let buf = makeBuffer(samples) else { return true }
+        guard full.write(buf) else { return false }
+        chunks(samples, buf)
+        return true
+    }
 }
+
+let micStream = PlacedStream(placer: micPlacer, timing: micTiming, full: micFullWriter, chunks: micChunks)
+let sysStream = PlacedStream(placer: sysPlacer, timing: sysTiming, full: sysFullWriter, chunks: sysChunks)
 
 /// The mic's chunks are the live canceller's output when it runs.
-func micChunks(_ samples: [Float]) {
-    if let echo = liveEcho {
-        echo.pushMic(samples)
-    } else if let buf = makeBuffer(samples) {
-        micWriter.write(buf)
-    }
+func micChunks(_ samples: [Float], _ buf: AVAudioPCMBuffer) {
+    if let echo = liveEcho { echo.pushMic(samples) } else { micWriter.write(buf) }
 }
 
-func sysChunks(_ samples: [Float]) {
-    if let buf = makeBuffer(samples) { sysWriter.write(buf) }
+func sysChunks(_ samples: [Float], _ buf: AVAudioPCMBuffer) {
+    sysWriter.write(buf)
     liveEcho?.pushSys(samples)
 }
 
@@ -805,8 +834,7 @@ func emitCaptureTiming() {
     }
     let payload: [String: Any] = [
         "event": "capture_timing",
-        // 2: the WAVs are placed by stamp, so a gap or overlap is no longer a
-        // step in them.
+        // From 2 the WAVs are placed by stamp: a gap or overlap is not a step in them.
         "version": 2,
         "gap_threshold_ms": millis(deliveryGapThreshold),
         "streams": [
@@ -926,15 +954,7 @@ func installMicTap(_ input: AVAudioInputNode, format inFormat: AVAudioFormat) {
             recordMicStats(samples: arr)
         }
         let stamp = when.isHostTimeValid ? AVAudioTime.seconds(forHostTime: when.hostTime) : nil
-        let inFrames = Int(buffer.frameLength)
-        let inRate = buffer.format.sampleRate
-        // Nil for a buffer stamped inside a pause, which is left out.
-        guard let p = micPlacer.place(frames: arr.count, stamp: stamp, arrival: arrival, inFrames: inFrames, inRate: inRate) else { return }
-        // Noted even when the converter gave nothing back yet: those frames are
-        // held, not lost. One the full writer turned away is not, as if it had
-        // never arrived.
-        guard writePlaced(arr, p, chunks: micChunks, full: micFullWriter) else { return }
-        micTiming.note(stamp: stamp, arrival: arrival, inFrames: inFrames, inRate: inRate, outFrames: arr.count - min(p.skip, arr.count), at: p.frame)
+        micStream.write(arr, stamp: stamp, arrival: arrival, inFrames: Int(buffer.frameLength), inRate: buffer.format.sampleRate)
     }
 }
 
@@ -944,12 +964,7 @@ func flushMicConverter() {
     defer { micLock.unlock() }
     guard let conv = micConverter else { return }
     micConverter = nil
-    let tail = flushConverter(conv)
-    guard !tail.isEmpty else { return }
-    let p = micPlacer.placeTail(frames: tail.count)
-    if writePlaced(tail, p, chunks: micChunks, full: micFullWriter) {
-        micTiming.noteTail(frames: tail.count, at: p.frame)
-    }
+    micStream.writeTail(of: conv)
 }
 
 if !isImport {
@@ -1173,15 +1188,12 @@ final class SystemAudioOutput: NSObject, SCStreamOutput {
         let n = Int(out.frameLength)
         let arr = Array(UnsafeBufferPointer(start: chans[0], count: n))
         recordSysStats(samples: arr)
-        // Nil for a buffer stamped inside a pause: a ScreenCaptureKit straggler.
-        guard let p = sysPlacer.place(frames: n, stamp: stamp, arrival: arrival, inFrames: Int(frames), inRate: inRate) else { return }
-        guard writePlaced(arr, p, chunks: sysChunks, full: sysFullWriter) else { return }
+        // One dropped on an early return above is never noted, so
+        // `capture_timing` shows it as a gap.
+        guard sysStream.write(arr, stamp: stamp, arrival: arrival, inFrames: Int(frames), inRate: inRate) else { return }
         if bufferCount == 1 {
             FileHandle.standardError.write(Data("sys: first buffer written (n=\(n) samples)\n".utf8))
         }
-        // Only a buffer that got this far is noted, so one dropped on any of
-        // the early returns above shows up as a gap in what was written.
-        sysTiming.note(stamp: stamp, arrival: arrival, inFrames: Int(frames), inRate: inRate, outFrames: n - min(p.skip, n), at: p.frame)
     }
 
     /// Writes what the converter still holds and ends the stream: a buffer
@@ -1191,13 +1203,7 @@ final class SystemAudioOutput: NSObject, SCStreamOutput {
         defer { lock.unlock() }
         guard !flushed else { return }
         flushed = true
-        guard let conv = converter else { return }
-        let tail = flushConverter(conv)
-        guard !tail.isEmpty else { return }
-        let p = sysPlacer.placeTail(frames: tail.count)
-        if writePlaced(tail, p, chunks: sysChunks, full: sysFullWriter) {
-            sysTiming.noteTail(frames: tail.count, at: p.frame)
-        }
+        if let conv = converter { sysStream.writeTail(of: conv) }
     }
 }
 
