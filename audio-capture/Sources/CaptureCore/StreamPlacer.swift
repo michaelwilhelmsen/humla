@@ -58,43 +58,29 @@ public struct Placement: Equatable {
     public let skip: Int
     /// The frame its first written frame lands at.
     public let frame: Int
-
-    public init(silence: Int, skip: Int, frame: Int) {
-        self.silence = silence
-        self.skip = skip
-        self.frame = frame
-    }
 }
 
-/// Places one stream's converted audio at the frame its host-time stamp says
-/// it belongs at, on an epoch both streams share, so index i of the mic WAV
-/// and of the system WAV is the same instant.
-///
-/// An interval is anchored at its first stamp and then advances by the frames
-/// the converter hands back. A converter holds back a few ms of every input
-/// until the next one arrives, so its output starts before its input's stamp:
-/// placing each output at its own input's stamp would shift the stream by that
-/// backlog. The backlog is known from the counts, and taken off when anchoring.
+/// Places one stream's converted audio at the frame its host-time stamp says,
+/// on an epoch both streams share, so index i of the mic WAV and of the system
+/// WAV is the same instant. An interval anchors at its first stamp, less what
+/// the converter still holds back from earlier input, and then advances by the
+/// frames the converter hands back.
 public final class StreamPlacer {
     private let epoch: Double
     private let pauses: PauseClock
-    private let rate: Double
-    private let threshold: Double
     private let lock = NSLock()
 
     private var written = 0
     private var anchorFrame: Int?
     private var anchorStamp = 0.0
-    private var outSinceAnchor = 0
+    private var outFramesSinceAnchor = 0
     private var inSecondsSinceAnchor = 0.0
-    private var converterIn = 0.0
-    private var converterOut = 0
+    private var convertedInSeconds = 0.0
+    private var convertedOutFrames = 0
 
-    public init(epoch: Double, pauses: PauseClock, rate: Double = placementRate, threshold: Double = deliveryGapThreshold) {
+    public init(epoch: Double, pauses: PauseClock) {
         self.epoch = epoch
         self.pauses = pauses
-        self.rate = rate
-        self.threshold = threshold
     }
 
     /// Frames written so far, silence included: the WAV's length.
@@ -115,8 +101,8 @@ public final class StreamPlacer {
     public func converterReplaced() {
         lock.lock()
         anchorFrame = nil
-        converterIn = 0
-        converterOut = 0
+        convertedInSeconds = 0
+        convertedOutFrames = 0
         lock.unlock()
     }
 
@@ -131,9 +117,9 @@ public final class StreamPlacer {
         lock.lock()
         defer { lock.unlock() }
         let inSeconds = inRate > 0 ? Double(inFrames) / inRate : 0
-        let backlog = max(0, Int((converterIn * rate).rounded()) - converterOut)
-        converterIn += inSeconds
-        converterOut += frames
+        let backlog = max(0, Int((convertedInSeconds * placementRate).rounded()) - convertedOutFrames)
+        convertedInSeconds += inSeconds
+        convertedOutFrames += frames
 
         // A stamp from before the capture began or from the future is wrong.
         // Without one, the input began about its own length before it arrived.
@@ -145,15 +131,15 @@ public final class StreamPlacer {
         }
 
         let expected = anchorStamp + inSecondsSinceAnchor
-        let drifted = trusted.map { abs($0 - expected) > threshold } ?? false
+        let drifted = trusted.map { abs($0 - expected) > deliveryGapThreshold } ?? false
         if anchorFrame == nil || drifted {
-            anchorFrame = Int(((at - epoch - paused) * rate).rounded()) - backlog
+            anchorFrame = Int(((at - epoch - paused) * placementRate).rounded()) - backlog
             anchorStamp = at
-            outSinceAnchor = 0
+            outFramesSinceAnchor = 0
             inSecondsSinceAnchor = 0
         }
-        let intended = anchorFrame! + outSinceAnchor
-        outSinceAnchor += frames
+        let intended = anchorFrame! + outFramesSinceAnchor
+        outFramesSinceAnchor += frames
         inSecondsSinceAnchor += inSeconds
 
         let silence = max(0, intended - written)
@@ -169,7 +155,7 @@ public final class StreamPlacer {
         defer { lock.unlock() }
         let p = Placement(silence: 0, skip: 0, frame: written)
         written += frames
-        converterOut += frames
+        convertedOutFrames += frames
         return p
     }
 }

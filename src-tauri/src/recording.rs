@@ -1182,10 +1182,10 @@ pub struct ErrorPayload {
 /// once as `capture_timing` just before `stopped`.
 ///
 /// The playback mix, the timeline and every cross-stream comparison line the
-/// two WAVs up by index. Since version 2 the sidecar places both on one epoch
-/// by their stamps; this records the stamps, so an echo delay measured off the
-/// audio can be read as the output and acoustic path, and an older take's
-/// misalignment can still be worked out.
+/// two WAVs up by index. From version 2 the sidecar places both on one epoch by
+/// these stamps, so an echo delay measured off the audio is the output and
+/// acoustic path alone; for an older take they measure how far apart the WAVs
+/// were.
 ///
 /// Diagnostics only: nothing downstream reads it. It carries timestamps,
 /// counts and the HAL's latency figures — no audio, and no device names
@@ -1350,8 +1350,8 @@ impl CaptureTiming {
 
     /// How much later frame 0 of the sys WAV is than frame 0 of the mic WAV,
     /// in ms. Positive means sys's content sits this much *early* against the
-    /// mic in anything that lines the streams up by index. Since the sidecar
-    /// places both streams on one epoch (capture timing version 2), about 0.
+    /// mic in anything that lines the streams up by index. About 0 from
+    /// capture timing version 2.
     pub fn start_offset_ms(&self) -> Option<f64> {
         let wav_start = |i: &DeliveryInterval| i.first_stamp_ms - i.start_frame as f64 / 16.0;
         let mic = self.stream(ChunkSource::Mic)?.intervals.first()?;

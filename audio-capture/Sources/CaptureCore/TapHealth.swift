@@ -8,10 +8,10 @@ public struct TapHealth {
     public enum Reason: Equatable { case stalled, silent }
     public enum Decision: Equatable { case keep, rebuild(Reason) }
 
-    public static let stallSeconds: Double = 3
-    public static let silentSeconds: Double = 8
-    public static let backoffFloor: Double = 30
-    public static let backoffCeiling: Double = 600
+    static let stallSeconds: Double = 3
+    static let silentSeconds: Double = 8
+    static let backoffFloor: Double = 30
+    static let backoffCeiling: Double = 600
 
     private var builtAt: Double
     private var backoff = TapHealth.backoffFloor
