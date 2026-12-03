@@ -559,8 +559,6 @@ pub(super) fn absorb_text_continuation_chains(pieces: &mut [LabelledPiece]) {
 
 /// The pieces before `refine_pieces`: echo dedup, a sort by
 /// `(start_ms, source)` with mic first on a tie, and the per-chunk split.
-/// Each stream's `start_ms` counts from its own first frame, a few hundred ms
-/// apart, which a reader doesn't notice.
 pub(super) fn build_unrefined_pieces(
     chunks: &[ChunkRecord],
     split_chunk: &dyn Fn(&ChunkRecord) -> Vec<LabelledPiece>,

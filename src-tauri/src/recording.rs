@@ -1181,12 +1181,11 @@ pub struct ErrorPayload {
 /// What the capture sidecar measured about its own two streams' timing, sent
 /// once as `capture_timing` just before `stopped`.
 ///
-/// Both full WAVs count frames from their own first delivered frame, and the
-/// playback mix, the timeline and every cross-stream comparison line the two up
-/// by index — so how far apart the first frames were, and whether either stream
-/// lost frames or drifted afterwards, *is* how far the streams are misaligned.
-/// An echo delay measured off the audio is that misalignment plus the output
-/// and acoustic path; this is what tells the two apart.
+/// The playback mix, the timeline and every cross-stream comparison line the
+/// two WAVs up by index. Since version 2 the sidecar places both on one epoch
+/// by their stamps; this records the stamps, so an echo delay measured off the
+/// audio can be read as the output and acoustic path, and an older take's
+/// misalignment can still be worked out.
 ///
 /// Diagnostics only: nothing downstream reads it. It carries timestamps,
 /// counts and the HAL's latency figures — no audio, and no device names
@@ -1349,13 +1348,15 @@ impl CaptureTiming {
         self.streams.iter().find(|s| s.source == source)
     }
 
-    /// How much later the system stream's first frame was than the mic's, in
-    /// ms. Positive means sys started later — so its content sits this much
-    /// *early* against the mic in anything that lines the streams up by index.
+    /// How much later frame 0 of the sys WAV is than frame 0 of the mic WAV,
+    /// in ms. Positive means sys's content sits this much *early* against the
+    /// mic in anything that lines the streams up by index. Since the sidecar
+    /// places both streams on one epoch (capture timing version 2), about 0.
     pub fn start_offset_ms(&self) -> Option<f64> {
+        let wav_start = |i: &DeliveryInterval| i.first_stamp_ms - i.start_frame as f64 / 16.0;
         let mic = self.stream(ChunkSource::Mic)?.intervals.first()?;
         let sys = self.stream(ChunkSource::Sys)?.intervals.first()?;
-        Some(sys.first_stamp_ms - mic.first_stamp_ms)
+        Some(wav_start(sys) - wav_start(mic))
     }
 
     /// The same misalignment at the last instant both streams were delivering:
@@ -2555,6 +2556,21 @@ mod tests {
     #[test]
     fn the_start_offset_is_how_much_later_sys_began() {
         assert!(close(capture_timing().start_offset_ms().unwrap(), 372.0));
+    }
+
+    #[test]
+    fn the_offsets_read_wav_positions_once_each_stream_opens_with_a_pad() {
+        // Placed on one epoch: each WAV opens with silence up to its first
+        // stamp, so index 0 of both is the same instant.
+        let mut t = capture_timing();
+        for (source, pad) in [(ChunkSource::Mic, 1_920), (ChunkSource::Sys, 7_872)] {
+            let s = t.streams.iter_mut().find(|s| s.source == source).unwrap();
+            s.intervals[0].start_frame = pad;
+            s.frames_written += pad;
+        }
+        assert!(close(t.start_offset_ms().unwrap(), 0.0));
+        // What's left is what the take accumulated after its start.
+        assert!(close(t.end_offset_ms().unwrap(), 502.0));
     }
 
     #[test]

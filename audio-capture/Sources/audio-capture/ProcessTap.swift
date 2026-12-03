@@ -7,8 +7,7 @@ import Foundation
 // at the output device's rate, so it is rebuilt when the default output or its
 // rate changes, and when it stalls or delivers exact silence while another
 // process plays. It delivers nothing until something plays and nothing across a
-// rebuild, while sys is lined up with the mic by sample index downstream, so
-// `deliver` writes those spans as silence timed from the host clock.
+// rebuild; `StreamPlacer` turns those spans into silence from the stamps.
 
 enum TapError: Error, CustomStringConvertible {
     case status(String, OSStatus)
@@ -50,18 +49,11 @@ final class SystemAudioTap {
     private var rebuildBackoff: Double = SystemAudioTap.backoffFloor
     private var nextHealthRebuild: Double = 0
     private var failedRebuilds = 0
-    // Alignment. `captureStart` is set before IO starts; `nextFrameAt` is
-    // touched by `deliver` alone, on `queue`, and survives a rebuild so the
-    // gap across it is filled.
-    private var captureStart: Double = 0
-    private var nextFrameAt: Double?
 
     static let stallSeconds: Double = 3
     static let silentSeconds: Double = 8
     static let backoffFloor: Double = 30
     static let backoffCeiling: Double = 600
-    static let padThreshold: Double = 0.1
-    static let padCeiling: Double = 6 * 3600
 
     init(output: SystemAudioOutput) {
         self.output = output
@@ -70,7 +62,6 @@ final class SystemAudioTap {
     func start() throws {
         try control.sync {
             stopped = false
-            captureStart = hostSecondsNow()
             try build()
             if !listening {
                 addListeners()
@@ -205,6 +196,7 @@ final class SystemAudioTap {
             FileHandle.standardError.write(Data("tap: rebuilding (\(why))\n".utf8))
             self.teardown()
             sysTiming.openInterval(interval)
+            sysPlacer.openInterval()
             do {
                 try self.build()
                 self.failedRebuilds = 0
@@ -255,33 +247,7 @@ final class SystemAudioTap {
         }
         health.unlock()
 
-        let at = stamp ?? arrival
-        let gap = at - (nextFrameAt ?? captureStart)
-        if gap > Self.padThreshold, gap < Self.padCeiling {
-            padSilence(gap, format: fmt, from: at - gap, arrival: arrival)
-        }
-        nextFrameAt = at + Double(frames) / fmt.sampleRate
         output.ingest(copy, stamp: stamp, arrival: arrival)
-    }
-
-    /// Write `seconds` of silence in the tap's format, in one-second pieces,
-    /// through the same `ingest` a real buffer takes.
-    private func padSilence(_ seconds: Double, format fmt: AVAudioFormat, from start: Double, arrival: Double) {
-        FileHandle.standardError.write(Data("tap: filling \(String(format: "%.2f", seconds)) s with silence\n".utf8))
-        var remaining = AVAudioFrameCount((seconds * fmt.sampleRate).rounded())
-        let piece = AVAudioFrameCount(fmt.sampleRate)
-        var t = start
-        while remaining > 0 {
-            let n = min(piece, remaining)
-            guard let buf = AVAudioPCMBuffer(pcmFormat: fmt, frameCapacity: n) else { return }
-            buf.frameLength = n
-            for b in UnsafeMutableAudioBufferListPointer(buf.mutableAudioBufferList) {
-                if let d = b.mData { memset(d, 0, Int(b.mDataByteSize)) }
-            }
-            output.ingest(buf, stamp: t, arrival: arrival)
-            t += Double(n) / fmt.sampleRate
-            remaining -= n
-        }
     }
 
     /// Any sample that is not an exact zero. A call's comfort noise and codec
