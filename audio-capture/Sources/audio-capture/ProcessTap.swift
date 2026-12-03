@@ -1,13 +1,15 @@
 import AVFoundation
+import CaptureCore
 import CoreAudio
 import Foundation
 
 // System audio from a Core Audio process tap (macOS 14.2+), fed through
 // `SystemAudioOutput.ingest` like a ScreenCaptureKit buffer. The tap arrives
 // at the output device's rate, so it is rebuilt when the default output or its
-// rate changes, and when it stalls or delivers exact silence while another
-// process plays. It delivers nothing until something plays and nothing across a
-// rebuild; `StreamPlacer` turns those spans into silence from the stamps.
+// rate changes, and when `TapHealth` finds it stalled or exactly silent while
+// another process plays. It delivers nothing until something plays and nothing
+// across a rebuild; `StreamPlacer` turns those spans into silence from the
+// stamps.
 
 enum TapError: Error, CustomStringConvertible {
     case status(String, OSStatus)
@@ -46,14 +48,8 @@ final class SystemAudioTap {
     private var lastSignal: Double = 0
     private var everSignal = false
     // Health rebuilds, `control` only.
-    private var rebuildBackoff: Double = SystemAudioTap.backoffFloor
-    private var nextHealthRebuild: Double = 0
+    private var tapHealth = TapHealth(builtAt: 0)
     private var failedRebuilds = 0
-
-    static let stallSeconds: Double = 3
-    static let silentSeconds: Double = 8
-    static let backoffFloor: Double = 30
-    static let backoffCeiling: Double = 600
 
     init(output: SystemAudioOutput) {
         self.output = output
@@ -151,11 +147,7 @@ final class SystemAudioTap {
         guard err == noErr, let p = proc else { teardown(); throw TapError.status("AudioDeviceCreateIOProcIDWithBlock", err) }
         procID = p
 
-        let now = hostSecondsNow()
-        health.lock()
-        lastBuffer = now
-        lastSignal = now
-        health.unlock()
+        tapHealth.built(at: hostSecondsNow())
 
         err = AudioDeviceStart(aggregateID, procID)
         guard err == noErr else { teardown(); throw TapError.status("AudioDeviceStart", err) }
@@ -250,8 +242,8 @@ final class SystemAudioTap {
         output.ingest(copy, stamp: stamp, arrival: arrival)
     }
 
-    /// Any sample that is not an exact zero. A call's comfort noise and codec
-    /// floor keep a healthy tap off zero.
+    /// Any sample that is not an exact zero. A process can run output and write
+    /// nothing but zeros, so a tap without one may still be fine.
     private static func carriesSignal(_ abl: [AudioBuffer]) -> Bool {
         for buf in abl {
             guard let p = buf.mData else { continue }
@@ -267,19 +259,14 @@ final class SystemAudioTap {
         guard !stopped, aggregateID != kAudioObjectUnknown else { return }
         let now = hostSecondsNow()
         health.lock()
-        let sinceBuffer = now - lastBuffer
-        let sinceSignal = now - lastSignal
+        let buffer = lastBuffer
+        let signal = lastSignal
         health.unlock()
-        let stalled = sinceBuffer > Self.stallSeconds
-        if !stalled, sinceSignal < Self.silentSeconds {
-            rebuildBackoff = Self.backoffFloor
-            nextHealthRebuild = 0
-            return
-        }
-        guard now >= nextHealthRebuild, Self.anotherProcessIsPlaying() else { return }
-        nextHealthRebuild = now + rebuildBackoff
-        rebuildBackoff = min(rebuildBackoff * 2, Self.backoffCeiling)
-        let why = stalled ? "no buffers for \(Int(sinceBuffer)) s" : "exact silence for \(Int(sinceSignal)) s"
+        let decision = tapHealth.check(
+            now: now, lastBuffer: buffer, lastSignal: signal, players: Self.otherProcessesPlaying()
+        )
+        guard case .rebuild(let reason) = decision else { return }
+        let why = reason == .stalled ? "no buffers" : "exact silence"
         rebuild("\(why) while another process plays audio")
     }
 
@@ -306,19 +293,22 @@ final class SystemAudioTap {
         }
     }
 
-    /// Whether any process other than Humla's own is running audio output.
-    private static func anotherProcessIsPlaying() -> Bool {
+    /// The process objects of every process but Humla's own running audio output.
+    private static func otherProcessesPlaying() -> Set<AudioObjectID> {
         var addr = AudioObjectPropertyAddress(
             mSelector: kAudioProcessPropertyIsRunningOutput,
             mScope: kAudioObjectPropertyScopeGlobal,
             mElement: kAudioObjectPropertyElementMain
         )
+        var playing: Set<AudioObjectID> = []
         for (obj, pid) in processes() where !isOwn(pid) {
             var running: UInt32 = 0
             var size = UInt32(MemoryLayout<UInt32>.size)
-            if AudioObjectGetPropertyData(obj, &addr, 0, nil, &size, &running) == noErr, running != 0 { return true }
+            if AudioObjectGetPropertyData(obj, &addr, 0, nil, &size, &running) == noErr, running != 0 {
+                playing.insert(obj)
+            }
         }
-        return false
+        return playing
     }
 
     // MARK: listeners

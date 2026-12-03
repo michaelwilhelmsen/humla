@@ -75,7 +75,7 @@ private func feed(
 }
 
 @Test func threeHundredSmallGapsAccumulateNoShift() {
-    // ee26f7b9: a tap rebuilt every 9.9 s, 70 ms dark each time.
+    // A tap rebuilt every 9.9 s, 70 ms dark each time.
     let placer = StreamPlacer(epoch: 0, pauses: PauseClock())
     var conv = FakeConverter(held: 160)
     var stamp = 0.3
