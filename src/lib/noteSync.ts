@@ -40,11 +40,10 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 export function isReplaceableTitle(title: string | null | undefined): boolean {
   const t = (title ?? "").trim();
   if (t === "" || t === "Imported audio") return true;
-  // `Recording <d> <Mon> <HH:MM>`, the shape `headless_note_title` writes. The
-  // Rust side parses this with chrono, so the ranges are checked there — a
-  // loose regex here would have this side adopt over `Recording 99 Zzz 99:99`,
-  // a title the backend calls user-owned.
-  const m = /^Recording (\d{1,2}) ([A-Z][a-z]{2}) (\d{2}):(\d{2})$/.exec(t);
+  // The shapes `headless_note_title` and `meeting_note_title` write. Rust
+  // checks the ranges with chrono, so they are checked here too, or this side
+  // would replace `Recording 99 Zzz 99:99`, which the backend calls user-owned.
+  const m = /^(?:Recording|Meeting) (\d{1,2}) ([A-Z][a-z]{2}) (\d{2}):(\d{2})$/.exec(t);
   if (!m) return false;
   const [, day, month, hour, minute] = m;
   if (!MONTHS.includes(month)) return false;

@@ -773,6 +773,9 @@ export const ipc = {
     invoke<number>("local_llm_embed_probe", { baseUrl, model }),
 
   recordingStart: (noteId: string) => invoke<void>("recording_start", { noteId }),
+  /** Record a detected meeting (#86): into `noteId` while nothing has been
+   * recorded into it, else into a new note. Resolves to the note recording. */
+  meetingRecord: (noteId: string | null) => invoke<Note>("meeting_record", { noteId }),
   recordingStop: () => invoke<void>("recording_stop"),
   // Import an existing audio file into a NEW note and run it through the full
   // transcription pipeline. Language + expected speaker count come from the
@@ -1287,6 +1290,13 @@ export function onNotesPurged(cb: (ids: string[]) => void): Promise<UnlistenFn> 
 // fires.) See `resolveHotkeyAction` and `src-tauri/src/menubar.rs`.
 export function onToggleRecord(cb: () => void): Promise<UnlistenFn> {
   return listen("menubar://toggle-record", () => cb());
+}
+
+// A detected meeting's prompt was accepted with the window on screen (#86).
+// Only the window knows which note is open, so it answers through
+// `ipc.meetingRecord`. With the window hidden the backend records unasked.
+export function onMeetingTakeNotes(cb: () => void): Promise<UnlistenFn> {
+  return listen("meeting://take-notes", () => cb());
 }
 
 // Coarse sync state from the cloud worker, for the sidebar indicator.

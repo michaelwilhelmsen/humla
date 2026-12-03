@@ -9,8 +9,8 @@ use serde::Deserialize;
 use tauri::{AppHandle, Manager};
 use tokio::io::{AsyncBufReadExt, BufReader};
 
-use crate::recording::Phase;
-use crate::{commands, db, menubar, AppState};
+use crate::auto_detect::{self, Origin};
+use crate::{commands, db, AppState};
 
 /// Default on: unset reads as on.
 const SETTING: &str = "auto_detect_meetings";
@@ -173,8 +173,8 @@ async fn run_once(app: &AppHandle, config: Config, generation: u64) -> Result<Ex
     let mut exit = Exit::Ended;
     while let Ok(Some(line)) = lines.next_line().await {
         match serde_json::from_str::<Event>(&line) {
-            Ok(Event::Start(mic)) => report(app, "started", &mic),
-            Ok(Event::Stop(mic)) => report(app, "stopped", &mic),
+            Ok(Event::Start(origin)) => auto_detect::started(app, origin),
+            Ok(Event::Stop(origin)) => auto_detect::stopped(app, &origin),
             Ok(Event::Unknown { app_id, app_name }) => {
                 let name = app_name.map(|n| format!(" ({n})")).unwrap_or_default();
                 eprintln!("[mic-monitor] not on the meeting list: {app_id}{name}");
@@ -183,6 +183,7 @@ async fn run_once(app: &AppHandle, config: Config, generation: u64) -> Result<Ex
             Err(e) => eprintln!("[mic-monitor] unreadable line: {e}"),
         }
     }
+    auto_detect::monitor_ended(app);
     // The pid goes before the child is reaped, so `retire` never signals a
     // reused one. Stdout can fail while the sidecar still runs: kill it.
     {
@@ -200,32 +201,11 @@ async fn run_once(app: &AppHandle, config: Config, generation: u64) -> Result<Ex
 #[derive(Debug, Deserialize)]
 #[serde(tag = "event", rename_all = "lowercase")]
 enum Event {
-    Start(MicUse),
-    Stop(MicUse),
+    Start(Origin),
+    Stop(Origin),
     /// Off the allowlist, with `--report-unknown` only.
     Unknown { app_id: String, app_name: Option<String> },
     Unsupported,
-}
-
-#[derive(Debug, Deserialize)]
-struct MicUse {
-    app_id: String,
-    app_name: String,
-    pid: u32,
-}
-
-fn report(app: &AppHandle, change: &str, mic: &MicUse) {
-    if !capture_idle(app) {
-        return;
-    }
-    let MicUse { app_id, app_name, pid } = mic;
-    eprintln!("[mic-monitor] {app_name} ({app_id}, pid {pid}) {change} using the microphone");
-}
-
-/// Nothing is starting, recording or stopping, from the window or the menu bar.
-fn capture_idle(app: &AppHandle) -> bool {
-    let slot_idle = app.state::<AppState>().recording.lock().is_idle();
-    slot_idle && menubar::current_phase(app).is_none_or(|phase| phase == Phase::Idle)
 }
 
 struct Backoff {

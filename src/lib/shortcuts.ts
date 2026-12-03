@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { createNoteForRoute } from "./createNote";
-import { ipc, onToggleRecord } from "./ipc";
+import { ipc, onMeetingTakeNotes, onToggleRecord } from "./ipc";
 import { resolveHotkeyAction } from "./hotkey";
 import { useNotesStore, useRecordingStore } from "./store";
 import { useCloudStore } from "./cloud";
@@ -105,6 +105,32 @@ export function useGlobalShortcuts() {
     }).then((u) => {
       // Tauri's listen() is async and can resolve after a StrictMode remount
       // has torn this effect down (see feedback_tauri_listen_strictmode).
+      if (cancelled) u();
+      else unlisten = u;
+    });
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
+  }, [navigate]);
+
+  // "Take notes" on a detected meeting's prompt (#86), with the window on screen.
+  useEffect(() => {
+    let cancelled = false;
+    let unlisten: (() => void) | undefined;
+    onMeetingTakeNotes(async () => {
+      const routeId = routeNoteId(window.location.pathname);
+      const open = routeId && !routeNoteIsReadOnly(routeId) ? routeId : null;
+      try {
+        const note = await ipc.meetingRecord(open);
+        if (note.id !== routeId) {
+          useNotesStore.getState().upsertLocal(note);
+          navigate(`/note/${note.id}`);
+        }
+      } catch (e) {
+        useRecordingStore.getState().pushError({ noteId: null, message: String(e) });
+      }
+    }).then((u) => {
       if (cancelled) u();
       else unlisten = u;
     });
