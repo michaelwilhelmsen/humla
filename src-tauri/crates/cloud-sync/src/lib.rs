@@ -3603,14 +3603,17 @@ mod it {
             let _ = socket.read(&mut [0u8; 4096]).await;
             let head = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\n\r\n";
             socket.write_all(head.as_bytes()).await.unwrap();
-            tokio::time::sleep(Duration::from_secs(3600)).await;
+            // No timer here: while the client waits for the headers it would be the
+            // only one, and the paused clock would jump to it and close the stream.
+            std::future::pending::<()>().await;
         });
         let config = config_for(&base, "wsA", FakeSession::signed_in("t1"));
         let mut subscribed = false;
 
         let ended = realtime_once(&config, &crate::http::client(), "t1", &Arc::new(tokio::sync::Notify::new()), &mut subscribed).await;
 
-        assert!(format!("{:#}", ended.unwrap_err()).contains("no data for 330 s"));
+        let msg = format!("{:#}", ended.unwrap_err());
+        assert!(msg.contains("no data for 330 s"), "{msg}");
     }
 
     /// A token the server refuses goes back to the session, which renews it;
