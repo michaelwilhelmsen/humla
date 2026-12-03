@@ -15,6 +15,8 @@ The plan and its decisions are in [research/windows-port.md](../research/windows
 - macOS: signals. SIGUSR1 pause, SIGUSR2 resume, SIGTERM stop, and `setsid` so TCC judges the sidecar's own binary.
 - Windows: one line per command on stdin (`pause`, `resume`, `stop`); stdin closing means stop. Only the live capture reads stdin; import and replay ignore it.
 
+The live echo canceller (#257) is the same `echo-live` crate on both, linked as Rust on Windows (`audio-capture-win/src/echo.rs`) and through its C ABI on macOS. It runs on a thread of its own, takes the mic and system blocks before they are chunked, and hands the mic's chunk writer the cleaned mic in whole VAD blocks; `mic-full.wav` stays raw. Both streams start at the same frame 0 (`Timeline`), so it is seeded at 0 ms where the Swift sidecar uses the start offset. Same switches as macOS: off for `--import`, `--sys-source none` and `--no-live-echo`, and `live echo: {…}` on stderr at stop.
+
 ## Platform pieces in the app
 
 - **Secrets**: Windows Credential Manager (`windows-native-keyring-store`). An entry holds at most 2560 bytes of UTF-16 (1280 code units; the store returns `TooLong` above it), so `keychain::set` splits a secret over 1200 units into `<account>.part<gen>.<i>` entries and the account names the generation and part count. A missing part reads as an error, never as no secret, and a write or delete refuses when it can't read which parts the account points at. In practice only `webhook_config` gets that long.

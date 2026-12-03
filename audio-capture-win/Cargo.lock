@@ -6,6 +6,8 @@ version = 4
 name = "audio-capture"
 version = "0.1.0"
 dependencies = [
+ "echo-live",
+ "echo-probe",
  "serde_json",
  "symphonia",
  "wasapi",
@@ -29,6 +31,22 @@ name = "bytemuck"
 version = "1.25.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "95832e849adfb21180ccb6826a99da14e5d266ae5c2e668e1602cf234f153797"
+
+[[package]]
+name = "echo-live"
+version = "0.1.0"
+dependencies = [
+ "echo-probe",
+ "serde_json",
+]
+
+[[package]]
+name = "echo-probe"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "extended"
@@ -141,6 +159,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba"
 dependencies = [
  "serde_core",
+ "serde_derive",
 ]
 
 [[package]]

@@ -10,7 +10,8 @@ pub enum Mode {
     RequestSystemAudio,
     /// `--import <file>`: decode, replay through the mic writers, exit.
     Import { file: PathBuf, out: PathBuf },
-    Capture { out: PathBuf, sys: SysSource, keep_awake: bool },
+    /// `live_echo`: off with `--no-live-echo`.
+    Capture { out: PathBuf, sys: SysSource, keep_awake: bool, live_echo: bool },
 }
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
@@ -42,7 +43,12 @@ pub fn parse(args: &[String]) -> Mode {
         Some("none") => SysSource::None,
         _ => SysSource::Loopback,
     };
-    Mode::Capture { out, sys, keep_awake: args.iter().any(|a| a == "--keep-awake") }
+    Mode::Capture {
+        out,
+        sys,
+        keep_awake: args.iter().any(|a| a == "--keep-awake"),
+        live_echo: !args.iter().any(|a| a == "--no-live-echo"),
+    }
 }
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
@@ -82,15 +88,23 @@ mod tests {
     fn capture_flags_as_the_app_passes_them() {
         assert_eq!(
             parse(&args(&["--out", "C:\\t\\x", "--sys-source", "tap", "--keep-awake"])),
-            Mode::Capture { out: "C:\\t\\x".into(), sys: SysSource::Loopback, keep_awake: true }
+            Mode::Capture { out: "C:\\t\\x".into(), sys: SysSource::Loopback, keep_awake: true, live_echo: true }
         );
         assert_eq!(
             parse(&args(&["--out", "o", "--sys-source", "sck"])),
-            Mode::Capture { out: "o".into(), sys: SysSource::Loopback, keep_awake: false }
+            Mode::Capture { out: "o".into(), sys: SysSource::Loopback, keep_awake: false, live_echo: true }
         );
         assert_eq!(
             parse(&args(&["--out", "o", "--sys-source", "none"])),
-            Mode::Capture { out: "o".into(), sys: SysSource::None, keep_awake: false }
+            Mode::Capture { out: "o".into(), sys: SysSource::None, keep_awake: false, live_echo: true }
+        );
+    }
+
+    #[test]
+    fn no_live_echo_as_the_swift_sidecar_takes_it() {
+        assert_eq!(
+            parse(&args(&["--out", "o", "--sys-source", "tap", "--no-live-echo"])),
+            Mode::Capture { out: "o".into(), sys: SysSource::Loopback, keep_awake: false, live_echo: false }
         );
     }
 

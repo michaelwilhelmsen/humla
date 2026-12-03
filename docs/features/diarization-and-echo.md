@@ -87,9 +87,9 @@ Guards: under 5 s of sys silence judges nothing; a take never loses every voice.
 
 ### Live, for the transcript (#257)
 
-The echo pass cleans only what the diarize reads; the words come from the mic chunks, transcribed while recording. So the capture sidecar cancels the echo live, before the mic is cut into chunks (`LiveEcho.swift`, `echo-probe`'s `live.rs` behind `echo-live`'s C ABI). Same canceller, run causally in one pass:
+The echo pass cleans only what the diarize reads; the words come from the mic chunks, transcribed while recording. So the capture sidecar cancels the echo live, before the mic is cut into chunks (`LiveEcho.swift`, `echo-probe`'s `live.rs` behind `echo-live`'s C ABI; on Windows `audio-capture-win`'s `echo.rs`, the same crate). Same canceller, run causally in one pass:
 
 - Searches for the lag with a 1 s hop, then 4 s once it holds; a jump over 20 ms needs three independent windows and is called off when the lag in use is heard again. The filter's taps move with the bulk delay.
-- Starts from the capture's start offset (`sys` first stamp − `mic` first stamp), a lower bound on the lag: the first lag measured up to 1 s above it replaces it as a first lock would.
+- Starts from the capture's start offset (`sys` first stamp − `mic` first stamp), a lower bound on the lag: the first lag measured up to 1 s above it replaces it as a first lock would. The Windows sidecar starts both streams at one frame 0, so its offset is 0 ms.
 - `mic-full.wav` stays raw, so this pass, unify and playback are unchanged. Replay and deferred transcription transcribe the raw `mic.wav`, so they don't get it yet.
 - Measured on six takes against `cancel`: as much echo removed (12–29 dB), the user's own level unchanged, about 20 s of one core per hour. See `docs/research/stream-alignment-and-echo.md` §9 and `echo-probe live`.

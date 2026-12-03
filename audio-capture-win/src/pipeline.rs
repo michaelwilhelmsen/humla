@@ -3,6 +3,7 @@
 //! and account for it in the heartbeat and timing report.
 
 use crate::chunker::{lock, ChunkWriter, FullRecordingWriter, SharedStats};
+use crate::echo::LiveEcho;
 use crate::events::EventSink;
 use crate::resample::Resampler;
 use crate::timing::StreamTiming;
@@ -29,11 +30,19 @@ impl Source {
     }
 }
 
+enum Chunks {
+    Own(Box<ChunkWriter>),
+    /// The mic with live echo cancellation: its chunk writer sits behind the canceller.
+    Cleaned(Arc<LiveEcho>),
+}
+
 pub struct StreamPipeline {
     source: Source,
     resampler: Option<Resampler>,
     pending: Vec<f32>,
-    chunks: ChunkWriter,
+    chunks: Chunks,
+    /// The system stream, as the canceller's reference.
+    feeds: Option<Arc<LiveEcho>>,
     full: FullRecordingWriter,
     pub timing: Arc<StreamTiming>,
     stats: SharedStats,
@@ -41,11 +50,42 @@ pub struct StreamPipeline {
 
 impl StreamPipeline {
     pub fn new(source: Source, dir: &Path, sink: Arc<dyn EventSink>, stats: SharedStats) -> Self {
+        let chunks = Chunks::Own(Box::new(ChunkWriter::new(source.name(), dir, sink.clone(), stats.clone())));
+        Self::with_chunks(source, dir, sink, stats, chunks, None)
+    }
+
+    /// The mic's chunks come out of `echo`, which holds the mic's chunk
+    /// writer; the system stream feeds it as well as writing its own.
+    pub fn with_echo(
+        source: Source,
+        dir: &Path,
+        sink: Arc<dyn EventSink>,
+        stats: SharedStats,
+        echo: Arc<LiveEcho>,
+    ) -> Self {
+        match source {
+            Source::Mic => Self::with_chunks(source, dir, sink, stats, Chunks::Cleaned(echo), None),
+            Source::Sys => {
+                let chunks = Chunks::Own(Box::new(ChunkWriter::new(source.name(), dir, sink.clone(), stats.clone())));
+                Self::with_chunks(source, dir, sink, stats, chunks, Some(echo))
+            }
+        }
+    }
+
+    fn with_chunks(
+        source: Source,
+        dir: &Path,
+        sink: Arc<dyn EventSink>,
+        stats: SharedStats,
+        chunks: Chunks,
+        feeds: Option<Arc<LiveEcho>>,
+    ) -> Self {
         Self {
             source,
             resampler: None,
             pending: Vec::with_capacity(VAD_BLOCK * 2),
-            chunks: ChunkWriter::new(source.name(), dir, sink.clone(), stats.clone()),
+            chunks,
+            feeds,
             full: FullRecordingWriter::new(source.name(), dir, sink),
             timing: Arc::new(StreamTiming::new()),
             stats,
@@ -98,8 +138,18 @@ impl StreamPipeline {
         }
         let blocks: Vec<f32> = self.pending.drain(..whole).collect();
         for b in blocks.chunks(VAD_BLOCK) {
-            self.chunks.write(b);
+            self.write_chunks(b);
             self.full.write(b);
+        }
+    }
+
+    fn write_chunks(&mut self, b: &[f32]) {
+        match &mut self.chunks {
+            Chunks::Own(w) => w.write(b),
+            Chunks::Cleaned(echo) => echo.push_mic(b),
+        }
+        if let Some(echo) = &self.feeds {
+            echo.push_sys(b);
         }
     }
 
@@ -113,7 +163,7 @@ impl StreamPipeline {
         }
         if !self.pending.is_empty() {
             let rest = std::mem::take(&mut self.pending);
-            self.chunks.write(&rest);
+            self.write_chunks(&rest);
             self.full.write(&rest);
         }
     }
@@ -123,7 +173,10 @@ impl StreamPipeline {
     }
 
     pub fn close_chunks(&mut self) {
-        self.chunks.close();
+        match &mut self.chunks {
+            Chunks::Own(w) => w.close(),
+            Chunks::Cleaned(echo) => echo.close(),
+        }
     }
 
     pub fn late_writes(&self) -> u64 {

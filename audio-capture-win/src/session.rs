@@ -5,8 +5,9 @@
 //! Stdin carries one command per line (`pause`, `resume`, `stop`). End of
 //! input means the parent is gone, and is handled as `stop`.
 
-use crate::chunker::{lock, SharedStats, Stats};
+use crate::chunker::{lock, ChunkWriter, SharedStats, Stats};
 use crate::cli::{parse_command, Command, SysSource};
+use crate::echo::LiveEcho;
 use crate::events::{self, EventSink, Heartbeat};
 use crate::pipeline::{Source, StreamPipeline};
 use crate::timing::{self, DeviceTiming, StreamTiming};
@@ -75,6 +76,7 @@ pub fn run(
     out: &Path,
     sys: SysSource,
     keep_awake: bool,
+    live_echo: bool,
     backend: &dyn Backend,
     stdin: Box<dyn BufRead + Send>,
     sink: Arc<dyn EventSink>,
@@ -85,8 +87,23 @@ pub fn run(
     let (main_tx, main_rx) = mpsc::channel::<Msg>();
     let epoch = backend.now();
 
+    // Off without a system stream or with `--no-live-echo`.
+    let echo = (live_echo && sys == SysSource::Loopback)
+        .then(|| {
+            let echo = LiveEcho::start(ChunkWriter::new(Source::Mic.name(), out, sink.clone(), stats.clone()));
+            if echo.is_none() {
+                events::log("live echo: unavailable, chunking the raw mic");
+            }
+            echo
+        })
+        .flatten();
+
     let start = |source: Source| -> Stream {
-        let pipeline = Arc::new(Mutex::new(StreamPipeline::new(source, out, sink.clone(), stats.clone())));
+        let pipeline = match &echo {
+            Some(e) => StreamPipeline::with_echo(source, out, sink.clone(), stats.clone(), e.clone()),
+            None => StreamPipeline::new(source, out, sink.clone(), stats.clone()),
+        };
+        let pipeline = Arc::new(Mutex::new(pipeline));
         let (ctl_tx, ctl_rx) = mpsc::channel();
         let (done_tx, done_rx) = mpsc::channel();
         let device_timing: Arc<Mutex<Option<DeviceTiming>>> = Arc::default();
@@ -184,6 +201,10 @@ pub fn run(
     }
     for s in &streams {
         lock(&s.pipeline).flush();
+    }
+    // Flushes the cleaned mic into its chunk writer, which closes below.
+    if let Some(e) = &echo {
+        events::log(&format!("live echo: {}", e.finish()));
     }
     // Order as the Swift sidecar: both full recordings, then both last chunks.
     lock(&mic.pipeline).close_full();
@@ -284,7 +305,7 @@ mod tests {
         let dir = tempdir("session");
         let sink = Arc::new(VecSink::new());
         let input = Box::new(Cursor::new(b"pause\npause\nresume\nstop\n".to_vec()));
-        assert_eq!(run(&dir, SysSource::Loopback, true, &Fake, input, sink.clone()), 0);
+        assert_eq!(run(&dir, SysSource::Loopback, true, false, &Fake, input, sink.clone()), 0);
         let ev = sink.take();
         assert_eq!(
             kinds(&ev),
@@ -305,12 +326,130 @@ mod tests {
         assert_eq!(t["devices"]["output"]["buffer_frames"], 4800);
     }
 
+    /// Delivers `mic` and `sys` at 16 kHz block by block, the system stream two
+    /// blocks behind, as both arrive while recording.
+    struct Scripted {
+        mic: Vec<f32>,
+        sys: Vec<f32>,
+        waiting: Mutex<Option<StreamCtx>>,
+    }
+
+    impl Scripted {
+        fn wait_for_stop(ctx: StreamCtx) {
+            let _ = ctx.main.send(Msg::Started);
+            std::thread::spawn(move || {
+                while let Ok(c) = ctx.controls.recv() {
+                    if let Control::Stop(_) = c {
+                        break;
+                    }
+                }
+                let _ = ctx.done.send(());
+            });
+        }
+    }
+
+    impl Backend for Scripted {
+        fn now(&self) -> i64 {
+            0
+        }
+        fn spawn_stream(&self, ctx: StreamCtx) {
+            lock(&ctx.pipeline).set_input_rate(16_000);
+            if ctx.source == Source::Mic {
+                *lock(&self.waiting) = Some(ctx);
+                return;
+            }
+            let mic = lock(&self.waiting).take().expect("the mic starts first");
+            let block = crate::pipeline::VAD_BLOCK;
+            let late = 2 * block;
+            let mut at = 0;
+            while at < self.mic.len() {
+                let next = (at + block).min(self.mic.len());
+                lock(&mic.pipeline).push(&self.mic[at..next], None, 0.0, false);
+                let (from, to) = (at.saturating_sub(late), next.saturating_sub(late));
+                if to > from {
+                    lock(&ctx.pipeline).push(&self.sys[from..to], None, 0.0, false);
+                }
+                at = next;
+            }
+            let from = self.mic.len().saturating_sub(late);
+            lock(&ctx.pipeline).push(&self.sys[from..], None, 0.0, false);
+            Self::wait_for_stop(mic);
+            Self::wait_for_stop(ctx);
+        }
+    }
+
+    fn energy(v: &[i16]) -> f64 {
+        v.iter().map(|&x| (x as f64) * (x as f64)).sum()
+    }
+
+    #[test]
+    fn live_echo_cleans_the_mic_chunks_and_keeps_the_full_mic_raw() {
+        let s = echo_probe::synth::scenario(&echo_probe::synth::ScenarioConfig {
+            dur_s: 30.0,
+            lag_ms: 60.0,
+            near_db: -60.0,
+            ..Default::default()
+        });
+        let backend = Scripted { mic: s.mic.clone(), sys: s.sys.clone(), waiting: Mutex::default() };
+        let dir = tempdir("session-echo");
+        let sink = Arc::new(VecSink::new());
+        let input = Box::new(Cursor::new(b"stop\n".to_vec()));
+        assert_eq!(run(&dir, SysSource::Loopback, false, true, &backend, input, sink.clone()), 0);
+        let ev = sink.take();
+        let path = |e: &Value| std::path::PathBuf::from(e["path"].as_str().unwrap());
+
+        let full = ev.iter().find(|e| e["event"] == "full_recording" && e["source"] == "mic").unwrap();
+        let (_, full) = crate::wav::read_i16_mono(&path(full));
+        let raw: Vec<i16> = s.mic.iter().map(|&v| crate::wav::to_i16(v)).collect();
+        assert_eq!(full.len(), raw.len());
+        let change = 10.0 * (energy(&full) / energy(&raw)).log10();
+        assert!(change.abs() < 0.5, "the full mic changed by {change:.2} dB");
+
+        // The chunks laid back on the take's timeline, silent where none was kept.
+        let mut chunks = vec![0i16; full.len()];
+        for e in ev.iter().filter(|e| e["event"] == "chunk" && e["source"] == "mic") {
+            let at = e["start_ms"].as_u64().unwrap() as usize * 16;
+            for (k, v) in crate::wav::read_i16_mono(&path(e)).1.into_iter().enumerate() {
+                if let Some(slot) = chunks.get_mut(at + k) {
+                    *slot = v;
+                }
+            }
+        }
+        let tail = full.len() / 2;
+        let removed = 10.0 * (energy(&full[tail..]) / energy(&chunks[tail..]).max(1.0)).log10();
+        assert!(removed > 20.0, "{removed:.1} dB removed from the mic chunks' second half");
+    }
+
+    #[test]
+    fn without_live_echo_the_mic_chunks_are_the_raw_mic() {
+        let s = echo_probe::synth::scenario(&echo_probe::synth::ScenarioConfig {
+            dur_s: 10.0,
+            lag_ms: 60.0,
+            near_db: -60.0,
+            ..Default::default()
+        });
+        let backend = Scripted { mic: s.mic.clone(), sys: s.sys.clone(), waiting: Mutex::default() };
+        let dir = tempdir("session-no-echo");
+        let sink = Arc::new(VecSink::new());
+        let input = Box::new(Cursor::new(b"stop\n".to_vec()));
+        assert_eq!(run(&dir, SysSource::Loopback, false, false, &backend, input, sink.clone()), 0);
+        let ev = sink.take();
+        let chunks: Vec<i16> = ev
+            .iter()
+            .filter(|e| e["event"] == "chunk" && e["source"] == "mic")
+            .flat_map(|e| crate::wav::read_i16_mono(std::path::Path::new(e["path"].as_str().unwrap())).1)
+            .collect();
+        let raw: Vec<i16> = s.mic.iter().map(|&v| crate::wav::to_i16(v)).collect();
+        let kept = 10.0 * (energy(&chunks) / energy(&raw)).log10();
+        assert!(kept > -1.0, "{kept:.1} dB");
+    }
+
     #[test]
     fn closed_stdin_stops_like_stop() {
         let dir = tempdir("session-eof");
         let sink = Arc::new(VecSink::new());
         let input = Box::new(Cursor::new(Vec::new()));
-        assert_eq!(run(&dir, SysSource::None, false, &Fake, input, sink.clone()), 0);
+        assert_eq!(run(&dir, SysSource::None, false, true, &Fake, input, sink.clone()), 0);
         let ev = sink.take();
         assert_eq!(kinds(&ev), ["full_recording:mic", "chunk:mic", "capture_timing", "stopped"]);
         assert_eq!(ev[2]["streams"][1]["source"], "sys");

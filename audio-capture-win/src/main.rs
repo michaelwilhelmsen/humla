@@ -8,6 +8,7 @@
 mod chunker;
 mod cli;
 mod convert;
+mod echo;
 mod events;
 mod import;
 mod pipeline;
@@ -52,7 +53,7 @@ fn main() {
             0
         }
         Mode::Import { file, out } => import::run(&file, &out, Arc::new(events::Stdout::new())),
-        Mode::Capture { out, sys, keep_awake } => capture(&out, sys, keep_awake),
+        Mode::Capture { out, sys, keep_awake, live_echo } => capture(&out, sys, keep_awake, live_echo),
     };
     std::process::exit(code);
 }
@@ -68,13 +69,13 @@ fn microphone_status() -> &'static str {
 }
 
 #[cfg(windows)]
-fn capture(out: &std::path::Path, sys: cli::SysSource, keep_awake: bool) -> i32 {
+fn capture(out: &std::path::Path, sys: cli::SysSource, keep_awake: bool, live_echo: bool) -> i32 {
     let stdin = Box::new(std::io::BufReader::new(std::io::stdin()));
-    session::run(out, sys, keep_awake, &win::Windows, stdin, Arc::new(events::Stdout::new()))
+    session::run(out, sys, keep_awake, live_echo, &win::Windows, stdin, Arc::new(events::Stdout::new()))
 }
 
 #[cfg(not(windows))]
-fn capture(_out: &std::path::Path, _sys: cli::SysSource, _keep_awake: bool) -> i32 {
+fn capture(_out: &std::path::Path, _sys: cli::SysSource, _keep_awake: bool, _live_echo: bool) -> i32 {
     use events::EventSink;
     let sink = events::Stdout::new();
     sink.emit(events::error("live capture is only implemented on Windows"));

@@ -16,6 +16,11 @@ path = "src/main.rs"
 [dependencies]
 serde_json = "1"
 symphonia = { version = "0.6.1", features = ["all"] }
+# The live echo canceller the Swift sidecar links through its C ABI.
+echo-live = { path = "../src-tauri/crates/echo-live" }
+
+[dev-dependencies]
+echo-probe = { path = "../src-tauri/crates/echo-probe" }
 
 [target.'cfg(windows)'.dependencies]
 wasapi = "0.28.0"
@@ -29,3 +34,7 @@ windows = { version = "0.62.2", features = [
 opt-level = 3
 lto = true
 codegen-units = 1
+
+# The canceller's FFTs take minutes unoptimised.
+[profile.dev.package.echo-probe]
+opt-level = 3
