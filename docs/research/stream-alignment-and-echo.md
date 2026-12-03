@@ -576,22 +576,34 @@ offline mics with whisper-cli and counts the mic words the system stream also
 has within 2 s. Whole-file Whisper needs Silero VAD here: without it the
 cleaned mic's long silences loop.
 
-Six of the owner's takes (2026-09 to 2026-11, built-in speakers unless noted),
-echo removed (median, suppressed) and echo words, raw → live / offline:
+Six of the owner's takes (2026-09 to 2026-11, built-in speakers unless noted,
+live seeded from the capture timing where the take has one). Echo removed is
+the median where echo dominates, suppressed; echo words are mic words the
+system stream also has within 2 s, from large-v3-turbo with Silero VAD:
 
 | Take | Echo removed, live / offline | Echo words, raw → live / offline |
 |---|---|---|
-| 3.9 min, seeded | 22.1 / 21.1 dB | 671 → 7 / 8 |
-| 3.5 min, no timing, lock at 11 s | 29.2 / 28.6 dB | 713 → 38 / 8 |
+| 3.9 min, English | 22.1 / 21.1 dB | 671 → 7 / 8 |
+| 3.5 min, English, no capture timing, lock at 11 s | 29.2 / 28.6 dB | 713 → 38 / 8 |
 | 21 min, headphones | no echo; mic untouched | — |
-| 64 min, hybrid Teams meeting with many in the room, a second path 21 ms off, the filter never converges | 14.3 / 12.0 dB | pending |
-| 66 min | 21.0 / 20.4 dB | pending |
-| 84 min, echo only in the last minutes | 13.0 / 13.0 dB | pending |
+| 64 min, hybrid Teams meeting with many in the room, a second path 21 ms off | 14.4 / 12.0 dB | 2,422 → 124 / 269 |
+| 66 min | 21.6 / 20.4 dB | 6,396 → 56 / 72 (30 s pieces) |
+| 84 min, echo only in its last minutes | 12.7 / 13.0 dB | sys transcribed no words |
+
+The unseeded take's extra echo words are the 11 s before its lock. In the
+hybrid meeting the mic is mostly the room, in near-constant double talk, so the
+filter rarely sees echo alone; live still beats offline there, and the room's
+voices stay. Whole-file whisper-cli is a poor judge of a cleaned mic: without
+VAD it loops on the silences, and with VAD it dropped most of the 66-minute
+take's speech (134 words against 869 in 30 s pieces), so the eval transcribes
+in 30 s pieces, as Humla does in chunks. Pass `--lang`: one mic was detected as
+Turkish.
 
 The user's level where only they talk changed by −0.0 dB on every take, and
-spot-checked phrases of theirs survive word for word. Processing is about
-7–11 s for the lag search and 19 s for the canceller per hour of audio on one
-M1 Max core, so roughly 1% of a core while recording.
+spot-checked phrases of theirs survive word for word, the same as offline,
+while the remote speech in those windows is gone. Processing is 0.5–11 s for
+the lag search and about 19.5 s for the canceller per hour of audio on one M1
+Max core, under 1% of a core while recording.
 
 Not yet measured, and only measurable once it runs in the capture sidecar:
 double talk in a live call, the output volume changing mid-call, and an

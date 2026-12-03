@@ -3,8 +3,8 @@
 
 For each take directory (mic.wav + sys.wav, as recordings/<note>/<take>/ holds
 them with "Keep audio" on), this runs `echo-probe live` and `echo-probe cancel`,
-transcribes the system stream and the three mics with whisper-cli (one word
-per segment), and counts:
+transcribes the system stream and the three mics with whisper-cli in 30 s
+pieces (one word per segment; use Silero VAD), and counts:
 
 - echo words: mic words found in the system stream's transcript, as the same
   word within 2 s once the lag is taken off (and, stricter, as the same two
@@ -20,7 +20,7 @@ Humla's data directory) and prints one row per take and mic.
 
   python3 live_echo_eval.py TAKE_DIR [TAKE_DIR ...] --model ggml-....bin
       [--whisper whisper-cli] [--echo-probe PATH] [--vad-model ggml-silero-....bin]
-      [--lang en] [--out DIR]
+      [--lang en] [--chunk-s 30] [--out DIR]
 """
 
 import argparse
@@ -30,6 +30,7 @@ import re
 import subprocess
 import sys
 import time
+import wave
 from pathlib import Path
 
 APP_DATA = Path.home() / "Library" / "Application Support" / "no.humla.app"
@@ -56,12 +57,35 @@ def words(path):
 
 
 def transcribe(args, wav, prefix):
-    cmd = [args.whisper, "-m", args.model, "-f", str(wav), "-oj", "-of", str(prefix),
-           "-ml", "1", "-sow", "-np", "-l", args.lang]
+    """Words of `wav`, transcribed in --chunk-s pieces as Humla transcribes in
+    chunks: whole-file whisper-cli loops on a cleaned mic's long silences, or
+    with VAD drops long stretches of speech."""
+    cmd = [args.whisper, "-m", args.model, "-ml", "1", "-sow", "-np", "-l", args.lang]
     if args.vad_model:
         cmd += ["--vad", "--vad-model", args.vad_model]
-    _, took = run(cmd)
-    return words(f"{prefix}.json"), took
+    out, took = [], 0.0
+    with wave.open(str(wav), "rb") as src:
+        rate, width, channels = src.getframerate(), src.getsampwidth(), src.getnchannels()
+        per = int(args.chunk_s * rate)
+        index = 0
+        while True:
+            frames = src.readframes(per)
+            if not frames:
+                break
+            piece = Path(f"{prefix}-{index:04d}.wav")
+            with wave.open(str(piece), "wb") as dst:
+                dst.setnchannels(channels)
+                dst.setsampwidth(width)
+                dst.setframerate(rate)
+                dst.writeframes(frames)
+            _, t = run(cmd + ["-f", str(piece), "-oj", "-of", str(piece.with_suffix(""))])
+            took += t
+            offset = index * args.chunk_s * 1000
+            out += [(ms + offset, w) for ms, w in words(piece.with_suffix(".json"))]
+            piece.unlink()
+            index += 1
+    Path(f"{prefix}.json").write_text(json.dumps([[ms, w] for ms, w in out]))
+    return out, took
 
 
 def index_by_word(ws):
@@ -173,7 +197,8 @@ def main():
     ap.add_argument("--whisper", default="whisper-cli")
     ap.add_argument("--echo-probe", default=str(Path(__file__).resolve().parents[3] / "target" / "release" / "echo-probe"))
     ap.add_argument("--vad-model")
-    ap.add_argument("--lang", default="auto")
+    ap.add_argument("--lang", default="auto", help="pass it: auto-detection on a cleaned mic is unreliable")
+    ap.add_argument("--chunk-s", type=float, default=30.0, help="seconds per whisper-cli call")
     ap.add_argument("--out", default="echo-eval")
     ap.add_argument("--no-seed", action="store_true", help="don't seed the live lag from the capture timing")
     args = ap.parse_args()
