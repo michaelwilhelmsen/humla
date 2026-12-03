@@ -34,7 +34,7 @@ export function useGlobalShortcuts() {
 
       if (e.key === "n" && !e.shiftKey) {
         e.preventDefault();
-        const note = await createNoteForRoute(window.location.pathname);
+        const note = await createNoteForRoute(location.pathname);
         navigate(`/note/${note.id}`);
       } else if (e.key === ",") {
         e.preventDefault();
@@ -92,7 +92,10 @@ export function useGlobalShortcuts() {
         } else if (action.kind === "start") {
           await ipc.recordingStart(action.noteId);
         } else if (action.kind === "startNew") {
-          const note = await createNoteForRoute(window.location.pathname);
+          // Unfiled, like the same hotkey with the window hidden: which folder
+          // the window happens to show says nothing about this meeting.
+          const note = await ipc.createNote();
+          useNotesStore.getState().upsertLocal(note);
           navigate(`/note/${note.id}`);
           await ipc.recordingStart(note.id);
         }
