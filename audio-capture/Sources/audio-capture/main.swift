@@ -8,6 +8,11 @@ import CoreMedia
 import CoreGraphics
 import IOKit.pwr_mgt
 
+// The monitor runs as long as Humla does and needs no window-server connection.
+if CommandLine.arguments.dropFirst().first == "monitor" {
+    runMonitor(reportUnknown: CommandLine.arguments.contains("--report-unknown"))
+}
+
 // Hide the sidecar from the Dock and menu bar. ScreenCaptureKit and
 // AVAudioEngine pull in AppKit transitively, which by default registers the
 // process as a regular foreground app (Dock icon, menu bar). `.prohibited`
@@ -114,8 +119,6 @@ if allArgs.count >= 2 {
         let ok = CGRequestScreenCaptureAccess()
         printJSON(["screen": ok ? "granted" : "denied"])
         exit(ok ? 0 : 1)
-    case "monitor":
-        runMonitor(reportUnknown: allArgs.contains("--report-unknown"))
     default:
         break
     }

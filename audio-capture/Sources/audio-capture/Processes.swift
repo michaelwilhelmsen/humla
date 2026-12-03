@@ -51,22 +51,32 @@ enum CoreAudioProcesses {
 
     /// Each process object with its PID.
     static func all() -> [(object: AudioObjectID, pid: pid_t)] {
+        objects().compactMap { object in pid(of: object).map { (object, $0) } }
+    }
+
+    static func objects() -> [AudioObjectID] {
         let system = AudioObjectID(kAudioObjectSystemObject)
         var addr = listAddress
         var size: UInt32 = 0
         guard AudioObjectGetPropertyDataSize(system, &addr, 0, nil, &size) == noErr, size > 0 else { return [] }
         var objects = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
         guard AudioObjectGetPropertyData(system, &addr, 0, nil, &size, &objects) == noErr else { return [] }
-        addr.mSelector = kAudioProcessPropertyPID
-        return objects.compactMap { obj in
-            var pid: pid_t = 0
-            var pidSize = UInt32(MemoryLayout<pid_t>.size)
-            guard AudioObjectGetPropertyData(obj, &addr, 0, nil, &pidSize, &pid) == noErr else { return nil }
-            return (obj, pid)
-        }
+        return objects
     }
 
-    /// `selector` is `kAudioProcessPropertyIsRunningInput` or `…IsRunningOutput`.
+    static func pid(of object: AudioObjectID) -> pid_t? {
+        var addr = AudioObjectPropertyAddress(
+            mSelector: kAudioProcessPropertyPID,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var pid: pid_t = 0
+        var size = UInt32(MemoryLayout<pid_t>.size)
+        guard AudioObjectGetPropertyData(object, &addr, 0, nil, &size, &pid) == noErr else { return nil }
+        return pid
+    }
+
+    /// `selector` is `kAudioProcessPropertyIsRunning`, `…IsRunningInput` or `…IsRunningOutput`.
     static func isRunning(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector) -> Bool {
         var addr = AudioObjectPropertyAddress(
             mSelector: selector,

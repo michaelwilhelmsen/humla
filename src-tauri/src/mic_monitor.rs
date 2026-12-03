@@ -183,12 +183,17 @@ async fn run_once(app: &AppHandle, config: Config, generation: u64) -> Result<Ex
             Err(e) => eprintln!("[mic-monitor] unreadable line: {e}"),
         }
     }
-    let _ = child.wait().await;
-    let monitor = app.state::<Monitor>();
-    let mut supervisor = monitor.0.lock();
-    if supervisor.generation == generation && supervisor.pid == pid {
-        supervisor.pid = None;
+    // The pid goes before the child is reaped, so `retire` never signals a
+    // reused one. Stdout can fail while the sidecar still runs: kill it.
+    {
+        let monitor = app.state::<Monitor>();
+        let mut supervisor = monitor.0.lock();
+        if supervisor.generation == generation && supervisor.pid == pid {
+            supervisor.pid = None;
+        }
     }
+    let _ = child.start_kill();
+    let _ = child.wait().await;
     Ok(exit)
 }
 
