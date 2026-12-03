@@ -36,7 +36,12 @@ IDENTITY=$(node -e "
 SRC_HASH=$(
   {
     find audio-capture/Sources audio-capture/Package.swift -type f \
-      \( -name '*.swift' -o -name 'Package.swift' \) -print0 \
+      \( -name '*.swift' -o -name 'Package.swift' -o -name '*.h' -o -name '*.modulemap' \) -print0 \
+      | sort -z \
+      | xargs -0 shasum -a 256
+    # The live echo canceller linked into it (echo-live wraps echo-probe).
+    find src-tauri/crates/echo-live src-tauri/crates/echo-probe -type f \
+      \( -name '*.rs' -o -name 'Cargo.toml' \) -not -path '*/target/*' -print0 \
       | sort -z \
       | xargs -0 shasum -a 256
     [[ -f "audio-capture/Info.plist" ]] && shasum -a 256 audio-capture/Info.plist
@@ -50,6 +55,16 @@ if [[ "$FORCE" != "1" && -f "$DEST" && -f "$STAMP" && "$(cat "$STAMP")" == "$SRC
   echo "sidecar unchanged, skipping rebuild ($DEST)"
   exit 0
 fi
+
+# Package.swift links the static library from audio-capture/.build/echo-live.
+# Its own target dir, so the deployment target doesn't rebuild the app's crates.
+ECHO_TARGET="src-tauri/target/echo-live"
+MACOSX_DEPLOYMENT_TARGET=13.0 cargo build --release -p echo-live \
+  --manifest-path src-tauri/Cargo.toml --target-dir "$ECHO_TARGET"
+mkdir -p audio-capture/.build/echo-live
+cp "$ECHO_TARGET/release/libhumla_echo_live.a" audio-capture/.build/echo-live/
+# SwiftPM doesn't track the library, so a change there alone wouldn't relink.
+rm -f audio-capture/.build/release/audio-capture
 
 (
   cd audio-capture
