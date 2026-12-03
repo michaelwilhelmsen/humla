@@ -11,10 +11,10 @@ How a capture becomes a transcript, what the stop chain does, and how a deferred
    1. Resolve language (`note.language || global`) and provider (`read_transcribe_config(state).resolve(&language)`).
    2. Skip near-silent chunks via the `wav::rms` gate (`silence_rms_threshold`, default 0.005).
    3. Take `transcribe_gate`; build `bias_terms` from custom vocabulary and `prior_context` from the per-source `TranscriptTrail` (`mic_trail` / `sys_trail`, kept apart so bilingual calls don't drift across streams).
-   4. Call the provider through `stt::BatchSttAdapter`.
+   4. Call the provider through `stt::BatchSttAdapter`. A decode that loops (`decode_loops`: over 15% repeated 4-grams, or over 5 words per second of chunk audio) is decoded once more without the trail, and that result is kept (#257). Deepgram, which ignores the trail, is not retried.
    5. Run `is_likely_hallucination`, `strip_attribution_tail`, repetition-collapse and cross-chunk loop guards.
    6. `db::append_transcript(text, separator)` with raw text; labels come after stop.
-   7. Push the text into the matching trail.
+   7. Push the text into the matching trail, unless it still loops.
    8. Emit `transcript_replaced` with the full transcript.
 5. **Frontend** — `useRecordingStore` applies `transcript_replaced` to `useNotesStore`. The live transcript is plain text in arrival order; pills appear once the post-stop diarize adds labels. The tail keeps arriving after stop (#182): drain chunks emit `transcript_replaced` through `Stopping` too.
 6. **`recording_stop`** — SIGTERM the sidecar → 3 s grace → SIGKILL → drain inflight and reader handles, *then* snapshot `chunk_log`. `recording_status` carries `pending` / `done` for the drain (one progress bar, *Finishing transcript…*), then the `Diarizing` phase with named steps. The elapsed timer stays, frozen. The backend owns the single capture slot through the whole chain: `recording_start` and `import_audio` refuse on `StopState`. The same indicator renders compact in `Layout`.
