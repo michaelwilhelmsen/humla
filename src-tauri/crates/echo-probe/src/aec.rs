@@ -86,7 +86,7 @@ pub fn align_reference(sys: &[f32], len: usize, rate: u32, map: &DelayMap, margi
 const MIN_LEAK: f64 = 0.005;
 
 #[derive(Clone)]
-struct Mdf {
+pub(crate) struct Mdf {
     b: usize,
     n: usize,
     p: usize,
@@ -113,7 +113,7 @@ struct Mdf {
     yf_avg: Vec<f64>,
     pey: f64,
     pyy: f64,
-    leak: f64,
+    pub(crate) leak: f64,
     adapted: bool,
     sum_adapt: f64,
     blocks: u64,
@@ -130,7 +130,7 @@ struct Mdf {
 }
 
 impl Mdf {
-    fn new(b: usize, p: usize, rate: f64) -> Self {
+    pub(crate) fn new(b: usize, p: usize, rate: f64) -> Self {
         let n = 2 * b;
         Self {
             b,
@@ -191,7 +191,7 @@ impl Mdf {
         fft.inverse(out);
     }
 
-    fn process(&mut self, d: &[f64], x: &[f64], e_out: &mut [f64], y_out: &mut [f64]) {
+    pub(crate) fn process(&mut self, d: &[f64], x: &[f64], e_out: &mut [f64], y_out: &mut [f64]) {
         let (b, n, p) = (self.b, self.n, self.p);
 
         // 1. Far-end spectrum of [previous block, this block].
@@ -361,6 +361,32 @@ impl Mdf {
             self.constrain(j);
         }
         self.blocks += 1;
+    }
+
+    /// Move both filters `by` taps earlier (later when negative), for a bulk
+    /// delay that grew by `by` samples: the room they learned stays where it
+    /// now lands.
+    pub(crate) fn shift_taps(&mut self, by: isize) {
+        let (b, p) = (self.b, self.p);
+        for filter in [&mut self.w, &mut self.fg] {
+            let mut taps = vec![0.0; b * p];
+            for (j, part) in filter.iter().enumerate() {
+                self.tmp.copy_from_slice(part);
+                self.fft.inverse(&mut self.tmp);
+                for i in 0..b {
+                    taps[j * b + i] = self.tmp[i].re;
+                }
+            }
+            for (j, part) in filter.iter_mut().enumerate() {
+                for i in 0..self.n {
+                    let from = (j * b + i) as isize + by;
+                    let v = if i < b && from >= 0 && (from as usize) < taps.len() { taps[from as usize] } else { 0.0 };
+                    self.tmp[i] = C64::new(v, 0.0);
+                }
+                self.fft.forward(&mut self.tmp);
+                part.copy_from_slice(&self.tmp);
+            }
+        }
     }
 
     /// Make partition `j` a causal B-tap filter again: back to the time
@@ -808,7 +834,7 @@ impl Pending {
 /// [`suppress`] a block at a time, with its arithmetic in its order, so that a
 /// short take comes out of [`cancel_threaded`] exactly as out of [`cancel`]. A
 /// frame spans two blocks, so a block comes out finished once the next is in.
-struct Suppressor {
+pub(crate) struct Suppressor {
     b: usize,
     fft: Fft,
     win: Vec<f64>,
@@ -825,7 +851,7 @@ struct Suppressor {
 }
 
 impl Suppressor {
-    fn new(b: usize, cfg: &AecConfig) -> Self {
+    pub(crate) fn new(b: usize, cfg: &AecConfig) -> Self {
         let l = 2 * b;
         Self {
             b,
@@ -848,7 +874,7 @@ impl Suppressor {
 
     /// The next block of the linear output and of the echo estimate, and the
     /// filter's leak after it. Returns the block before it, finished.
-    fn push(&mut self, e: &[f32], y: &[f32], leak: f64) -> &[f32] {
+    pub(crate) fn push(&mut self, e: &[f32], y: &[f32], leak: f64) -> &[f32] {
         const ALPHA: f64 = 0.9;
         const DECAY: f64 = 0.5;
         let (b, l) = (self.b, 2 * self.b);
@@ -901,18 +927,18 @@ fn block_level(db: f64, b: usize) -> f64 {
 
 /// One block's energy in each signal, and the filter's leak after it.
 #[derive(Default)]
-struct Block {
-    mic: f64,
-    reference: f64,
-    echo: f64,
-    linear: f64,
-    cleaned: f64,
-    leak: f64,
+pub(crate) struct Block {
+    pub(crate) mic: f64,
+    pub(crate) reference: f64,
+    pub(crate) echo: f64,
+    pub(crate) linear: f64,
+    pub(crate) cleaned: f64,
+    pub(crate) leak: f64,
 }
 
 /// The report's running figures, and what a block must reach to count towards
 /// them. Threads keep their own and merge them in order.
-struct Tally {
+pub(crate) struct Tally {
     far_level: f64,
     echo_level: f64,
     near_level: f64,
@@ -928,7 +954,7 @@ struct Tally {
 }
 
 impl Tally {
-    fn new(b: usize) -> Self {
+    pub(crate) fn new(b: usize) -> Self {
         Self {
             far_level: block_level(FAR_DB, b),
             echo_level: block_level(-65.0, b),
@@ -945,7 +971,7 @@ impl Tally {
         }
     }
 
-    fn add(&mut self, block: &Block) {
+    pub(crate) fn add(&mut self, block: &Block) {
         if block.reference > self.far_level {
             self.erl_y += block.echo;
             self.erl_x += block.reference;
@@ -976,7 +1002,7 @@ impl Tally {
         self
     }
 
-    fn report(self, partitions: usize, blocks: usize) -> AecReport {
+    pub(crate) fn report(self, partitions: usize, blocks: usize) -> AecReport {
         AecReport {
             partitions,
             blocks,

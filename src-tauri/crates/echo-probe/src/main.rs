@@ -4,6 +4,7 @@
 
 use echo_probe::aec::{self, AecConfig};
 use echo_probe::autocorr::{autocorr_track, AutocorrConfig};
+use echo_probe::live;
 use echo_probe::delay::{lag_track, refine_steps, snap_steps, summarize, DelayConfig, DelayMap, LagPoint, TrackSummary};
 use echo_probe::stats::db_ratio;
 use echo_probe::synth::{masked_energy, scenario, ScenarioConfig};
@@ -37,6 +38,13 @@ echo-probe — how a take's mic and system streams line up, and its echo removed
                     [--linear-out FILE] [--echo-out FILE] [--report FILE]
       Cancel the system stream's echo out of the mic, for the diarize input.
 
+  echo-probe live <mic.wav> <sys.wav> --out FILE [--seed MS] [--piece MS]
+                  [--sys-late MS] [--report FILE]
+      Cancel as the capture would, while recording: one causal pass, the lag
+      found on the way, both streams delivered in --piece ms pieces (100) with
+      sys --sys-late ms behind (60). Prints when the lag was found, the echo
+      removed and the processing time.
+
   echo-probe selftest
       Run synthetic takes with known answers through all of the above.
 
@@ -56,6 +64,7 @@ fn main() -> ExitCode {
         Some("delay") => cmd_delay(rest),
         Some("autocorr") => cmd_autocorr(rest),
         Some("cancel") => cmd_cancel(rest),
+        Some("live") => cmd_live(rest),
         Some("selftest") => cmd_selftest(),
         Some("synth") => cmd_synth(rest),
         None | Some("-h") | Some("--help") | Some("help") => {
@@ -505,6 +514,45 @@ fn cmd_cancel(args: &[String]) -> Result<(), String> {
     println!("wrote {}", out_path.display());
     if let Some(p) = a.path("--report") {
         write_json(&p, &serde_json::json!({ "delay": analysis.summary, "aec": out.report }))?;
+    }
+    Ok(())
+}
+
+fn cmd_live(args: &[String]) -> Result<(), String> {
+    let a = parse(args, &["--out", "--seed", "--piece", "--sys-late", "--report"], &[])?;
+    let (mic_path, sys_path) = a.two_paths("<mic.wav> <sys.wav>")?;
+    let out_path = a.path("--out").ok_or("--out FILE is required")?;
+    refuse_app_data(&out_path)?;
+    let (mic, sys) = read_pair(&mic_path, &sys_path)?;
+    let cfg = live::LiveConfig { seed_ms: a.f64("--seed")?, ..live::LiveConfig::default() };
+    let piece = a.f64("--piece")?.unwrap_or(100.0);
+    let late = a.f64("--sys-late")?.unwrap_or(60.0);
+    let (cleaned, report) = live::simulate(&mic.samples, &sys.samples, mic.rate, cfg, piece, late);
+    wav::write_pcm16(&out_path, mic.rate, &cleaned)?;
+    let audio_s = mic.duration_s();
+    match report.locked_at_s {
+        Some(at) => println!("lag found at {at:.1} s of {audio_s:.0} s"),
+        None => println!("no echo found in {audio_s:.0} s: the mic went through unchanged"),
+    }
+    for c in &report.changes {
+        println!("  from {:>7.1} s: {:+.2} ms", c.at_s, c.lag_ms);
+    }
+    println!("lag windows: {} measured, {} valid", report.windows, report.valid_windows);
+    println!("whole take:");
+    print_aec(&report.all);
+    println!("with a lag in hand:");
+    print_aec(&report.locked);
+    let per_hour = |ms: f64| ms / audio_s.max(1e-9) * 3600.0 / 1000.0;
+    println!(
+        "processing: search {:.0} ms, cancel {:.0} ms  ({:.1} s + {:.1} s per hour of audio, one thread)",
+        report.search_ms,
+        report.cancel_ms,
+        per_hour(report.search_ms),
+        per_hour(report.cancel_ms)
+    );
+    println!("wrote {}", out_path.display());
+    if let Some(p) = a.path("--report") {
+        write_json(&p, &serde_json::to_value(&report).map_err(|e| e.to_string())?)?;
     }
     Ok(())
 }
