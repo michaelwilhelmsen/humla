@@ -28,6 +28,9 @@ pub const MARGIN_MS: f64 = 30.0;
 /// must agree on, rather than drift.
 const JUMP_MS: f64 = 20.0;
 const JUMP_MEMORY_S: f64 = 60.0;
+/// The first lag also needs windows that don't overlap, though fewer than a
+/// jump: one stretch of a voice in both streams can't lock it alone.
+const FIRST_INDEPENDENT: usize = 2;
 
 #[derive(Clone, Debug)]
 pub struct LiveConfig {
@@ -174,8 +177,8 @@ pub struct LiveCanceller {
     taper: Vec<f64>,
     next_window: usize,
     recent: Vec<f64>,
-    /// Valid windows (start, lag) far from the lag in use, since it was last
-    /// heard, at most [`JUMP_MEMORY_S`] old.
+    /// Valid windows (start, lag) before a lag is found, or far from the one in
+    /// use since it was last heard; at most [`JUMP_MEMORY_S`] old.
     elsewhere: Vec<(usize, f64)>,
     jump_memory: usize,
     /// The last valid window agreed with the lag in use: search at the slow
@@ -431,14 +434,17 @@ impl LiveCanceller {
         let found = peak.lag / self.rate * 1000.0;
         let step = self.cfg.delay.step_ms;
         let candidate = match self.lag_ms {
+            None => {
+                self.remember(start, found);
+                self.consensus(self.cfg.agreeing, FIRST_INDEPENDENT)
+            }
             Some(cur) if (cur - found).abs() > JUMP_MS => {
                 self.steady = false;
-                self.elsewhere.retain(|&(at, _)| at + self.jump_memory > start);
-                self.elsewhere.push((start, found));
-                self.jump_target()
+                self.remember(start, found);
+                self.consensus(self.cfg.agreeing, self.cfg.agreeing)
             }
-            _ => {
-                self.steady = self.lag_ms.is_some_and(|cur| (cur - found).abs() <= step);
+            Some(cur) => {
+                self.steady = (cur - found).abs() <= step;
                 // The lag in use is still heard: whatever pointed elsewhere was
                 // something else, such as the user's voice coming back in the
                 // system stream from the far end.
@@ -472,21 +478,30 @@ impl LiveCanceller {
         self.changes.push(LagChange { at_s, lag_ms: lag });
     }
 
-    /// A lag far from the one in use, found by [`LiveConfig::agreeing`]
-    /// windows that don't overlap: overlapping windows hear the same audio,
-    /// and one long stretch of speech would otherwise outvote the echo.
-    fn jump_target(&self) -> Option<f64> {
+    fn remember(&mut self, start: usize, lag: f64) {
+        self.elsewhere
+            .retain(|&(at, _)| at + self.jump_memory > start);
+        self.elsewhere.push((start, lag));
+    }
+
+    /// A lag at least `total` of the remembered windows find, `independent`
+    /// of them not overlapping: overlapping windows hear the same audio, and
+    /// one long stretch of speech would otherwise outvote the echo.
+    fn consensus(&self, total: usize, independent: usize) -> Option<f64> {
         let step = self.cfg.delay.step_ms;
         self.elsewhere.iter().find_map(|&(_, lag)| {
-            let mut last: Option<usize> = None;
+            let (mut last, mut apart): (Option<usize>, usize) = (None, 0);
             let mut lags = Vec::new();
             for &(at, other) in &self.elsewhere {
-                if (other - lag).abs() <= step && last.is_none_or(|l| at >= l + self.window) {
-                    last = Some(at);
+                if (other - lag).abs() <= step {
                     lags.push(other);
+                    if last.is_none_or(|l| at >= l + self.window) {
+                        last = Some(at);
+                        apart += 1;
+                    }
                 }
             }
-            (lags.len() >= self.cfg.agreeing).then(|| median(&lags).unwrap_or(lag))
+            (lags.len() >= total && apart >= independent).then(|| median(&lags).unwrap_or(lag))
         })
     }
 
@@ -508,7 +523,11 @@ impl LiveCanceller {
 /// median.
 fn agreed(recent: &[f64], step: f64, agreeing: usize) -> Option<f64> {
     let mid = median(recent)?;
-    let agree: Vec<f64> = recent.iter().copied().filter(|v| (v - mid).abs() <= step).collect();
+    let agree: Vec<f64> = recent
+        .iter()
+        .copied()
+        .filter(|v| (v - mid).abs() <= step)
+        .collect();
     (agree.len() >= agreeing).then(|| median(&agree).unwrap_or(mid))
 }
 
@@ -658,14 +677,24 @@ mod tests {
         // The far end's own canceller leaks the user's voice back into the
         // system stream 1.5 s later: the mic then leads sys by 1.5 s while the
         // user talks, and the echo still sits at its own lag.
-        let s = scenario(&ScenarioConfig { dur_s: 180.0, ..Default::default() });
+        let s = scenario(&ScenarioConfig {
+            dur_s: 180.0,
+            ..Default::default()
+        });
         let back = (1.5 * s.rate as f64) as usize;
         let sys: Vec<f32> = (0..s.sys.len())
             .map(|n| s.sys[n] + if n >= back { s.near[n - back] } else { 0.0 })
             .collect();
         let (_, report) = simulate(&s.mic, &sys, s.rate, LiveConfig::default(), 100.0, 60.0);
         eprintln!("leak back: {:?}", report.changes);
-        assert!(report.changes.iter().all(|c| (c.lag_ms - 157.0).abs() < 1.0), "{:?}", report.changes);
+        assert!(
+            report
+                .changes
+                .iter()
+                .all(|c| (c.lag_ms - 157.0).abs() < 1.0),
+            "{:?}",
+            report.changes
+        );
     }
 
     #[test]
