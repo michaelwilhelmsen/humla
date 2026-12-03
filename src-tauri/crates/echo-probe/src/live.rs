@@ -24,6 +24,11 @@ use std::time::{Duration, Instant};
 /// of the filter can't be modelled at all.
 pub const MARGIN_MS: f64 = 30.0;
 
+/// A lag this far from the one in use is a jump, which independent windows
+/// must agree on, rather than drift.
+const JUMP_MS: f64 = 20.0;
+const JUMP_MEMORY_S: f64 = 60.0;
+
 #[derive(Clone, Debug)]
 pub struct LiveConfig {
     pub aec: AecConfig,
@@ -169,6 +174,10 @@ pub struct LiveCanceller {
     taper: Vec<f64>,
     next_window: usize,
     recent: Vec<f64>,
+    /// Valid windows (start, lag) far from the lag in use, since it was last
+    /// heard, at most [`JUMP_MEMORY_S`] old.
+    elsewhere: Vec<(usize, f64)>,
+    jump_memory: usize,
     /// The last valid window agreed with the lag in use: search at the slow
     /// hop. A disagreeing one, a possible step, goes back to the fast one.
     steady: bool,
@@ -213,6 +222,8 @@ impl LiveCanceller {
             taper: tukey(window, 0.1),
             next_window: 0,
             recent: Vec::new(),
+            elsewhere: Vec::new(),
+            jump_memory: (JUMP_MEMORY_S * rate_f) as usize,
             steady: false,
             locked_at_s: lag_ms.map(|_| 0.0),
             changes: lag_ms
@@ -418,29 +429,36 @@ impl LiveCanceller {
         }
         self.valid_windows += 1;
         let found = peak.lag / self.rate * 1000.0;
-        self.steady = self
-            .lag_ms
-            .is_some_and(|cur| (cur - found).abs() <= self.cfg.delay.step_ms);
-        self.recent.push(found);
-        if self.recent.len() > self.cfg.recent {
-            self.recent.remove(0);
-        }
-        let Some(mid) = median(&self.recent) else {
-            return;
+        let step = self.cfg.delay.step_ms;
+        let candidate = match self.lag_ms {
+            Some(cur) if (cur - found).abs() > JUMP_MS => {
+                self.steady = false;
+                self.elsewhere.retain(|&(at, _)| at + self.jump_memory > start);
+                self.elsewhere.push((start, found));
+                self.jump_target()
+            }
+            _ => {
+                self.steady = self.lag_ms.is_some_and(|cur| (cur - found).abs() <= step);
+                // The lag in use is still heard: whatever pointed elsewhere was
+                // something else, such as the user's voice coming back in the
+                // system stream from the far end.
+                self.elsewhere.clear();
+                self.recent.push(found);
+                if self.recent.len() > self.cfg.recent {
+                    self.recent.remove(0);
+                }
+                agreed(&self.recent, step, self.cfg.agreeing)
+            }
         };
-        let agree: Vec<f64> = self
-            .recent
-            .iter()
-            .copied()
-            .filter(|v| (v - mid).abs() <= self.cfg.delay.step_ms)
-            .collect();
-        if agree.len() < self.cfg.agreeing {
-            return;
-        }
-        let lag = median(&agree).unwrap_or(mid);
+        let Some(lag) = candidate else { return };
         // Moves under a twentieth of a millisecond are noise in the estimate.
         if self.lag_ms.is_some_and(|cur| (cur - lag).abs() < 0.05) {
             return;
+        }
+        if self.lag_ms.is_some_and(|cur| (cur - lag).abs() > JUMP_MS) {
+            self.recent = vec![lag; self.cfg.agreeing];
+            self.elsewhere.clear();
+            self.steady = true;
         }
         let at_s = (self.next_block * self.b) as f64 / self.rate;
         if self.locked_at_s.is_none() {
@@ -452,6 +470,24 @@ impl LiveCanceller {
             self.mdf.shift_taps(new - old);
         }
         self.changes.push(LagChange { at_s, lag_ms: lag });
+    }
+
+    /// A lag far from the one in use, found by [`LiveConfig::agreeing`]
+    /// windows that don't overlap: overlapping windows hear the same audio,
+    /// and one long stretch of speech would otherwise outvote the echo.
+    fn jump_target(&self) -> Option<f64> {
+        let step = self.cfg.delay.step_ms;
+        self.elsewhere.iter().find_map(|&(_, lag)| {
+            let mut last: Option<usize> = None;
+            let mut lags = Vec::new();
+            for &(at, other) in &self.elsewhere {
+                if (other - lag).abs() <= step && last.is_none_or(|l| at >= l + self.window) {
+                    last = Some(at);
+                    lags.push(other);
+                }
+            }
+            (lags.len() >= self.cfg.agreeing).then(|| median(&lags).unwrap_or(lag))
+        })
     }
 
     /// Drop what neither the lag search nor the filter can still read.
@@ -466,6 +502,14 @@ impl LiveCanceller {
         self.mic.drop_before(mic_from);
         self.sys.drop_before(sys_from);
     }
+}
+
+/// The lag at least `agreeing` of `recent` find within `step` ms of their
+/// median.
+fn agreed(recent: &[f64], step: f64, agreeing: usize) -> Option<f64> {
+    let mid = median(recent)?;
+    let agree: Vec<f64> = recent.iter().copied().filter(|v| (v - mid).abs() <= step).collect();
+    (agree.len() >= agreeing).then(|| median(&agree).unwrap_or(mid))
 }
 
 /// Run a whole take through [`LiveCanceller`] as a capture would deliver it:
@@ -607,6 +651,21 @@ mod tests {
             .expect("the step");
         assert!(step.at_s < 72.0, "step followed only at {} s", step.at_s);
         assert!(erle > 30.0, "ERLE {erle:.1} dB");
+    }
+
+    #[test]
+    fn the_users_voice_coming_back_from_the_far_end_moves_nothing() {
+        // The far end's own canceller leaks the user's voice back into the
+        // system stream 1.5 s later: the mic then leads sys by 1.5 s while the
+        // user talks, and the echo still sits at its own lag.
+        let s = scenario(&ScenarioConfig { dur_s: 180.0, ..Default::default() });
+        let back = (1.5 * s.rate as f64) as usize;
+        let sys: Vec<f32> = (0..s.sys.len())
+            .map(|n| s.sys[n] + if n >= back { s.near[n - back] } else { 0.0 })
+            .collect();
+        let (_, report) = simulate(&s.mic, &sys, s.rate, LiveConfig::default(), 100.0, 60.0);
+        eprintln!("leak back: {:?}", report.changes);
+        assert!(report.changes.iter().all(|c| (c.lag_ms - 157.0).abs() < 1.0), "{:?}", report.changes);
     }
 
     #[test]
