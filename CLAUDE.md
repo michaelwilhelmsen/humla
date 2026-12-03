@@ -15,7 +15,7 @@ Feature detail lives in `docs/features/` and `docs/architecture/`; read the link
 - **Custom vocabulary** — `initial_prompt` for Whisper-shaped providers; Deepgram `keyterm` (Nova-3) or `keywords` (others).
 - **Trailing context** — each chunk gets the last ~150 committed words as `prior_context` (Deepgram ignores it). The main guard against silence hallucinations and proper-noun drift.
 - **Offline diarization on stop** — Nemotron 3 (default) or Community-1, chosen per note, with fallback between them. → [diarization and echo](docs/features/diarization-and-echo.md)
-- **Speaker echo removal** (#196) before any mic diarize beside a system stream. → [diarization and echo](docs/features/diarization-and-echo.md)
+- **Speaker echo removal** (#196) before any mic diarize beside a system stream, and live in the capture sidecar before the mic is chunked for transcription (#257). → [diarization and echo](docs/features/diarization-and-echo.md)
 - **Speakers** — four colours cycling for 5+; rename is a line-anchored regex rewrite of the transcript, no metadata table.
 - **Two-source summaries** — one user message with `[Notater] (user-written)` and `[Transkripsjon] (auto)` blocks; an empty side is sent as `(ingen)`, never omitted. Presets (Meeting / 1:1 / Lecture / Interview / Brainstorm / Voice memo) are deliberately minimal (kind + language). Custom prompts are `summary_prompts` rows referenced as `custom:<id>`.
 - **Providers for summary/chat** — OpenAI, local (Ollama or any OpenAI-compatible server), Anthropic, GitHub Copilot (#227), custom endpoint (#173). → [providers](docs/features/providers.md)
@@ -58,7 +58,7 @@ Feature detail lives in `docs/features/` and `docs/architecture/`; read the link
 - Mirrored, pinned by tests reading the Rust files — change both: `DEFAULT_DIARIZE_MODEL` / `Engine::from_setting` / `NEMOTRON_MAX_SPEAKERS` ↔ `DEFAULT_DIARIZE_ENGINE` / `selectedDiarizeEngine` / `NEMOTRON_MAX_SPEAKERS`, and `Engine::label` ↔ `DIARIZE_ENGINE_LABEL` (all in `src/lib/diarizeEngine.ts`). `enginesToDownload` must fetch what `engine_preference` falls back to. Speaker counts (Auto, 1–12) come from one list, `src/lib/speakerCount.ts`.
 - FluidAudio is **pinned exactly at 0.17.4**; any bump is checked for output changes. Never use a split W8A8 Nemotron preset (wrong on M1-class Neural Engines); check preset changes on M1–M3.
 - Community-1 threshold polarity: stored `community1_threshold` higher → **more** speakers. The sidecar converts it (`fluidAudioClusteringThreshold`); never pass it raw. The speaker-count hint is the control; don't try to fix `Auto` by re-tuning `clusteringThreshold` or adding automatic retries.
-- Echo-pass changes on takes over ten minutes must be judged against several baselines, never one; keep `echo-probe`'s `cancel` as the two-pass reference.
+- Echo-pass changes on takes over ten minutes must be judged against several baselines, never one; keep `echo-probe`'s `cancel` as the two-pass reference. The live canceller (`echo-probe` `live.rs`, linked into `audio-capture` through `echo-live`) cleans only the mic chunks; `mic-full.wav` stays raw, and every mic sample comes out once, in order.
 
 ### Transcript and notes
 
@@ -216,7 +216,7 @@ Root: `~/Library/Application Support/no.humla.app/`.
 | `pnpm mock` | Visual-check harness: real components on mocked IPC in a browser. `?case=<name>`, `?palette=<id>&theme=light\|dark`. Dev-only. → [build and release](docs/architecture/build-and-release.md) |
 | `pnpm lint` | ESLint over `src/`, a correctness net (rules-of-hooks). Expect 0 errors / ~6 warnings. `pnpm build` runs `tsc -b` |
 | `pnpm tauri dev` | Tauri dev (assumes sidecars built). Each `cargo run` is signed by `scripts/dev-sign.sh` first |
-| `./scripts/build-sidecar.sh` | Build + sign `audio-capture` (skips if unchanged) |
+| `./scripts/build-sidecar.sh` | Build the `echo-live` static library, then build + sign `audio-capture` (skips if unchanged) |
 | `./scripts/build-diarize.sh` | Build + sign `speaker-diarize` (skips if unchanged) |
 | `swift test` | From `speaker-diarize/`: pure logic in `Sources/DiarizeCore` |
 | `./scripts/build-mcp.sh` | Build + sign `humla-mcp` into `src-tauri/binaries/` |

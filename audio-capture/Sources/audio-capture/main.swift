@@ -499,6 +499,29 @@ let timingEpoch = hostSecondsNow()
 let micTiming = StreamTiming()
 let sysTiming = StreamTiming()
 
+// MARK: - Live echo cancellation (#257)
+
+/// Off for an import, without a system stream, or with `--no-live-echo`; the
+/// mic chunks are then the raw mic, as is everything if it can't be built.
+let liveEcho: LiveEcho? = {
+    let sysSource = args.firstIndex(of: "--sys-source").flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil }
+    if isImport || sysSource == "none" || args.contains("--no-live-echo") { return nil }
+    let echo = LiveEcho(
+        sampleRate: targetSampleRate,
+        startOffsetMs: {
+            guard let mic = micTiming.firstStamp(), let sys = sysTiming.firstStamp() else { return nil }
+            return (sys - mic) * 1000
+        },
+        write: { samples in
+            if let buf = makeBuffer(samples) { micWriter.write(buf) }
+        }
+    )
+    if echo == nil {
+        FileHandle.standardError.write(Data("live echo: unavailable, chunking the raw mic\n".utf8))
+    }
+    return echo
+}()
+
 // MARK: - Input device name (#174)
 //
 // The no-audio warning used to say "check your microphone", which named the one
@@ -840,7 +863,7 @@ func installMicTap(_ input: AVAudioInputNode, format inFormat: AVAudioFormat) {
             let arr = Array(UnsafeBufferPointer(start: chans[0], count: n))
             recordMicStats(samples: arr)
             if let buf = makeBuffer(arr) {
-                micWriter.write(buf)
+                if let echo = liveEcho { echo.pushMic(arr) } else { micWriter.write(buf) }
                 guard micFullWriter.write(buf) else { return }
                 written = n
             }
@@ -866,8 +889,9 @@ do {
     // NOTE: do NOT call `input.setVoiceProcessingEnabled(true)`. It enables
     // hardware AEC, but the voice-processing IO unit takes over the audio
     // device for *both* directions, which ducks the system output (you
-    // can't hear the other person on a call). Echo-cancel the mic in a
-    // post-stop dedup pass instead — see commands.rs.
+    // can't hear the other person on a call). The echo is cancelled in
+    // software instead: live for the chunks (`LiveEcho`), and after stop for
+    // the diarize (the echo pass).
     let inFormat = input.inputFormat(forBus: 0)
     if inFormat.sampleRate == 0 || inFormat.channelCount == 0 {
         emitError("Microphone input format invalid (sampleRate=\(inFormat.sampleRate), channels=\(inFormat.channelCount)). Dev binaries without an Info.plist may be silently denied audio. Try running 'pnpm tauri build --debug' and launching the .app instead of 'pnpm tauri dev'.")
@@ -1071,6 +1095,7 @@ final class SystemAudioOutput: NSObject, SCStreamOutput {
         var written = 0
         if let buf = makeBuffer(arr) {
             sysWriter.write(buf)
+            liveEcho?.pushSys(arr)
             guard sysFullWriter.write(buf) else { return }
             written = n
             if bufferCount == 1 {
@@ -1366,6 +1391,11 @@ let shutdown: () -> Void = {
         engine.stop()
         // The tap stops synchronously, so it goes before the writers close.
         stopSystemTap()
+        // Flushes the cleaned mic into its chunk writer, which closes below.
+        // stderr, as the parent logs it.
+        if let echo = liveEcho {
+            FileHandle.standardError.write(Data("live echo: \(echo.finish())\n".utf8))
+        }
         micFullWriter.close()
         sysFullWriter.close()
         micWriter.close()

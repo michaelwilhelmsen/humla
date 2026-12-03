@@ -71,10 +71,10 @@ pub struct LagPoint {
 }
 
 /// One window's correlation peak: (lag in samples, prominence, polarity).
-struct Peak {
-    lag: f64,
-    prominence: f64,
-    polarity: i8,
+pub(crate) struct Peak {
+    pub(crate) lag: f64,
+    pub(crate) prominence: f64,
+    pub(crate) polarity: i8,
 }
 
 /// GCC-PHAT-β of `sig` against `reference`, searched over `-max_lag..=max_lag`
@@ -111,7 +111,7 @@ fn gcc_corr(fft: &Fft, sig: &[f64], reference: &[f64], max_lag: usize, rate: f64
     (0..=2 * max_lag).map(|k| g[k].re).collect()
 }
 
-fn gcc_peak(fft: &Fft, sig: &[f64], reference: &[f64], max_lag: usize, rate: f64, cfg: &DelayConfig) -> Option<Peak> {
+pub(crate) fn gcc_peak(fft: &Fft, sig: &[f64], reference: &[f64], max_lag: usize, rate: f64, cfg: &DelayConfig) -> Option<Peak> {
     let span = 2 * max_lag;
     let corr = gcc_corr(fft, sig, reference, max_lag, rate, cfg);
     let (best, _) = corr
@@ -214,7 +214,7 @@ fn window_pair<S: Sample>(sig: &[S], reference: &[S], start: usize, window: usiz
 
 /// A cosine-tapered window: flat in the middle, `edge` of its length tapered
 /// at each end, so a window's hard edges don't smear across the correlation.
-fn tukey(len: usize, edge: f64) -> Vec<f64> {
+pub(crate) fn tukey(len: usize, edge: f64) -> Vec<f64> {
     let taper = ((len as f64) * edge / 2.0).round() as usize;
     (0..len)
         .map(|i| {

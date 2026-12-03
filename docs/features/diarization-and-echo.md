@@ -83,4 +83,13 @@ Guards: under 5 s of sys silence judges nothing; a take never loses every voice.
 - The thresholds were fitted on two podcast takes from one Mac; the diarize dump (`echo`, and `<engine>-unify.json`) keeps per-take lag and echo removed and per-voice seconds, ratio, energy removed and verdict. `echo_ms` / `unify_echo_ms` time it.
 - Performance (#200): ~7–8 s and 470 MB per hour on an M1 Max. Lag windows run on threads, both streams stay 16-bit samples, and the suppressor and report run block by block inside the canceller (`aec::cancel_threaded`).
 - Takes up to ten minutes are cancelled exactly as two whole passes would. Longer takes converge on their last three minutes of far-end signal (ending on the last block where the far end sounds), then split into ranges of at least three minutes on up to eight threads, each started 20 s ahead of its range. Past ten minutes output is no longer bit-identical and diarizers flip on borderline 7–15 s fragments, so judge changes there against several baselines, never one.
-- `echo-probe`'s `cancel` keeps the two whole passes, for the CLI. The transcript keeps its text dedup, because live chunks transcribe before the full streams exist.
+- `echo-probe`'s `cancel` keeps the two whole passes, for the CLI. The transcript keeps its text dedup, as a backstop for the seconds before the live canceller below has a lag.
+
+### Live, for the transcript (#257)
+
+The echo pass cleans only what the diarize reads; the words come from the mic chunks, transcribed while recording. So the capture sidecar cancels the echo live, before the mic is cut into chunks (`LiveEcho.swift`, `echo-probe`'s `live.rs` behind `echo-live`'s C ABI). Same canceller, run causally in one pass:
+
+- Searches for the lag with a 1 s hop, then 4 s once it holds; a jump over 20 ms needs three independent windows and is called off when the lag in use is heard again. The filter's taps move with the bulk delay.
+- Starts from the capture's start offset (`sys` first stamp − `mic` first stamp), a lower bound on the lag: the first lag measured up to 1 s above it replaces it as a first lock would.
+- `mic-full.wav` stays raw, so this pass, unify and playback are unchanged. Replay and deferred transcription transcribe the raw `mic.wav`, so they don't get it yet.
+- Measured on six takes against `cancel`: as much echo removed (12–29 dB), the user's own level unchanged, about 20 s of one core per hour. See `docs/research/stream-alignment-and-echo.md` §9 and `echo-probe live`.

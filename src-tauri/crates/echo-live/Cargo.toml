@@ -1,0 +1,16 @@
+[package]
+name = "echo-live"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+description = "echo-probe's live canceller behind a C ABI, for the capture sidecar: the far end's voice out of the mic while recording."
+license = "MIT"
+publish = false
+
+[lib]
+name = "humla_echo_live"
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+echo-probe = { path = "../echo-probe" }
+serde_json = "1"

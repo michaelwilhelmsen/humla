@@ -75,6 +75,13 @@ final class StreamTiming {
         lock.unlock()
     }
 
+    /// Host seconds of the first frame noted, nil before one.
+    func firstStamp() -> Double? {
+        lock.lock()
+        defer { lock.unlock() }
+        return intervals.first?.firstStamp
+    }
+
     /// Record one buffer that reached the writers.
     ///
     /// - `stamp`: host seconds of its first frame, `nil` if it carried none.
