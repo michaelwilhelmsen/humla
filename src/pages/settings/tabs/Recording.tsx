@@ -105,15 +105,15 @@ export function RecordingSection({
         <Row
           label="Detect meetings"
           description={
-            detectionSupported
-              ? "Sees when a meeting app uses the microphone, never what it hears."
-              : "Needs macOS 14 or later."
+            detectionSupported === false
+              ? "Needs macOS 14 or later."
+              : "Sees when a meeting app uses the microphone, never what it hears."
           }
           control={
             <Toggle
               label="Detect meetings"
-              checked={detectionSupported && detectMeetings}
-              disabled={!detectionSupported}
+              checked={detectionSupported === true && detectMeetings}
+              disabled={detectionSupported !== true}
               onChange={(on) => update("auto_detect_meetings", on ? "true" : "false")}
             />
           }
@@ -154,16 +154,18 @@ export function RecordingSection({
   );
 }
 
-// Supported until the backend says otherwise, like its own version check.
-function useMeetingDetectionSupported() {
-  const [supported, setSupported] = useState(true);
+// `null` until the backend answers. A check that fails counts as supported,
+// like the backend's own version check.
+function useMeetingDetectionSupported(): boolean | null {
+  const [supported, setSupported] = useState<boolean | null>(null);
   useEffect(() => {
     let cancelled = false;
     ipc.meetingDetectionSupported()
+      .then((ok) => ok !== false)
+      .catch(() => true)
       .then((ok) => {
-        if (!cancelled) setSupported(ok !== false);
-      })
-      .catch(() => {});
+        if (!cancelled) setSupported(ok);
+      });
     return () => {
       cancelled = true;
     };

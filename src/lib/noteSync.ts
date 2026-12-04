@@ -31,8 +31,9 @@ export function shouldAdoptRemoteBody(
  * Note view has to answer the same question locally to decide whether a title
  * arriving from the store may replace the one in its draft.
  *
- * Three titles are Humla's own: an empty one, a `Recording 19 Aug 14:32`
- * timestamp, and the `Imported audio` fallback for a file with no usable name.
+ * Four titles are Humla's own: an empty one, a `Recording 19 Aug 14:32` or
+ * `Meeting 19 Aug 14:32` timestamp, and the `Imported audio` fallback for a
+ * file with no usable name.
  * Anything else — including a real filename stem — is the user's.
  */
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

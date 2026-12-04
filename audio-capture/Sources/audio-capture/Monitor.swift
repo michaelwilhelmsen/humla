@@ -22,10 +22,9 @@ func runMonitor(reportUnknown: Bool) -> Never {
     withExtendedLifetime((watcher, launcherExit)) { dispatchMain() }
 }
 
-/// Follows which processes use the microphone without asking Core Audio about
-/// every process every second. Core Audio announces a process starting or
-/// stopping audio of any kind, but not input on its own, so only processes
-/// already running audio are asked about the microphone, once a second.
+/// Follows which processes use the microphone. Core Audio announces a process
+/// starting or stopping audio of any kind, but not input on its own, so only
+/// processes already running audio are asked about the microphone, once a second.
 @available(macOS 14, *)
 private final class MicWatcher {
     let queue = DispatchQueue(label: "mic-monitor", autoreleaseFrequency: .workItem)
@@ -142,7 +141,8 @@ private enum MicProcesses {
         for candidate in [Responsibility.responsible(for: pid).flatMap(executablePath), path] {
             if let candidate, let app = app(containing: candidate) { return app }
         }
-        // coreaudiod knows the client's bundle id even for a daemon outside any app.
+        // coreaudiod knows the client's bundle id, for a daemon outside any app
+        // and for an app left unread.
         let name = path.map { ($0 as NSString).lastPathComponent }
         if let object, let id = bundleID(of: object) { return (id, name) }
         return (nil, name)
@@ -167,11 +167,10 @@ private enum MicProcesses {
         return String(cString: buffer)
     }
 
-    /// The outermost app bundle holding `path`, read from its Info.plist: a
-    /// helper's executable lives inside its app's bundle.
+    /// The app around `path`, read from its Info.plist.
     private static func app(containing path: String) -> (id: String?, name: String?)? {
-        guard let range = path.range(of: ".app/") else { return nil }
-        let url = URL(fileURLWithPath: String(path[..<range.lowerBound]) + ".app")
+        guard let bundle = AppBundle.path(containing: path, home: NSHomeDirectory()) else { return nil }
+        let url = URL(fileURLWithPath: bundle)
         guard let info = CFBundleCopyInfoDictionaryForURL(url as CFURL) as? [String: Any],
               let id = info["CFBundleIdentifier"] as? String else { return nil }
         let name = info["CFBundleDisplayName"] as? String
