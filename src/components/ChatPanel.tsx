@@ -1183,7 +1183,7 @@ export function ChatPanel({
         </p>
         {showOllamaSetup && (
           <div className="w-full max-w-sm flex flex-col gap-2">
-            <p className="text-xs text-[var(--color-text-disabled)]">
+            <p className="text-xs text-[var(--color-text-muted)]">
               Don't have Ollama yet?{" "}
               <button
                 type="button"
@@ -1197,7 +1197,7 @@ export function ChatPanel({
             <CommandSnippet command={`ollama pull ${model || RECOMMENDED_OLLAMA_MODEL}`} />
           </div>
         )}
-        <p className="text-xs text-[var(--color-text-disabled)]">
+        <p className="text-xs text-[var(--color-text-muted)]">
           Set up in Settings → Chat.
         </p>
       </div>
@@ -1264,7 +1264,7 @@ export function ChatPanel({
                     nowhere, so nobody who didn't read the changelog knows it
                     exists. The new-chat screen is where it's worth saying: the
                     cards are right there to give "these" a referent. */}
-                <p className="text-xs text-[var(--color-text-disabled)]">
+                <p className="text-xs text-[var(--color-text-muted)]">
                   Type <span className="font-medium">/</span> for these any time.
                 </p>
               </>

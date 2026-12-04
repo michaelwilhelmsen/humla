@@ -90,7 +90,7 @@ export function ChatConversations() {
       <div className="nd-label px-2 pb-1.5">Conversations</div>
 
       {controls && rows.length === 0 && (
-        <div className="px-2 py-3 text-xs text-[var(--color-text-disabled)]">
+        <div className="px-2 py-3 text-xs text-[var(--color-text-muted)]">
           No conversations yet
         </div>
       )}
@@ -116,7 +116,7 @@ export function ChatConversations() {
       {/* Paging tail: the sentinel the observer watches, plus an honest line while
           a page is in flight. Both only exist while there might be more. */}
       {hasMore && (
-        <div ref={sentinelRef} className="px-2 py-2 text-xs text-[var(--color-text-disabled)]">
+        <div ref={sentinelRef} className="px-2 py-2 text-xs text-[var(--color-text-muted)]">
           {controls?.loadingMore ? "Loading…" : ""}
         </div>
       )}

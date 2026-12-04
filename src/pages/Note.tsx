@@ -2120,7 +2120,7 @@ function ListeningHeader({ noteId }: { noteId: string }) {
 // lines arrive plain, in capture order).
 function LiveHint() {
   return (
-    <div className="shrink-0 mt-3 flex items-center gap-1.5 text-[12px] text-[var(--color-text-disabled)]">
+    <div className="shrink-0 mt-3 flex items-center gap-1.5 text-[12px] text-[var(--color-text-muted)]">
       <Users size={13} strokeWidth={1.6} />
       Speakers are identified when you stop.
     </div>
@@ -2454,8 +2454,8 @@ export function PanelEmpty({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center text-center gap-3 px-6 py-12 text-[var(--color-text-disabled)]">
-      <span aria-hidden>{icon}</span>
+    <div className="flex flex-col items-center text-center gap-3 px-6 py-12 text-[var(--color-text-muted)]">
+      <span aria-hidden className="text-[var(--color-text-disabled)]">{icon}</span>
       <p className="text-[13px] leading-relaxed max-w-[240px]">{text}</p>
       {action}
     </div>
@@ -4551,7 +4551,7 @@ function CleanParagraphs({
                       {pending ? (
                         <PendingLines words={item.words} />
                       ) : (
-                        <p className="text-[var(--color-text-disabled)]" title="Not cleaned yet">
+                        <p className="text-[var(--color-text-muted)]" title="Not cleaned yet">
                           {item.text}
                         </p>
                       )}

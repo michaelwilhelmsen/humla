@@ -64,7 +64,7 @@ export function Folder() {
                 <FolderIcon size={16} strokeWidth={1.7} />
               </span>
               <h1 className="nd-heading truncate">{folder.name}</h1>
-              <span className="text-[14px] text-[var(--color-text-disabled)] tabular-nums shrink-0">
+              <span className="text-[14px] text-[var(--color-text-muted)] tabular-nums shrink-0">
                 {shown === count ? count : `${shown} of ${count}`}
               </span>
             </div>

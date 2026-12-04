@@ -164,7 +164,7 @@ export function AllNotes() {
               <h1 className="nd-heading truncate">All notes</h1>
               {/* The count follows the filter: with one on, the total behind
                   it is what says how much is being hidden. */}
-              <span className="text-[14px] text-[var(--color-text-disabled)] tabular-nums shrink-0">
+              <span className="text-[14px] text-[var(--color-text-muted)] tabular-nums shrink-0">
                 {shown === total ? total : `${shown} of ${total}`}
               </span>
             </div>
