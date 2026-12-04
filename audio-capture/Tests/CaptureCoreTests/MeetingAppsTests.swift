@@ -13,6 +13,12 @@ import Testing
     #expect(MeetingApps.match("company.thebrowser.browser.helper") == MeetingApp(id: "company.thebrowser.Browser", name: "Arc"))
 }
 
+@Test func ardiaAndItsHelpersAreArdia() {
+    let ardia = MeetingApp(id: "com.ardia.browser", name: "Ardia")
+    #expect(MeetingApps.match("com.ardia.browser") == ardia)
+    #expect(MeetingApps.match("com.ardia.browser.helper") == ardia)
+}
+
 @Test func browsersSharingAVendorPrefixKeepTheirOwnNames() {
     #expect(MeetingApps.match("company.thebrowser.dia") == MeetingApp(id: "company.thebrowser.dia", name: "Dia"))
     #expect(MeetingApps.match("org.mozilla.firefox") == MeetingApp(id: "org.mozilla.firefox", name: "Firefox"))

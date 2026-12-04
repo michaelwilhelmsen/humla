@@ -56,6 +56,7 @@ public enum MeetingApps {
             ("company.thebrowser.dia", MeetingApp(id: "company.thebrowser.dia", name: "Dia")),
             ("company.thebrowser.", arc),
             ("com.brave.Browser", MeetingApp(id: "com.brave.Browser", name: "Brave")),
+            ("com.ardia.browser", MeetingApp(id: "com.ardia.browser", name: "Ardia")),
             ("org.mozilla.firefox", firefox),
             ("org.mozilla.nightly", firefox),
             ("org.mozilla.plugincontainer", firefox),
