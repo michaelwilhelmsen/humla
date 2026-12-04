@@ -3,13 +3,42 @@ export type Release = {
   date: string;
   title: string;
   summary: string;
-  visual?: "filters" | "privacy" | "activity" | "updates" | "speakers" | "webhook" | "export" | "two-factor" | "date" | "audio" | "copilot" | "custom" | "share" | "system-audio" | "clean";
+  visual?: "filters" | "privacy" | "activity" | "updates" | "speakers" | "webhook" | "export" | "two-factor" | "date" | "audio" | "copilot" | "custom" | "share" | "system-audio" | "clean" | "meetings";
   paragraphs: string[];
   highlights: string[];
   issues: { title: string; reference: string; status: "Open" | "Closed"; url: string }[];
 };
 
 export const releases: Release[] = [
+  {
+    version: "0.85.0",
+    date: "2026-12-04",
+    title: "Humla notices your meetings",
+    summary: "On macOS 14 and later, Humla offers to take notes when a meeting starts, pauses when it ends and offers to summarize it. It never starts recording on its own.",
+    visual: "meetings",
+    paragraphs: [
+      "When Zoom, Teams, FaceTime, Slack, Webex or a call in your browser starts using the microphone, Humla shows a notification: Meeting detected, with Take notes. Click it and Humla starts recording, into the note you have open if nothing has been recorded in it yet, or into a new one. Humla sees which app uses the microphone, never what it hears, and nothing records until you click.",
+      "When the meeting app lets go of the microphone, Humla pauses the recording and offers to summarize it. Muting yourself doesn't count, since the app keeps the microphone. If you rejoin within five minutes, the recording carries on in the same note. If your Mac goes to sleep mid-meeting, the recording pauses too, and picks up again only when you click Resume.",
+      "The offer arrives as a notification, so setup now has a step for it, with a button to allow notifications if Humla has never asked. If you have already set Humla up, a card on Home explains it once. You can turn it off there or in Settings → Recording → Detect meetings.",
+      "Also in this release: your microphone and the other side of a call are now recorded on one clock. On long calls, the other side could drift behind your microphone, by as much as 20 seconds in an hour while an app played silence, so their words could land out of order with yours in the transcript. The two now stay in step from start to end, pauses included, which removing the echo of your speakers also depends on.",
+    ],
+    highlights: [
+      "A notification offers to take notes when a meeting starts.",
+      "The recording pauses when the meeting ends, with Summarize one click away.",
+      "Rejoin within five minutes and the recording carries on.",
+      "Sleep pauses a recording, and it resumes only when you say so.",
+      "Turn it off during setup, on Home or in Settings → Recording.",
+      "Both sides of a call stay in step on long recordings.",
+    ],
+    issues: [
+      { title: "Auto-detect: mic monitor sidecar mode + allowlist + supervisor + setting", reference: "#84", status: "Closed", url: "https://github.com/michaelwilhelmsen/humla/issues/84" },
+      { title: "Auto-detect: meeting detected → prompt → start recording", reference: "#86", status: "Closed", url: "https://github.com/michaelwilhelmsen/humla/issues/86" },
+      { title: "Auto-detect: meeting end + sleep/wake → pause → offer to summarise", reference: "#87", status: "Closed", url: "https://github.com/michaelwilhelmsen/humla/issues/87" },
+      { title: "Auto-detect: onboarding step + one-time upgrade notice", reference: "#88", status: "Closed", url: "https://github.com/michaelwilhelmsen/humla/issues/88" },
+      { title: "Align the mic and system streams in capture, so both WAVs share one clock", reference: "#197", status: "Closed", url: "https://github.com/michaelwilhelmsen/humla/issues/197" },
+      { title: "System audio: the process tap is rebuilt every 10 s while a process plays digital silence", reference: "#263", status: "Closed", url: "https://github.com/michaelwilhelmsen/humla/issues/263" },
+    ],
+  },
   {
     version: "0.84.0",
     date: "2026-12-03",

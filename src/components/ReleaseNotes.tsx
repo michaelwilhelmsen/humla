@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { ArrowUpRight, Calendar, Check, ChevronDown, CircleCheck, CircleDot, Building2, FileAudio, FileText, Folder, Languages, Lock, MoreHorizontal, ShieldCheck, Tag, Users, X } from "lucide-react";
+import { ArrowUpRight, Calendar, Check, ChevronDown, CircleCheck, CircleDot, Building2, FileAudio, FileText, Folder, Languages, Lock, MoreHorizontal, Pause, ShieldCheck, Tag, Users, Video, X } from "lucide-react";
 import { isTauri } from "@tauri-apps/api/core";
 import { open as openExternal } from "@tauri-apps/plugin-shell";
 import { latestReleases, type Release } from "../content/releases";
@@ -55,6 +55,7 @@ const VISUAL_CAPTION: Record<NonNullable<Release["visual"]>, string> = {
   share: "Share a note with the people who need it.",
   "system-audio": "Record the call, not the screen.",
   clean: "Read what was said, cleaned up.",
+  meetings: "Take notes when a meeting starts.",
 };
 
 function ReleaseVisual({ kind }: { kind: NonNullable<Release["visual"]> }) {
@@ -153,6 +154,14 @@ function ReleaseVisual({ kind }: { kind: NonNullable<Release["visual"]> }) {
             <li className="is-total"><span>Screen Recording</span><span>Not needed</span></li>
           </ul>
           <div className="release-preview-sent"><CircleCheck size={14} strokeWidth={1.8} />Recording both sides of the call</div>
+        </>}
+        {kind === "meetings" && <>
+          <div className="release-demo-heading"><span>Notifications</span></div>
+          <div className="release-preview-notices">
+            <div className="release-preview-notice"><Video size={16} strokeWidth={1.7} /><span><strong>Meeting detected</strong><small>Zoom</small></span><em>Take notes</em></div>
+            <div className="release-preview-notice"><Pause size={16} strokeWidth={1.7} /><span><strong>Meeting ended</strong><small>Recording paused</small></span><em>Summarize</em></div>
+          </div>
+          <div className="release-preview-sent"><CircleCheck size={14} strokeWidth={1.8} />Meeting 15 Sep 09:30 summarized</div>
         </>}
         {kind === "copilot" && <>
           <div className="release-demo-heading"><span>GitHub Copilot</span></div>
