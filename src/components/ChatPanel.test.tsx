@@ -165,6 +165,12 @@ describe("ChatPanel readiness", () => {
     expect(screen.queryByPlaceholderText(/Ask about your notes/)).toBeNull();
   });
 
+  it("doesn't repeat where to set up when the hint already says it", async () => {
+    renderPanel();
+    await screen.findByText(/Add your OpenAI key in Settings → Chat/);
+    expect(screen.queryByText("Set up in Settings → Chat.")).toBeNull();
+  });
+
   it("shows the input + empty state once a key is present", async () => {
     mockTauri({ provider_key_get: () => "sk-test", chat_history: () => history() });
     renderPanel();
@@ -1633,6 +1639,12 @@ describe("ChatPanel setup prompt for a local provider (#179)", () => {
   it("offers Ollama's installer and pull command on Ollama's own port", async () => {
     renderUnready("http://localhost:11434/v1");
     expect(await screen.findByText(/Don't have Ollama yet\?/)).toBeInTheDocument();
+  });
+
+  it("says where to set up when the hint doesn't", async () => {
+    renderUnready("http://localhost:11434/v1");
+    await screen.findByText(/Start or install Ollama/);
+    expect(screen.getByText("Set up in Settings → Chat.")).toBeInTheDocument();
   });
 
   it("offers neither on a server that isn't Ollama", async () => {

@@ -70,7 +70,7 @@ export function Trash() {
         <div className="max-w-[880px] mx-auto w-full px-8 pt-14">
           <div className="flex items-center gap-3 px-2">
             <h1 className="nd-heading truncate">Trash</h1>
-            <span className="text-[14px] text-[var(--color-text-disabled)] tabular-nums shrink-0">{count}</span>
+            <span className="text-[14px] text-[var(--color-text-muted)] tabular-nums shrink-0">{count}</span>
           </div>
         </div>
       </div>

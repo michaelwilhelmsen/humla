@@ -472,14 +472,16 @@ button.nd-speaker-dot:enabled:hover {
     outline-offset: 2px;
   }
 
-  /* Selected. --color-accent-soft is tuned against the canvas, and graphite's
-     lands darker than the well, so the fill alone cannot carry this. */
+  /* Selected: the card keeps its surface and shadow, and an accent edge with a
+     soft halo marks it. The edge carries the state on its own, because
+     graphite's --color-accent-soft is no lighter than the well. */
   .nd-notecard[data-selected="true"] {
-    background: var(--color-accent-soft);
-    box-shadow: 0 0 0 2px var(--color-accent-text);
+    box-shadow: 0 0 0 1px var(--color-accent-text), 0 0 0 4px var(--color-accent-soft),
+      var(--shadow-card);
   }
   .nd-notecard[data-selected="true"]:hover {
-    box-shadow: 0 0 0 2px var(--color-accent-text), 0 12px 26px -18px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 0 0 1px var(--color-accent-text), 0 0 0 4px var(--color-accent-soft),
+      var(--shadow-card), 0 12px 26px -18px rgba(0, 0, 0, 0.45);
   }
 
   /* A short entrance stagger over the first row or two, written out because

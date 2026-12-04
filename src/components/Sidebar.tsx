@@ -313,7 +313,7 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
             {empty && !creatingFolder ? (
               <div className="px-2 py-4 text-sm text-[var(--color-text-muted)]">No notes yet</div>
             ) : folders.length === 0 && !creatingFolder ? (
-              <div className="px-2 py-3 text-xs text-[var(--color-text-disabled)]">No folders yet</div>
+              <div className="px-2 py-3 text-xs text-[var(--color-text-muted)]">No folders yet</div>
             ) : (
               folders.map((f) => (
                 <FolderRow

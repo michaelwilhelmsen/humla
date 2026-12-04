@@ -1175,15 +1175,14 @@ export function ChatPanel({
     // Ollama — off its port the runtime is LM Studio, llama-server, vLLM or
     // mlx, and `ollama pull` is not a command that user has (#179).
     const showOllamaSetup = provider === "ollama" && isOllamaUrl(chatBaseUrl);
+    const message = hint || "Set up an AI Chat provider in Settings → Chat to start chatting.";
     return (
       <div className="flex-1 min-h-0 flex flex-col items-center justify-center gap-3 px-8 text-center">
         <Settings2 size={22} strokeWidth={1.5} className="text-[var(--color-text-disabled)]" />
-        <p className="text-sm text-[var(--color-text-muted)]">
-          {hint || "Set up an AI Chat provider in Settings → Chat to start chatting."}
-        </p>
+        <p className="text-sm text-[var(--color-text-muted)]">{message}</p>
         {showOllamaSetup && (
           <div className="w-full max-w-sm flex flex-col gap-2">
-            <p className="text-xs text-[var(--color-text-disabled)]">
+            <p className="text-xs text-[var(--color-text-muted)]">
               Don't have Ollama yet?{" "}
               <button
                 type="button"
@@ -1197,9 +1196,9 @@ export function ChatPanel({
             <CommandSnippet command={`ollama pull ${model || RECOMMENDED_OLLAMA_MODEL}`} />
           </div>
         )}
-        <p className="text-xs text-[var(--color-text-disabled)]">
-          Set up in Settings → Chat.
-        </p>
+        {!message.includes("Settings → Chat") && (
+          <p className="text-xs text-[var(--color-text-muted)]">Set up in Settings → Chat.</p>
+        )}
       </div>
     );
   }
@@ -1264,7 +1263,7 @@ export function ChatPanel({
                     nowhere, so nobody who didn't read the changelog knows it
                     exists. The new-chat screen is where it's worth saying: the
                     cards are right there to give "these" a referent. */}
-                <p className="text-xs text-[var(--color-text-disabled)]">
+                <p className="text-xs text-[var(--color-text-muted)]">
                   Type <span className="font-medium">/</span> for these any time.
                 </p>
               </>

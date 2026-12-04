@@ -390,7 +390,7 @@ export function PermissionsStep({ ctx }: { ctx: StepContext }) {
             className="text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors text-center max-w-sm leading-relaxed"
           >
             Continue without restarting
-            <span className="block text-[var(--color-text-disabled)]">
+            <span className="block text-[var(--color-text-muted)]">
               System audio won't work until you quit and reopen Humla.
             </span>
           </button>
@@ -404,7 +404,7 @@ export function PermissionsStep({ ctx }: { ctx: StepContext }) {
             className="text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors text-center max-w-sm leading-relaxed"
           >
             Skip — I only record in-person meetings.
-            <span className="block text-[var(--color-text-disabled)]">
+            <span className="block text-[var(--color-text-muted)]">
               Remote call audio won't be captured. You can enable it later in
               Settings.
             </span>
