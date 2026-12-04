@@ -16,10 +16,12 @@
 import type { ComponentType } from "react";
 
 // Ordered pipeline. The soft progress bar and back/next navigation are
-// derived from this order. Keep `welcome` first and `done` last.
+// derived from this order, less the steps that don't apply on this Mac.
+// Keep `welcome` first and `done` last.
 export const STEP_ORDER = [
   "welcome",
   "permissions",
+  "meetings",
   "language",
   "transcription",
   "summary",
@@ -35,9 +37,9 @@ export type StepId = (typeof STEP_ORDER)[number];
 export type StepContext = {
   // The step currently being shown (handy for shared step chrome).
   stepId: StepId;
-  // Zero-based index of this step within STEP_ORDER.
+  // Zero-based index of this step among the steps this Mac walks.
   index: number;
-  // Total number of steps (for any step that wants to display context;
+  // Number of steps this Mac walks (for any step that wants to display context;
   // the shell's progress bar is a soft fraction, not "N of M").
   total: number;
   // Advance to the next step (no-op on the last step). Persists the new
@@ -72,6 +74,8 @@ export type StepComponent = ComponentType<{ ctx: StepContext }>;
 export type StepDef = {
   id: StepId;
   Component: StepComponent;
+  // Whether this Mac walks the step. Omitted: always.
+  applies?: () => Promise<boolean>;
 };
 
 // Honour a persisted resume cursor, falling back to the first step. Used on

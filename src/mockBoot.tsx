@@ -50,6 +50,7 @@ import { DISCONNECTED, useCloudStore, type CloudStatus, type CloudWorkspace } fr
 import { DEFAULTS, EMPTY_DIARIZE_STATE, type EditableKey } from "./pages/settings/types";
 import { SummaryStep } from "./pages/onboarding/steps/Summary";
 import { PermissionsStep } from "./pages/onboarding/steps/Permissions";
+import { MeetingsStep } from "./pages/onboarding/steps/Meetings";
 import { Permissions } from "./components/Permissions";
 import { Section } from "./pages/settings/components/Section";
 import { TranscriptionStep } from "./pages/onboarding/steps/Transcription";
@@ -1139,6 +1140,26 @@ function systemAudioCase(where: "onboarding" | "settings" | "home", systemAudio:
   return { step: "permissions", render: (ctx) => <PermissionsStep ctx={ctx} />, ipc: { permissions_status } };
 }
 
+// ---- meeting detection explained (#88) --------------------------------------
+// The wizard's step and Home's card, in each notification permission state,
+// since meeting prompts are notifications.
+function meetingsCase(where: "onboarding" | "home", notifications: string): Scenario {
+  const permissions_status = () => ({ microphone: "granted", screen: "granted", systemAudio: "granted", notifications });
+  if (where === "home") {
+    return {
+      route: "/",
+      render: () => null,
+      ipc: {
+        notes_list: () => demoNotes(),
+        folders_list: () => DEMO_FOLDERS,
+        permissions_status,
+        meeting_detection_supported: () => true,
+      },
+    };
+  }
+  return { step: "meetings", render: (ctx) => <MeetingsStep ctx={ctx} />, ipc: { permissions_status } };
+}
+
 // ---- workspace-creation axis: the sheet's five stages ----------------------
 // Five separate scenarios rather than one clickable flow: the stages are DERIVED
 // from cloud status, so seeding the status is how you reach one — and each is a
@@ -1653,6 +1674,12 @@ const CASES: Record<string, Scenario> = {
   "system-audio-settings": systemAudioCase("settings", "not_determined"),
   "system-audio-settings-denied": systemAudioCase("settings", "denied"),
   "system-audio-offer": systemAudioCase("home", "not_determined", "granted"),
+  "meetings-onboarding": meetingsCase("onboarding", "not_determined"),
+  "meetings-onboarding-denied": meetingsCase("onboarding", "denied"),
+  "meetings-onboarding-granted": meetingsCase("onboarding", "granted"),
+  "meeting-notice": meetingsCase("home", "not_determined"),
+  "meeting-notice-denied": meetingsCase("home", "denied"),
+  "meeting-notice-granted": meetingsCase("home", "granted"),
   "offer-home": nemotronOfferCase(),
   "offer-downloading": nemotronOfferCase({ stage: "downloading", fraction: 0.42, phase: "downloading" }),
   "offer-warming": nemotronOfferCase({ stage: "downloading", fraction: 0, phase: "warming" }),

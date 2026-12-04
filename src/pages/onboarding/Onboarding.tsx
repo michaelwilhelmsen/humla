@@ -25,17 +25,20 @@ import {
 } from "./types";
 import { WelcomeStep } from "./steps/Welcome";
 import { PermissionsStep } from "./steps/Permissions";
+import { MeetingsStep } from "./steps/Meetings";
 import { LanguageStep } from "./steps/Language";
 import { TranscriptionStep } from "./steps/Transcription";
 import { SummaryStep } from "./steps/Summary";
 import { CloudStep } from "./steps/Cloud";
 import { DoneStep } from "./steps/Done";
+import { detectsMeetings } from "../../lib/meetingDetection";
 
 // The step registry. Order comes from STEP_ORDER; this maps each ID to its
 // component. Every step is now real — the wizard walks end to end.
 const STEPS: StepDef[] = [
   { id: "welcome", Component: WelcomeStep },
   { id: "permissions", Component: PermissionsStep },
+  { id: "meetings", Component: MeetingsStep, applies: detectsMeetings },
   { id: "language", Component: LanguageStep },
   { id: "transcription", Component: TranscriptionStep },
   { id: "summary", Component: SummaryStep },
@@ -76,6 +79,19 @@ export function Onboarding({
   // `null` = still resolving the resume cursor; render nothing to avoid a
   // flash of the wrong step.
   const [current, setCurrent] = useState<StepId | null>(startAt ?? null);
+  // The steps this Mac walks; `null` until every step has said whether it applies.
+  const [order, setOrder] = useState<readonly StepId[] | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    void Promise.all(STEPS.map((s) => (s.applies ? s.applies().catch(() => true) : true))).then(
+      (applies) => live && setOrder(STEPS.filter((_, i) => applies[i]).map((s) => s.id)),
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+  const walked = order ?? STEP_ORDER;
 
   useEffect(() => {
     if (startAt) return; // explicit start wins — no resume read needed
@@ -110,8 +126,8 @@ export function Onboarding({
     void ipc.telemetryEvent(`onboarding_reached_${current}`);
   }, [current]);
 
-  const index = current ? STEP_ORDER.indexOf(current) : 0;
-  const total = STEP_ORDER.length;
+  const index = current ? Math.max(walked.indexOf(current), 0) : 0;
+  const total = walked.length;
   // Soft progress: fraction of the way through, growing as steps complete.
   // Uses (index + 1) so even the first screen shows a sliver of progress.
   const fraction = current ? (index + 1) / total : 0;
@@ -126,14 +142,12 @@ export function Onboarding({
   }, []);
 
   const goNext = useCallback(() => {
-    const i = current ? STEP_ORDER.indexOf(current) : 0;
-    if (i < STEP_ORDER.length - 1) goTo(STEP_ORDER[i + 1]);
-  }, [current, goTo]);
+    if (index < walked.length - 1) goTo(walked[index + 1]);
+  }, [index, walked, goTo]);
 
   const goBack = useCallback(() => {
-    const i = current ? STEP_ORDER.indexOf(current) : 0;
-    if (i > 0) goTo(STEP_ORDER[i - 1]);
-  }, [current, goTo]);
+    if (index > 0) goTo(walked[index - 1]);
+  }, [index, walked, goTo]);
 
   const complete = useCallback(
     (opts?: { skipped?: boolean; destination?: string }) => {
@@ -168,7 +182,7 @@ export function Onboarding({
   );
 
   // Resolving the resume cursor — render nothing (avoids a flash).
-  if (!current || !ctx) {
+  if (!current || !ctx || !order) {
     return <div className="h-full w-full bg-[var(--color-canvas)]" />;
   }
 

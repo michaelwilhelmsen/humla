@@ -8,6 +8,7 @@ import { Row, Section } from "../components/Section";
 import { Toggle } from "../components/Toggle";
 import type { SettingsHook } from "../useSettings";
 import { retainsAudio } from "../../../lib/audioGate";
+import { detectsMeetings } from "../../../lib/meetingDetection";
 import { policySource, useWorkspaceScope, useOrgPolicy } from "../../../lib/orgPolicy";
 import { ManagedRow } from "../ManagedRow";
 
@@ -154,18 +155,14 @@ export function RecordingSection({
   );
 }
 
-// `null` until the backend answers. A check that fails counts as supported,
-// like the backend's own version check.
+// `null` until the backend answers.
 function useMeetingDetectionSupported(): boolean | null {
   const [supported, setSupported] = useState<boolean | null>(null);
   useEffect(() => {
     let cancelled = false;
-    ipc.meetingDetectionSupported()
-      .then((ok) => ok !== false)
-      .catch(() => true)
-      .then((ok) => {
-        if (!cancelled) setSupported(ok);
-      });
+    void detectsMeetings().then((ok) => {
+      if (!cancelled) setSupported(ok);
+    });
     return () => {
       cancelled = true;
     };

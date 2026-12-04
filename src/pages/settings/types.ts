@@ -32,9 +32,10 @@ export type EditableKey = Exclude<
   | "telemetry_enabled"
   | "record_hotkey"
   // Owned by Home's offer cards (src/lib/nemotronOffer.ts,
-  // src/components/SystemAudioOffer.tsx).
+  // src/components/SystemAudioOffer.tsx, src/lib/meetingNotice.ts).
   | "nemotron_offer"
   | "system_audio_offer"
+  | "meeting_notice"
 >;
 
 export type { Provider } from "../../lib/providers";
