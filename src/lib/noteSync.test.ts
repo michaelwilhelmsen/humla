@@ -54,6 +54,13 @@ describe("isReplaceableTitle", () => {
   it("owns a timestamp it wrote itself", () => {
     expect(isReplaceableTitle("Recording 19 Aug 14:32")).toBe(true);
     expect(isReplaceableTitle("Recording 3 Aug 09:05")).toBe(true);
+    expect(isReplaceableTitle("Meeting 26 Jul 14:30")).toBe(true);
+  });
+
+  it("rejects a timestamp shape with impossible values, as the backend does", () => {
+    expect(isReplaceableTitle("Recording 99 Aug 14:32")).toBe(false);
+    expect(isReplaceableTitle("Meeting 99 Aug 14:32")).toBe(false);
+    expect(isReplaceableTitle("Meeting 19 Aug 24:00")).toBe(false);
   });
 
   it("owns the import fallback but not a real filename", () => {
@@ -65,6 +72,8 @@ describe("isReplaceableTitle", () => {
     expect(isReplaceableTitle("Recording")).toBe(false);
     expect(isReplaceableTitle("Recording kickoff with Hege")).toBe(false);
     expect(isReplaceableTitle("Standup 19 Aug 14:32")).toBe(false);
+    expect(isReplaceableTitle("Meeting")).toBe(false);
+    expect(isReplaceableTitle("Meeting with Hege 19 Aug 14:32")).toBe(false);
   });
 });
 

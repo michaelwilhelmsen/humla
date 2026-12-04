@@ -40,6 +40,7 @@ mod invites;
 mod org;
 mod org_admin;
 mod local_llm;
+mod meeting;
 mod mcp;
 mod menubar;
 mod models;
@@ -75,6 +76,7 @@ pub use import::*;
 pub use invites::*;
 pub use local_llm::*;
 pub use mcp::*;
+pub use meeting::*;
 pub use menubar::*;
 pub use models::*;
 pub use notes::*;
@@ -391,6 +393,7 @@ fn emit_phase(app: &AppHandle, status: RecordingStatus) {
     // from each call site: this is the one funnel every phase change already
     // goes through, so the menu bar can't drift out of step with the pipeline.
     crate::menubar::on_phase(app, phase);
+    crate::auto_detect::on_phase(app, phase);
 }
 
 /// Per-note (re)diarize lifecycle (#187), on its own channel for the same
@@ -437,7 +440,7 @@ fn session_changed_for_sync(app: &AppHandle, note_id: &str, session_id: &str) {
     app.state::<AppState>().sync.session_upserted(note_id, session_id);
 }
 
-fn sidecar_path(_app: &AppHandle) -> Result<PathBuf, String> {
+pub(crate) fn sidecar_path(_app: &AppHandle) -> Result<PathBuf, String> {
     // 1) Production / `tauri build`: Tauri copies external binaries next to
     //    the main executable inside the .app bundle's MacOS folder, with the
     //    triple suffix stripped. So look for ../MacOS/audio-capture first.

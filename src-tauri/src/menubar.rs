@@ -521,7 +521,7 @@ pub fn set_hotkey(app: &AppHandle, accel: &str) -> Result<(), String> {
 /// screen, so there is no context for the hotkey to honour — and the headless
 /// path is the one that reports back through Notification Center, which is the
 /// only feedback a user looking at another app is going to get.
-fn main_window_visible(app: &AppHandle) -> bool {
+pub(crate) fn main_window_visible(app: &AppHandle) -> bool {
     app.get_webview_window("main")
         .and_then(|w| w.is_visible().ok())
         .unwrap_or(false)
@@ -680,35 +680,53 @@ pub(crate) fn announce_when_saved(app: &AppHandle) {
 /// start; a start that fails gives it back. Returns whether the recording
 /// started; a failure has already been reported.
 pub(crate) async fn headless_start(app: &AppHandle, title: &str) -> bool {
-    let note_id = match create_headless_note(app, title) {
-        Ok(id) => id,
-        Err(e) => {
-            on_phase(app, Phase::Idle);
-            notify(app, "Couldn't start recording", &e);
-            return false;
-        }
+    let started = match new_note(app, title) {
+        Ok(note_id) => start_recording(app, note_id, true).await,
+        Err(e) => Err(e),
     };
-    // Remember the note before starting: a start that fails still needs to be
-    // named, and a start that succeeds won't come back through here.
-    *app.state::<MenuBar>().headless_note.lock() = Some(note_id.clone());
+    match started {
+        Ok(()) => true,
+        Err(e) => {
+            // A silent headless failure is the worst thing this feature can do:
+            // revoked mic permission or a missing key/model normally surfaces as
+            // an in-app toast, and there is no app on screen to show one.
+            notify(app, "Couldn't start recording", &e);
+            false
+        }
+    }
+}
+
+/// A new note titled `title` to record into, once [`claim_start`] has taken
+/// the start; a note that can't be made gives the start back.
+pub(crate) fn new_note(app: &AppHandle, title: &str) -> Result<String, String> {
+    let id = create_headless_note(app, title).inspect_err(|_| on_phase(app, Phase::Idle))?;
     // Lists refresh now if the window is open, or when it comes back.
     let _ = app.emit("notes_changed", ());
+    Ok(id)
+}
 
+/// Record into `note_id` once [`claim_start`] has taken the start; a start that
+/// fails gives it back. A `headless` one is named in a "saved" notification
+/// when it ends.
+pub(crate) async fn start_recording(app: &AppHandle, note_id: String, headless: bool) -> Result<(), String> {
+    // Remember the note before starting: a start that fails still needs to be
+    // named, and a start that succeeds won't come back through here.
+    if headless {
+        *app.state::<MenuBar>().headless_note.lock() = Some(note_id.clone());
+    }
     let state = app.state::<AppState>();
     if let Err(e) = crate::commands::recording_start(app.clone(), state, note_id).await {
-        app.state::<MenuBar>().headless_note.lock().take();
+        if headless {
+            app.state::<MenuBar>().headless_note.lock().take();
+        }
         // `recording_start` backs out of Phase::Starting on the paths that
         // reach it, but the early refusals (already recording, permissions,
         // provider prereqs) return before ever emitting one. Re-assert Idle so
         // the tray can't be left mid-transition by a failure it reported.
         crate::commands::emit_status(app, None, Phase::Idle);
-        // A silent headless failure is the worst thing this feature can do:
-        // revoked mic permission or a missing key/model normally surfaces as an
-        // in-app toast, and there is no app on screen to show one.
-        notify(app, "Couldn't start recording", &e);
-        return false;
+        return Err(e);
     }
-    true
+    Ok(())
 }
 
 pub(crate) async fn headless_stop(app: &AppHandle) {
@@ -756,16 +774,23 @@ fn create_headless_note(app: &AppHandle, title: &str) -> Result<String, String> 
 /// `"Recording 19 Aug 14:32"` — the start time, since it's the only thing we
 /// know about a recording nobody typed a title for.
 pub(crate) fn headless_note_title(now: chrono::DateTime<chrono::Local>) -> String {
-    format!("Recording {}", now.format("%-d %b %H:%M"))
+    format!("Recording {}", now.format(STAMP))
 }
+
+/// `"Meeting 26 Jul 14:30"`, for a recording a detected meeting started (#86).
+pub(crate) fn meeting_note_title(now: chrono::DateTime<chrono::Local>) -> String {
+    format!("Meeting {}", now.format(STAMP))
+}
+
+const STAMP: &str = "%-d %b %H:%M";
 
 /// May Humla overwrite this title with a better one? (#90)
 ///
-/// The single answer to that question, for every caller. Three titles are ours:
+/// The single answer to that question, for every caller. Four titles are ours:
 /// an empty one (`notes_create` leaves it empty and the UI renders "Untitled"),
-/// one [`headless_note_title`] produced, and the `Imported audio` literal
-/// [`crate::commands::title_from_filename`] falls back to when a path had no
-/// usable stem. Everything else — including a real filename stem, which is the
+/// one [`headless_note_title`] or [`meeting_note_title`] produced, and the
+/// `Imported audio` literal [`crate::commands::title_from_filename`] falls back
+/// to when a path had no usable stem. Everything else — including a real filename stem, which is the
 /// name the user gave the file — is user-owned and is never touched
 /// automatically.
 ///
@@ -778,12 +803,15 @@ pub fn is_replaceable_title(title: &str) -> bool {
     if title.is_empty() || title == crate::commands::IMPORTED_AUDIO_TITLE {
         return true;
     }
-    let Some(rest) = title.strip_prefix("Recording ") else { return false };
+    let Some(rest) = title.strip_prefix("Recording ").or_else(|| title.strip_prefix("Meeting "))
+    else {
+        return false;
+    };
     chrono::NaiveDateTime::parse_from_str(
         // The format carries no year, so parse against a fixed one — we only
         // care whether the shape matches.
         &format!("2000 {rest}"),
-        "%Y %-d %b %H:%M",
+        &format!("%Y {STAMP}"),
     )
     .is_ok()
 }
@@ -941,6 +969,12 @@ mod tests {
         assert_eq!(headless_note_title(single_digit), "Recording 3 Aug 09:05");
     }
 
+    #[test]
+    fn titles_a_detected_meeting_with_its_start_time() {
+        let at = chrono::Local.with_ymd_and_hms(2026, 7, 26, 14, 30, 0).unwrap();
+        assert_eq!(meeting_note_title(at), "Meeting 26 Jul 14:30");
+    }
+
     // #90: the automatic titler replaces a title Humla wrote and never one a
     // human did. This predicate is the whole of that rule.
     #[test]
@@ -948,6 +982,8 @@ mod tests {
         let at = chrono::Local.with_ymd_and_hms(2026, 8, 19, 14, 32, 0).unwrap();
         assert!(is_replaceable_title(&headless_note_title(at)));
         assert!(is_replaceable_title("Recording 3 Aug 09:05"));
+        assert!(is_replaceable_title(&meeting_note_title(at)));
+        assert!(is_replaceable_title("Meeting 3 Aug 09:05"));
     }
 
     #[test]
@@ -976,6 +1012,8 @@ mod tests {
         assert!(!is_replaceable_title("Recording 19 Zzz 14:32"));
         assert!(!is_replaceable_title("Recording 19 Aug 99:32"));
         assert!(!is_replaceable_title("Recording 19 Aug 14:99"));
+        assert!(!is_replaceable_title("Meeting 99 Aug 14:32"));
+        assert!(!is_replaceable_title("Meeting 19 Aug 24:00"));
     }
 
     #[test]
@@ -983,6 +1021,8 @@ mod tests {
         assert!(!is_replaceable_title("Recording"));
         assert!(!is_replaceable_title("Recording kickoff with Hege"));
         assert!(!is_replaceable_title("Standup 19 Aug 14:32"));
+        assert!(!is_replaceable_title("Meeting"));
+        assert!(!is_replaceable_title("Meeting with Hege 19 Aug 14:32"));
     }
 
     const PX: u32 = 44;

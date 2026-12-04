@@ -8,6 +8,11 @@ import CoreMedia
 import CoreGraphics
 import IOKit.pwr_mgt
 
+// The monitor runs as long as Humla does and needs no window-server connection.
+if CommandLine.arguments.dropFirst().first == "monitor" {
+    runMonitor(reportUnknown: CommandLine.arguments.contains("--report-unknown"))
+}
+
 // Hide the sidecar from the Dock and menu bar. ScreenCaptureKit and
 // AVAudioEngine pull in AppKit transitively, which by default registers the
 // process as a regular foreground app (Dock icon, menu bar). `.prohibited`
@@ -630,11 +635,7 @@ let liveEcho: LiveEcho? = {
 /// Human-readable name of a CoreAudio device, or nil if the HAL won't name it.
 func audioDeviceName(_ id: AudioDeviceID) -> String? {
     guard id != AudioDeviceID(kAudioObjectUnknown) else { return nil }
-    var address = AudioObjectPropertyAddress(
-        mSelector: kAudioObjectPropertyName,
-        mScope: kAudioObjectPropertyScopeGlobal,
-        mElement: kAudioObjectPropertyElementMain
-    )
+    var address = propertyAddress(kAudioObjectPropertyName)
     var name: CFString? = nil
     var size = UInt32(MemoryLayout<CFString?>.size)
     let status = withUnsafeMutablePointer(to: &name) {
@@ -658,11 +659,7 @@ func defaultOutputDeviceID() -> AudioDeviceID {
 }
 
 func defaultDeviceID(_ selector: AudioObjectPropertySelector) -> AudioDeviceID {
-    var address = AudioObjectPropertyAddress(
-        mSelector: selector,
-        mScope: kAudioObjectPropertyScopeGlobal,
-        mElement: kAudioObjectPropertyElementMain
-    )
+    var address = propertyAddress(selector)
     var id = AudioDeviceID(kAudioObjectUnknown)
     var size = UInt32(MemoryLayout<AudioDeviceID>.size)
     let status = AudioObjectGetPropertyData(
@@ -736,11 +733,7 @@ func deviceUInt32(
     _ selector: AudioObjectPropertySelector,
     _ scope: AudioObjectPropertyScope
 ) -> UInt32? {
-    var address = AudioObjectPropertyAddress(
-        mSelector: selector,
-        mScope: scope,
-        mElement: kAudioObjectPropertyElementMain
-    )
+    var address = propertyAddress(selector, scope: scope)
     var value: UInt32 = 0
     var size = UInt32(MemoryLayout<UInt32>.size)
     let status = AudioObjectGetPropertyData(id, &address, 0, nil, &size, &value)
@@ -752,11 +745,7 @@ func deviceFloat64(
     _ selector: AudioObjectPropertySelector,
     _ scope: AudioObjectPropertyScope
 ) -> Double? {
-    var address = AudioObjectPropertyAddress(
-        mSelector: selector,
-        mScope: scope,
-        mElement: kAudioObjectPropertyElementMain
-    )
+    var address = propertyAddress(selector, scope: scope)
     var value: Float64 = 0
     var size = UInt32(MemoryLayout<Float64>.size)
     let status = AudioObjectGetPropertyData(id, &address, 0, nil, &size, &value)
@@ -766,11 +755,7 @@ func deviceFloat64(
 /// Latency of a device's first stream in `scope`, which the HAL reports apart
 /// from the device's own.
 func firstStreamLatency(_ id: AudioObjectID, _ scope: AudioObjectPropertyScope) -> UInt32? {
-    var address = AudioObjectPropertyAddress(
-        mSelector: kAudioDevicePropertyStreams,
-        mScope: scope,
-        mElement: kAudioObjectPropertyElementMain
-    )
+    var address = propertyAddress(kAudioDevicePropertyStreams, scope: scope)
     var size: UInt32 = 0
     guard AudioObjectGetPropertyDataSize(id, &address, 0, nil, &size) == noErr,
           size >= UInt32(MemoryLayout<AudioStreamID>.size) else { return nil }
@@ -1371,6 +1356,13 @@ resumeSrc.setEventHandler { resumeCapture() }
 if !isImport {
     pauseSrc.resume()
     resumeSrc.resume()
+    // Sleep pauses every recording. Rust pauses it, so the session's phase has
+    // one owner; the notification center keeps the observer for the process's life.
+    _ = NSWorkspace.shared.notificationCenter.addObserver(
+        forName: NSWorkspace.willSleepNotification, object: nil, queue: .main
+    ) { _ in
+        emit(["event": "sleep"])
+    }
 }
 
 // MARK: - Audio device / configuration change recovery
@@ -1449,8 +1441,7 @@ let originalParentPid = getppid()
 let parentWatchdog = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "parent.watchdog"))
 parentWatchdog.schedule(deadline: .now() + 2, repeating: 2)
 parentWatchdog.setEventHandler {
-    let current = getppid()
-    if current == 1 || (originalParentPid != 1 && current != originalParentPid) {
+    if Launcher.gone(original: originalParentPid) {
         exit(0)
     }
 }

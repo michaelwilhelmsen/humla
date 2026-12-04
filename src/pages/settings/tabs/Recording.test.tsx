@@ -66,3 +66,26 @@ describe("Send anonymous usage counters", () => {
     expect(screen.getByRole("switch", { name: "Send anonymous usage counters" })).toBeDisabled();
   });
 });
+
+describe("Detect meetings", () => {
+  it("stays off until the backend answers, and explains itself below macOS 14", async () => {
+    let answer: (supported: boolean) => void = () => {};
+    mockTauri({ meeting_detection_supported: () => new Promise<boolean>((resolve) => (answer = resolve)) });
+    render(<RecordingSection s={settings({ auto_detect_meetings: "true" })} update={async () => {}} />);
+    const toggle = screen.getByRole("switch", { name: "Detect meetings" });
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+    expect(toggle).toBeDisabled();
+    answer(false);
+    expect(await screen.findByText("Needs macOS 14 or later.")).toBeTruthy();
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+    expect(toggle).toBeDisabled();
+  });
+
+  it("is the user's switch from macOS 14", async () => {
+    mockTauri({ meeting_detection_supported: () => true });
+    render(<RecordingSection s={settings({ auto_detect_meetings: "true" })} update={async () => {}} />);
+    const toggle = screen.getByRole("switch", { name: "Detect meetings" });
+    await waitFor(() => expect(toggle).not.toBeDisabled());
+    expect(toggle).toHaveAttribute("aria-checked", "true");
+  });
+});

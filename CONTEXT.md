@@ -9,7 +9,7 @@ A single meeting record: the user's typed notes, the audio transcript, and an AI
 _Avoid_: Meeting, recording, entry
 
 **Title**:
-A Note's name, as it shows in the notes list and above the body. Either **user-owned** — typed by the user, or carried in from an imported file's own name or a `humla://record/start` link's `name` — or **generated**, written by Humla for a Note that had no name of its own: the `Recording 19 Aug 14:32` a menu-bar capture starts with, the `Imported audio` an import falls back to when the file had no usable name of its own, and the short phrase derived from the Note's content (the head of its notes, excerpts from across its transcript, and its summary when it has one) once it has content. Only a generated Title is ever overwritten automatically; a user-owned one changes only when the user edits it or explicitly asks for a new one. The distinction is read off the Title's *shape* at the moment it matters — Humla stores no flag recording who wrote it, so a generated Title that happens to look human-written is treated as human-written.
+A Note's name, as it shows in the notes list and above the body. Either **user-owned** — typed by the user, or carried in from an imported file's own name or a `humla://record/start` link's `name` — or **generated**, written by Humla for a Note that had no name of its own: the `Recording 19 Aug 14:32` a menu-bar capture starts with, the `Meeting 19 Aug 14:32` a Note made for a detected Meeting starts with, the `Imported audio` an import falls back to when the file had no usable name of its own, and the short phrase derived from the Note's content (the head of its notes, excerpts from across its transcript, and its summary when it has one) once it has content. Only a generated Title is ever overwritten automatically; a user-owned one changes only when the user edits it or explicitly asks for a new one. The distinction is read off the Title's *shape* at the moment it matters — Humla stores no flag recording who wrote it, so a generated Title that happens to look human-written is treated as human-written.
 _Avoid_: Name, heading, subject, label
 
 **Folder**:
@@ -27,6 +27,10 @@ _Avoid_: Run, pass, segment
 **Take**:
 One recording instance within a Note — the thing the user made by pressing Record and then Stop. The user-facing word for what a Session stores: "a Note recorded in three takes", "the take is still waiting to be transcribed". The two are one-to-one and not synonyms — Session names the record, Take names the recording it is a record of, so it is Sessions that sync and Takes that a user counts.
 _Avoid_: Run, pass, segment, clip
+
+**Meeting**:
+A call in a meeting app — Zoom, Teams, a browser tab — that Humla notices by the app taking the microphone. What happened, not what is kept: accepting Humla's prompt records a Meeting into a Note, and one Note can hold more than one Meeting's Takes.
+_Avoid_: Call, conference
 
 **Timeline**:
 A Session's turns in order, each carrying its text, its Speaker label, its bounds and (where available) per-word times. **Canonical for a Note's content**: the Transcript is derived from the merged Timelines of every Session, so words enter a Note by being written to a Timeline, never by being written to the Transcript directly. Also what playback highlights against — but that is a use, not its definition. See `docs/adr/0004-the-timeline-is-canonical-for-a-notes-content.md`.

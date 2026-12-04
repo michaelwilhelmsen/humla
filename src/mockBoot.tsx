@@ -947,7 +947,7 @@ function ChatHarness({
 // has to be judged inside SettingsLayout's content column, not stretched.
 // Both toggle states, because the close-to-tray copy swaps entirely — it names
 // which regime is in force rather than describing the switch.
-function menubarCase(closeToTray: boolean, hotkey: string): Scenario {
+function menubarCase(closeToTray: boolean, hotkey: string, detectionSupported = true): Scenario {
   return {
     wrap: settingsWrap,
     render: () => <MenubarHarness closeToTray={closeToTray} />,
@@ -956,6 +956,7 @@ function menubarCase(closeToTray: boolean, hotkey: string): Scenario {
       record_hotkey_set: () => null,
       launch_at_login_get: () => closeToTray,
       launch_at_login_set: () => null,
+      meeting_detection_supported: () => detectionSupported,
       permissions_status: () => ({ microphone: "granted", screen: "granted", systemAudio: "granted", notifications: "granted" }),
       stored_audio_stats: () => ({ notes: 0, files: 0, bytes: 0, noteIds: [] }),
     },
@@ -963,9 +964,11 @@ function menubarCase(closeToTray: boolean, hotkey: string): Scenario {
 }
 
 function MenubarHarness({ closeToTray }: { closeToTray: boolean }) {
-  const [on, setOn] = useState(closeToTray ? "true" : "false");
-  const s = { ...DEFAULTS, close_to_tray: on } as Record<EditableKey, string>;
-  return <RecordingSection s={s} update={async (_k, v) => setOn(v)} />;
+  const [s, setS] = useState({
+    ...DEFAULTS,
+    close_to_tray: closeToTray ? "true" : "false",
+  } as Record<EditableKey, string>);
+  return <RecordingSection s={s} update={async (k, v) => setS((prev) => ({ ...prev, [k]: v }))} />;
 }
 
 // ---- #146: audio retention and the "Transcribe manually" disclosure --------
@@ -1604,6 +1607,7 @@ const CASES: Record<string, Scenario> = {
   menubar: menubarCase(false, "Command+Control+KeyR"),
   "menubar-on": menubarCase(true, "Command+Control+KeyR"),
   "menubar-nohotkey": menubarCase(false, ""),
+  "meetings-macos13": menubarCase(false, "Command+Control+KeyR", false),
 
   // --- #146: the toolbar at the widths the body column really gets. The
   // `-wide` pair is the comfortable case; each step down is a documented

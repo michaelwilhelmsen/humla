@@ -295,36 +295,21 @@ final class SystemAudioTap {
 
     /// The process objects of every process but Humla's own running audio output.
     private static func otherProcessesPlaying() -> Set<AudioObjectID> {
-        var addr = AudioObjectPropertyAddress(
-            mSelector: kAudioProcessPropertyIsRunningOutput,
-            mScope: kAudioObjectPropertyScopeGlobal,
-            mElement: kAudioObjectPropertyElementMain
-        )
-        var playing: Set<AudioObjectID> = []
-        for (obj, pid) in processes() where !isOwn(pid) {
-            var running: UInt32 = 0
-            var size = UInt32(MemoryLayout<UInt32>.size)
-            if AudioObjectGetPropertyData(obj, &addr, 0, nil, &size, &running) == noErr, running != 0 {
-                playing.insert(obj)
-            }
-        }
-        return playing
+        Set(CoreAudioProcesses.all()
+            .filter { !Responsibility.isHumla($0.pid) && CoreAudioProcesses.isRunning($0.object, kAudioProcessPropertyIsRunningOutput) }
+            .map(\.object))
     }
 
     // MARK: listeners
 
     private func addListeners() {
-        var defaultOut = AudioObjectPropertyAddress(
-            mSelector: kAudioHardwarePropertyDefaultOutputDevice,
-            mScope: kAudioObjectPropertyScopeGlobal,
-            mElement: kAudioObjectPropertyElementMain
-        )
+        var defaultOut = propertyAddress(kAudioHardwarePropertyDefaultOutputDevice)
         let listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
             self?.rebuild("default output device changed", opening: "device_change")
         }
         AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &defaultOut, control, listener)
         defaultOutputListener = listener
-        var processList = Self.processListAddress
+        var processList = CoreAudioProcesses.listAddress
         let processListener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
             guard let self = self, !self.stopped else { return }
             self.excludeNewOwnProcesses()
@@ -363,16 +348,12 @@ final class SystemAudioTap {
         formatPoll?.cancel()
         formatPoll = nil
         if let listener = defaultOutputListener {
-            var defaultOut = AudioObjectPropertyAddress(
-                mSelector: kAudioHardwarePropertyDefaultOutputDevice,
-                mScope: kAudioObjectPropertyScopeGlobal,
-                mElement: kAudioObjectPropertyElementMain
-            )
+            var defaultOut = propertyAddress(kAudioHardwarePropertyDefaultOutputDevice)
             AudioObjectRemovePropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &defaultOut, control, listener)
             defaultOutputListener = nil
         }
         if let listener = processListListener {
-            var processList = Self.processListAddress
+            var processList = CoreAudioProcesses.listAddress
             AudioObjectRemovePropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &processList, control, listener)
             processListListener = nil
         }
@@ -390,11 +371,7 @@ final class SystemAudioTap {
         guard own != excluded else { return }
         desc.processes = own
         var ref = Unmanaged.passUnretained(desc).toOpaque()
-        var addr = AudioObjectPropertyAddress(
-            mSelector: kAudioTapPropertyDescription,
-            mScope: kAudioObjectPropertyScopeGlobal,
-            mElement: kAudioObjectPropertyElementMain
-        )
+        var addr = propertyAddress(kAudioTapPropertyDescription)
         let err = AudioObjectSetPropertyData(tapID, &addr, 0, nil, UInt32(MemoryLayout<UnsafeMutableRawPointer>.size), &ref)
         if err == noErr {
             excluded = own
@@ -407,67 +384,21 @@ final class SystemAudioTap {
 
     // MARK: helpers
 
-    private typealias ResponsiblePID = @convention(c) (pid_t) -> pid_t
-    private static let responsiblePID: ResponsiblePID? = {
-        guard let sym = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "responsibility_get_pid_responsible_for_pid") else { return nil }
-        return unsafeBitCast(sym, to: ResponsiblePID.self)
-    }()
-
-    /// This sidecar, the app that launched it, and every process macOS holds
-    /// the app responsible for (its WebKit content and GPU processes).
-    private static func isOwn(_ pid: pid_t) -> Bool {
-        let app = getppid()
-        if pid == getpid() || pid == app { return true }
-        guard app > 1, let responsible = responsiblePID else { return false }
-        return responsible(pid) == app
-    }
-
-    /// The Core Audio process objects of `isOwn` processes, sorted so two
+    /// The Core Audio process objects of Humla's processes, sorted so two
     /// reads compare equal when nothing changed.
     private static func ownProcessObjects() -> [AudioObjectID] {
-        processes().filter { isOwn($0.pid) }.map(\.object).sorted()
-    }
-
-    private static let processListAddress = AudioObjectPropertyAddress(
-        mSelector: kAudioHardwarePropertyProcessObjectList,
-        mScope: kAudioObjectPropertyScopeGlobal,
-        mElement: kAudioObjectPropertyElementMain
-    )
-
-    /// Every process Core Audio knows, with its PID.
-    private static func processes() -> [(object: AudioObjectID, pid: pid_t)] {
-        let system = AudioObjectID(kAudioObjectSystemObject)
-        var addr = processListAddress
-        var size: UInt32 = 0
-        guard AudioObjectGetPropertyDataSize(system, &addr, 0, nil, &size) == noErr, size > 0 else { return [] }
-        var objects = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
-        guard AudioObjectGetPropertyData(system, &addr, 0, nil, &size, &objects) == noErr else { return [] }
-        addr.mSelector = kAudioProcessPropertyPID
-        return objects.compactMap { obj in
-            var pid: pid_t = 0
-            var pidSize = UInt32(MemoryLayout<pid_t>.size)
-            guard AudioObjectGetPropertyData(obj, &addr, 0, nil, &pidSize, &pid) == noErr else { return nil }
-            return (obj, pid)
-        }
+        CoreAudioProcesses.all().filter { Responsibility.isHumla($0.pid) }.map(\.object).sorted()
     }
 
     private static func tapFormat(_ tap: AudioObjectID) -> AudioStreamBasicDescription? {
         var asbd = AudioStreamBasicDescription()
         var size = UInt32(MemoryLayout<AudioStreamBasicDescription>.size)
-        var addr = AudioObjectPropertyAddress(
-            mSelector: kAudioTapPropertyFormat,
-            mScope: kAudioObjectPropertyScopeGlobal,
-            mElement: kAudioObjectPropertyElementMain
-        )
+        var addr = propertyAddress(kAudioTapPropertyFormat)
         guard AudioObjectGetPropertyData(tap, &addr, 0, nil, &size, &asbd) == noErr else { return nil }
         return asbd
     }
 
-    private static let nominalRateAddress = AudioObjectPropertyAddress(
-        mSelector: kAudioDevicePropertyNominalSampleRate,
-        mScope: kAudioObjectPropertyScopeGlobal,
-        mElement: kAudioObjectPropertyElementMain
-    )
+    private static let nominalRateAddress = propertyAddress(kAudioDevicePropertyNominalSampleRate)
 
     private static func nominalRate(_ device: AudioObjectID) -> Float64? {
         guard device != kAudioObjectUnknown else { return nil }
@@ -481,11 +412,7 @@ final class SystemAudioTap {
     private static func defaultOutputUID() -> String? {
         var dev = AudioObjectID(kAudioObjectUnknown)
         var size = UInt32(MemoryLayout<AudioObjectID>.size)
-        var addr = AudioObjectPropertyAddress(
-            mSelector: kAudioHardwarePropertyDefaultOutputDevice,
-            mScope: kAudioObjectPropertyScopeGlobal,
-            mElement: kAudioObjectPropertyElementMain
-        )
+        var addr = propertyAddress(kAudioHardwarePropertyDefaultOutputDevice)
         guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &addr, 0, nil, &size, &dev) == noErr,
               dev != kAudioObjectUnknown else { return nil }
         var uid: Unmanaged<CFString>?

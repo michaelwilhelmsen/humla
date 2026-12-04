@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { createNoteForRoute } from "./createNote";
-import { ipc, onToggleRecord } from "./ipc";
+import { ipc, onMeetingTakeNotes, onToggleRecord } from "./ipc";
 import { resolveHotkeyAction } from "./hotkey";
 import { useNotesStore, useRecordingStore } from "./store";
 import { useCloudStore } from "./cloud";
@@ -21,6 +21,11 @@ function routeNoteIsReadOnly(noteId: string): boolean {
 
 function routeNoteId(pathname: string): string | null {
   return pathname.match(/^\/note\/([^/]+)$/)?.[1] ?? null;
+}
+
+function recordableRouteNote(pathname: string): string | null {
+  const id = routeNoteId(pathname);
+  return id && !routeNoteIsReadOnly(id) ? id : null;
 }
 
 export function useGlobalShortcuts() {
@@ -49,8 +54,8 @@ export function useGlobalShortcuts() {
         } else if (status.phase === "paused") {
           await ipc.recordingResume();
         } else if (status.phase === "idle" && status.noteId === null) {
-          const id = routeNoteId(window.location.pathname);
-          if (id && !routeNoteIsReadOnly(id)) await ipc.recordingStart(id);
+          const id = recordableRouteNote(window.location.pathname);
+          if (id) await ipc.recordingStart(id);
         }
       } else if (e.key === "k") {
         e.preventDefault();
@@ -105,6 +110,31 @@ export function useGlobalShortcuts() {
     }).then((u) => {
       // Tauri's listen() is async and can resolve after a StrictMode remount
       // has torn this effect down (see feedback_tauri_listen_strictmode).
+      if (cancelled) u();
+      else unlisten = u;
+    });
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
+  }, [navigate]);
+
+  // "Take notes" on a detected meeting's prompt (#86), with the window on screen.
+  useEffect(() => {
+    let cancelled = false;
+    let unlisten: (() => void) | undefined;
+    onMeetingTakeNotes(async () => {
+      const open = recordableRouteNote(window.location.pathname);
+      try {
+        const note = await ipc.meetingRecord(open);
+        if (note.id !== open) {
+          useNotesStore.getState().upsertLocal(note);
+          navigate(`/note/${note.id}`);
+        }
+      } catch (e) {
+        useRecordingStore.getState().pushError({ noteId: null, message: String(e) });
+      }
+    }).then((u) => {
       if (cancelled) u();
       else unlisten = u;
     });
