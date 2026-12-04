@@ -25,18 +25,18 @@ public struct MicUseTracker {
     /// - `resolve`: a process's bundle id and name, asked once per new process.
     public mutating func update(
         capturing: Set<Int32>,
-        resolve: (Int32) -> (id: String?, name: String?)
+        resolve: (Int32) -> AppIdentity
     ) -> [MicUse] {
         var reports: [MicUse] = []
         for pid in capturing.subtracting(active.keys).sorted() {
-            var (id, name) = resolve(pid)
-            if id?.hasPrefix(MicUseTracker.humla) == true { id = nil }
+            let identity = resolve(pid)
+            let id = identity.id?.hasPrefix(MicUseTracker.humla) == true ? nil : identity.id
             let app = id.flatMap(MeetingApps.match)
             active[pid] = app
             if let app {
                 reports.append(.start(app, pid: pid))
             } else if reportUnknown, let id, reported.insert(id).inserted {
-                reports.append(.unknown(id: id, name: name))
+                reports.append(.unknown(id: id, name: identity.name))
             }
         }
         for pid in Set(active.keys).subtracting(capturing).sorted() {

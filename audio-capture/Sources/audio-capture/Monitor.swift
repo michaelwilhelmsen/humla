@@ -17,7 +17,7 @@ func runMonitor(reportUnknown: Bool) -> Never {
     launcherExit.setEventHandler { exit(0) }
     launcherExit.resume()
     // A launcher gone before the source was armed never fires it.
-    if Responsibility.launcherGone(original: launcher) { exit(0) }
+    if Launcher.gone(original: launcher) { exit(0) }
     watcher.start()
     withExtendedLifetime((watcher, launcherExit)) { dispatchMain() }
 }
@@ -33,11 +33,7 @@ private final class MicWatcher {
     private var running: Set<AudioObjectID> = []
     private var poll: DispatchSourceTimer?
 
-    private static let runningAddress = AudioObjectPropertyAddress(
-        mSelector: kAudioProcessPropertyIsRunning,
-        mScope: kAudioObjectPropertyScopeGlobal,
-        mElement: kAudioObjectPropertyElementMain
-    )
+    private static let runningAddress = globalProperty(kAudioProcessPropertyIsRunning)
 
     init(reportUnknown: Bool) {
         tracker = MicUseTracker(reportUnknown: reportUnknown)
@@ -98,7 +94,7 @@ private final class MicWatcher {
             MicProcesses.app(pid: pid, object: capturing[pid])
         }
         for use in uses {
-            printJSON(line(for: use))
+            printJSON(event(for: use))
         }
         if running.isEmpty {
             poll?.cancel()
@@ -113,21 +109,21 @@ private final class MicWatcher {
     }
 }
 
-private func line(for use: MicUse) -> [String: Any] {
+private func event(for use: MicUse) -> [String: Any] {
     switch use {
     case .start(let app, let pid):
-        return line("start", app, pid)
+        return appEvent("start", app, pid)
     case .stop(let app, let pid):
-        return line("stop", app, pid)
+        return appEvent("stop", app, pid)
     case .unknown(let id, let name):
-        var line: [String: Any] = ["event": "unknown", "app_id": id]
-        if let name { line["app_name"] = name }
-        return line
+        var fields: [String: Any] = ["event": "unknown", "app_id": id]
+        if let name { fields["app_name"] = name }
+        return fields
     }
 }
 
-private func line(_ event: String, _ app: MeetingApp, _ pid: Int32) -> [String: Any] {
-    ["event": event, "app_id": app.id, "app_name": app.name, "pid": pid, "ts": Date().timeIntervalSince1970]
+private func appEvent(_ kind: String, _ app: MeetingApp, _ pid: Int32) -> [String: Any] {
+    ["event": kind, "app_id": app.id, "app_name": app.name, "pid": pid, "ts": Date().timeIntervalSince1970]
 }
 
 @available(macOS 14, *)
@@ -135,8 +131,8 @@ private enum MicProcesses {
     /// The bundle id and name of the app behind a process: the app macOS holds
     /// responsible for it, so a browser's helper reads as the browser. Humla's
     /// own processes resolve to nothing.
-    static func app(pid: pid_t, object: AudioObjectID?) -> (id: String?, name: String?) {
-        if Responsibility.isHumla(pid) { return (nil, nil) }
+    static func app(pid: pid_t, object: AudioObjectID?) -> AppIdentity {
+        if Responsibility.isHumla(pid) { return AppIdentity(id: nil, name: nil) }
         let path = executablePath(pid)
         for candidate in [Responsibility.responsible(for: pid).flatMap(executablePath), path] {
             if let candidate, let app = app(containing: candidate) { return app }
@@ -144,16 +140,11 @@ private enum MicProcesses {
         // coreaudiod knows the client's bundle id, for a daemon outside any app
         // and for an app left unread.
         let name = path.map { ($0 as NSString).lastPathComponent }
-        if let object, let id = bundleID(of: object) { return (id, name) }
-        return (nil, name)
+        return AppIdentity(id: object.flatMap(bundleID(of:)), name: name)
     }
 
     private static func bundleID(of object: AudioObjectID) -> String? {
-        var addr = AudioObjectPropertyAddress(
-            mSelector: kAudioProcessPropertyBundleID,
-            mScope: kAudioObjectPropertyScopeGlobal,
-            mElement: kAudioObjectPropertyElementMain
-        )
+        var addr = globalProperty(kAudioProcessPropertyBundleID)
         var value: Unmanaged<CFString>?
         var size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
         guard AudioObjectGetPropertyData(object, &addr, 0, nil, &size, &value) == noErr,
@@ -168,7 +159,7 @@ private enum MicProcesses {
     }
 
     /// The app around `path`, read from its Info.plist.
-    private static func app(containing path: String) -> (id: String?, name: String?)? {
+    private static func app(containing path: String) -> AppIdentity? {
         guard let bundle = AppBundle.path(containing: path, home: NSHomeDirectory()) else { return nil }
         let url = URL(fileURLWithPath: bundle)
         guard let info = CFBundleCopyInfoDictionaryForURL(url as CFURL) as? [String: Any],
@@ -176,6 +167,6 @@ private enum MicProcesses {
         let name = info["CFBundleDisplayName"] as? String
             ?? info["CFBundleName"] as? String
             ?? url.deletingPathExtension().lastPathComponent
-        return (id, name)
+        return AppIdentity(id: id, name: name)
     }
 }

@@ -8,9 +8,10 @@ private final class Apps {
     let table: [Int32: (id: String?, name: String?)]
     var asked: [Int32: Int] = [:]
     init(_ table: [Int32: (id: String?, name: String?)]) { self.table = table }
-    func resolve(_ pid: Int32) -> (id: String?, name: String?) {
+    func resolve(_ pid: Int32) -> AppIdentity {
         asked[pid, default: 0] += 1
-        return table[pid] ?? (nil, nil)
+        let (id, name) = table[pid] ?? (nil, nil)
+        return AppIdentity(id: id, name: name)
     }
 }
 

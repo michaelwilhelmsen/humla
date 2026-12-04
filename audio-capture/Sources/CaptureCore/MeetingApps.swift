@@ -9,6 +9,17 @@ public struct MeetingApp: Equatable, Sendable {
     }
 }
 
+/// The bundle id and name of the app behind a process, as far as they are known.
+public struct AppIdentity: Equatable, Sendable {
+    public let id: String?
+    public let name: String?
+
+    public init(id: String?, name: String?) {
+        self.id = id
+        self.name = name
+    }
+}
+
 /// The apps whose microphone use counts as a meeting. Matched by bundle-id
 /// prefix, ignoring case, so a helper process counts as its app.
 /// Bundle ids adapted from stenoai's `app/meeting-detect.js` (MIT).

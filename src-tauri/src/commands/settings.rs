@@ -20,9 +20,3 @@ pub fn settings_set(app: AppHandle, state: State<AppState>, key: String, value: 
     }
     Ok(())
 }
-
-/// Whether this Mac can run meeting detection (macOS 14 and later).
-#[tauri::command]
-pub fn meeting_detection_supported() -> bool {
-    mic_monitor::supported()
-}

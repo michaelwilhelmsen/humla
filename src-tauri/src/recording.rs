@@ -731,7 +731,7 @@ impl LiveCapture {
     }
 
     /// The take being captured: none from the moment a stop begins.
-    pub fn take_recording(&self) -> Option<&str> {
+    pub fn live_take(&self) -> Option<&str> {
         let recording = self.note_id.is_some() && self.stop_in_progress().is_none();
         self.session_id.as_deref().filter(|_| recording)
     }

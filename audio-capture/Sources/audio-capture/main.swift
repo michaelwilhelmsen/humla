@@ -1461,7 +1461,7 @@ let originalParentPid = getppid()
 let parentWatchdog = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "parent.watchdog"))
 parentWatchdog.schedule(deadline: .now() + 2, repeating: 2)
 parentWatchdog.setEventHandler {
-    if Responsibility.launcherGone(original: originalParentPid) {
+    if Launcher.gone(original: originalParentPid) {
         exit(0)
     }
 }

@@ -23,6 +23,11 @@ function routeNoteId(pathname: string): string | null {
   return pathname.match(/^\/note\/([^/]+)$/)?.[1] ?? null;
 }
 
+function recordableRouteNote(pathname: string): string | null {
+  const id = routeNoteId(pathname);
+  return id && !routeNoteIsReadOnly(id) ? id : null;
+}
+
 export function useGlobalShortcuts() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -49,8 +54,8 @@ export function useGlobalShortcuts() {
         } else if (status.phase === "paused") {
           await ipc.recordingResume();
         } else if (status.phase === "idle" && status.noteId === null) {
-          const id = routeNoteId(window.location.pathname);
-          if (id && !routeNoteIsReadOnly(id)) await ipc.recordingStart(id);
+          const id = recordableRouteNote(window.location.pathname);
+          if (id) await ipc.recordingStart(id);
         }
       } else if (e.key === "k") {
         e.preventDefault();
@@ -119,11 +124,10 @@ export function useGlobalShortcuts() {
     let cancelled = false;
     let unlisten: (() => void) | undefined;
     onMeetingTakeNotes(async () => {
-      const routeId = routeNoteId(window.location.pathname);
-      const open = routeId && !routeNoteIsReadOnly(routeId) ? routeId : null;
+      const open = recordableRouteNote(window.location.pathname);
       try {
         const note = await ipc.meetingRecord(open);
-        if (note.id !== routeId) {
+        if (note.id !== open) {
           useNotesStore.getState().upsertLocal(note);
           navigate(`/note/${note.id}`);
         }

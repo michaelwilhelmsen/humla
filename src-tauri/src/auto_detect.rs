@@ -72,7 +72,7 @@ pub(crate) fn started(app: &AppHandle, origin: Origin) {
     state.mic.lock().took(&origin);
     let live = Live::read(app);
     let step = state.follow.lock().app_started(&origin, &live, SystemTime::now());
-    if step != Step::Nothing {
+    if step != FollowStep::Nothing {
         carry_out(app, step);
         return;
     }
@@ -128,7 +128,7 @@ pub(crate) fn slept(app: &AppHandle) {
     }
     let Some(state) = app.try_state::<AutoDetect>() else { return };
     let step = state.follow.lock().slept(&live, SystemTime::now());
-    if step != Step::Nothing {
+    if step != FollowStep::Nothing {
         carry_out(app, step);
         return;
     }
@@ -178,10 +178,10 @@ pub(crate) fn on_phase(app: &AppHandle, phase: Phase) {
     notifications::dismiss(PAUSED_ID);
 }
 
-fn carry_out(app: &AppHandle, step: Step) {
+fn carry_out(app: &AppHandle, step: FollowStep) {
     match step {
-        Step::Nothing => {}
-        Step::PauseLater(leaving) => {
+        FollowStep::Nothing => {}
+        FollowStep::PauseLater(leaving) => {
             let app = app.clone();
             tauri::async_runtime::spawn(async move {
                 tokio::time::sleep(Follow::LEAVE).await;
@@ -190,7 +190,7 @@ fn carry_out(app: &AppHandle, step: Step) {
                 carry_out(&app, step);
             });
         }
-        Step::Pause => {
+        FollowStep::Pause => {
             if let Err(e) = commands::recording_pause(app.state()) {
                 eprintln!("[auto-detect] couldn't pause the ended meeting: {e}");
                 let live = Live::read(app);
@@ -203,13 +203,13 @@ fn carry_out(app: &AppHandle, step: Step) {
             let summarize = Action { id: SUMMARIZE_ACTION.into(), title: "Summarize".into() };
             notifications::notify_unasked(app, ENDED_ID, "Meeting ended", "Recording paused", &[summarize]);
         }
-        Step::Resume => {
+        FollowStep::Resume => {
             eprintln!("[auto-detect] the meeting app is back; resuming");
             if let Err(e) = commands::recording_resume(app.state()) {
                 eprintln!("[auto-detect] couldn't resume: {e}");
             }
         }
-        Step::Finish(next) => {
+        FollowStep::Finish(next) => {
             eprintln!("[auto-detect] {} began another meeting; saving this one", next.app_name);
             app.state::<AutoDetect>().after_save.lock().next = Some(next);
             finish(app);
@@ -471,7 +471,7 @@ pub(crate) struct Live {
 
 impl Live {
     fn read(app: &AppHandle) -> Live {
-        let take = app.state::<AppState>().recording.lock().take_recording().map(str::to_owned);
+        let take = app.state::<AppState>().recording.lock().live_take().map(str::to_owned);
         Live { take, paused: menubar::current_phase(app) == Some(Phase::Paused) }
     }
 }
@@ -502,7 +502,7 @@ enum Stage {
 
 /// What to do with the followed take.
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) enum Step {
+pub(crate) enum FollowStep {
     Nothing,
     /// Ask [`Follow::pause_due`] again after [`Follow::LEAVE`].
     PauseLater(u64),
@@ -528,87 +528,87 @@ impl Follow {
     }
 
     /// The followed take while it is the live one; forgotten once it isn't.
-    fn followed_live(&mut self, live: &Live) -> Option<&mut Followed> {
+    fn live_or_forget(&mut self, live: &Live) -> Option<&mut Followed> {
         if self.0.as_ref().is_some_and(|f| live.take.as_ref() != Some(&f.take)) {
             self.0 = None;
         }
         self.0.as_mut()
     }
 
-    pub(crate) fn app_started(&mut self, origin: &Origin, live: &Live, now: SystemTime) -> Step {
-        let Some(followed) = self.followed_live(live) else { return Step::Nothing };
+    pub(crate) fn app_started(&mut self, origin: &Origin, live: &Live, now: SystemTime) -> FollowStep {
+        let Some(followed) = self.live_or_forget(live) else { return FollowStep::Nothing };
         let same_app = followed.on_mic.is_app_of(origin);
         if same_app {
             followed.on_mic.took(origin.clone());
         }
         match (followed.stage, same_app) {
-            (Stage::InMeeting, true) => Step::Nothing,
+            (Stage::InMeeting, true) => FollowStep::Nothing,
             (Stage::InMeeting, false) => {
                 match &mut followed.other {
                     Some(other) if other.is_app_of(origin) => other.took(origin.clone()),
                     other => *other = Some(AppOnMic::new(origin.clone())),
                 }
-                Step::Nothing
+                FollowStep::Nothing
             }
             (Stage::Leaving(_) | Stage::Paused(None), true) => {
                 followed.stage = Stage::InMeeting;
-                Step::Nothing
+                FollowStep::Nothing
             }
             (Stage::Paused(Some(at)), true) if now.duration_since(at).is_ok_and(|d| d < Self::REJOIN) => {
                 followed.stage = Stage::InMeeting;
-                Step::Resume
+                FollowStep::Resume
             }
             _ => {
                 self.0 = None;
-                Step::Finish(origin.clone())
+                FollowStep::Finish(origin.clone())
             }
         }
     }
 
-    pub(crate) fn app_stopped(&mut self, origin: &Origin, live: &Live) -> Step {
-        let Some(followed) = self.followed_live(live) else { return Step::Nothing };
+    pub(crate) fn app_stopped(&mut self, origin: &Origin, live: &Live) -> FollowStep {
+        let Some(followed) = self.live_or_forget(live) else { return FollowStep::Nothing };
         if !followed.on_mic.is_app_of(origin) {
             followed.other.take_if(|other| other.is_app_of(origin) && other.let_go(origin.pid));
-            return Step::Nothing;
+            return FollowStep::Nothing;
         }
         if !followed.on_mic.let_go(origin.pid) || followed.stage != Stage::InMeeting {
-            return Step::Nothing;
+            return FollowStep::Nothing;
         }
         followed.leavings += 1;
         followed.stage = Stage::Leaving(followed.leavings);
-        Step::PauseLater(followed.leavings)
+        FollowStep::PauseLater(followed.leavings)
     }
 
-    /// The wait [`Step::PauseLater`] asked for is over.
-    pub(crate) fn pause_due(&mut self, leaving: u64, live: &Live, now: SystemTime) -> Step {
-        let Some(followed) = self.followed_live(live) else { return Step::Nothing };
+    /// The wait [`FollowStep::PauseLater`] asked for is over.
+    pub(crate) fn pause_due(&mut self, leaving: u64, live: &Live, now: SystemTime) -> FollowStep {
+        let Some(followed) = self.live_or_forget(live) else { return FollowStep::Nothing };
         if followed.stage != Stage::Leaving(leaving) {
-            return Step::Nothing;
+            return FollowStep::Nothing;
         }
         if let Some(other) = followed.other.take() {
             self.0 = None;
-            return Step::Finish(other.origin);
+            return FollowStep::Finish(other.origin);
         }
         if live.paused {
             followed.stage = Stage::Paused(None);
-            return Step::Nothing;
+            return FollowStep::Nothing;
         }
         followed.stage = Stage::Paused(Some(now));
-        Step::Pause
+        FollowStep::Pause
     }
 
     /// Humla is pausing the live take for sleep. A meeting its app had just
-    /// left has ended, so that pause is [`Step::Pause`].
-    pub(crate) fn slept(&mut self, live: &Live, now: SystemTime) -> Step {
-        let Some(followed) = self.followed_live(live) else { return Step::Nothing };
+    /// left has ended, so that pause is [`FollowStep::Pause`].
+    pub(crate) fn slept(&mut self, live: &Live, now: SystemTime) -> FollowStep {
+        let Some(followed) = self.live_or_forget(live) else { return FollowStep::Nothing };
         let ended = matches!(followed.stage, Stage::Leaving(_));
         followed.stage = Stage::Paused(Some(now));
-        if ended { Step::Pause } else { Step::Nothing }
+        if ended { FollowStep::Pause } else { FollowStep::Nothing }
     }
 
     /// The live take is recording: resumed by anyone, or never paused at all.
     pub(crate) fn recording(&mut self, live: &Live) {
-        if let Some(followed) = self.followed_live(live) {
+        if let Some(followed) = self.live_or_forget(live) {
             if matches!(followed.stage, Stage::Paused(_)) {
                 followed.stage = Stage::InMeeting;
             }
@@ -791,7 +791,7 @@ mod tests {
 
     fn leaving(follow: &mut Follow, live: &Live) -> u64 {
         match follow.app_stopped(&zoom(100), live) {
-            Step::PauseLater(leaving) => leaving,
+            FollowStep::PauseLater(leaving) => leaving,
             step => panic!("expected a pause to wait, got {step:?}"),
         }
     }
@@ -799,7 +799,7 @@ mod tests {
     /// Zoom let go, and the take paused at `at`.
     fn ended(follow: &mut Follow, at: SystemTime) {
         let leaving = leaving(follow, &recording("t1"));
-        assert_eq!(follow.pause_due(leaving, &recording("t1"), at), Step::Pause);
+        assert_eq!(follow.pause_due(leaving, &recording("t1"), at), FollowStep::Pause);
     }
 
     #[test]
@@ -812,7 +812,7 @@ mod tests {
         mic.took(&zoom(101));
         let mut follow = Follow::default();
         follow.start("t1".into(), mic.app_on_mic(zoom(100)));
-        assert_eq!(follow.app_stopped(&zoom(101), &recording("t1")), Step::PauseLater(1));
+        assert_eq!(follow.app_stopped(&zoom(101), &recording("t1")), FollowStep::PauseLater(1));
     }
 
     #[test]
@@ -820,23 +820,23 @@ mod tests {
         let mic = MicHolders::default();
         let mut follow = Follow::default();
         follow.start("t1".into(), mic.app_on_mic(zoom(100)));
-        assert_eq!(follow.app_started(&zoom(102), &recording("t1"), SystemTime::now()), Step::Nothing);
-        assert_eq!(follow.app_stopped(&zoom(102), &recording("t1")), Step::PauseLater(1));
+        assert_eq!(follow.app_started(&zoom(102), &recording("t1"), SystemTime::now()), FollowStep::Nothing);
+        assert_eq!(follow.app_stopped(&zoom(102), &recording("t1")), FollowStep::PauseLater(1));
     }
 
     #[test]
     fn the_take_pauses_a_moment_after_its_app_lets_go() {
         let mut follow = following_zoom();
         let leaving = leaving(&mut follow, &recording("t1"));
-        assert_eq!(follow.pause_due(leaving, &recording("t1"), SystemTime::now()), Step::Pause);
+        assert_eq!(follow.pause_due(leaving, &recording("t1"), SystemTime::now()), FollowStep::Pause);
     }
 
     #[test]
     fn the_app_back_within_the_moment_calls_the_pause_off() {
         let mut follow = following_zoom();
         let leaving = leaving(&mut follow, &recording("t1"));
-        assert_eq!(follow.app_started(&zoom(100), &recording("t1"), SystemTime::now()), Step::Nothing);
-        assert_eq!(follow.pause_due(leaving, &recording("t1"), SystemTime::now()), Step::Nothing);
+        assert_eq!(follow.app_started(&zoom(100), &recording("t1"), SystemTime::now()), FollowStep::Nothing);
+        assert_eq!(follow.pause_due(leaving, &recording("t1"), SystemTime::now()), FollowStep::Nothing);
     }
 
     #[test]
@@ -844,7 +844,7 @@ mod tests {
         let mut follow = following_zoom();
         let at = SystemTime::now();
         ended(&mut follow, at);
-        assert_eq!(follow.app_started(&zoom(100), &paused("t1"), at + secs(60)), Step::Resume);
+        assert_eq!(follow.app_started(&zoom(100), &paused("t1"), at + secs(60)), FollowStep::Resume);
     }
 
     #[test]
@@ -852,7 +852,7 @@ mod tests {
         let mut follow = following_zoom();
         let at = SystemTime::now();
         ended(&mut follow, at);
-        assert_eq!(follow.app_started(&zoom(300), &paused("t1"), at + secs(300)), Step::Finish(zoom(300)));
+        assert_eq!(follow.app_started(&zoom(300), &paused("t1"), at + secs(300)), FollowStep::Finish(zoom(300)));
     }
 
     #[test]
@@ -860,55 +860,55 @@ mod tests {
         let mut follow = following_zoom();
         let at = SystemTime::now();
         ended(&mut follow, at);
-        assert_eq!(follow.app_started(&chrome(200), &paused("t1"), at + secs(10)), Step::Finish(chrome(200)));
-        assert_eq!(follow.app_started(&zoom(100), &paused("t1"), at + secs(20)), Step::Nothing);
+        assert_eq!(follow.app_started(&chrome(200), &paused("t1"), at + secs(10)), FollowStep::Finish(chrome(200)));
+        assert_eq!(follow.app_started(&zoom(100), &paused("t1"), at + secs(20)), FollowStep::Nothing);
     }
 
     #[test]
     fn another_meeting_app_in_the_moment_before_the_pause_saves_the_take() {
         let mut follow = following_zoom();
         leaving(&mut follow, &recording("t1"));
-        assert_eq!(follow.app_started(&chrome(200), &recording("t1"), SystemTime::now()), Step::Finish(chrome(200)));
+        assert_eq!(follow.app_started(&chrome(200), &recording("t1"), SystemTime::now()), FollowStep::Finish(chrome(200)));
     }
 
     #[test]
     fn another_meeting_app_joined_before_this_one_ends_is_prompted_for_once_it_does() {
         let mut follow = following_zoom();
-        assert_eq!(follow.app_started(&chrome(200), &recording("t1"), SystemTime::now()), Step::Nothing);
+        assert_eq!(follow.app_started(&chrome(200), &recording("t1"), SystemTime::now()), FollowStep::Nothing);
         let leaving = leaving(&mut follow, &recording("t1"));
-        assert_eq!(follow.pause_due(leaving, &recording("t1"), SystemTime::now()), Step::Finish(chrome(200)));
+        assert_eq!(follow.pause_due(leaving, &recording("t1"), SystemTime::now()), FollowStep::Finish(chrome(200)));
     }
 
     #[test]
     fn another_meeting_app_that_came_and_went_changes_nothing() {
         let mut follow = following_zoom();
-        assert_eq!(follow.app_started(&chrome(200), &recording("t1"), SystemTime::now()), Step::Nothing);
-        assert_eq!(follow.app_stopped(&chrome(200), &recording("t1")), Step::Nothing);
+        assert_eq!(follow.app_started(&chrome(200), &recording("t1"), SystemTime::now()), FollowStep::Nothing);
+        assert_eq!(follow.app_stopped(&chrome(200), &recording("t1")), FollowStep::Nothing);
         let leaving = leaving(&mut follow, &recording("t1"));
-        assert_eq!(follow.pause_due(leaving, &recording("t1"), SystemTime::now()), Step::Pause);
+        assert_eq!(follow.pause_due(leaving, &recording("t1"), SystemTime::now()), FollowStep::Pause);
     }
 
     #[test]
     fn a_take_stopped_by_hand_is_never_paused_later() {
         let mut follow = following_zoom();
-        assert_eq!(follow.app_stopped(&zoom(100), &nothing_live()), Step::Nothing);
-        assert_eq!(follow.app_started(&zoom(100), &recording("t2"), SystemTime::now()), Step::Nothing);
-        assert_eq!(follow.app_stopped(&zoom(100), &recording("t2")), Step::Nothing);
+        assert_eq!(follow.app_stopped(&zoom(100), &nothing_live()), FollowStep::Nothing);
+        assert_eq!(follow.app_started(&zoom(100), &recording("t2"), SystemTime::now()), FollowStep::Nothing);
+        assert_eq!(follow.app_stopped(&zoom(100), &recording("t2")), FollowStep::Nothing);
     }
 
     #[test]
     fn a_take_stopped_while_the_pause_waits_is_never_paused() {
         let mut follow = following_zoom();
         let leaving = leaving(&mut follow, &recording("t1"));
-        assert_eq!(follow.pause_due(leaving, &nothing_live(), SystemTime::now()), Step::Nothing);
+        assert_eq!(follow.pause_due(leaving, &nothing_live(), SystemTime::now()), FollowStep::Nothing);
     }
 
     #[test]
     fn a_take_the_user_paused_is_theirs_to_resume() {
         let mut follow = following_zoom();
         let leaving = leaving(&mut follow, &paused("t1"));
-        assert_eq!(follow.pause_due(leaving, &paused("t1"), SystemTime::now()), Step::Nothing);
-        assert_eq!(follow.app_started(&zoom(100), &paused("t1"), SystemTime::now()), Step::Nothing);
+        assert_eq!(follow.pause_due(leaving, &paused("t1"), SystemTime::now()), FollowStep::Nothing);
+        assert_eq!(follow.app_started(&zoom(100), &paused("t1"), SystemTime::now()), FollowStep::Nothing);
     }
 
     #[test]
@@ -916,23 +916,23 @@ mod tests {
         let mut follow = following_zoom();
         let leaving = leaving(&mut follow, &paused("t1"));
         follow.pause_due(leaving, &paused("t1"), SystemTime::now());
-        assert_eq!(follow.app_started(&chrome(200), &paused("t1"), SystemTime::now()), Step::Finish(chrome(200)));
+        assert_eq!(follow.app_started(&chrome(200), &paused("t1"), SystemTime::now()), FollowStep::Finish(chrome(200)));
     }
 
     #[test]
     fn the_meeting_ends_only_once_every_one_of_its_processes_lets_go() {
         let mut follow = following_zoom();
-        assert_eq!(follow.app_started(&zoom(101), &recording("t1"), SystemTime::now()), Step::Nothing);
-        assert_eq!(follow.app_stopped(&zoom(100), &recording("t1")), Step::Nothing);
-        assert!(matches!(follow.app_stopped(&zoom(101), &recording("t1")), Step::PauseLater(_)));
+        assert_eq!(follow.app_started(&zoom(101), &recording("t1"), SystemTime::now()), FollowStep::Nothing);
+        assert_eq!(follow.app_stopped(&zoom(100), &recording("t1")), FollowStep::Nothing);
+        assert!(matches!(follow.app_stopped(&zoom(101), &recording("t1")), FollowStep::PauseLater(_)));
     }
 
     #[test]
     fn the_app_back_after_sleep_resumes_the_take() {
         let mut follow = following_zoom();
         let at = SystemTime::now();
-        assert_eq!(follow.slept(&recording("t1"), at), Step::Nothing);
-        assert_eq!(follow.app_started(&zoom(100), &paused("t1"), at + secs(120)), Step::Resume);
+        assert_eq!(follow.slept(&recording("t1"), at), FollowStep::Nothing);
+        assert_eq!(follow.app_started(&zoom(100), &paused("t1"), at + secs(120)), FollowStep::Resume);
     }
 
     #[test]
@@ -940,15 +940,15 @@ mod tests {
         let mut follow = following_zoom();
         let at = SystemTime::now();
         follow.slept(&recording("t1"), at);
-        assert_eq!(follow.app_started(&zoom(300), &paused("t1"), at + secs(4 * 3600)), Step::Finish(zoom(300)));
+        assert_eq!(follow.app_started(&zoom(300), &paused("t1"), at + secs(4 * 3600)), FollowStep::Finish(zoom(300)));
     }
 
     #[test]
     fn a_meeting_left_just_before_the_lid_closes_has_ended() {
         let mut follow = following_zoom();
         let leaving = leaving(&mut follow, &recording("t1"));
-        assert_eq!(follow.slept(&recording("t1"), SystemTime::now()), Step::Pause);
-        assert_eq!(follow.pause_due(leaving, &paused("t1"), SystemTime::now()), Step::Nothing);
+        assert_eq!(follow.slept(&recording("t1"), SystemTime::now()), FollowStep::Pause);
+        assert_eq!(follow.pause_due(leaving, &paused("t1"), SystemTime::now()), FollowStep::Nothing);
     }
 
     #[test]
@@ -957,6 +957,6 @@ mod tests {
         let at = SystemTime::now();
         ended(&mut follow, at);
         follow.recording(&recording("t1"));
-        assert_eq!(follow.app_started(&chrome(200), &recording("t1"), at + secs(10)), Step::Nothing);
+        assert_eq!(follow.app_started(&chrome(200), &recording("t1"), at + secs(10)), FollowStep::Nothing);
     }
 }
