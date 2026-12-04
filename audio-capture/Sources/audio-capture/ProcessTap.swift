@@ -303,11 +303,7 @@ final class SystemAudioTap {
     // MARK: listeners
 
     private func addListeners() {
-        var defaultOut = AudioObjectPropertyAddress(
-            mSelector: kAudioHardwarePropertyDefaultOutputDevice,
-            mScope: kAudioObjectPropertyScopeGlobal,
-            mElement: kAudioObjectPropertyElementMain
-        )
+        var defaultOut = propertyAddress(kAudioHardwarePropertyDefaultOutputDevice)
         let listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
             self?.rebuild("default output device changed", opening: "device_change")
         }
@@ -352,11 +348,7 @@ final class SystemAudioTap {
         formatPoll?.cancel()
         formatPoll = nil
         if let listener = defaultOutputListener {
-            var defaultOut = AudioObjectPropertyAddress(
-                mSelector: kAudioHardwarePropertyDefaultOutputDevice,
-                mScope: kAudioObjectPropertyScopeGlobal,
-                mElement: kAudioObjectPropertyElementMain
-            )
+            var defaultOut = propertyAddress(kAudioHardwarePropertyDefaultOutputDevice)
             AudioObjectRemovePropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &defaultOut, control, listener)
             defaultOutputListener = nil
         }
@@ -379,11 +371,7 @@ final class SystemAudioTap {
         guard own != excluded else { return }
         desc.processes = own
         var ref = Unmanaged.passUnretained(desc).toOpaque()
-        var addr = AudioObjectPropertyAddress(
-            mSelector: kAudioTapPropertyDescription,
-            mScope: kAudioObjectPropertyScopeGlobal,
-            mElement: kAudioObjectPropertyElementMain
-        )
+        var addr = propertyAddress(kAudioTapPropertyDescription)
         let err = AudioObjectSetPropertyData(tapID, &addr, 0, nil, UInt32(MemoryLayout<UnsafeMutableRawPointer>.size), &ref)
         if err == noErr {
             excluded = own
@@ -405,20 +393,12 @@ final class SystemAudioTap {
     private static func tapFormat(_ tap: AudioObjectID) -> AudioStreamBasicDescription? {
         var asbd = AudioStreamBasicDescription()
         var size = UInt32(MemoryLayout<AudioStreamBasicDescription>.size)
-        var addr = AudioObjectPropertyAddress(
-            mSelector: kAudioTapPropertyFormat,
-            mScope: kAudioObjectPropertyScopeGlobal,
-            mElement: kAudioObjectPropertyElementMain
-        )
+        var addr = propertyAddress(kAudioTapPropertyFormat)
         guard AudioObjectGetPropertyData(tap, &addr, 0, nil, &size, &asbd) == noErr else { return nil }
         return asbd
     }
 
-    private static let nominalRateAddress = AudioObjectPropertyAddress(
-        mSelector: kAudioDevicePropertyNominalSampleRate,
-        mScope: kAudioObjectPropertyScopeGlobal,
-        mElement: kAudioObjectPropertyElementMain
-    )
+    private static let nominalRateAddress = propertyAddress(kAudioDevicePropertyNominalSampleRate)
 
     private static func nominalRate(_ device: AudioObjectID) -> Float64? {
         guard device != kAudioObjectUnknown else { return nil }
@@ -432,11 +412,7 @@ final class SystemAudioTap {
     private static func defaultOutputUID() -> String? {
         var dev = AudioObjectID(kAudioObjectUnknown)
         var size = UInt32(MemoryLayout<AudioObjectID>.size)
-        var addr = AudioObjectPropertyAddress(
-            mSelector: kAudioHardwarePropertyDefaultOutputDevice,
-            mScope: kAudioObjectPropertyScopeGlobal,
-            mElement: kAudioObjectPropertyElementMain
-        )
+        var addr = propertyAddress(kAudioHardwarePropertyDefaultOutputDevice)
         guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &addr, 0, nil, &size, &dev) == noErr,
               dev != kAudioObjectUnknown else { return nil }
         var uid: Unmanaged<CFString>?

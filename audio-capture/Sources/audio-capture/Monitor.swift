@@ -33,7 +33,7 @@ private final class MicWatcher {
     private var running: Set<AudioObjectID> = []
     private var poll: DispatchSourceTimer?
 
-    private static let runningAddress = globalProperty(kAudioProcessPropertyIsRunning)
+    private static let runningAddress = propertyAddress(kAudioProcessPropertyIsRunning)
 
     init(reportUnknown: Bool) {
         tracker = MicUseTracker(reportUnknown: reportUnknown)
@@ -144,7 +144,7 @@ private enum MicProcesses {
     }
 
     private static func bundleID(of object: AudioObjectID) -> String? {
-        var addr = globalProperty(kAudioProcessPropertyBundleID)
+        var addr = propertyAddress(kAudioProcessPropertyBundleID)
         var value: Unmanaged<CFString>?
         var size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
         guard AudioObjectGetPropertyData(object, &addr, 0, nil, &size, &value) == noErr,

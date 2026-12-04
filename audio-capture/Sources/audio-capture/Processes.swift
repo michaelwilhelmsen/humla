@@ -42,19 +42,10 @@ enum Launcher {
     }
 }
 
-/// A property of a Core Audio object as a whole, not of one of its inputs or outputs.
-func globalProperty(_ selector: AudioObjectPropertySelector) -> AudioObjectPropertyAddress {
-    AudioObjectPropertyAddress(
-        mSelector: selector,
-        mScope: kAudioObjectPropertyScopeGlobal,
-        mElement: kAudioObjectPropertyElementMain
-    )
-}
-
 /// Every process Core Audio knows as a client.
 @available(macOS 14, *)
 enum CoreAudioProcesses {
-    static let listAddress = globalProperty(kAudioHardwarePropertyProcessObjectList)
+    static let listAddress = propertyAddress(kAudioHardwarePropertyProcessObjectList)
 
     /// Each process object with its PID.
     static func all() -> [(object: AudioObjectID, pid: pid_t)] {
@@ -72,7 +63,7 @@ enum CoreAudioProcesses {
     }
 
     static func pid(of object: AudioObjectID) -> pid_t? {
-        var addr = globalProperty(kAudioProcessPropertyPID)
+        var addr = propertyAddress(kAudioProcessPropertyPID)
         var pid: pid_t = 0
         var size = UInt32(MemoryLayout<pid_t>.size)
         guard AudioObjectGetPropertyData(object, &addr, 0, nil, &size, &pid) == noErr else { return nil }
@@ -81,7 +72,7 @@ enum CoreAudioProcesses {
 
     /// `selector` is `kAudioProcessPropertyIsRunning`, `…IsRunningInput` or `…IsRunningOutput`.
     static func isRunning(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector) -> Bool {
-        var addr = globalProperty(selector)
+        var addr = propertyAddress(selector)
         var running: UInt32 = 0
         var size = UInt32(MemoryLayout<UInt32>.size)
         return AudioObjectGetPropertyData(object, &addr, 0, nil, &size, &running) == noErr && running != 0

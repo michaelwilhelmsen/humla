@@ -635,11 +635,7 @@ let liveEcho: LiveEcho? = {
 /// Human-readable name of a CoreAudio device, or nil if the HAL won't name it.
 func audioDeviceName(_ id: AudioDeviceID) -> String? {
     guard id != AudioDeviceID(kAudioObjectUnknown) else { return nil }
-    var address = AudioObjectPropertyAddress(
-        mSelector: kAudioObjectPropertyName,
-        mScope: kAudioObjectPropertyScopeGlobal,
-        mElement: kAudioObjectPropertyElementMain
-    )
+    var address = propertyAddress(kAudioObjectPropertyName)
     var name: CFString? = nil
     var size = UInt32(MemoryLayout<CFString?>.size)
     let status = withUnsafeMutablePointer(to: &name) {
@@ -663,11 +659,7 @@ func defaultOutputDeviceID() -> AudioDeviceID {
 }
 
 func defaultDeviceID(_ selector: AudioObjectPropertySelector) -> AudioDeviceID {
-    var address = AudioObjectPropertyAddress(
-        mSelector: selector,
-        mScope: kAudioObjectPropertyScopeGlobal,
-        mElement: kAudioObjectPropertyElementMain
-    )
+    var address = propertyAddress(selector)
     var id = AudioDeviceID(kAudioObjectUnknown)
     var size = UInt32(MemoryLayout<AudioDeviceID>.size)
     let status = AudioObjectGetPropertyData(
@@ -741,11 +733,7 @@ func deviceUInt32(
     _ selector: AudioObjectPropertySelector,
     _ scope: AudioObjectPropertyScope
 ) -> UInt32? {
-    var address = AudioObjectPropertyAddress(
-        mSelector: selector,
-        mScope: scope,
-        mElement: kAudioObjectPropertyElementMain
-    )
+    var address = propertyAddress(selector, scope: scope)
     var value: UInt32 = 0
     var size = UInt32(MemoryLayout<UInt32>.size)
     let status = AudioObjectGetPropertyData(id, &address, 0, nil, &size, &value)
@@ -757,11 +745,7 @@ func deviceFloat64(
     _ selector: AudioObjectPropertySelector,
     _ scope: AudioObjectPropertyScope
 ) -> Double? {
-    var address = AudioObjectPropertyAddress(
-        mSelector: selector,
-        mScope: scope,
-        mElement: kAudioObjectPropertyElementMain
-    )
+    var address = propertyAddress(selector, scope: scope)
     var value: Float64 = 0
     var size = UInt32(MemoryLayout<Float64>.size)
     let status = AudioObjectGetPropertyData(id, &address, 0, nil, &size, &value)
@@ -771,11 +755,7 @@ func deviceFloat64(
 /// Latency of a device's first stream in `scope`, which the HAL reports apart
 /// from the device's own.
 func firstStreamLatency(_ id: AudioObjectID, _ scope: AudioObjectPropertyScope) -> UInt32? {
-    var address = AudioObjectPropertyAddress(
-        mSelector: kAudioDevicePropertyStreams,
-        mScope: scope,
-        mElement: kAudioObjectPropertyElementMain
-    )
+    var address = propertyAddress(kAudioDevicePropertyStreams, scope: scope)
     var size: UInt32 = 0
     guard AudioObjectGetPropertyDataSize(id, &address, 0, nil, &size) == noErr,
           size >= UInt32(MemoryLayout<AudioStreamID>.size) else { return nil }
