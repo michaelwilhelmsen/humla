@@ -51,6 +51,7 @@ const ALLOWED: &[&str] = &[
     "onboarding_skipped",
     "onboarding_reached_welcome",
     "onboarding_reached_permissions",
+    "onboarding_reached_meetings",
     "onboarding_reached_language",
     "onboarding_reached_transcription",
     "onboarding_reached_summary",
@@ -163,7 +164,7 @@ mod tests {
     #[test]
     fn every_onboarding_step_has_an_event() {
         // Mirrors STEP_ORDER in src/pages/onboarding/types.ts.
-        for step in ["welcome", "permissions", "language", "transcription", "summary", "cloud", "done"] {
+        for step in ["welcome", "permissions", "meetings", "language", "transcription", "summary", "cloud", "done"] {
             let ev = format!("onboarding_reached_{step}");
             assert!(ALLOWED.contains(&ev.as_str()), "missing event for step {step}");
         }

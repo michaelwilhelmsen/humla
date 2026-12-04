@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import { ipc } from "../lib/ipc";
 import { useNotesStore } from "../lib/store";
 import { NemotronOffer } from "../components/NemotronOffer";
+import { MeetingNotice } from "../components/MeetingNotice";
 import { ReleaseNotes } from "../components/ReleaseNotes";
 import { SystemAudioOffer } from "../components/SystemAudioOffer";
 import humlaIcon from "../../src-tauri/icons/icon.png";
@@ -50,6 +51,7 @@ export function Home() {
           </button>
         </div>
         <SystemAudioOffer />
+        <MeetingNotice />
         <NemotronOffer />
         <ReleaseNotes />
       </div>

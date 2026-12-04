@@ -176,6 +176,9 @@ export type SettingsKey =
   // "declined" once the Home card offering System Audio Recording to a Screen
   // Recording user was turned down.
   | "system_audio_offer"
+  // "seen" once the explanation of meeting detection (#88) was shown, in the
+  // onboarding wizard or as Home's card.
+  | "meeting_notice"
   | "keep_audio"
   // Skip transcription while recording and run it later from the note's
   // Transcribe action (#146). Only ever in force while `keep_audio` is on —

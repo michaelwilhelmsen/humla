@@ -21,7 +21,7 @@ discover missing setup, and a failed first recording is unrecoverable — onboar
 |---|----------|--------|
 | 1 | Philosophy | Full setup wizard before first use; downloads parallelized in background |
 | 2 | Trigger / escape | Skippable with persistent nag chip; existing installs grandfathered; resumable |
-| 3 | Step order | Welcome → Permissions → Language → Transcription → AI Summary → Cloud → Summary screen |
+| 3 | Step order | Welcome → Permissions → Meetings (macOS 14+) → Language → Transcription → AI Summary → Cloud → Summary screen |
 | 4 | Transcription default | On-device (local Whisper) recommended; two-card fork; Intel Macs flip recommendation to cloud |
 | 5 | Permissions | Mic required; screen recording skippable ("in-person only" framing); wizard owns the restart |
 | 6 | Cloud depth | Full funnel (signup → workspace → Stripe checkout) with free-path default; cloud = teams only |
@@ -51,7 +51,7 @@ discover missing setup, and a failed first recording is unrecoverable — onboar
 ## Presentation
 
 Full-window takeover: a guard in `App.tsx` renders `<Onboarding />` instead of `<Layout />` while
-onboarding is incomplete. No sidebar, no top bar. **Soft progress bar** across the top (7 screens,
+onboarding is incomplete. No sidebar, no top bar. **Soft progress bar** across the top (8 screens, 7 before macOS 14,
 but three are near-instant; numbered steps make short flows feel long). Back navigation allowed.
 "Skip setup" tucked in a corner. Rejected alternatives: modal-over-app (shows the empty app behind
 a dialog, invites dismiss-and-poke-around, recreating the broken-default trap) and a separate Tauri
@@ -88,6 +88,16 @@ focus — the user returns from System Settings and the pill has flipped).
 - **Restart owned by the wizard**: persist `onboarding_step` *before* showing a "Restart Humla"
   button (Tauri process relaunch API). Resume lands on step 3. The user must never discover the
   restart requirement on their own.
+
+### 2a. Meetings (#88)
+
+Explains meeting detection once: "Humla can notice your meetings" / "Let Humla offer to take notes
+when you start a meeting. It never starts recording on its own." A **Detect meetings** switch
+(`auto_detect_meetings`, on) and, while it's on, a notifications row when macOS has never been
+asked (**Allow notifications**) or notifications are off (the consequence, **Open System
+Settings**): the offer is a notification that never asks macOS itself. Reaching the step writes
+`meeting_notice = seen`; an install that finished setup without meeting it gets Home's one-time
+card instead (`MeetingNotice`). Passed over both ways on macOS 13 (`walkedSteps`).
 
 ### 3. Meeting language
 
