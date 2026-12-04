@@ -87,6 +87,16 @@ pub(crate) fn install(app: &AppHandle) {
 /// Posts notification `id` with a button per action. Asks macOS first when
 /// nothing has been answered yet, and drops it when notifications are off.
 pub(crate) fn notify(app: &AppHandle, id: &str, title: &str, body: &str, actions: &[Action]) {
+    post(app, id, title, body, actions, Asking::Allowed);
+}
+
+/// [`notify`] for something the user didn't set out to be told about: left
+/// out while nothing has been answered, rather than raising macOS's prompt.
+pub(crate) fn notify_unasked(app: &AppHandle, id: &str, title: &str, body: &str, actions: &[Action]) {
+    post(app, id, title, body, actions, Asking::Never);
+}
+
+fn post(app: &AppHandle, id: &str, title: &str, body: &str, actions: &[Action], asking: Asking) {
     WAITING.lock().ask(id);
     let app = app.clone();
     let notification = Notification {
@@ -94,6 +104,7 @@ pub(crate) fn notify(app: &AppHandle, id: &str, title: &str, body: &str, actions
         title: title.to_owned(),
         body: body.to_owned(),
         actions: actions.to_vec(),
+        asking,
     };
     tauri::async_runtime::spawn(async move { deliver(&app, notification).await });
 }
@@ -112,6 +123,14 @@ struct Notification {
     title: String,
     body: String,
     actions: Vec<Action>,
+    asking: Asking,
+}
+
+/// Whether a notification may raise macOS's prompt while nothing has been answered.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Asking {
+    Allowed,
+    Never,
 }
 
 /// Held while deciding a route, so a second notification waits for the answer
@@ -127,10 +146,10 @@ async fn deliver(app: &AppHandle, notification: Notification) {
     let center = Center::get();
     let chosen = {
         let _deciding = DECIDING.lock().await;
-        let chosen = route(center.is_some(), status().await);
+        let chosen = route(center.is_some(), status().await, notification.asking);
         if chosen == Route::AskFirst {
             request().await;
-            route(center.is_some(), status().await)
+            route(center.is_some(), status().await, notification.asking)
         } else {
             chosen
         }
@@ -163,6 +182,9 @@ async fn deliver(app: &AppHandle, notification: Notification) {
         }
         Route::AskFirst => {
             eprintln!("[notifications] macOS's prompt went unanswered, so nothing was posted");
+        }
+        Route::Unasked => {
+            eprintln!("[notifications] Humla may not notify yet and this one doesn't ask, so it wasn't posted");
         }
         Route::Drop => say_once(&SAID_OFF, "notifications are off for Humla, so none are posted"),
     }
@@ -264,19 +286,22 @@ enum Route {
     Post,
     /// Nothing has been answered yet: ask macOS, then post.
     AskFirst,
+    /// Nothing has been answered yet, and this notification may not ask.
+    Unasked,
     /// The plugin's plain banner, with no buttons and no clicks.
     Plain,
     /// Notifications are off for Humla.
     Drop,
 }
 
-fn route(bundled: bool, authorization: Authorization) -> Route {
+fn route(bundled: bool, authorization: Authorization, asking: Asking) -> Route {
     if !bundled {
         return Route::Plain;
     }
     match authorization {
         Authorization::Granted | Authorization::Unknown => Route::Post,
-        Authorization::NotDetermined => Route::AskFirst,
+        Authorization::NotDetermined if asking == Asking::Allowed => Route::AskFirst,
+        Authorization::NotDetermined => Route::Unasked,
         Authorization::Denied => Route::Drop,
     }
 }
@@ -346,28 +371,36 @@ mod tests {
     fn outside_an_app_bundle_only_the_plain_banner_is_posted() {
         use Authorization::*;
         for answer in [Granted, Denied, NotDetermined, Unknown] {
-            assert_eq!(route(false, answer), Route::Plain, "{answer:?}");
+            assert_eq!(route(false, answer, Asking::Allowed), Route::Plain, "{answer:?}");
         }
     }
 
     #[test]
     fn an_app_allowed_to_notify_posts() {
-        assert_eq!(route(true, Authorization::Granted), Route::Post);
+        assert_eq!(route(true, Authorization::Granted, Asking::Allowed), Route::Post);
     }
 
     #[test]
     fn an_app_macos_never_asked_asks_before_it_posts() {
-        assert_eq!(route(true, Authorization::NotDetermined), Route::AskFirst);
+        assert_eq!(route(true, Authorization::NotDetermined, Asking::Allowed), Route::AskFirst);
+    }
+
+    #[test]
+    fn one_that_may_not_ask_is_left_out_until_macos_has_an_answer() {
+        assert_eq!(route(true, Authorization::NotDetermined, Asking::Never), Route::Unasked);
+        assert_eq!(route(true, Authorization::Granted, Asking::Never), Route::Post);
+        assert_eq!(route(true, Authorization::Denied, Asking::Never), Route::Drop);
+        assert_eq!(route(false, Authorization::NotDetermined, Asking::Never), Route::Plain);
     }
 
     #[test]
     fn notifications_turned_off_are_dropped() {
-        assert_eq!(route(true, Authorization::Denied), Route::Drop);
+        assert_eq!(route(true, Authorization::Denied, Asking::Allowed), Route::Drop);
     }
 
     #[test]
     fn an_answer_macos_didnt_give_in_time_still_posts() {
-        assert_eq!(route(true, Authorization::Unknown), Route::Post);
+        assert_eq!(route(true, Authorization::Unknown, Asking::Allowed), Route::Post);
     }
 
     #[test]

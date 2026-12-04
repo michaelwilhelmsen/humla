@@ -393,6 +393,7 @@ fn emit_phase(app: &AppHandle, status: RecordingStatus) {
     // from each call site: this is the one funnel every phase change already
     // goes through, so the menu bar can't drift out of step with the pipeline.
     crate::menubar::on_phase(app, phase);
+    crate::auto_detect::on_phase(app, phase);
 }
 
 /// Per-note (re)diarize lifecycle (#187), on its own channel for the same

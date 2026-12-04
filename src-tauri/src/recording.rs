@@ -730,6 +730,12 @@ impl LiveCapture {
         !self.starting && self.note_id.is_none() && self.stop_in_progress().is_none()
     }
 
+    /// The take being captured: none from the moment a stop begins.
+    pub fn take_recording(&self) -> Option<&str> {
+        let recording = self.note_id.is_some() && self.stop_in_progress().is_none();
+        self.session_id.as_deref().filter(|_| recording)
+    }
+
     /// Move the slot into its stop sequence and return the note it holds.
     /// `note_id` deliberately stays set — the tail of the transcript keeps
     /// appending live through the drain — so `Draining` is what refuses a new
@@ -1495,6 +1501,8 @@ pub enum SidecarEvent {
     Stopped,
     Paused,
     Resumed,
+    /// The Mac is going to sleep. Rust pauses, so the phase has one owner.
+    Sleep,
     Heartbeat {
         mic_frames: u64,
         sys_frames: u64,
@@ -2470,6 +2478,12 @@ mod tests {
             }
             _ => panic!("expected Diagnostic variant"),
         }
+    }
+
+    #[test]
+    fn the_mac_going_to_sleep_reaches_the_reader() {
+        let json = r#"{"event":"sleep"}"#;
+        assert!(matches!(serde_json::from_str::<SidecarEvent>(json).unwrap(), SidecarEvent::Sleep));
     }
 
     #[test]

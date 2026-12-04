@@ -1569,6 +1569,10 @@ pub(super) async fn dispatch_sidecar_event(
             emit_status(app, Some(note_id), Phase::Recording);
             false
         }
+        SidecarEvent::Sleep => {
+            crate::auto_detect::slept(app);
+            false
+        }
         SidecarEvent::Heartbeat { mic_frames, sys_frames, chunks, mic_peak, sys_peak, input_device } => {
             let _ = app.emit("recording_diagnostic", DiagnosticPayload {
                 note_id: note_id.to_string(),

@@ -1376,6 +1376,13 @@ resumeSrc.setEventHandler { resumeCapture() }
 if !isImport {
     pauseSrc.resume()
     resumeSrc.resume()
+    // Sleep pauses every recording. Rust pauses it, so the session's phase has
+    // one owner; the notification center keeps the observer for the process's life.
+    _ = NSWorkspace.shared.notificationCenter.addObserver(
+        forName: NSWorkspace.willSleepNotification, object: nil, queue: .main
+    ) { _ in
+        emit(["event": "sleep"])
+    }
 }
 
 // MARK: - Audio device / configuration change recovery

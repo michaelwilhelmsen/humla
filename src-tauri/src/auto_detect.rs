@@ -1,5 +1,7 @@
-//! What Humla does with a meeting the monitor detected (#83): a prompt to take
-//! notes, and the recording it starts (#86).
+//! What Humla does around a meeting the monitor detected (#83): a prompt to
+//! take notes and the recording it starts (#86), then pausing that recording
+//! when the meeting ends and offering to summarize it (#87). Any recording,
+//! detected or not, pauses when the Mac goes to sleep.
 //!
 //! Accepting the prompt follows the record hotkey's rule (`menubar`): with the
 //! window on screen it asks the window which note is open
@@ -7,7 +9,7 @@
 //! the window hidden it records into a new note.
 
 use std::collections::{HashMap, HashSet};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use parking_lot::Mutex;
 use serde::Deserialize;
@@ -15,19 +17,33 @@ use tauri::{AppHandle, Emitter, Listener, Manager};
 
 use crate::notifications::{self, Action};
 use crate::recording::Phase;
-use crate::{db, menubar, sessions, AppState};
+use crate::{commands, db, menubar, sessions, AppState};
 
 /// Asks the window which note to record a meeting into.
 const TAKE_NOTES_EVENT: &str = "meeting://take-notes";
 const TAKE_NOTES_ACTION: &str = "take-notes";
+// One live take at a time, so each of these is posted under one id.
+const ENDED_ID: &str = "meeting-ended";
+const SUMMARIZE_ACTION: &str = "summarize";
+const PAUSED_ID: &str = "recording-paused";
+const RESUME_ACTION: &str = "resume";
 
 #[derive(Default)]
 struct AutoDetect {
     prompts: Mutex<Prompts>,
     /// A prompt accepted while the window was on screen, until it answers.
-    accepted: Mutex<Option<Origin>>,
-    /// The meeting app behind the take a prompt started, by take id.
-    recording: Mutex<Option<(String, Origin)>>,
+    accepted: Mutex<Option<AppOnMic>>,
+    follow: Mutex<Follow>,
+    after_save: Mutex<AfterSave>,
+}
+
+/// What waits for the live take's stop chain to land on Idle.
+#[derive(Default)]
+struct AfterSave {
+    /// A meeting that began as the take was being saved, to prompt for.
+    next: Option<Origin>,
+    /// The take's note, to summarize.
+    summarize: Option<String>,
 }
 
 /// Before the monitor starts, whose events land here, and in `setup`, where a
@@ -39,19 +55,26 @@ pub(crate) fn install(app: &AppHandle) {
         #[derive(Deserialize)]
         struct Click {
             id: String,
+            action: Option<String>,
         }
         if let Ok(click) = serde_json::from_str::<Click>(event.payload()) {
-            clicked(&handle, &click.id);
+            clicked(&handle, &click.id, click.action.as_deref());
         }
     });
 }
 
 /// A meeting app took the microphone.
 pub(crate) fn started(app: &AppHandle, origin: Origin) {
+    let Some(state) = app.try_state::<AutoDetect>() else { return };
+    let live = Live::read(app);
+    let step = state.follow.lock().app_started(&origin, &live, SystemTime::now());
+    if step != Step::Nothing {
+        carry_out(app, step);
+        return;
+    }
     if !capture_idle(app) {
         return;
     }
-    let Some(state) = app.try_state::<AutoDetect>() else { return };
     let Some(id) = state.prompts.lock().prompt(origin.clone(), Instant::now()) else { return };
     eprintln!("[auto-detect] {} ({}) took the microphone", origin.app_name, origin.app_id);
     let take_notes = Action { id: TAKE_NOTES_ACTION.into(), title: "Take notes".into() };
@@ -62,22 +85,11 @@ pub(crate) fn started(app: &AppHandle, origin: Origin) {
 pub(crate) fn stopped(app: &AppHandle, origin: &Origin) {
     let pid = origin.pid;
     release(app, |prompts, now| prompts.release(pid, now));
-    let live_take = {
-        let app_state = app.state::<AppState>();
-        let capture = app_state.recording.lock();
-        capture.note_id.as_ref().and(capture.session_id.clone())
-    };
     let Some(state) = app.try_state::<AutoDetect>() else { return };
-    let mut recording = state.recording.lock();
-    match recording.as_ref() {
-        Some((take, from)) if live_take.as_ref() == Some(take) => {
-            if from.pid == pid {
-                eprintln!("[auto-detect] {}, which started this recording, let go of the microphone", from.app_name);
-            }
-        }
-        Some(_) => *recording = None,
-        None => {}
-    }
+    state.after_save.lock().next.take_if(|next| next.pid == pid);
+    let live = Live::read(app);
+    let step = state.follow.lock().app_stopped(origin, &live);
+    carry_out(app, step);
 }
 
 /// The monitor stopped: no app is known to hold the microphone any longer.
@@ -99,6 +111,106 @@ fn release(app: &AppHandle, release: impl FnOnce(&mut Prompts, Instant)) {
     });
 }
 
+/// The Mac is going to sleep: pause the live take, and offer to resume it
+/// without raising macOS's prompt, since nobody asked to hear about this.
+pub(crate) fn slept(app: &AppHandle) {
+    let live = Live::read(app);
+    if live.take.is_none() || live.paused {
+        return;
+    }
+    let Some(state) = app.try_state::<AutoDetect>() else { return };
+    let step = state.follow.lock().slept(&live, SystemTime::now());
+    if step != Step::Nothing {
+        carry_out(app, step);
+        return;
+    }
+    if let Err(e) = commands::recording_pause(app.state()) {
+        eprintln!("[auto-detect] couldn't pause for sleep: {e}");
+        state.follow.lock().recording(&live);
+        return;
+    }
+    let resume = Action { id: RESUME_ACTION.into(), title: "Resume".into() };
+    notifications::notify_unasked(app, PAUSED_ID, "Recording paused", "Your Mac went to sleep", &[resume]);
+}
+
+/// Follows the live capture's phases: the take recording again takes back the
+/// pause notifications, and its stop chain landing on Idle runs what waited
+/// for it.
+pub(crate) fn on_phase(app: &AppHandle, phase: Phase) {
+    let Some(state) = app.try_state::<AutoDetect>() else { return };
+    match phase {
+        Phase::Recording => {
+            let live = Live::read(app);
+            state.follow.lock().recording(&live);
+        }
+        Phase::Idle if app.state::<AppState>().recording.lock().is_idle() => {
+            let after = std::mem::take(&mut *state.after_save.lock());
+            if let Some(note_id) = after.summarize {
+                let app = app.clone();
+                tauri::async_runtime::spawn(async move {
+                    if let Err(e) = commands::summarize_note(app.clone(), note_id).await {
+                        menubar::notify(&app, "Couldn't summarize", &e);
+                    }
+                });
+            }
+            if let Some(origin) = after.next {
+                started(app, origin);
+            }
+        }
+        _ => return,
+    }
+    notifications::dismiss(ENDED_ID);
+    notifications::dismiss(PAUSED_ID);
+}
+
+fn carry_out(app: &AppHandle, step: Step) {
+    match step {
+        Step::Nothing => {}
+        Step::PauseLater(leaving) => {
+            let app = app.clone();
+            tauri::async_runtime::spawn(async move {
+                tokio::time::sleep(Follow::LEAVE).await;
+                let live = Live::read(&app);
+                let step = app.state::<AutoDetect>().follow.lock().pause_due(leaving, &live, SystemTime::now());
+                carry_out(&app, step);
+            });
+        }
+        Step::Pause => {
+            if let Err(e) = commands::recording_pause(app.state()) {
+                eprintln!("[auto-detect] couldn't pause the ended meeting: {e}");
+                let live = Live::read(app);
+                app.state::<AutoDetect>().follow.lock().recording(&live);
+                return;
+            }
+            eprintln!("[auto-detect] the meeting ended; recording paused");
+            let summarize = Action { id: SUMMARIZE_ACTION.into(), title: "Summarize".into() };
+            notifications::notify(app, ENDED_ID, "Meeting ended", "Recording paused", &[summarize]);
+        }
+        Step::Resume => {
+            eprintln!("[auto-detect] the meeting app is back; resuming");
+            if let Err(e) = commands::recording_resume(app.state()) {
+                eprintln!("[auto-detect] couldn't resume: {e}");
+            }
+        }
+        Step::Finish(next) => {
+            eprintln!("[auto-detect] {} began another meeting; saving this one", next.app_name);
+            app.state::<AutoDetect>().after_save.lock().next = Some(next);
+            finish(app);
+        }
+    }
+}
+
+/// Saves the live take; what was to follow it is dropped if it can't be.
+fn finish(app: &AppHandle) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        if let Err(e) = commands::recording_stop(app.clone(), app.state()).await {
+            *app.state::<AutoDetect>().after_save.lock() = AfterSave::default();
+            menubar::notify(&app, "Couldn't stop recording", &e);
+        }
+    });
+}
+
 /// Nothing is starting, recording or stopping, from the window or the menu
 /// bar, so accepting can start a recording.
 fn capture_idle(app: &AppHandle) -> bool {
@@ -106,18 +218,53 @@ fn capture_idle(app: &AppHandle) -> bool {
     slot_idle && menubar::current_phase(app) == Some(Phase::Idle)
 }
 
+fn clicked(app: &AppHandle, id: &str, action: Option<&str>) {
+    match (id, action) {
+        (ENDED_ID, Some(SUMMARIZE_ACTION)) => summarize(app),
+        (PAUSED_ID, Some(RESUME_ACTION)) => resume(app),
+        // Summarizing ends the meeting and starts paid inference: only the button does.
+        (ENDED_ID | PAUSED_ID, _) => menubar::show_main_window(app),
+        _ => take_notes(app, id),
+    }
+}
+
+/// Saves the live take, or lets a stop already under way finish, then
+/// summarizes its note.
+fn summarize(app: &AppHandle) {
+    let (note_id, stopping) = {
+        let state = app.state::<AppState>();
+        let capture = state.recording.lock();
+        (capture.note_id.clone(), capture.stop_in_progress().is_some())
+    };
+    let Some(note_id) = note_id else { return };
+    app.state::<AutoDetect>().after_save.lock().summarize = Some(note_id);
+    if !stopping {
+        finish(app);
+    }
+}
+
+fn resume(app: &AppHandle) {
+    let live = Live::read(app);
+    if live.take.is_none() || !live.paused {
+        return;
+    }
+    if let Err(e) = commands::recording_resume(app.state()) {
+        menubar::notify(app, "Couldn't resume recording", &e);
+    }
+}
+
 /// The body and the button both accept.
-fn clicked(app: &AppHandle, id: &str) {
+fn take_notes(app: &AppHandle, id: &str) {
     let Some(state) = app.try_state::<AutoDetect>() else { return };
-    let Some(origin) = state.prompts.lock().accept(id) else { return };
+    let Some(on_mic) = state.prompts.lock().accept(id) else { return };
     if menubar::main_window_visible(app) {
-        *state.accepted.lock() = Some(origin);
+        *state.accepted.lock() = Some(on_mic);
         let _ = app.emit(TAKE_NOTES_EVENT, ());
         return;
     }
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
-        if let Err(e) = record(&app, origin, None).await {
+        if let Err(e) = record(&app, on_mic, None).await {
             menubar::notify(&app, "Couldn't start recording", &e);
         }
     });
@@ -126,11 +273,11 @@ fn clicked(app: &AppHandle, id: &str) {
 /// The window's answer to [`TAKE_NOTES_EVENT`]: `open` is the note on screen.
 pub(crate) async fn record_accepted(app: &AppHandle, open: Option<String>) -> Result<db::Note, String> {
     let accepted = app.state::<AutoDetect>().accepted.lock().take();
-    let origin = accepted.ok_or("The meeting prompt has expired.")?;
-    record(app, origin, open).await
+    let on_mic = accepted.ok_or("The meeting prompt has expired.")?;
+    record(app, on_mic, open).await
 }
 
-async fn record(app: &AppHandle, origin: Origin, open: Option<String>) -> Result<db::Note, String> {
+async fn record(app: &AppHandle, on_mic: AppOnMic, open: Option<String>) -> Result<db::Note, String> {
     if !menubar::claim_start(app) {
         return Err("Already recording.".into());
     }
@@ -141,7 +288,7 @@ async fn record(app: &AppHandle, origin: Origin, open: Option<String>) -> Result
     menubar::start_recording(app, note_id.clone(), !menubar::main_window_visible(app)).await?;
     let take = app.state::<AppState>().recording.lock().session_id.clone();
     if let Some(take) = take {
-        *app.state::<AutoDetect>().recording.lock() = Some((take, origin));
+        app.state::<AutoDetect>().follow.lock().start(take, on_mic);
     }
     db::get_note(&app.state::<AppState>().db.lock(), &note_id).map_err(|e| e.to_string())
 }
@@ -161,6 +308,39 @@ pub(crate) struct Origin {
     pub pid: u32,
 }
 
+/// A meeting app on the microphone: the process that last took it, and every
+/// one of the app's processes holding it.
+#[derive(Clone, Debug)]
+pub(crate) struct AppOnMic {
+    origin: Origin,
+    holders: HashSet<u32>,
+}
+
+impl AppOnMic {
+    fn new(origin: Origin) -> AppOnMic {
+        AppOnMic { holders: HashSet::from([origin.pid]), origin }
+    }
+
+    fn is_app_of(&self, origin: &Origin) -> bool {
+        self.origin.app_id == origin.app_id
+    }
+
+    /// `origin`, one of this app's processes, took the microphone.
+    fn took(&mut self, origin: Origin) {
+        self.holders.insert(origin.pid);
+        self.origin = origin;
+    }
+
+    /// `pid` let go; true when that leaves none of the app's processes on the microphone.
+    fn let_go(&mut self, pid: u32) -> bool {
+        self.holders.remove(&pid) && self.holders.is_empty()
+    }
+
+    fn let_go_all(&mut self) {
+        self.holders.clear();
+    }
+}
+
 /// The meeting prompts on screen, and when each app last had one.
 #[derive(Default)]
 pub(crate) struct Prompts {
@@ -169,10 +349,8 @@ pub(crate) struct Prompts {
 }
 
 struct Shown {
-    origin: Origin,
-    /// The app's processes on the microphone.
-    holders: HashSet<u32>,
-    /// When the last of them let go.
+    on_mic: AppOnMic,
+    /// When the last of the app's processes let go.
     released: Option<Instant>,
 }
 
@@ -185,10 +363,9 @@ impl Prompts {
     /// The id to post a prompt for `origin` under. `None` when its app has a
     /// prompt already, which now offers `origin`, or had one in the last minute.
     pub(crate) fn prompt(&mut self, origin: Origin, now: Instant) -> Option<String> {
-        if let Some(shown) = self.shown.values_mut().find(|s| s.origin.app_id == origin.app_id) {
-            shown.holders.insert(origin.pid);
+        if let Some(shown) = self.shown.values_mut().find(|s| s.on_mic.is_app_of(&origin)) {
+            shown.on_mic.took(origin);
             shown.released = None;
-            shown.origin = origin;
             return None;
         }
         if let Some(last) = self.last_prompted.get(&origin.app_id) {
@@ -198,20 +375,19 @@ impl Prompts {
         }
         self.last_prompted.insert(origin.app_id.clone(), now);
         let id = format!("meeting-detected:{}", uuid::Uuid::new_v4());
-        let holders = HashSet::from([origin.pid]);
-        self.shown.insert(id.clone(), Shown { origin, holders, released: None });
+        self.shown.insert(id.clone(), Shown { on_mic: AppOnMic::new(origin), released: None });
         Some(id)
     }
 
-    /// The meeting behind prompt `id`, once: a prompt starts one recording.
-    pub(crate) fn accept(&mut self, id: &str) -> Option<Origin> {
-        self.shown.remove(id).map(|shown| shown.origin)
+    /// The app behind prompt `id`, once: a prompt starts one recording.
+    pub(crate) fn accept(&mut self, id: &str) -> Option<AppOnMic> {
+        self.shown.remove(id).map(|shown| shown.on_mic)
     }
 
     /// `pid` let go of the microphone.
     pub(crate) fn release(&mut self, pid: u32, now: Instant) {
         for shown in self.shown.values_mut() {
-            if shown.holders.remove(&pid) && shown.holders.is_empty() {
+            if shown.on_mic.let_go(pid) {
                 shown.released = Some(now);
             }
         }
@@ -220,7 +396,7 @@ impl Prompts {
     /// The monitor stopped, so nothing is known to hold the microphone.
     pub(crate) fn release_all(&mut self, now: Instant) {
         for shown in self.shown.values_mut() {
-            shown.holders.clear();
+            shown.on_mic.let_go_all();
             shown.released.get_or_insert(now);
         }
     }
@@ -237,6 +413,159 @@ impl Prompts {
             self.shown.remove(id);
         }
         gone
+    }
+}
+
+/// The live take, as the capture slot and the menu bar hold it.
+pub(crate) struct Live {
+    pub take: Option<String>,
+    pub paused: bool,
+}
+
+impl Live {
+    fn read(app: &AppHandle) -> Live {
+        let take = app.state::<AppState>().recording.lock().take_recording().map(str::to_owned);
+        Live { take, paused: menubar::current_phase(app) == Some(Phase::Paused) }
+    }
+}
+
+/// The meeting behind the take a prompt started, for as long as that take is live.
+#[derive(Default)]
+pub(crate) struct Follow(Option<Followed>);
+
+struct Followed {
+    take: String,
+    on_mic: AppOnMic,
+    /// Another meeting app on the microphone meanwhile, the meeting that comes next.
+    other: Option<AppOnMic>,
+    stage: Stage,
+    /// How many times its app has let go, so a pause it came back before is void.
+    leavings: u64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Stage {
+    InMeeting,
+    /// Its app let go of the microphone; the take pauses unless it comes back.
+    Leaving(u64),
+    /// Paused: by Humla at that time, because the meeting ended or the Mac
+    /// slept, or by the user (`None`), theirs to resume.
+    Paused(Option<SystemTime>),
+}
+
+/// What to do with the followed take.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum Step {
+    Nothing,
+    /// Ask [`Follow::pause_due`] again after [`Follow::LEAVE`].
+    PauseLater(u64),
+    /// Pause, and offer to summarize.
+    Pause,
+    Resume,
+    /// Save the take, and prompt for the meeting `Origin` began once it is saved.
+    Finish(Origin),
+}
+
+impl Follow {
+    /// How long the take records on after its app lets go. Meeting apps mute
+    /// in software and keep the microphone, so leaving or a device switch is
+    /// what lets go.
+    pub(crate) const LEAVE: Duration = Duration::from_secs(3);
+    /// How long after Humla paused it the same app taking the microphone again
+    /// resumes the take, rather than counting as a new meeting. Wall-clock, as
+    /// `Instant` stands still while the Mac sleeps.
+    const REJOIN: Duration = Duration::from_secs(5 * 60);
+
+    pub(crate) fn start(&mut self, take: String, on_mic: AppOnMic) {
+        self.0 = Some(Followed { take, on_mic, other: None, stage: Stage::InMeeting, leavings: 0 });
+    }
+
+    /// The followed take while it is the live one; forgotten once it isn't.
+    fn followed_live(&mut self, live: &Live) -> Option<&mut Followed> {
+        if self.0.as_ref().is_some_and(|f| live.take.as_ref() != Some(&f.take)) {
+            self.0 = None;
+        }
+        self.0.as_mut()
+    }
+
+    pub(crate) fn app_started(&mut self, origin: &Origin, live: &Live, now: SystemTime) -> Step {
+        let Some(followed) = self.followed_live(live) else { return Step::Nothing };
+        let same_app = followed.on_mic.is_app_of(origin);
+        if same_app {
+            followed.on_mic.took(origin.clone());
+        }
+        match (followed.stage, same_app) {
+            (Stage::InMeeting, true) => Step::Nothing,
+            (Stage::InMeeting, false) => {
+                match &mut followed.other {
+                    Some(other) if other.is_app_of(origin) => other.took(origin.clone()),
+                    other => *other = Some(AppOnMic::new(origin.clone())),
+                }
+                Step::Nothing
+            }
+            (Stage::Leaving(_) | Stage::Paused(None), true) => {
+                followed.stage = Stage::InMeeting;
+                Step::Nothing
+            }
+            (Stage::Paused(Some(at)), true) if now.duration_since(at).is_ok_and(|d| d < Self::REJOIN) => {
+                followed.stage = Stage::InMeeting;
+                Step::Resume
+            }
+            _ => {
+                self.0 = None;
+                Step::Finish(origin.clone())
+            }
+        }
+    }
+
+    pub(crate) fn app_stopped(&mut self, origin: &Origin, live: &Live) -> Step {
+        let Some(followed) = self.followed_live(live) else { return Step::Nothing };
+        if !followed.on_mic.is_app_of(origin) {
+            followed.other.take_if(|other| other.is_app_of(origin) && other.let_go(origin.pid));
+            return Step::Nothing;
+        }
+        if !followed.on_mic.let_go(origin.pid) || followed.stage != Stage::InMeeting {
+            return Step::Nothing;
+        }
+        followed.leavings += 1;
+        followed.stage = Stage::Leaving(followed.leavings);
+        Step::PauseLater(followed.leavings)
+    }
+
+    /// The wait [`Step::PauseLater`] asked for is over.
+    pub(crate) fn pause_due(&mut self, leaving: u64, live: &Live, now: SystemTime) -> Step {
+        let Some(followed) = self.followed_live(live) else { return Step::Nothing };
+        if followed.stage != Stage::Leaving(leaving) {
+            return Step::Nothing;
+        }
+        if let Some(other) = followed.other.take() {
+            self.0 = None;
+            return Step::Finish(other.origin);
+        }
+        if live.paused {
+            followed.stage = Stage::Paused(None);
+            return Step::Nothing;
+        }
+        followed.stage = Stage::Paused(Some(now));
+        Step::Pause
+    }
+
+    /// Humla is pausing the live take for sleep. A meeting its app had just
+    /// left has ended, so that pause is [`Step::Pause`].
+    pub(crate) fn slept(&mut self, live: &Live, now: SystemTime) -> Step {
+        let Some(followed) = self.followed_live(live) else { return Step::Nothing };
+        let ended = matches!(followed.stage, Stage::Leaving(_));
+        followed.stage = Stage::Paused(Some(now));
+        if ended { Step::Pause } else { Step::Nothing }
+    }
+
+    /// The live take is recording: resumed by anyone, or never paused at all.
+    pub(crate) fn recording(&mut self, live: &Live) {
+        if let Some(followed) = self.followed_live(live) {
+            if matches!(followed.stage, Stage::Paused(_)) {
+                followed.stage = Stage::InMeeting;
+            }
+        }
     }
 }
 
@@ -266,7 +595,7 @@ pub(crate) fn destination(open: Option<OpenNote>) -> Destination {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::time::{Duration, Instant};
+    use std::time::{Duration, Instant, SystemTime};
 
     fn zoom(pid: u32) -> Origin {
         Origin { app_id: "us.zoom.xos".into(), app_name: "Zoom".into(), pid }
@@ -293,7 +622,7 @@ mod tests {
         prompts.release(100, start + secs(5));
         assert!(prompts.prompt(zoom(101), start + secs(10)).is_none());
         assert_eq!(prompts.expire(start + secs(300)), Vec::<String>::new());
-        assert_eq!(prompts.accept(&id), Some(zoom(101)));
+        assert_eq!(prompts.accept(&id).map(|m| m.origin), Some(zoom(101)));
     }
 
     #[test]
@@ -305,8 +634,8 @@ mod tests {
         prompts.release(100, start + secs(10));
         assert_eq!(prompts.expire(start + secs(69)), Vec::<String>::new());
         assert_eq!(prompts.expire(start + secs(70)), vec![on_zoom.clone()]);
-        assert_eq!(prompts.accept(&on_zoom), None);
-        assert_eq!(prompts.accept(&on_chrome), Some(chrome(200)));
+        assert_eq!(prompts.accept(&on_zoom).map(|m| m.origin), None);
+        assert_eq!(prompts.accept(&on_chrome).map(|m| m.origin), Some(chrome(200)));
     }
 
     #[test]
@@ -353,9 +682,9 @@ mod tests {
     fn accepting_a_prompt_hands_over_its_meeting_once() {
         let mut prompts = Prompts::default();
         let id = prompts.prompt(zoom(100), Instant::now()).expect("first prompt");
-        assert_eq!(prompts.accept(&id), Some(zoom(100)));
-        assert_eq!(prompts.accept(&id), None);
-        assert_eq!(prompts.accept("meeting-detected:someone-else"), None);
+        assert_eq!(prompts.accept(&id).map(|m| m.origin), Some(zoom(100)));
+        assert!(prompts.accept(&id).is_none());
+        assert!(prompts.accept("meeting-detected:someone-else").is_none());
     }
 
     fn open(sessions: usize, has_transcript: bool) -> Option<OpenNote> {
@@ -378,5 +707,172 @@ mod tests {
     #[test]
     fn with_no_note_open_the_meeting_gets_a_new_one() {
         assert_eq!(destination(None), Destination::New);
+    }
+
+    fn recording(take: &str) -> Live {
+        Live { take: Some(take.into()), paused: false }
+    }
+
+    fn paused(take: &str) -> Live {
+        Live { take: Some(take.into()), paused: true }
+    }
+
+    fn nothing_live() -> Live {
+        Live { take: None, paused: false }
+    }
+
+    fn following_zoom() -> Follow {
+        let mut follow = Follow::default();
+        follow.start("t1".into(), AppOnMic::new(zoom(100)));
+        follow
+    }
+
+    fn leaving(follow: &mut Follow, live: &Live) -> u64 {
+        match follow.app_stopped(&zoom(100), live) {
+            Step::PauseLater(leaving) => leaving,
+            step => panic!("expected a pause to wait, got {step:?}"),
+        }
+    }
+
+    /// Zoom let go, and the take paused at `at`.
+    fn ended(follow: &mut Follow, at: SystemTime) {
+        let leaving = leaving(follow, &recording("t1"));
+        assert_eq!(follow.pause_due(leaving, &recording("t1"), at), Step::Pause);
+    }
+
+    #[test]
+    fn the_take_pauses_a_moment_after_its_app_lets_go() {
+        let mut follow = following_zoom();
+        let leaving = leaving(&mut follow, &recording("t1"));
+        assert_eq!(follow.pause_due(leaving, &recording("t1"), SystemTime::now()), Step::Pause);
+    }
+
+    #[test]
+    fn the_app_back_within_the_moment_calls_the_pause_off() {
+        let mut follow = following_zoom();
+        let leaving = leaving(&mut follow, &recording("t1"));
+        assert_eq!(follow.app_started(&zoom(100), &recording("t1"), SystemTime::now()), Step::Nothing);
+        assert_eq!(follow.pause_due(leaving, &recording("t1"), SystemTime::now()), Step::Nothing);
+    }
+
+    #[test]
+    fn the_app_back_after_the_pause_resumes_the_take() {
+        let mut follow = following_zoom();
+        let at = SystemTime::now();
+        ended(&mut follow, at);
+        assert_eq!(follow.app_started(&zoom(100), &paused("t1"), at + secs(60)), Step::Resume);
+    }
+
+    #[test]
+    fn the_app_back_five_minutes_on_is_a_new_meeting() {
+        let mut follow = following_zoom();
+        let at = SystemTime::now();
+        ended(&mut follow, at);
+        assert_eq!(follow.app_started(&zoom(300), &paused("t1"), at + secs(300)), Step::Finish(zoom(300)));
+    }
+
+    #[test]
+    fn another_meeting_app_after_the_pause_saves_the_take_and_is_prompted_for() {
+        let mut follow = following_zoom();
+        let at = SystemTime::now();
+        ended(&mut follow, at);
+        assert_eq!(follow.app_started(&chrome(200), &paused("t1"), at + secs(10)), Step::Finish(chrome(200)));
+        assert_eq!(follow.app_started(&zoom(100), &paused("t1"), at + secs(20)), Step::Nothing);
+    }
+
+    #[test]
+    fn another_meeting_app_in_the_moment_before_the_pause_saves_the_take() {
+        let mut follow = following_zoom();
+        leaving(&mut follow, &recording("t1"));
+        assert_eq!(follow.app_started(&chrome(200), &recording("t1"), SystemTime::now()), Step::Finish(chrome(200)));
+    }
+
+    #[test]
+    fn another_meeting_app_joined_before_this_one_ends_is_prompted_for_once_it_does() {
+        let mut follow = following_zoom();
+        assert_eq!(follow.app_started(&chrome(200), &recording("t1"), SystemTime::now()), Step::Nothing);
+        let leaving = leaving(&mut follow, &recording("t1"));
+        assert_eq!(follow.pause_due(leaving, &recording("t1"), SystemTime::now()), Step::Finish(chrome(200)));
+    }
+
+    #[test]
+    fn another_meeting_app_that_came_and_went_changes_nothing() {
+        let mut follow = following_zoom();
+        assert_eq!(follow.app_started(&chrome(200), &recording("t1"), SystemTime::now()), Step::Nothing);
+        assert_eq!(follow.app_stopped(&chrome(200), &recording("t1")), Step::Nothing);
+        let leaving = leaving(&mut follow, &recording("t1"));
+        assert_eq!(follow.pause_due(leaving, &recording("t1"), SystemTime::now()), Step::Pause);
+    }
+
+    #[test]
+    fn a_take_stopped_by_hand_is_never_paused_later() {
+        let mut follow = following_zoom();
+        assert_eq!(follow.app_stopped(&zoom(100), &nothing_live()), Step::Nothing);
+        assert_eq!(follow.app_started(&zoom(100), &recording("t2"), SystemTime::now()), Step::Nothing);
+        assert_eq!(follow.app_stopped(&zoom(100), &recording("t2")), Step::Nothing);
+    }
+
+    #[test]
+    fn a_take_stopped_while_the_pause_waits_is_never_paused() {
+        let mut follow = following_zoom();
+        let leaving = leaving(&mut follow, &recording("t1"));
+        assert_eq!(follow.pause_due(leaving, &nothing_live(), SystemTime::now()), Step::Nothing);
+    }
+
+    #[test]
+    fn a_take_the_user_paused_is_theirs_to_resume() {
+        let mut follow = following_zoom();
+        let leaving = leaving(&mut follow, &paused("t1"));
+        assert_eq!(follow.pause_due(leaving, &paused("t1"), SystemTime::now()), Step::Nothing);
+        assert_eq!(follow.app_started(&zoom(100), &paused("t1"), SystemTime::now()), Step::Nothing);
+    }
+
+    #[test]
+    fn a_take_the_user_paused_is_saved_when_another_meeting_begins() {
+        let mut follow = following_zoom();
+        let leaving = leaving(&mut follow, &paused("t1"));
+        follow.pause_due(leaving, &paused("t1"), SystemTime::now());
+        assert_eq!(follow.app_started(&chrome(200), &paused("t1"), SystemTime::now()), Step::Finish(chrome(200)));
+    }
+
+    #[test]
+    fn the_meeting_ends_only_once_every_one_of_its_processes_lets_go() {
+        let mut follow = following_zoom();
+        assert_eq!(follow.app_started(&zoom(101), &recording("t1"), SystemTime::now()), Step::Nothing);
+        assert_eq!(follow.app_stopped(&zoom(100), &recording("t1")), Step::Nothing);
+        assert!(matches!(follow.app_stopped(&zoom(101), &recording("t1")), Step::PauseLater(_)));
+    }
+
+    #[test]
+    fn the_app_back_after_sleep_resumes_the_take() {
+        let mut follow = following_zoom();
+        let at = SystemTime::now();
+        assert_eq!(follow.slept(&recording("t1"), at), Step::Nothing);
+        assert_eq!(follow.app_started(&zoom(100), &paused("t1"), at + secs(120)), Step::Resume);
+    }
+
+    #[test]
+    fn hours_asleep_count_against_the_five_minutes() {
+        let mut follow = following_zoom();
+        let at = SystemTime::now();
+        follow.slept(&recording("t1"), at);
+        assert_eq!(follow.app_started(&zoom(300), &paused("t1"), at + secs(4 * 3600)), Step::Finish(zoom(300)));
+    }
+
+    #[test]
+    fn a_meeting_left_just_before_the_lid_closes_has_ended() {
+        let mut follow = following_zoom();
+        let leaving = leaving(&mut follow, &recording("t1"));
+        assert_eq!(follow.slept(&recording("t1"), SystemTime::now()), Step::Pause);
+        assert_eq!(follow.pause_due(leaving, &paused("t1"), SystemTime::now()), Step::Nothing);
+    }
+
+    #[test]
+    fn a_take_humla_failed_to_pause_is_followed_as_recording() {
+        let mut follow = following_zoom();
+        let at = SystemTime::now();
+        ended(&mut follow, at);
+        follow.recording(&recording("t1"));
+        assert_eq!(follow.app_started(&chrome(200), &recording("t1"), at + secs(10)), Step::Nothing);
     }
 }
