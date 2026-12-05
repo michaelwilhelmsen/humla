@@ -109,6 +109,18 @@ describe("find in a note", () => {
     expect(await screen.findByText("1 of 2")).toBeTruthy();
   });
 
+  it("opened from a match in the title alone, leaves the bar closed", async () => {
+    openNote({ list: "/all-notes?q=weekly", field: null });
+    await screen.findAllByText(/Ask about the demo/);
+    expect(findField()).toBeNull();
+  });
+
+  it("opened from a match in the title and the body, opens on the body's matches", async () => {
+    openNote({ list: "/all-notes?q=weekly%20demo", field: null });
+
+    expect(await screen.findByText("1 of 2")).toBeTruthy();
+  });
+
   it("goes back to the search it was opened from", async () => {
     openNote({ list: "/all-notes?q=nordvik&status=summarized", field: "transcript" });
     await screen.findByRole("textbox", { name: "Find in note" });

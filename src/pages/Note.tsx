@@ -116,15 +116,11 @@ import {
   writePanelWidth,
 } from "../lib/notePanel";
 import { FindBar } from "../components/FindBar";
-import { onFindRequest } from "../lib/findInNote";
-import { hasAnyTerm, searchTerms } from "../lib/noteSearch";
-import { listFrom, searchFrom } from "../lib/noteListParams";
+import { useNoteFind } from "../lib/useNoteFind";
+import { hasAnyTerm, type SnippetField } from "../lib/noteSearch";
+import { listFrom } from "../lib/noteListParams";
 
 const NO_TERMS: string[] = [];
-
-// A note opened from search results opens its find bar once per history
-// entry, so Back to it later shows the note as it was left.
-const searchesShown = new Set<string>();
 
 // The rows of a virtualized reader that hold a find term. They stay mounted
 // while the find bar is open, so it can count, paint and reach every match.
@@ -454,52 +450,13 @@ export function Note() {
     setPanelOpen(readPanelOpen());
   }, [id]);
   const [activeTab, setActiveTab] = useState<"summary" | "transcript" | "chat">("summary");
-  // Find in the note (⌘F). The query outlives the bar, so ⌘F reopens on it.
   const location = useLocation();
-  const [findOpen, setFindOpen] = useState(false);
-  const [findQuery, setFindQuery] = useState("");
-  const [findStart, setFindStart] = useState<string | null>(null);
-  const [findFocus, setFindFocus] = useState(0);
-  const closeFind = useCallback(() => setFindOpen(false), []);
-  const findTerms = useMemo(
-    () => (findOpen && findQuery.trim() ? searchTerms(findQuery) : NO_TERMS),
-    [findOpen, findQuery],
-  );
-  useEffect(
-    () =>
-      onFindRequest(() => {
-        setFindOpen(true);
-        setFindStart(null);
-        setFindFocus((n) => n + 1);
-      }),
-    [],
-  );
-  // Another note closes the bar. Compared, not just run on `id`, so a second
-  // run of this effect on the same note can't close a bar a search opened.
-  const findNote = useRef(id);
-  useEffect(() => {
-    if (findNote.current === id) return;
-    findNote.current = id;
-    setFindOpen(false);
-  }, [id]);
-  // Opened from search results: the bar opens on the query, at the first match
-  // in the part of the note the result was shown from.
-  const searchShownHere = useRef<string | null>(null);
-  useEffect(() => {
-    const from = searchFrom(location.state);
-    if (!from) return;
-    if (searchesShown.has(location.key) && searchShownHere.current !== location.key) return;
-    searchesShown.add(location.key);
-    searchShownHere.current = location.key;
-    setFindQuery(from.q);
-    setFindStart(from.field);
-    setFindFocus(0);
-    setFindOpen(true);
-    if (from.field === "summary" || from.field === "transcript") {
-      setActiveTab(from.field);
-      setPanelOpen(true);
-    }
-  }, [location.key, location.state]);
+  const openSearchField = useCallback((field: SnippetField) => {
+    if (field === "notes") return;
+    setActiveTab(field);
+    setPanelOpen(true);
+  }, []);
+  const find = useNoteFind(draft?.id === id ? draft : null, openSearchField);
   // Chat session chrome for the panel header (issue #62). ChatPanel owns all
   // chat state and publishes this projection up; the header's +/history buttons
   // render purely from it. null = no chat chrome (provider not ready / no tab).
@@ -522,13 +479,6 @@ export function Note() {
   // only mount once the note has loaded; measured before paint, or the panel
   // draws uncapped and then animates down to the cap.
   const [columnsEl, setColumnsEl] = useState<HTMLDivElement | null>(null);
-  // A ref as well as state: refs are attached before effects run, so the find
-  // bar mounting with the page already has its scope.
-  const findScope = useRef<HTMLDivElement | null>(null);
-  const columnsRef = useCallback((el: HTMLDivElement | null) => {
-    findScope.current = el;
-    setColumnsEl(el);
-  }, []);
   const [columnsWidth, setColumnsWidth] = useState(0);
   useLayoutEffect(() => {
     if (!columnsEl) return;
@@ -1371,6 +1321,12 @@ export function Note() {
     noteWsRole === "admin";
 
   const hasSummary = draft.summary.trim().length > 0;
+  const summarySource =
+    isSummarizing && contentStream.length > 0
+      ? contentStream
+      : hasSummary
+        ? draft.summary
+        : contentStream;
   const hasTranscript = draft.transcript.trim().length > 0;
   // Live-feed alignment: while a recording is in flight, pin the
   // collapsed transcript card to its bottom so newly transcribed
@@ -1450,7 +1406,7 @@ export function Note() {
   const wsInitial = noteWsName.slice(0, 1).toUpperCase();
 
   return (
-    <div ref={columnsRef} className="h-full flex min-h-0">
+    <div ref={setColumnsEl} className="h-full flex min-h-0">
       {/* Body column — toolbar + scrollable writing area. The context
           panel is a sibling card to the right; closing it widens the body
           into a focus-writing mode. */}
@@ -1472,15 +1428,15 @@ export function Note() {
           sidebarCollapsed={sidebarCollapsed}
         />
         {/* Its own row, so it never sits over the title it may be finding in. */}
-        {findOpen && (
+        {find.open && (
           <div className="shrink-0 flex justify-end px-3 pb-2">
             <FindBar
-              scope={findScope}
-              query={findQuery}
-              onQuery={setFindQuery}
-              startIn={findStart}
-              focusNonce={findFocus}
-              onClose={closeFind}
+              scope={columnsEl}
+              query={find.query}
+              onQuery={find.setQuery}
+              startIn={find.startIn}
+              focusNonce={find.focusNonce}
+              onClose={find.close}
             />
           </div>
         )}
@@ -1900,15 +1856,10 @@ export function Note() {
                   </div>
                 )}
 
-                {/* Render priority: streaming while summarizing, then the
-                    saved summary, then streaming as a first-time fallback,
-                    then a skeleton; finally the empty state. */}
-                {isSummarizing && contentStream.length > 0 ? (
-                  <div data-find-root="summary" className="prose-summary text-sm leading-relaxed"><Markdown source={contentStream} /></div>
-                ) : hasSummary ? (
-                  <div data-find-root="summary" className="prose-summary text-sm leading-relaxed"><Markdown source={draft.summary} /></div>
-                ) : contentStream.length > 0 ? (
-                  <div data-find-root="summary" className="prose-summary text-sm leading-relaxed"><Markdown source={contentStream} /></div>
+                {/* The stream while summarizing, then the saved summary, then
+                    the stream as a first-time fallback. */}
+                {summarySource ? (
+                  <div data-find-root="summary" className="prose-summary text-sm leading-relaxed"><Markdown source={summarySource} /></div>
                 ) : isSummarizing ? (
                   <SkeletonLines lines={5} />
                 ) : (
@@ -2090,7 +2041,7 @@ export function Note() {
                           disabledReason={transcriptLockReason}
                           fill
                           bottomAligned={transcriptLive}
-                          findTerms={findTerms}
+                          findTerms={find.terms}
                         />
                       </div>
                     ) : timeline.length > 0 ? (
@@ -2111,7 +2062,7 @@ export function Note() {
                         cleanView={cleanView}
                         cleanPending={cleanPending}
                         onCleanEdit={editClean}
-                        findTerms={findTerms}
+                        findTerms={find.terms}
                       />
                     ) : (
                       <TranscriptEditor
@@ -2121,7 +2072,7 @@ export function Note() {
                         disabledReason={transcriptLockReason}
                         fill
                         bottomAligned={transcriptLive}
-                        findTerms={findTerms}
+                        findTerms={find.terms}
                       />
                     )}
                     {isRecording && <SkeletonLines lines={2} className="mt-3 shrink-0" />}

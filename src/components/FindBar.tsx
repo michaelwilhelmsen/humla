@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronUp, Search, X } from "lucide-react";
-import { searchTerms } from "../lib/noteSearch";
+import { searchTerms, type SnippetField } from "../lib/noteSearch";
 import {
   clearMatches,
   findMatches,
@@ -27,10 +27,10 @@ export function FindBar({
   focusNonce,
   onClose,
 }: {
-  scope: RefObject<HTMLElement | null>;
+  scope: HTMLElement | null;
   query: string;
   onQuery: (q: string) => void;
-  startIn: string | null;
+  startIn: SnippetField | null;
   /** Bumped by every ⌘F: the field takes focus with its text selected. */
   focusNonce: number;
   onClose: () => void;
@@ -39,7 +39,7 @@ export function FindBar({
   const inputRef = useRef<HTMLInputElement>(null);
   const matches = useRef<FindMatch[]>([]);
   const current = useRef(0);
-  const follow = useRef<{ root: string | null; until: number } | null>(
+  const follow = useRef<{ root: SnippetField; until: number } | null>(
     startIn ? { root: startIn, until: Date.now() + FOLLOW_MS } : null,
   );
   const [view, setView] = useState({ index: 0, total: 0 });
@@ -58,9 +58,8 @@ export function FindBar({
   // `fresh`: the query changed, so start over at the first match. Otherwise the
   // page changed under the matches, and the current one keeps its place.
   function recompute(fresh: boolean) {
-    const el = scope.current;
-    if (!el) return;
-    matches.current = findMatches(el, termsRef.current);
+    if (!scope) return;
+    matches.current = findMatches(scope, termsRef.current);
     const f = follow.current;
     if (f && Date.now() > f.until) follow.current = null;
     if (follow.current) {
@@ -83,18 +82,17 @@ export function FindBar({
   useEffect(() => {
     recompute(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [terms]);
+  }, [terms, scope]);
 
   useEffect(() => {
-    const el = scope.current;
-    if (!el) return;
+    if (!scope) return;
     let frame = 0;
     const observer = new MutationObserver((records) => {
       if (records.every((r) => barRef.current?.contains(r.target))) return;
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => recompute(false));
     });
-    observer.observe(el, { childList: true, subtree: true, characterData: true });
+    observer.observe(scope, { childList: true, subtree: true, characterData: true });
     return () => {
       observer.disconnect();
       cancelAnimationFrame(frame);

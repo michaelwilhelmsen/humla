@@ -1,4 +1,4 @@
-import { matchRanges } from "./noteSearch";
+import { matchRanges, type SnippetField } from "./noteSearch";
 
 // Find in a note: the matches of a query in the parts of the page marked
 // `data-find-root` (the typed notes, the summary, the transcript), under the
@@ -7,13 +7,13 @@ import { matchRanges } from "./noteSearch";
 
 export type FindMatch = {
   range: Range;
-  /** The `data-find-root` the match is in: "notes", "summary" or "transcript". */
-  root: string;
+  /** The `data-find-root` the match is in. */
+  root: SnippetField;
 };
 
-export const FIND_ROOT = "data-find-root";
+const FIND_ROOT = "data-find-root";
 /** Marks UI inside a root that isn't the note's content (a timestamp, a divider). */
-export const FIND_SKIP = "data-find-skip";
+const FIND_SKIP = "data-find-skip";
 
 const BLOCK_TAGS = new Set([
   "ADDRESS", "ARTICLE", "ASIDE", "BLOCKQUOTE", "DD", "DIV", "DL", "DT", "FIGCAPTION", "FIGURE",
@@ -84,7 +84,7 @@ export function findMatches(scope: Element, terms: string[]): FindMatch[] {
   if (terms.length === 0) return [];
   const out: FindMatch[] = [];
   for (const root of scope.querySelectorAll(`[${FIND_ROOT}]`)) {
-    const name = root.getAttribute(FIND_ROOT) ?? "";
+    const name = root.getAttribute(FIND_ROOT) as SnippetField;
     const { text, nodes, starts } = flatten(root);
     for (const [from, to] of matchRanges(text, terms)) {
       const a = nodeAt(starts, from);
@@ -140,8 +140,7 @@ function scrollerOf(el: Element | null): HTMLElement | null {
 }
 
 /** Bring the match to the middle of the box that scrolls it, unless it is in
- *  view already. Only that box moves: `scrollIntoView` would also scroll the
- *  app's clipped layout boxes. */
+ *  view already. Only that box moves, never the app's clipped layout boxes. */
 export function revealMatch(match: FindMatch): void {
   const box = scrollerOf(match.range.startContainer.parentElement);
   if (!box || typeof match.range.getBoundingClientRect !== "function") return;
