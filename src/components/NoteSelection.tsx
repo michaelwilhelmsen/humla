@@ -66,9 +66,7 @@ export function useNoteSelection(orderedIds: string[]) {
   useEffect(() => {
     if (selected.size === 0) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setSelected(new Set());
-      anchorRef.current = null;
+      if (e.key === "Escape") clear();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

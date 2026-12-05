@@ -2046,6 +2046,18 @@ const CASES: Record<string, Scenario> = {
     },
   },
 
+  // A search in a folder with no notes: the query's chip and the offer to
+  // widen it stay, in place of the empty-folder line.
+  "notes-search-empty-folder": {
+    route: "/folder/f9?q=nordvik",
+    render: () => null, // unused — `route` renders the app
+    ipc: {
+      notes_list: () => demoNotes(),
+      folders_list: () => [...DEMO_FOLDERS, { id: "f9", name: "Arkiv", created_at: 0, updated_at: 0 }],
+      clients_list: () => DEMO_CLIENTS,
+    },
+  },
+
   // The filter row at its widest: a workspace (so the owner axis appears), a
   // client list, folders, and one note whose audio is still waiting to be
   // transcribed. Every axis renders, which is the only way to see whether four

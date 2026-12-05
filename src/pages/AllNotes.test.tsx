@@ -1,14 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { AllNotes } from "./AllNotes";
-import { LocationProbe } from "../test/app";
+import { LocationProbe, pickFilter as pick } from "../test/app";
 import { mockTauri } from "../test/tauri";
 import { useNotesStore, useRecordingStore } from "../lib/store";
 import { useCloudStore } from "../lib/cloud";
 import type { Folder, Note } from "../lib/ipc";
-import { setNoteSort } from "../lib/noteSort";
+import { useNoteSortStore } from "../lib/noteSort";
 
 // Each note is a millisecond older than the one before, so they all land in
 // "Today" and the newest-first list shows them in insertion order, the order
@@ -43,9 +43,9 @@ function seed(notes: Note[], folders: Folder[] = []) {
   useNotesStore.setState({ notes, folders });
 }
 
-function renderAll() {
+function renderAll(path = "/") {
   return render(
-    <MemoryRouter initialEntries={["/"]}>
+    <MemoryRouter initialEntries={[path]}>
       <AllNotes />
       <LocationProbe />
     </MemoryRouter>,
@@ -53,6 +53,7 @@ function renderAll() {
 }
 
 const loc = () => screen.getByTestId("location").textContent;
+const cards = () => screen.queryAllByRole("link").map((a) => a.textContent ?? "");
 
 beforeEach(() => {
   useNotesStore.setState({ notes: [], folders: [], clients: [], recordedNoteIds: new Set() });
@@ -443,15 +444,6 @@ describe("a private note's card", () => {
 });
 
 describe("AllNotes filters", () => {
-  // Each picker is a menu: open the trigger by its accessible name, pick a row.
-  async function pick(control: string, option: string) {
-    await userEvent.click(screen.getByRole("button", { name: control }));
-    await userEvent.click(screen.getByRole("menuitemradio", { name: option }));
-  }
-
-  const titles = () =>
-    screen.getAllByRole("link").map((a) => a.textContent ?? "");
-
   it("narrows by status, and the count says how much is hidden", async () => {
     mockTauri();
     seed([
@@ -462,16 +454,16 @@ describe("AllNotes filters", () => {
     renderAll();
 
     await pick("Status", "Summarized");
-    expect(titles().join(" ")).toContain("Alpha");
-    expect(titles().join(" ")).not.toContain("Beta");
+    expect(cards().join(" ")).toContain("Alpha");
+    expect(cards().join(" ")).not.toContain("Beta");
     expect(screen.getByText("1 of 3")).toBeTruthy();
 
     // Transcribed holds both: the axis asks what a note has, not where it
     // stopped, so summarizing one doesn't take it out of the transcripts.
     await pick("Status", "Transcribed");
-    expect(titles().join(" ")).toContain("Alpha");
-    expect(titles().join(" ")).toContain("Beta");
-    expect(titles().join(" ")).not.toContain("Gamma");
+    expect(cards().join(" ")).toContain("Alpha");
+    expect(cards().join(" ")).toContain("Beta");
+    expect(cards().join(" ")).not.toContain("Gamma");
   });
 
   // The one status the note row can't answer on its own (#146).
@@ -485,8 +477,8 @@ describe("AllNotes filters", () => {
 
     expect(screen.getByRole("link", { name: /Beta/ }).textContent).toContain("Recorded");
     await pick("Status", "Recorded");
-    expect(titles().join(" ")).toContain("Beta");
-    expect(titles().join(" ")).not.toContain("Alpha");
+    expect(cards().join(" ")).toContain("Beta");
+    expect(cards().join(" ")).not.toContain("Alpha");
   });
 
   it("narrows by client, including the untagged notes", async () => {
@@ -498,12 +490,12 @@ describe("AllNotes filters", () => {
     renderAll();
 
     await pick("Client", "Acme");
-    expect(titles().join(" ")).toContain("Alpha");
-    expect(titles().join(" ")).not.toContain("Beta");
+    expect(cards().join(" ")).toContain("Alpha");
+    expect(cards().join(" ")).not.toContain("Beta");
 
     await pick("Client", "No client");
-    expect(titles().join(" ")).toContain("Beta");
-    expect(titles().join(" ")).not.toContain("Alpha");
+    expect(cards().join(" ")).toContain("Beta");
+    expect(cards().join(" ")).not.toContain("Alpha");
   });
 
   // Personal has one author, so an owner picker there offers a single name
@@ -531,8 +523,8 @@ describe("AllNotes filters", () => {
     renderAll();
 
     await pick("Created by", "Me");
-    expect(titles().join(" ")).toContain("Alpha");
-    expect(titles().join(" ")).not.toContain("Beta");
+    expect(cards().join(" ")).toContain("Alpha");
+    expect(cards().join(" ")).not.toContain("Beta");
   });
 
   it("keeps the folder axis to the notes filed nowhere", async () => {
@@ -544,8 +536,8 @@ describe("AllNotes filters", () => {
     renderAll();
 
     await userEvent.click(screen.getByRole("button", { name: /No folder/ }));
-    expect(titles().join(" ")).toContain("Beta");
-    expect(titles().join(" ")).not.toContain("Alpha");
+    expect(cards().join(" ")).toContain("Beta");
+    expect(cards().join(" ")).not.toContain("Alpha");
   });
 
   it("clears every axis at once", async () => {
@@ -554,23 +546,13 @@ describe("AllNotes filters", () => {
     renderAll();
 
     await pick("Status", "Summarized");
-    expect(titles()).toHaveLength(1);
+    expect(cards()).toHaveLength(1);
     await userEvent.click(screen.getByRole("button", { name: /Clear/ }));
-    expect(titles()).toHaveLength(2);
+    expect(cards()).toHaveLength(2);
   });
 });
 
 describe("AllNotes search", () => {
-  function renderAt(path: string) {
-    return render(
-      <MemoryRouter initialEntries={[path]}>
-        <AllNotes />
-        <LocationProbe />
-      </MemoryRouter>,
-    );
-  }
-
-  const cards = () => screen.queryAllByRole("link").map((a) => a.textContent ?? "");
 
   it("shows the matching notes as cards, title hits first, with where the rest matched", () => {
     mockTauri();
@@ -579,7 +561,7 @@ describe("AllNotes search", () => {
       makeNote("n2", "Acme kickoff"),
       makeNote("n3", "Unrelated"),
     ]);
-    renderAt("/all-notes?q=acme");
+    renderAll("/all-notes?q=acme");
 
     const shown = cards();
     expect(shown).toHaveLength(2);
@@ -593,7 +575,7 @@ describe("AllNotes search", () => {
   it("never matches the markup around typed notes", () => {
     mockTauri();
     seed([{ ...makeNote("n1", "Plan"), body: "<p><strong>Ship</strong></p>" }]);
-    renderAt("/all-notes?q=strong");
+    renderAll("/all-notes?q=strong");
 
     expect(cards()).toHaveLength(0);
     expect(screen.getByText("No notes match “strong”.")).toBeTruthy();
@@ -605,10 +587,9 @@ describe("AllNotes search", () => {
       { ...makeNote("n1", "Acme one"), summary: "done" },
       makeNote("n2", "Acme two"),
     ]);
-    renderAt("/all-notes?q=acme");
+    renderAll("/all-notes?q=acme");
 
-    await userEvent.click(screen.getByRole("button", { name: "Status" }));
-    await userEvent.click(screen.getByRole("menuitemradio", { name: "Summarized" }));
+    await pick("Status", "Summarized");
 
     expect(cards()).toHaveLength(1);
     expect(cards()[0]).toContain("Acme one");
@@ -617,10 +598,9 @@ describe("AllNotes search", () => {
   it("keeps the filters in the URL, beside the query", async () => {
     mockTauri();
     seed([{ ...makeNote("n1", "Acme one"), summary: "done" }, makeNote("n2", "Acme two")]);
-    renderAt("/all-notes?q=acme");
+    renderAll("/all-notes?q=acme");
 
-    await userEvent.click(screen.getByRole("button", { name: "Status" }));
-    await userEvent.click(screen.getByRole("menuitemradio", { name: "Summarized" }));
+    await pick("Status", "Summarized");
     await waitFor(() => expect(loc()).toBe("/all-notes?q=acme&status=summarized"));
 
     fireEvent.click(screen.getByRole("button", { name: "Clear search “acme”" }));
@@ -631,7 +611,7 @@ describe("AllNotes search", () => {
   it("opens filtered from its URL", () => {
     mockTauri();
     seed([{ ...makeNote("n1", "Alpha"), summary: "done" }, makeNote("n2", "Beta")]);
-    renderAt("/all-notes?status=summarized");
+    renderAll("/all-notes?status=summarized");
 
     expect(cards()).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Status" }).textContent).toContain("Summarized");
@@ -640,7 +620,7 @@ describe("AllNotes search", () => {
   it("clears the search from its chip", async () => {
     mockTauri();
     seed([makeNote("n1", "Acme"), makeNote("n2", "Beta")]);
-    renderAt("/all-notes?q=acme");
+    renderAll("/all-notes?q=acme");
     expect(cards()).toHaveLength(1);
 
     fireEvent.click(screen.getByRole("button", { name: "Clear search “acme”" }));
@@ -652,14 +632,13 @@ describe("AllNotes search", () => {
   it("drops a selected note that a filter hides, so the bar never acts on it", async () => {
     mockTauri();
     seed([{ ...makeNote("n1", "Acme one"), summary: "done" }, makeNote("n2", "Acme two")]);
-    renderAt("/all-notes?q=acme");
+    renderAll("/all-notes?q=acme");
 
     fireEvent.click(screen.getByRole("link", { name: /Acme one/ }), { metaKey: true });
     fireEvent.click(screen.getByRole("link", { name: /Acme two/ }), { metaKey: true });
     expect(screen.getByText("2 selected")).toBeTruthy();
 
-    await userEvent.click(screen.getByRole("button", { name: "Status" }));
-    await userEvent.click(screen.getByRole("menuitemradio", { name: "Summarized" }));
+    await pick("Status", "Summarized");
 
     expect(await screen.findByText("1 selected")).toBeTruthy();
   });
@@ -672,7 +651,7 @@ describe("AllNotes search", () => {
       makeNote("n3", "Other"),
       { ...makeNote("n4", "Last"), body: "<p>acme</p>" },
     ]);
-    renderAt("/all-notes?q=acme");
+    renderAll("/all-notes?q=acme");
 
     fireEvent.click(screen.getByRole("link", { name: /Acme title/ }), { metaKey: true });
     fireEvent.click(screen.getByRole("link", { name: /First/ }), { shiftKey: true });
@@ -684,49 +663,37 @@ describe("AllNotes search", () => {
 });
 
 describe("AllNotes order", () => {
-  function renderAt(path: string) {
-    return render(
-      <MemoryRouter initialEntries={[path]}>
-        <AllNotes />
-        <LocationProbe />
-      </MemoryRouter>,
-    );
-  }
-  const titles = () => screen.queryAllByRole("link").map((a) => a.textContent ?? "");
-
   afterEach(() => {
-    setNoteSort("newest");
+    useNoteSortStore.getState().setSort("newest");
     localStorage.clear();
   });
 
   it("sorts the grid as chosen, and remembers the choice", async () => {
     mockTauri();
     seed([makeNote("n1", "Bravo"), makeNote("n2", "Alpha"), makeNote("n3", "Charlie")]);
-    renderAt("/all-notes");
-    expect(titles()[0]).toContain("Bravo");
+    renderAll("/all-notes");
+    expect(cards()[0]).toContain("Bravo");
 
-    await userEvent.click(screen.getByRole("button", { name: "Sort" }));
-    await userEvent.click(screen.getByRole("menuitemradio", { name: "Title" }));
+    await pick("Sort", "Title");
 
-    expect(titles().map((t) => t.match(/Alpha|Bravo|Charlie/)?.[0])).toEqual(["Alpha", "Bravo", "Charlie"]);
+    expect(cards().map((t) => t.match(/Alpha|Bravo|Charlie/)?.[0])).toEqual(["Alpha", "Bravo", "Charlie"]);
     expect(localStorage.getItem("humla.noteSort")).toBe("title");
 
-    await userEvent.click(screen.getByRole("button", { name: "Sort" }));
-    await userEvent.click(screen.getByRole("menuitemradio", { name: "Oldest first" }));
-    expect(titles().map((t) => t.match(/Alpha|Bravo|Charlie/)?.[0])).toEqual(["Charlie", "Alpha", "Bravo"]);
+    await pick("Sort", "Oldest first");
+    expect(cards().map((t) => t.match(/Alpha|Bravo|Charlie/)?.[0])).toEqual(["Charlie", "Alpha", "Bravo"]);
   });
 
   it("keeps title matches first in a search, each group in the chosen order", async () => {
     mockTauri();
-    setNoteSort("oldest");
+    useNoteSortStore.getState().setSort("oldest");
     seed([
       makeNote("n1", "Acme newer"),
       { ...makeNote("n2", "Mentioned"), body: "<p>acme</p>" },
       makeNote("n3", "Acme older"),
     ]);
-    renderAt("/all-notes?q=acme");
+    renderAll("/all-notes?q=acme");
 
-    expect(titles().map((t) => t.match(/Acme newer|Acme older|Mentioned/)?.[0])).toEqual([
+    expect(cards().map((t) => t.match(/Acme newer|Acme older|Mentioned/)?.[0])).toEqual([
       "Acme older",
       "Acme newer",
       "Mentioned",
@@ -735,19 +702,11 @@ describe("AllNotes order", () => {
 });
 
 describe("AllNotes with nothing to show", () => {
-  function renderAt(path: string) {
-    return render(
-      <MemoryRouter initialEntries={[path]}>
-        <AllNotes />
-        <LocationProbe />
-      </MemoryRouter>,
-    );
-  }
 
   it("offers to clear the filters a search ran inside, keeping the search", async () => {
     mockTauri();
     seed([makeNote("n1", "Acme")]);
-    renderAt("/all-notes?q=acme&status=summarized");
+    renderAll("/all-notes?q=acme&status=summarized");
     expect(screen.getByText("No notes match “acme” with these filters.")).toBeTruthy();
 
     await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
@@ -759,10 +718,54 @@ describe("AllNotes with nothing to show", () => {
   it("offers to clear a search that found nothing", async () => {
     mockTauri();
     seed([makeNote("n1", "Acme")]);
-    renderAt("/all-notes?q=zebra");
+    renderAll("/all-notes?q=zebra");
 
     await userEvent.click(screen.getByRole("button", { name: "Clear search" }));
 
     await waitFor(() => expect(loc()).toBe("/all-notes"));
+  });
+});
+
+describe("AllNotes scroll position", () => {
+  // The note's Back is a link to the list's URL, a new history entry.
+  function renderWithBack(start: string, back: string) {
+    return render(
+      <MemoryRouter initialEntries={[start]}>
+        <Routes>
+          <Route path="/all-notes" element={<AllNotes />} />
+          <Route path="/note/:id" element={<Link to={back}>Back</Link>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+  }
+
+  const well = () => document.querySelector<HTMLElement>(".nd-well")!;
+
+  async function scrollThenOpen(title: RegExp) {
+    well().scrollTop = 300;
+    fireEvent.scroll(well());
+    fireEvent.click(screen.getByRole("link", { name: title }));
+    await userEvent.click(await screen.findByRole("link", { name: "Back" }));
+    await screen.findAllByRole("link", { name: /Acme/ });
+  }
+
+  it("returns to where the list was left when Back leads to the same list", async () => {
+    mockTauri();
+    seed([makeNote("n1", "Acme one"), makeNote("n2", "Acme two")]);
+    renderWithBack("/all-notes?q=acme", "/all-notes?q=acme");
+
+    await scrollThenOpen(/Acme one/);
+
+    expect(well().scrollTop).toBe(300);
+  });
+
+  it("starts a different list at the top", async () => {
+    mockTauri();
+    seed([makeNote("n1", "Acme one"), makeNote("n2", "Acme two")]);
+    renderWithBack("/all-notes?q=one", "/all-notes?q=two");
+
+    await scrollThenOpen(/Acme one/);
+
+    expect(well().scrollTop).toBe(0);
   });
 });

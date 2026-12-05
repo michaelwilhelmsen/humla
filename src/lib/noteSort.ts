@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { create } from "zustand";
 import { type Note } from "./ipc";
 
 /** How the note grids are ordered: one choice for All notes and every folder,
@@ -44,37 +44,15 @@ export function sortNotes(notes: Note[], sort: NoteSort): Note[] {
   }
 }
 
-function read(): NoteSort {
-  try {
-    return resolveStoredSort(localStorage.getItem(KEY));
-  } catch {
-    return "newest";
-  }
-}
+type NoteSortState = {
+  sort: NoteSort;
+  setSort: (sort: NoteSort) => void;
+};
 
-let current: NoteSort | null = null;
-const listeners = new Set<() => void>();
-
-function get(): NoteSort {
-  current ??= read();
-  return current;
-}
-
-export function setNoteSort(sort: NoteSort): void {
-  current = sort;
-  try {
+export const useNoteSortStore = create<NoteSortState>((set) => ({
+  sort: resolveStoredSort(localStorage.getItem(KEY)),
+  setSort: (sort) => {
+    set({ sort });
     localStorage.setItem(KEY, sort);
-  } catch {
-    /* storage unavailable: the choice lasts this session only */
-  }
-  listeners.forEach((l) => l());
-}
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-
-export function useNoteSort(): NoteSort {
-  return useSyncExternalStore(subscribe, get);
-}
+  },
+}));

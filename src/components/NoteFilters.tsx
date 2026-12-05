@@ -42,8 +42,8 @@ export function NoteFilters({
   onClearQuery?: () => void;
   /** Inside a folder: the same search over every note. */
   onSearchAll?: () => void;
-  sort?: NoteSort;
-  onSort?: (sort: NoteSort) => void;
+  sort: NoteSort;
+  onSort: (sort: NoteSort) => void;
 }) {
   // `useShallow` because `Object.values` builds a fresh array each call.
   const members = useCloudStore(useShallow((s) => Object.values(s.members)));
@@ -133,25 +133,23 @@ export function NoteFilters({
           Clear
         </button>
       )}
-      {sort && onSort && (
-        <div className="ml-auto">
-          <SelectablePopover
-            ariaLabel="Sort"
-            align="end"
-            trigger={
-              <span className="nd-meta is-interactive no-drag">
-                <ArrowDownUp size={14} strokeWidth={1.6} />
-                {NOTE_SORT_LABEL[sort]}
-              </span>
-            }
-            items={NOTE_SORTS.map((s) => ({ id: s, label: NOTE_SORT_LABEL[s] }))}
-            activeId={sort}
-            onSelect={(id) => {
-              if (id) onSort(id as NoteSort);
-            }}
-          />
-        </div>
-      )}
+      <div className="ml-auto">
+        <SelectablePopover
+          ariaLabel="Sort"
+          align="end"
+          trigger={
+            <span className="nd-meta is-interactive no-drag">
+              <ArrowDownUp size={14} strokeWidth={1.6} />
+              {NOTE_SORT_LABEL[sort]}
+            </span>
+          }
+          items={NOTE_SORTS.map((s) => ({ id: s, label: NOTE_SORT_LABEL[s] }))}
+          activeId={sort}
+          onSelect={(id) => {
+            if (id) onSort(id as NoteSort);
+          }}
+        />
+      </div>
     </div>
   );
 }

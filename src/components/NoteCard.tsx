@@ -140,17 +140,19 @@ export function NoteCard({
         <h3 className="mt-1.5 pr-7 text-[16.5px] font-semibold leading-[1.28] tracking-[-0.015em] text-[var(--color-text)] line-clamp-2">
           {search ? <Marked segments={highlightSegments(title, search.terms)} /> : title}
         </h3>
-        {search?.snippet ? (
+        {(search?.snippet || excerpt) && (
           <p className="mt-2 text-[13.5px] leading-[1.55] text-[var(--color-text-muted)] line-clamp-4">
-            <span className="font-medium">{SNIPPET_FIELD_LABEL[search.snippet.field]} · </span>
-            <Marked segments={search.snippet.segments} />
+            {search?.snippet ? (
+              <>
+                <span className="font-medium">{SNIPPET_FIELD_LABEL[search.snippet.field]} · </span>
+                <Marked segments={search.snippet.segments} />
+              </>
+            ) : search ? (
+              <Marked segments={highlightSegments(excerpt, search.terms)} />
+            ) : (
+              excerpt
+            )}
           </p>
-        ) : (
-          excerpt && (
-            <p className="mt-2 text-[13.5px] leading-[1.55] text-[var(--color-text-muted)] line-clamp-4">
-              {search ? <Marked segments={highlightSegments(excerpt, search.terms)} /> : excerpt}
-            </p>
-          )
         )}
         <div className="mt-auto pt-4 flex items-center gap-x-2.5 gap-y-1.5 flex-wrap text-[11.5px]">
           <span

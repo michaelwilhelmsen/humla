@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { Folder } from "./Folder";
 import { mockTauri } from "../test/tauri";
+import { LocationProbe, pickFilter as pick } from "../test/app";
 import { useNotesStore } from "../lib/store";
 import { makeNote } from "../test/fixtures";
 
@@ -11,15 +12,24 @@ beforeEach(() => {
   useNotesStore.setState({ notes: [], folders: [], clients: [], recordedNoteIds: new Set() });
 });
 
+const FOLDERS = [
+  { id: "f1", name: "Work", created_at: 0, updated_at: 0 },
+  { id: "f2", name: "Home", created_at: 0, updated_at: 0 },
+];
+
 function renderFolder(entry = "/folder/f1") {
   return render(
     <MemoryRouter initialEntries={[entry]}>
       <Routes>
         <Route path="/folder/:id" element={<Folder />} />
+        <Route path="*" element={null} />
       </Routes>
+      <LocationProbe withState />
     </MemoryRouter>,
   );
 }
+
+const where = () => screen.getByTestId("location").textContent ?? "";
 
 // The state dot is shared with All notes, and a note that reads Recorded on one
 // view must not read Empty on the other.
@@ -27,7 +37,7 @@ describe("Folder view", () => {
   it("draws a recorded note's state the same way All notes does", () => {
     mockTauri();
     useNotesStore.setState({
-      folders: [{ id: "f1", name: "Work", created_at: 0, updated_at: 0 }],
+      folders: FOLDERS,
       notes: [makeNote({ id: "n1", title: "Alpha", folder_id: "f1" })],
       recordedNoteIds: new Set(["n1"]),
     });
@@ -39,7 +49,7 @@ describe("Folder view", () => {
   it("calls a note with nothing in it empty", () => {
     mockTauri();
     useNotesStore.setState({
-      folders: [{ id: "f1", name: "Work", created_at: 0, updated_at: 0 }],
+      folders: FOLDERS,
       notes: [makeNote({ id: "n1", title: "Alpha", folder_id: "f1" })],
     });
     renderFolder();
@@ -49,16 +59,6 @@ describe("Folder view", () => {
 });
 
 describe("Folder filters", () => {
-  const FOLDERS = [
-    { id: "f1", name: "Work", created_at: 0, updated_at: 0 },
-    { id: "f2", name: "Home", created_at: 0, updated_at: 0 },
-  ];
-
-  async function pick(control: string, option: string) {
-    await userEvent.click(screen.getByRole("button", { name: control }));
-    await userEvent.click(screen.getByRole("menuitemradio", { name: option }));
-  }
-
   const titles = () => screen.getAllByRole("link").map((a) => a.textContent ?? "").join(" ");
 
   it("narrows the folder's own notes, and the count says how much is hidden", async () => {
@@ -119,10 +119,7 @@ describe("Folder filter reset", () => {
   it("clears the filter when the folder changes", async () => {
     mockTauri();
     useNotesStore.setState({
-      folders: [
-        { id: "f1", name: "Work", created_at: 0, updated_at: 0 },
-        { id: "f2", name: "Home", created_at: 0, updated_at: 0 },
-      ],
+      folders: FOLDERS,
       notes: [
         makeNote({ id: "n1", title: "Alpha", folder_id: "f1", summary: "s" }),
         makeNote({ id: "n2", title: "Beta", folder_id: "f2" }),
@@ -137,8 +134,7 @@ describe("Folder filter reset", () => {
       </MemoryRouter>,
     );
 
-    await userEvent.click(screen.getByRole("button", { name: "Status" }));
-    await userEvent.click(screen.getByRole("menuitemradio", { name: "Summarized" }));
+    await pick("Status", "Summarized");
     expect(screen.getByRole("button", { name: "Status" }).textContent).toContain("Summarized");
 
     await userEvent.click(screen.getByRole("button", { name: "Go to Home" }));
@@ -148,34 +144,6 @@ describe("Folder filter reset", () => {
 });
 
 describe("Folder search", () => {
-  const FOLDERS = [
-    { id: "f1", name: "Work", created_at: 0, updated_at: 0 },
-    { id: "f2", name: "Home", created_at: 0, updated_at: 0 },
-  ];
-
-  function Probe() {
-    const loc = useLocation();
-    return (
-      <div data-testid="where">
-        {loc.pathname + loc.search}|{JSON.stringify(loc.state ?? null)}
-      </div>
-    );
-  }
-
-  function renderAt(entry: string) {
-    return render(
-      <MemoryRouter initialEntries={[entry]}>
-        <Routes>
-          <Route path="/folder/:id" element={<Folder />} />
-          <Route path="*" element={null} />
-        </Routes>
-        <Probe />
-      </MemoryRouter>,
-    );
-  }
-
-  const where = () => screen.getByTestId("where").textContent ?? "";
-
   beforeEach(() => {
     useNotesStore.setState({
       folders: FOLDERS,
@@ -189,7 +157,7 @@ describe("Folder search", () => {
 
   it("searches only the folder's notes", () => {
     mockTauri();
-    renderAt("/folder/f1?q=acme");
+    renderFolder("/folder/f1?q=acme");
 
     const shown = screen.getAllByRole("link").map((a) => a.textContent ?? "");
     expect(shown).toHaveLength(2);
@@ -200,7 +168,7 @@ describe("Folder search", () => {
 
   it("widens the same search to every note", async () => {
     mockTauri();
-    renderAt("/folder/f1?q=acme&status=summarized");
+    renderFolder("/folder/f1?q=acme&status=summarized");
 
     fireEvent.click(screen.getByRole("button", { name: /Search all notes/ }));
 
@@ -209,13 +177,13 @@ describe("Folder search", () => {
 
   it("says the folder had nothing, not the library", () => {
     mockTauri();
-    renderAt("/folder/f2?q=retro");
+    renderFolder("/folder/f2?q=retro");
     expect(screen.getByText("No notes in this folder match “retro”.")).toBeTruthy();
   });
 
   it("offers the same search over every note when the folder has none", async () => {
     mockTauri();
-    renderAt("/folder/f2?q=retro");
+    renderFolder("/folder/f2?q=retro");
 
     const offers = screen.getAllByRole("button", { name: /Search all notes/ });
     await userEvent.click(offers[offers.length - 1]);
@@ -223,9 +191,40 @@ describe("Folder search", () => {
     await waitFor(() => expect(where()).toContain("/all-notes?q=retro|"));
   });
 
+  it("keeps the search and its way out in an empty folder", async () => {
+    mockTauri();
+    useNotesStore.setState({
+      folders: [...FOLDERS, { id: "f3", name: "Empty", created_at: 0, updated_at: 0 }],
+    });
+    renderFolder("/folder/f3?q=acme");
+
+    expect(screen.getByText("No notes in this folder match “acme”.")).toBeTruthy();
+    expect(screen.queryByText("No notes in this folder yet.")).toBeNull();
+    const offers = screen.getAllByRole("button", { name: /Search all notes/ });
+    expect(offers).toHaveLength(2);
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear search “acme”" }));
+    await waitFor(() => expect(where()).toBe("/folder/f3|null"));
+    expect(screen.getByText("No notes in this folder yet.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Status" })).toBeNull();
+  });
+
+  it("widens an empty folder's search to every note", async () => {
+    mockTauri();
+    useNotesStore.setState({
+      folders: [...FOLDERS, { id: "f3", name: "Empty", created_at: 0, updated_at: 0 }],
+    });
+    renderFolder("/folder/f3?q=acme");
+
+    const offers = screen.getAllByRole("button", { name: /Search all notes/ });
+    await userEvent.click(offers[offers.length - 1]);
+
+    await waitFor(() => expect(where()).toContain("/all-notes?q=acme|"));
+  });
+
   it("opens a note with the list it came from, so a search there runs here", async () => {
     mockTauri();
-    renderAt("/folder/f1?q=acme");
+    renderFolder("/folder/f1?q=acme");
 
     fireEvent.click(screen.getByRole("link", { name: /Acme kickoff/ }));
 
@@ -236,21 +235,6 @@ describe("Folder search", () => {
 });
 
 describe("Folder selection", () => {
-  const FOLDERS = [
-    { id: "f1", name: "Work", created_at: 0, updated_at: 0 },
-    { id: "f2", name: "Home", created_at: 0, updated_at: 0 },
-  ];
-
-  function renderAt(entry: string) {
-    return render(
-      <MemoryRouter initialEntries={[entry]}>
-        <Routes>
-          <Route path="/folder/:id" element={<Folder />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-  }
-
   beforeEach(() => {
     useNotesStore.setState({
       folders: FOLDERS,
@@ -264,7 +248,7 @@ describe("Folder selection", () => {
 
   it("selects with the checkbox and Shift, and the bar counts them", () => {
     mockTauri();
-    renderAt("/folder/f1");
+    renderFolder("/folder/f1");
 
     fireEvent.click(screen.getByRole("checkbox", { name: "Select Acme kickoff" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Select Acme pricing" }), { shiftKey: true });
@@ -275,7 +259,7 @@ describe("Folder selection", () => {
   it("moves the selected search results out of the folder", async () => {
     const moved: unknown[] = [];
     mockTauri({ notes_move: (args) => void moved.push(args) });
-    renderAt("/folder/f1?q=acme");
+    renderFolder("/folder/f1?q=acme");
 
     fireEvent.click(screen.getByRole("link", { name: /Acme kickoff/ }), { metaKey: true });
     fireEvent.click(screen.getByRole("link", { name: /Acme pricing/ }), { shiftKey: true });

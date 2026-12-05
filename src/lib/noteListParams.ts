@@ -96,18 +96,19 @@ export function useNoteListParams() {
   };
 }
 
-// Where a list's scrolling well was, per history entry, so Back from a note
-// lands on the card it left from.
+// Where a list's scrolling well was, per list URL, so coming back to the same
+// list from a note lands on the card it left from.
 const wellScroll = new Map<string, number>();
 
 export function useWellScroll() {
-  const { key } = useLocation();
+  const { pathname, search } = useLocation();
+  const list = pathname + search;
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (ref.current) ref.current.scrollTop = wellScroll.get(key) ?? 0;
-  }, [key]);
+    if (ref.current) ref.current.scrollTop = wellScroll.get(list) ?? 0;
+  }, [list]);
   return {
     ref,
-    onScroll: (e: React.UIEvent<HTMLDivElement>) => wellScroll.set(key, e.currentTarget.scrollTop),
+    onScroll: (e: React.UIEvent<HTMLDivElement>) => wellScroll.set(list, e.currentTarget.scrollTop),
   };
 }
