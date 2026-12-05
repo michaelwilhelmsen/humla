@@ -1,32 +1,27 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { ipc } from "../lib/ipc";
 import { useNotesStore, useRecordingStore } from "../lib/store";
-import { filterActive, indexById, matchesFilter, NO_FILTER, type NoteFilter } from "../lib/noteList";
-import { searchNotes, searchPath, searchTerms } from "../lib/noteSearch";
+import { filterActive, indexById, matchesFilter } from "../lib/noteList";
+import { searchNotes, searchTerms } from "../lib/noteSearch";
+import { useNoteListParams, useWellScroll } from "../lib/noteListParams";
 import { NoteCard, type SelectIntent } from "../components/NoteCard";
 import { NoteFilters } from "../components/NoteFilters";
 import { useCloudStore } from "../lib/cloud";
 import { BulkActionBar } from "../components/BulkActionBar";
 import { Modal } from "./settings/components/Modal";
 
-// Where the grid was scrolled, per history entry, so Back from a note lands on
-// the card it left from.
-const wellScroll = new Map<string, number>();
-
 export function AllNotes() {
   const navigate = useNavigate();
-  const location = useLocation();
-  const [params] = useSearchParams();
-  const query = (params.get("q") ?? "").trim();
+  const { query, filter, setFilter, clearQuery } = useNoteListParams();
+  const well = useWellScroll();
   const notes = useNotesStore((s) => s.notes);
   const folders = useNotesStore((s) => s.folders);
   const clients = useNotesStore((s) => s.clients);
   const upsert = useNotesStore((s) => s.upsertLocal);
   const removeLocal = useNotesStore((s) => s.removeLocal);
   const pushError = useRecordingStore((s) => s.pushError);
-  const [filter, setFilter] = useState<NoteFilter>(NO_FILTER);
   const myId = useCloudStore((s) => s.status.user?.id ?? null);
   const recorded = useNotesStore((s) => s.recordedNoteIds);
 
@@ -59,11 +54,6 @@ export function AllNotes() {
   const orderedIds = useMemo(() => hits.map((h) => h.note.id), [hits]);
   const total = sorted.length;
   const shown = hits.length;
-
-  const wellRef = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    if (wellRef.current) wellRef.current.scrollTop = wellScroll.get(location.key) ?? 0;
-  }, [location.key]);
 
   function clearSelection() {
     setSelected(new Set());
@@ -173,8 +163,8 @@ export function AllNotes() {
       {/* One scrolling well: the grid runs under a translucent title bar. New
           note + theme toggle live in the floating TopBar (top-right). */}
       <div
-        ref={wellRef}
-        onScroll={(e) => wellScroll.set(location.key, e.currentTarget.scrollTop)}
+        ref={well.ref}
+        onScroll={well.onScroll}
         className="flex-1 overflow-y-auto nd-well flex flex-col"
       >
         <div className="nd-well-bar shrink-0">
@@ -195,7 +185,7 @@ export function AllNotes() {
                   clients={clients}
                   showUnfiled={folders.length > 0}
                   query={query}
-                  onClearQuery={() => navigate(searchPath(""), { replace: true })}
+                  onClearQuery={clearQuery}
                 />
               </div>
             )}

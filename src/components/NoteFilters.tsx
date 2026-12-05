@@ -1,4 +1,4 @@
-import { Building2, CircleDot, FolderOpen, Search, User, X } from "lucide-react";
+import { Building2, CircleDot, Files, FolderOpen, Search, User, X } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { type Client } from "../lib/ipc";
 import { useCloudStore } from "../lib/cloud";
@@ -25,6 +25,7 @@ export function NoteFilters({
   showUnfiled,
   query = "",
   onClearQuery,
+  onSearchAll,
 }: {
   value: NoteFilter;
   onChange: (next: NoteFilter) => void;
@@ -35,6 +36,8 @@ export function NoteFilters({
   /** The search the grid is showing, as a chip that clears it. */
   query?: string;
   onClearQuery?: () => void;
+  /** Inside a folder: the same search over every note. */
+  onSearchAll?: () => void;
 }) {
   // `useShallow` because `Object.values` builds a fresh array each call.
   const members = useCloudStore(useShallow((s) => Object.values(s.members)));
@@ -57,6 +60,12 @@ export function NoteFilters({
           <Search size={14} strokeWidth={1.6} />
           <span className="truncate" style={{ maxWidth: 220 }}>{query}</span>
           <X size={14} strokeWidth={1.8} />
+        </button>
+      )}
+      {query && onSearchAll && (
+        <button type="button" className="nd-meta is-interactive no-drag" onClick={onSearchAll}>
+          <Files size={14} strokeWidth={1.6} />
+          Search all notes
         </button>
       )}
       <FilterPicker

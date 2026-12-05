@@ -25,7 +25,7 @@ import { ImportDialog } from "./ImportDialog";
 import { ChatConversations } from "./ChatConversations";
 import { useCloudStore } from "../lib/cloud";
 import { trafficLightSpacerCssPx, useZoomStore } from "../lib/zoom";
-import { searchPath } from "../lib/noteSearch";
+import { isListPath, searchTarget } from "../lib/noteListParams";
 import { takeFocusOnMount } from "../lib/searchFocus";
 
 // Humla mark sourced from humla-small.svg — single-path silhouette of
@@ -50,15 +50,16 @@ function HumlaMark({ size = 18 }: { size?: number }) {
   );
 }
 
-// The search field and the results page's `?q=`. Typing sends the field's text
-// to the URL; the field takes the URL's text only when it changed elsewhere
-// (Back, the page's clear button, leaving the results). Router updates land in
-// a transition, so a field bound to the URL would fall behind the keyboard:
+// The search field and a note list's `?q=`. Typing sends the field's text to
+// the URL of the list in view (or the one the open note came from, else All
+// notes); the field takes the URL's text only when it changed elsewhere (Back,
+// the page's clear button, leaving the list). Router updates land in a
+// transition, so a field bound to the URL would fall behind the keyboard:
 // `sent` holds what was typed and not yet seen come back.
 function useSearchField(): [string, (next: string) => void] {
   const location = useLocation();
   const navigate = useNavigate();
-  const onResults = location.pathname === "/all-notes";
+  const onResults = isListPath(location.pathname);
   const urlQuery = onResults ? (new URLSearchParams(location.search).get("q") ?? "") : "";
   const [query, setQuery] = useState(urlQuery);
   const sent = useRef<string[]>([]);
@@ -82,7 +83,7 @@ function useSearchField(): [string, (next: string) => void] {
     pending.push(next);
     // One history entry per search: the first keystroke pushes, the rest
     // refine it in place.
-    navigate(searchPath(next), { replace: showingResults && current !== "" });
+    navigate(searchTarget(location, next), { replace: showingResults && current !== "" });
   }
 
   return [query, change];

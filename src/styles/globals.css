@@ -484,11 +484,13 @@ button.nd-speaker-dot:enabled:hover {
       var(--shadow-card), 0 12px 26px -18px rgba(0, 0, 0, 0.45);
   }
 
-  /* A search term in a card's title or excerpt. Full text colour as well as
-     the tint, because graphite's --color-accent-soft sits close to its surface. */
+  /* A search term in a card's title or excerpt. The tint comes from the accent
+     text colour rather than --color-accent-soft, which graphite sets close to
+     its card surface. */
   .nd-hit {
-    background: var(--color-accent-soft);
+    background: color-mix(in srgb, var(--color-accent-text) 22%, transparent);
     color: var(--color-text);
+    font-weight: 600;
     border-radius: 3px;
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;

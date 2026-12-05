@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { Note } from "./ipc";
-import { highlightSegments, searchNotes, searchPath, searchTerms, snippetSegments } from "./noteSearch";
+import { highlightSegments, searchNotes, searchTerms, snippetSegments } from "./noteSearch";
 
 function note(id: string, fields: Partial<Note> = {}): Note {
   return {
@@ -35,13 +35,6 @@ describe("searchTerms", () => {
   it("splits on whitespace, lowercases and drops repeats", () => {
     expect(searchTerms("  Acme  budget acme ")).toEqual(["acme", "budget"]);
     expect(searchTerms("   ")).toEqual([]);
-  });
-});
-
-describe("searchPath", () => {
-  it("puts the query in the URL, and an empty one leaves it out", () => {
-    expect(searchPath("acme & co")).toBe("/all-notes?q=acme+%26+co");
-    expect(searchPath("")).toBe("/all-notes");
   });
 });
 
@@ -101,6 +94,25 @@ describe("searchNotes", () => {
     expect(plain(hit.snippet!.segments)).toBe("Hege: the acme budget is fine");
   });
 
+  it("ignores accents the query leaves out, and keeps the ones it types", () => {
+    const notes = [
+      note("aa", { transcript: "Bård: ja" }),
+      note("a", { transcript: "Bard: nei" }),
+      note("o", { title: "Møte med Bjørn" }),
+      note("e", { summary: "Café on Friday" }),
+    ];
+    expect(ids(searchNotes(notes, "bard"))).toEqual(["aa", "a"]);
+    expect(ids(searchNotes(notes, "bård"))).toEqual(["aa"]);
+    expect(ids(searchNotes(notes, "mote bjorn"))).toEqual(["o"]);
+    expect(ids(searchNotes(notes, "CAFE"))).toEqual(["e"]);
+  });
+
+  it("matches text whatever Unicode form it was stored in", () => {
+    const decomposed = note("d", { title: "Mo\u0308te" });
+    expect(ids(searchNotes([decomposed], "möte"))).toEqual(["d"]);
+    expect(ids(searchNotes([decomposed], "mote"))).toEqual(["d"]);
+  });
+
   it("returns every note, unmarked, for an empty query", () => {
     const hits = searchNotes([note("a"), note("b")], "  ");
     expect(ids(hits)).toEqual(["a", "b"]);
@@ -139,6 +151,14 @@ describe("highlightSegments", () => {
 
   it("marks the longer of two overlapping terms whole", () => {
     expect(marked(highlightSegments("the budgets", ["budget", "budgets"]))).toEqual(["budgets"]);
+  });
+
+  it("marks the accented word an unaccented term found", () => {
+    expect(marked(highlightSegments("Møte med Bård og Kjæran", ["mote", "bard", "kjaer"]))).toEqual([
+      "Møte",
+      "Bård",
+      "Kjær",
+    ]);
   });
 
   it("treats regex characters in a term as text", () => {

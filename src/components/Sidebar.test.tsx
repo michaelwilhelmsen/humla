@@ -255,7 +255,7 @@ describe("Sidebar search", () => {
     return <button onClick={() => navigate(to)}>go {to}</button>;
   }
 
-  function renderAt(path: string) {
+  function renderAt(path: string | { pathname: string; search?: string; state?: unknown }) {
     return render(
       <MemoryRouter initialEntries={[path]}>
         <Sidebar onCollapse={() => {}} />
@@ -277,6 +277,24 @@ describe("Sidebar search", () => {
 
     await waitFor(() => expect(loc()).toBe("/all-notes?q=acme"));
     expect(screen.queryByRole("link", { name: /Acme kickoff/ })).not.toBeInTheDocument();
+  });
+
+  it("searches inside the folder in view, keeping its filters", async () => {
+    mockTauri();
+    renderAt("/folder/f1?status=summarized");
+
+    fireEvent.change(field(), { target: { value: "acme" } });
+
+    await waitFor(() => expect(loc()).toBe("/folder/f1?q=acme&status=summarized"));
+  });
+
+  it("searches the list an open note came from", async () => {
+    mockTauri();
+    renderAt({ pathname: "/note/n1", state: { list: "/folder/f1?client=c1" } });
+
+    fireEvent.change(field(), { target: { value: "acme" } });
+
+    await waitFor(() => expect(loc()).toBe("/folder/f1?q=acme&client=c1"));
   });
 
   it("keeps every keystroke when they come faster than the route", async () => {

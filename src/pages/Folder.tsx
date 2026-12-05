@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Folder as FolderIcon } from "lucide-react";
 import { useNotesStore } from "../lib/store";
-import { indexById, matchesFilter, NO_FILTER, type NoteFilter } from "../lib/noteList";
+import { filterActive, indexById, matchesFilter } from "../lib/noteList";
+import { searchNotes, searchTerms } from "../lib/noteSearch";
+import { listSearch, useNoteListParams, useWellScroll } from "../lib/noteListParams";
 import { NoteCard } from "../components/NoteCard";
 import { NoteFilters } from "../components/NoteFilters";
 import { useCloudStore } from "../lib/cloud";
@@ -15,11 +17,8 @@ export function Folder() {
   const clients = useNotesStore((s) => s.clients);
   const recorded = useNotesStore((s) => s.recordedNoteIds);
   const myId = useCloudStore((s) => s.status.user?.id ?? null);
-  const [filter, setFilter] = useState<NoteFilter>(NO_FILTER);
-
-  // A filter narrowing one folder says nothing about the next one, and carried
-  // across it reads as an empty folder rather than as a filter.
-  useEffect(() => setFilter(NO_FILTER), [id]);
+  const { query, filter, setFilter, clearQuery } = useNoteListParams();
+  const well = useWellScroll();
 
   const folder = useMemo(() => folders.find((f) => f.id === id), [folders, id]);
   const folderNotes = useMemo(
@@ -37,6 +36,8 @@ export function Folder() {
       ),
     [folderNotes, filter, recorded, myId],
   );
+  const hits = useMemo(() => searchNotes(filtered, query), [filtered, query]);
+  const terms = useMemo(() => searchTerms(query), [query]);
 
   if (!folder) {
     return (
@@ -50,13 +51,13 @@ export function Folder() {
   }
 
   const count = folderNotes.length;
-  const shown = filtered.length;
+  const shown = hits.length;
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
       {/* One scrolling well, matching All notes: the grid runs under a
           translucent title bar. New note + theme toggle live in the TopBar. */}
-      <div className="flex-1 overflow-y-auto nd-well">
+      <div ref={well.ref} onScroll={well.onScroll} className="flex-1 overflow-y-auto nd-well">
         <div className="nd-well-bar">
           <div className="max-w-[1180px] mx-auto w-full px-8 pt-14 pb-3">
             <div className="flex items-center gap-3 px-1">
@@ -76,6 +77,9 @@ export function Folder() {
                   onChange={setFilter}
                   clients={clients}
                   showUnfiled={false}
+                  query={query}
+                  onClearQuery={clearQuery}
+                  onSearchAll={() => navigate(`/all-notes${listSearch({ q: query, filter })}`)}
                 />
               </div>
             )}
@@ -88,12 +92,16 @@ export function Folder() {
           </div>
         ) : shown === 0 ? (
           <div className="max-w-[1180px] mx-auto w-full px-8 pt-16 text-center text-sm text-[var(--color-text-muted)]">
-            No notes match these filters.
+            {!query
+              ? "No notes match these filters."
+              : filterActive(filter)
+                ? `No notes in this folder match “${query}” with these filters.`
+                : `No notes in this folder match “${query}”.`}
           </div>
         ) : (
           <div className="max-w-[1180px] mx-auto w-full px-8 pt-6 pb-24">
-            <ul className="nd-notegrid">
-              {filtered.map((n) => (
+            <ul className="nd-notegrid" data-search-results={query ? "" : undefined}>
+              {hits.map(({ note: n, snippet }) => (
                 // The folder is the view, so a folder chip on every card would
                 // say the same thing as the heading.
                 <NoteCard
@@ -102,6 +110,7 @@ export function Folder() {
                   client={n.client_id ? clientById.get(n.client_id) : undefined}
                   recorded={recorded.has(n.id)}
                   showFolder={false}
+                  search={query ? { terms, snippet } : undefined}
                 />
               ))}
             </ul>

@@ -613,6 +613,29 @@ describe("AllNotes search", () => {
     expect(cards()[0]).toContain("Acme one");
   });
 
+  it("keeps the filters in the URL, beside the query", async () => {
+    mockTauri();
+    seed([{ ...makeNote("n1", "Acme one"), summary: "done" }, makeNote("n2", "Acme two")]);
+    renderAt("/all-notes?q=acme");
+
+    await userEvent.click(screen.getByRole("button", { name: "Status" }));
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "Summarized" }));
+    await waitFor(() => expect(loc()).toBe("/all-notes?q=acme&status=summarized"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear search “acme”" }));
+    await waitFor(() => expect(loc()).toBe("/all-notes?status=summarized"));
+    expect(cards()).toHaveLength(1);
+  });
+
+  it("opens filtered from its URL", () => {
+    mockTauri();
+    seed([{ ...makeNote("n1", "Alpha"), summary: "done" }, makeNote("n2", "Beta")]);
+    renderAt("/all-notes?status=summarized");
+
+    expect(cards()).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Status" }).textContent).toContain("Summarized");
+  });
+
   it("clears the search from its chip", async () => {
     mockTauri();
     seed([makeNote("n1", "Acme"), makeNote("n2", "Beta")]);

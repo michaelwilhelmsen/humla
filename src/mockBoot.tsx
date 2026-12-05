@@ -2031,6 +2031,18 @@ const CASES: Record<string, Scenario> = {
     },
   },
 
+  // The same search inside one folder: "mote" finds "Produktmøte" with the
+  // accent left out, and the filter row offers to widen it to every note.
+  "notes-search-folder": {
+    route: "/folder/f2?q=mote",
+    render: () => null, // unused — `route` renders the app
+    ipc: {
+      notes_list: () => demoNotes(),
+      folders_list: () => DEMO_FOLDERS,
+      clients_list: () => DEMO_CLIENTS,
+    },
+  },
+
   // The filter row at its widest: a workspace (so the owner axis appears), a
   // client list, folders, and one note whose audio is still waiting to be
   // transcribed. Every axis renders, which is the only way to see whether four

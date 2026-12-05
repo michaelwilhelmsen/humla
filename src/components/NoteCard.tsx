@@ -1,6 +1,6 @@
 import { Fragment, type MouseEvent, type KeyboardEvent, useRef } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Building2, Check, Folder as FolderIcon, Lock, Users } from "lucide-react";
 import { type Client, type Folder, type Note } from "../lib/ipc";
 import { formatNoteDate, noteExcerpt, noteState, NOTE_STATE_LABEL, type NoteState } from "../lib/noteList";
@@ -9,6 +9,7 @@ import { noteActivity } from "../lib/noteActivity";
 import { useRecordingStore } from "../lib/store";
 import { formatTime, useCaptureElapsed } from "../lib/captureClock";
 import { highlightSegments, SNIPPET_FIELD_LABEL, type SearchHit, type Segment } from "../lib/noteSearch";
+import { type FromList } from "../lib/noteListParams";
 
 // Selection intent reported to the parent. Only the shift flag matters (range
 // vs toggle); works for a modifier-click, the checkbox, and the keyboard toggle.
@@ -93,6 +94,9 @@ export function NoteCard({
   // The checkbox's toggle fires via onChange (which carries no modifier flags),
   // so we stash the click's shift state here for the onChange to read.
   const shiftRef = useRef(false);
+  // The list this card sits in, so a search started from the note runs there.
+  const here = useLocation();
+  const from: FromList = { list: here.pathname + here.search };
 
   function handleClick(e: MouseEvent) {
     if (onSelect && (e.metaKey || e.shiftKey)) {
@@ -121,6 +125,7 @@ export function NoteCard({
     <li className="nd-notecard group relative" data-selected={selected ? "true" : undefined}>
       <Link
         to={`/note/${note.id}`}
+        state={from}
         onClick={handleClick}
         onKeyDown={handleKeyDown}
         aria-selected={selected}
@@ -136,9 +141,7 @@ export function NoteCard({
         </h3>
         {search?.snippet ? (
           <p className="mt-2 text-[13.5px] leading-[1.55] text-[var(--color-text-muted)] line-clamp-4">
-            <span className="text-[var(--color-text-disabled)]">
-              {SNIPPET_FIELD_LABEL[search.snippet.field]} ·{" "}
-            </span>
+            <span className="font-medium">{SNIPPET_FIELD_LABEL[search.snippet.field]} · </span>
             <Marked segments={search.snippet.segments} />
           </p>
         ) : (

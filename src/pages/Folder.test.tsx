@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { Folder } from "./Folder";
 import { mockTauri } from "../test/tauri";
 import { useNotesStore } from "../lib/store";
@@ -144,5 +144,83 @@ describe("Folder filter reset", () => {
     await userEvent.click(screen.getByRole("button", { name: "Go to Home" }));
     expect(screen.getByRole("link", { name: /Beta/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Status" }).textContent).toContain("Any status");
+  });
+});
+
+describe("Folder search", () => {
+  const FOLDERS = [
+    { id: "f1", name: "Work", created_at: 0, updated_at: 0 },
+    { id: "f2", name: "Home", created_at: 0, updated_at: 0 },
+  ];
+
+  function Probe() {
+    const loc = useLocation();
+    return (
+      <div data-testid="where">
+        {loc.pathname + loc.search}|{JSON.stringify(loc.state ?? null)}
+      </div>
+    );
+  }
+
+  function renderAt(entry: string) {
+    return render(
+      <MemoryRouter initialEntries={[entry]}>
+        <Routes>
+          <Route path="/folder/:id" element={<Folder />} />
+          <Route path="*" element={null} />
+        </Routes>
+        <Probe />
+      </MemoryRouter>,
+    );
+  }
+
+  const where = () => screen.getByTestId("where").textContent ?? "";
+
+  beforeEach(() => {
+    useNotesStore.setState({
+      folders: FOLDERS,
+      notes: [
+        makeNote({ id: "n1", title: "Acme kickoff", folder_id: "f1" }),
+        makeNote({ id: "n2", title: "Retro", folder_id: "f1", transcript: "You: acme again" }),
+        makeNote({ id: "n3", title: "Acme at home", folder_id: "f2" }),
+      ],
+    });
+  });
+
+  it("searches only the folder's notes", () => {
+    mockTauri();
+    renderAt("/folder/f1?q=acme");
+
+    const shown = screen.getAllByRole("link").map((a) => a.textContent ?? "");
+    expect(shown).toHaveLength(2);
+    expect(shown[0]).toContain("Acme kickoff");
+    expect(shown[1]).toContain("Transcript · You: acme again");
+    expect(screen.queryByText(/Acme at home/)).toBeNull();
+  });
+
+  it("widens the same search to every note", async () => {
+    mockTauri();
+    renderAt("/folder/f1?q=acme&status=summarized");
+
+    fireEvent.click(screen.getByRole("button", { name: /Search all notes/ }));
+
+    await waitFor(() => expect(where()).toContain("/all-notes?q=acme&status=summarized|"));
+  });
+
+  it("says the folder had nothing, not the library", () => {
+    mockTauri();
+    renderAt("/folder/f2?q=retro");
+    expect(screen.getByText("No notes in this folder match “retro”.")).toBeTruthy();
+  });
+
+  it("opens a note with the list it came from, so a search there runs here", async () => {
+    mockTauri();
+    renderAt("/folder/f1?q=acme");
+
+    fireEvent.click(screen.getByRole("link", { name: /Acme kickoff/ }));
+
+    await waitFor(() =>
+      expect(where()).toBe('/note/n1|{"list":"/folder/f1?q=acme"}'),
+    );
   });
 });

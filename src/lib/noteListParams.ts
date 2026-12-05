@@ -1,0 +1,101 @@
+import { useLayoutEffect, useMemo, useRef } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
+import { NOTE_FILTER_LABEL, UNASSIGNED, type NoteFilter, type NoteState } from "./noteList";
+
+// A note list's search and filters live in its URL (`?q=&status=&client=&owner=&folder=`),
+// so Back from a note returns to the same view, and a search runs inside the
+// list it was started from.
+
+export type ListParams = {
+  /** As typed: the search field compares against it, so it keeps its spaces. */
+  q: string;
+  filter: NoteFilter;
+};
+
+const STATES = new Set(Object.keys(NOTE_FILTER_LABEL));
+const NONE = "none";
+
+export function isListPath(pathname: string): boolean {
+  return pathname === "/all-notes" || /^\/folder\/[^/]+$/.test(pathname);
+}
+
+export function parseListParams(search: string | URLSearchParams): ListParams {
+  const p = typeof search === "string" ? new URLSearchParams(search) : search;
+  const status = p.get("status");
+  const client = p.get("client");
+  return {
+    q: p.get("q") ?? "",
+    filter: {
+      state: status && STATES.has(status) ? (status as NoteState) : null,
+      client: client === NONE ? UNASSIGNED : client || null,
+      owner: p.get("owner") || null,
+      folder: p.get("folder") === NONE ? UNASSIGNED : null,
+    },
+  };
+}
+
+/** `?…` for these params, or "" when there are none. */
+export function listSearch({ q, filter }: ListParams): string {
+  const p = new URLSearchParams();
+  if (q) p.set("q", q);
+  if (filter.state) p.set("status", filter.state);
+  if (filter.client) p.set("client", filter.client === UNASSIGNED ? NONE : filter.client);
+  if (filter.owner) p.set("owner", filter.owner);
+  if (filter.folder === UNASSIGNED) p.set("folder", NONE);
+  const s = p.toString();
+  return s ? `?${s}` : "";
+}
+
+/** What a note opened from a list carries in its history entry: that list's URL. */
+export type FromList = { list: string };
+
+function fromList(state: unknown): string | null {
+  const list = (state as Partial<FromList> | null)?.list;
+  return typeof list === "string" && isListPath(list.split("?")[0]) ? list : null;
+}
+
+/**
+ * Where a search for `q` shows its results. On a note list, that list with its
+ * filters; on a note opened from a list, the list it came from; anywhere else,
+ * All notes.
+ */
+export function searchTarget(
+  at: { pathname: string; search: string; state?: unknown },
+  q: string,
+): string {
+  let list = "/all-notes";
+  if (isListPath(at.pathname)) list = at.pathname + at.search;
+  else list = fromList(at.state) ?? list;
+  const [pathname, search = ""] = list.split("?");
+  return pathname + listSearch({ q, filter: parseListParams(search).filter });
+}
+
+/** The current list's search and filters, read from and written to its URL. */
+export function useNoteListParams() {
+  const [params, setParams] = useSearchParams();
+  const key = params.toString();
+  const parsed = useMemo(() => parseListParams(key), [key]);
+  return {
+    query: parsed.q.trim(),
+    filter: parsed.filter,
+    setFilter: (filter: NoteFilter) =>
+      setParams(listSearch({ q: parsed.q, filter }), { replace: true }),
+    clearQuery: () => setParams(listSearch({ q: "", filter: parsed.filter }), { replace: true }),
+  };
+}
+
+// Where a list's scrolling well was, per history entry, so Back from a note
+// lands on the card it left from.
+const wellScroll = new Map<string, number>();
+
+export function useWellScroll() {
+  const { key } = useLocation();
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (ref.current) ref.current.scrollTop = wellScroll.get(key) ?? 0;
+  }, [key]);
+  return {
+    ref,
+    onScroll: (e: React.UIEvent<HTMLDivElement>) => wellScroll.set(key, e.currentTarget.scrollTop),
+  };
+}

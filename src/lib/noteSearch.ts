@@ -3,7 +3,9 @@ import { htmlToText } from "./noteList";
 
 // Search over the notes already in the store. A note matches when every term
 // of the query appears somewhere in it (title, typed notes, summary or
-// transcript), case-insensitively. Notes whose title holds every term come
+// transcript), case-insensitively. A term typed without accents matches with
+// or without them ("bard" finds "Bård", "bjorn" finds "Bjørn"); a term typed
+// with one matches only that ("bård"). Notes whose title holds every term come
 // first; the order within each group is the order the notes came in.
 
 export type SnippetField = "notes" | "summary" | "transcript";
@@ -22,19 +24,40 @@ export type SearchHit = {
   snippet: { field: SnippetField; segments: Segment[] } | null;
 };
 
-/** The results page for a query; an empty query is the plain note list. */
-export function searchPath(query: string): string {
-  return query ? `/all-notes?${new URLSearchParams({ q: query })}` : "/all-notes";
-}
-
 export function searchTerms(query: string): string[] {
-  return [...new Set(query.toLowerCase().split(/\s+/).filter(Boolean))];
+  return [...new Set(query.normalize("NFC").toLowerCase().split(/\s+/).filter(Boolean))];
 }
 
-type Passage = { text: string; lower: string };
+// Letters with no accent to strip that are still written without one on an
+// English keyboard.
+const LETTER_FOLDS: Record<string, string> = { ø: "o", æ: "ae", œ: "oe", ß: "ss", đ: "d", ł: "l" };
+const FOLDABLE = /[øæœßđł]/g;
+
+function fold(lower: string): string {
+  if (!/[\u0080-\uffff]/.test(lower)) return lower;
+  return lower
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(FOLDABLE, (c) => LETTER_FOLDS[c]);
+}
+
+const plain = (term: string) => fold(term) === term;
+
+/** Lowercased and accent-folded forms of one piece of text. */
+type Forms = { lower: string; folded: string };
+
+function forms(text: string): Forms {
+  const lower = text.toLowerCase();
+  return { lower, folded: fold(lower) };
+}
+
+const contains = (f: Forms, term: string) =>
+  (plain(term) ? f.folded : f.lower).includes(term);
+
+type Passage = Forms & { text: string };
 type Prepared = {
-  title: string;
-  fields: { field: SnippetField; passages: Passage[]; lower: string }[];
+  title: Forms;
+  fields: (Forms & { field: SnippetField; passages: Passage[] })[];
 };
 
 // Keyed on the note object: the store replaces a note on every change, so an
@@ -42,8 +65,8 @@ type Prepared = {
 const prepared = new WeakMap<Note, Prepared>();
 
 function passage(text: string): Passage | null {
-  const t = text.replace(/\s+/g, " ").trim();
-  return t ? { text: t, lower: t.toLowerCase() } : null;
+  const t = text.normalize("NFC").replace(/\s+/g, " ").trim();
+  return t ? { text: t, ...forms(t) } : null;
 }
 
 // One summary line as it reads, without the Markdown around it.
@@ -58,10 +81,15 @@ function prepare(note: Note): Prepared {
   if (cached) return cached;
   const field = (name: SnippetField, passages: (Passage | null)[]) => {
     const kept = passages.filter((p): p is Passage => p !== null);
-    return { field: name, passages: kept, lower: kept.map((p) => p.lower).join("\n") };
+    return {
+      field: name,
+      passages: kept,
+      lower: kept.map((p) => p.lower).join("\n"),
+      folded: kept.map((p) => p.folded).join("\n"),
+    };
   };
   const result: Prepared = {
-    title: note.title.toLowerCase(),
+    title: forms(note.title.normalize("NFC")),
     fields: [
       field("notes", [passage(htmlToText(note.body))]),
       field("summary", note.summary.split("\n").map((l) => passage(plainSummaryLine(l)))),
@@ -79,9 +107,9 @@ export function searchNotes(notes: Note[], query: string): SearchHit[] {
   const rest: SearchHit[] = [];
   for (const note of notes) {
     const p = prepare(note);
-    const found = (t: string) => p.title.includes(t) || p.fields.some((f) => f.lower.includes(t));
+    const found = (t: string) => contains(p.title, t) || p.fields.some((f) => contains(f, t));
     if (!terms.every(found)) continue;
-    if (terms.every((t) => p.title.includes(t))) titled.push({ note, snippet: null });
+    if (terms.every((t) => contains(p.title, t))) titled.push({ note, snippet: null });
     else rest.push({ note, snippet: bestSnippet(p, terms) });
   }
   return [...titled, ...rest];
@@ -94,7 +122,7 @@ function bestSnippet(p: Prepared, terms: string[]): SearchHit["snippet"] {
   let bestCount = 0;
   for (const f of p.fields) {
     for (const ps of f.passages) {
-      const count = terms.filter((t) => ps.lower.includes(t)).length;
+      const count = terms.filter((t) => contains(ps, t)).length;
       if (count > bestCount) {
         best = { field: f.field, text: ps.text };
         bestCount = count;
@@ -110,43 +138,75 @@ const SNIPPET_CHARS = 240;
 // A window of `text` that opens a little before the first hit, cut at word
 // breaks, with every term marked.
 export function snippetSegments(text: string, terms: string[]): Segment[] {
-  const first = termPattern(terms).exec(text);
-  const hitAt = first?.index ?? 0;
-  const hitEnd = hitAt + (first?.[0].length ?? 0);
+  const t = text.normalize("NFC");
+  const [first] = hitRanges(t, terms);
+  const [hitAt, hitEnd] = first ?? [0, 0];
   let start = Math.max(0, hitAt - CONTEXT_BEFORE);
   if (start > 0) {
-    const space = text.indexOf(" ", start);
+    const space = t.indexOf(" ", start);
     if (space !== -1 && space < hitAt) start = space + 1;
   }
-  let end = Math.min(text.length, start + SNIPPET_CHARS);
-  if (end < text.length) {
-    const space = text.lastIndexOf(" ", end);
+  let end = Math.min(t.length, start + SNIPPET_CHARS);
+  if (end < t.length) {
+    const space = t.lastIndexOf(" ", end);
     if (space > hitEnd) end = space;
   }
-  const segments = highlightSegments(text.slice(start, end), terms);
+  const segments = highlightSegments(t.slice(start, end), terms);
   if (start > 0) segments.unshift({ text: "…", hit: false });
-  if (end < text.length) segments.push({ text: "…", hit: false });
+  if (end < t.length) segments.push({ text: "…", hit: false });
   return segments;
 }
 
 export function highlightSegments(text: string, terms: string[]): Segment[] {
-  if (terms.length === 0 || !text) return [{ text, hit: false }];
+  const t = text.normalize("NFC");
   const segments: Segment[] = [];
-  const re = termPattern(terms);
   let last = 0;
-  for (let m = re.exec(text); m; m = re.exec(text)) {
-    if (m.index > last) segments.push({ text: text.slice(last, m.index), hit: false });
-    segments.push({ text: m[0], hit: true });
-    last = m.index + m[0].length;
+  for (const [from, to] of hitRanges(t, terms)) {
+    if (from > last) segments.push({ text: t.slice(last, from), hit: false });
+    segments.push({ text: t.slice(from, to), hit: true });
+    last = to;
   }
-  if (last < text.length) segments.push({ text: text.slice(last), hit: false });
+  if (last < t.length || segments.length === 0) segments.push({ text: t.slice(last), hit: false });
   return segments;
 }
 
-// Longest first, so a term that contains another is marked whole.
-function termPattern(terms: string[]): RegExp {
-  const alternatives = [...terms]
-    .sort((a, b) => b.length - a.length)
-    .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  return new RegExp(alternatives.join("|"), "giu");
+// One form of `text` built character by character, remembering which
+// character of `text` each of its units came from, so a match in the form
+// maps back to the original even where folding changed the length (æ → ae).
+function mapped(text: string, folded: boolean) {
+  let form = "";
+  const from: number[] = [];
+  const to: number[] = [];
+  let at = 0;
+  for (const ch of text) {
+    const lower = ch.toLowerCase();
+    const f = folded ? fold(lower) : lower;
+    for (let k = 0; k < f.length; k++) {
+      from.push(at);
+      to.push(at + ch.length);
+    }
+    form += f;
+    at += ch.length;
+  }
+  return { form, from, to };
+}
+
+// Where the terms occur in `text`, in order, overlaps merged.
+function hitRanges(text: string, terms: string[]): [number, number][] {
+  const forms = { lower: mapped(text, false), folded: mapped(text, true) };
+  const ranges: [number, number][] = [];
+  for (const term of terms) {
+    const m = plain(term) ? forms.folded : forms.lower;
+    for (let i = m.form.indexOf(term); i !== -1; i = m.form.indexOf(term, i + term.length)) {
+      ranges.push([m.from[i], m.to[i + term.length - 1]]);
+    }
+  }
+  ranges.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+  const merged: [number, number][] = [];
+  for (const r of ranges) {
+    const prev = merged[merged.length - 1];
+    if (prev && r[0] < prev[1]) prev[1] = Math.max(prev[1], r[1]);
+    else merged.push([...r]);
+  }
+  return merged;
 }
