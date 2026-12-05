@@ -94,9 +94,10 @@ export function NoteCard({
   // The checkbox's toggle fires via onChange (which carries no modifier flags),
   // so we stash the click's shift state here for the onChange to read.
   const shiftRef = useRef(false);
-  // The list this card sits in, so a search started from the note runs there.
+  // The list this card sits in, so a search started from the note runs there
+  // and a note opened from search results opens on its match.
   const here = useLocation();
-  const from: FromList = { list: here.pathname + here.search };
+  const from: FromList = { list: here.pathname + here.search, field: search?.snippet?.field ?? null };
 
   function handleClick(e: MouseEvent) {
     if (onSelect && (e.metaKey || e.shiftKey)) {

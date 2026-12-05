@@ -1,4 +1,4 @@
-import { Building2, CircleDot, Files, FolderOpen, Search, User, X } from "lucide-react";
+import { ArrowDownUp, Building2, CircleDot, Files, FolderOpen, Search, User, X } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { type Client } from "../lib/ipc";
 import { useCloudStore } from "../lib/cloud";
@@ -11,10 +11,12 @@ import {
   type NoteState,
 } from "../lib/noteList";
 import { cn } from "../lib/cn";
+import { NOTE_SORTS, NOTE_SORT_LABEL, type NoteSort } from "../lib/noteSort";
 import { SelectablePopover, type PopoverItem } from "./SelectablePopover";
 
 // The filter bar above the note grid: the search query, how far a note has
-// got, whose client it is, who recorded it, and whether it is filed anywhere.
+// got, whose client it is, who recorded it, and whether it is filed anywhere,
+// with the grid's order at the far end.
 
 const STATES: NoteState[] = ["empty", "notes", "recorded", "transcribed", "summarized"];
 
@@ -26,6 +28,8 @@ export function NoteFilters({
   query = "",
   onClearQuery,
   onSearchAll,
+  sort,
+  onSort,
 }: {
   value: NoteFilter;
   onChange: (next: NoteFilter) => void;
@@ -38,6 +42,8 @@ export function NoteFilters({
   onClearQuery?: () => void;
   /** Inside a folder: the same search over every note. */
   onSearchAll?: () => void;
+  sort?: NoteSort;
+  onSort?: (sort: NoteSort) => void;
 }) {
   // `useShallow` because `Object.values` builds a fresh array each call.
   const members = useCloudStore(useShallow((s) => Object.values(s.members)));
@@ -126,6 +132,25 @@ export function NoteFilters({
           <X size={14} strokeWidth={1.8} />
           Clear
         </button>
+      )}
+      {sort && onSort && (
+        <div className="ml-auto">
+          <SelectablePopover
+            ariaLabel="Sort"
+            align="end"
+            trigger={
+              <span className="nd-meta is-interactive no-drag">
+                <ArrowDownUp size={14} strokeWidth={1.6} />
+                {NOTE_SORT_LABEL[sort]}
+              </span>
+            }
+            items={NOTE_SORTS.map((s) => ({ id: s, label: NOTE_SORT_LABEL[s] }))}
+            activeId={sort}
+            onSelect={(id) => {
+              if (id) onSort(id as NoteSort);
+            }}
+          />
+        </div>
       )}
     </div>
   );

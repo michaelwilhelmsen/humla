@@ -1,0 +1,118 @@
+import { StrictMode } from "react";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+import App from "../App";
+import { LocationProbe } from "../test/app";
+import { makeNote } from "../test/fixtures";
+import { mockLayoutBox } from "../test/layout";
+import { mockTauri } from "../test/tauri";
+
+// Find in a note: ⌘F, and a note opened from search results.
+
+beforeAll(() => mockLayoutBox());
+beforeEach(() => localStorage.clear());
+
+// Long enough that the transcript reader only draws its first rows, with the
+// one mention of Nordvik far below them.
+const transcript = Array.from({ length: 120 }, (_, i) =>
+  i === 100 ? "Hege: the Nordvik contract is signed" : `Michael: filler line ${i}`,
+).join("\n");
+
+// Each render is a fresh history entry, as every navigation in the app is: the
+// note opens a search's find bar once per entry.
+function openNote(state?: unknown) {
+  const note = makeNote({
+    id: "n1",
+    title: "Weekly",
+    body: "<p>Ask about the demo.</p><p>Book a demo room.</p>",
+    transcript,
+  });
+  mockTauri({
+    notes_list: () => [note],
+    notes_get: () => note,
+    note_timeline: () => [],
+  });
+  // StrictMode, as the app runs: effects run twice on mount.
+  render(
+    <StrictMode>
+      <MemoryRouter initialEntries={[{ pathname: "/note/n1", state, key: crypto.randomUUID() }]}>
+        <App />
+        <LocationProbe />
+      </MemoryRouter>
+    </StrictMode>,
+  );
+}
+
+const findField = () => screen.queryByRole("textbox", { name: "Find in note" });
+
+describe("find in a note", () => {
+  it("opens on ⌘F, counts the matches and steps through them", async () => {
+    openNote();
+    await screen.findByRole("button", { name: "Toggle context panel" });
+    expect(findField()).toBeNull();
+
+    fireEvent.keyDown(window, { key: "f", metaKey: true });
+    const field = await screen.findByRole("textbox", { name: "Find in note" });
+    await waitFor(() => expect(document.activeElement).toBe(field));
+
+    await userEvent.type(field, "demo");
+    expect(await screen.findByText("1 of 2")).toBeTruthy();
+    await userEvent.keyboard("{Enter}");
+    expect(await screen.findByText("2 of 2")).toBeTruthy();
+    await userEvent.keyboard("{Enter}");
+    expect(await screen.findByText("1 of 2")).toBeTruthy();
+
+    await userEvent.clear(field);
+    await userEvent.type(field, "zebra");
+    expect(await screen.findByText("No matches")).toBeTruthy();
+
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(findField()).toBeNull());
+  });
+
+  it("reopens on the last query", async () => {
+    openNote();
+    await screen.findByRole("button", { name: "Toggle context panel" });
+    fireEvent.keyDown(window, { key: "f", metaKey: true });
+    await userEvent.type(await screen.findByRole("textbox", { name: "Find in note" }), "demo");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(findField()).toBeNull());
+
+    fireEvent.keyDown(window, { key: "f", metaKey: true });
+    expect(((await screen.findByRole("textbox", { name: "Find in note" })) as HTMLInputElement).value).toBe(
+      "demo",
+    );
+  });
+
+  it("opened from search results, finds the match in the part of the note it was shown from", async () => {
+    localStorage.setItem("humla.panelOpen", "false");
+    openNote({ list: "/all-notes?q=nordvik&status=summarized", field: "transcript" });
+
+    const field = (await screen.findByRole("textbox", { name: "Find in note" })) as HTMLInputElement;
+    expect(field.value).toBe("nordvik");
+    expect(document.activeElement).not.toBe(field);
+    // Row 100 of a reader that only draws its first few.
+    expect(await screen.findByText("1 of 1")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Toggle context panel" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    // Opening the panel for the match is not the user choosing to keep it open.
+    expect(localStorage.getItem("humla.panelOpen")).toBe("false");
+  });
+
+  it("opened from a title match, starts at the first match anywhere in the note", async () => {
+    openNote({ list: "/all-notes?q=demo", field: null });
+
+    expect(await screen.findByText("1 of 2")).toBeTruthy();
+  });
+
+  it("goes back to the search it was opened from", async () => {
+    openNote({ list: "/all-notes?q=nordvik&status=summarized", field: "transcript" });
+    await screen.findByRole("textbox", { name: "Find in note" });
+    const hrefs = screen.getAllByRole("link", { name: /All notes/ }).map((l) => l.getAttribute("href"));
+    expect(hrefs).toContain("/all-notes?q=nordvik&status=summarized");
+  });
+});

@@ -54,6 +54,13 @@ function forms(text: string): Forms {
 const contains = (f: Forms, term: string) =>
   (plain(term) ? f.folded : f.lower).includes(term);
 
+/** Whether `text` holds at least one of the terms. */
+export function hasAnyTerm(text: string, terms: string[]): boolean {
+  if (terms.length === 0) return false;
+  const f = forms(text.normalize("NFC"));
+  return terms.some((t) => contains(f, t));
+}
+
 type Passage = Forms & { text: string };
 type Prepared = {
   title: Forms;
@@ -139,7 +146,7 @@ const SNIPPET_CHARS = 240;
 // breaks, with every term marked.
 export function snippetSegments(text: string, terms: string[]): Segment[] {
   const t = text.normalize("NFC");
-  const [first] = hitRanges(t, terms);
+  const [first] = matchRanges(t, terms);
   const [hitAt, hitEnd] = first ?? [0, 0];
   let start = Math.max(0, hitAt - CONTEXT_BEFORE);
   if (start > 0) {
@@ -161,7 +168,7 @@ export function highlightSegments(text: string, terms: string[]): Segment[] {
   const t = text.normalize("NFC");
   const segments: Segment[] = [];
   let last = 0;
-  for (const [from, to] of hitRanges(t, terms)) {
+  for (const [from, to] of matchRanges(t, terms)) {
     if (from > last) segments.push({ text: t.slice(last, from), hit: false });
     segments.push({ text: t.slice(from, to), hit: true });
     last = to;
@@ -191,8 +198,8 @@ function mapped(text: string, folded: boolean) {
   return { form, from, to };
 }
 
-// Where the terms occur in `text`, in order, overlaps merged.
-function hitRanges(text: string, terms: string[]): [number, number][] {
+/** Where the terms occur in `text`, as [from, to) offsets in order, overlaps merged. */
+export function matchRanges(text: string, terms: string[]): [number, number][] {
   const forms = { lower: mapped(text, false), folded: mapped(text, true) };
   const ranges: [number, number][] = [];
   for (const term of terms) {

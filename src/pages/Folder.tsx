@@ -2,12 +2,14 @@ import { useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Folder as FolderIcon } from "lucide-react";
 import { useNotesStore } from "../lib/store";
-import { filterActive, indexById, matchesFilter } from "../lib/noteList";
+import { NO_FILTER, filterActive, indexById, matchesFilter } from "../lib/noteList";
 import { searchNotes, searchTerms } from "../lib/noteSearch";
 import { listSearch, useNoteListParams, useWellScroll } from "../lib/noteListParams";
 import { NoteCard } from "../components/NoteCard";
 import { NoteFilters } from "../components/NoteFilters";
 import { NoteBulkActions, useNoteSelection } from "../components/NoteSelection";
+import { NoMatches } from "../components/NoMatches";
+import { setNoteSort, sortNotes, useNoteSort } from "../lib/noteSort";
 import { useCloudStore } from "../lib/cloud";
 
 export function Folder() {
@@ -20,14 +22,16 @@ export function Folder() {
   const myId = useCloudStore((s) => s.status.user?.id ?? null);
   const { query, filter, setFilter, clearQuery } = useNoteListParams();
   const well = useWellScroll();
+  const sort = useNoteSort();
 
   const folder = useMemo(() => folders.find((f) => f.id === id), [folders, id]);
   const folderNotes = useMemo(
     () =>
-      notes
-        .filter((n) => n.folder_id === id)
-        .sort((a, b) => b.created_at - a.created_at),
-    [notes, id],
+      sortNotes(
+        notes.filter((n) => n.folder_id === id),
+        sort,
+      ),
+    [notes, id, sort],
   );
   const clientById = useMemo(() => indexById(clients), [clients]);
   const filtered = useMemo(
@@ -55,6 +59,7 @@ export function Folder() {
 
   const count = folderNotes.length;
   const shown = hits.length;
+  const searchAll = () => navigate(`/all-notes${listSearch({ q: query, filter })}`);
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
@@ -82,7 +87,9 @@ export function Folder() {
                   showUnfiled={false}
                   query={query}
                   onClearQuery={clearQuery}
-                  onSearchAll={() => navigate(`/all-notes${listSearch({ q: query, filter })}`)}
+                  onSearchAll={searchAll}
+                  sort={sort}
+                  onSort={setNoteSort}
                 />
               </div>
             )}
@@ -94,13 +101,19 @@ export function Folder() {
             No notes in this folder yet.
           </div>
         ) : shown === 0 ? (
-          <div className="max-w-[1180px] mx-auto w-full px-8 pt-16 text-center text-sm text-[var(--color-text-muted)]">
-            {!query
-              ? "No notes match these filters."
-              : filterActive(filter)
-                ? `No notes in this folder match “${query}” with these filters.`
-                : `No notes in this folder match “${query}”.`}
-          </div>
+          <NoMatches
+            message={
+              !query
+                ? "No notes match these filters."
+                : filterActive(filter)
+                  ? `No notes in this folder match “${query}” with these filters.`
+                  : `No notes in this folder match “${query}”.`
+            }
+            filtered={filterActive(filter)}
+            onClearFilters={() => setFilter(NO_FILTER)}
+            onClearQuery={clearQuery}
+            onSearchAll={searchAll}
+          />
         ) : (
           <div className="max-w-[1180px] mx-auto w-full px-8 pt-6 pb-24">
             <ul className="nd-notegrid" data-search-results={query ? "" : undefined}>

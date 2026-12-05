@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
@@ -8,6 +8,7 @@ import { mockTauri } from "../test/tauri";
 import { useNotesStore, useRecordingStore } from "../lib/store";
 import { useCloudStore } from "../lib/cloud";
 import type { Folder, Note } from "../lib/ipc";
+import { setNoteSort } from "../lib/noteSort";
 
 // Each note is a millisecond older than the one before, so they all land in
 // "Today" and the newest-first list shows them in insertion order, the order
@@ -679,5 +680,89 @@ describe("AllNotes search", () => {
     expect(screen.getByRole("link", { name: /Acme title/ })).toHaveAttribute("data-selected", "true");
     expect(screen.getByRole("link", { name: /First/ })).toHaveAttribute("data-selected", "true");
     expect(screen.getByRole("link", { name: /Last/ })).not.toHaveAttribute("data-selected");
+  });
+});
+
+describe("AllNotes order", () => {
+  function renderAt(path: string) {
+    return render(
+      <MemoryRouter initialEntries={[path]}>
+        <AllNotes />
+        <LocationProbe />
+      </MemoryRouter>,
+    );
+  }
+  const titles = () => screen.queryAllByRole("link").map((a) => a.textContent ?? "");
+
+  afterEach(() => {
+    setNoteSort("newest");
+    localStorage.clear();
+  });
+
+  it("sorts the grid as chosen, and remembers the choice", async () => {
+    mockTauri();
+    seed([makeNote("n1", "Bravo"), makeNote("n2", "Alpha"), makeNote("n3", "Charlie")]);
+    renderAt("/all-notes");
+    expect(titles()[0]).toContain("Bravo");
+
+    await userEvent.click(screen.getByRole("button", { name: "Sort" }));
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "Title" }));
+
+    expect(titles().map((t) => t.match(/Alpha|Bravo|Charlie/)?.[0])).toEqual(["Alpha", "Bravo", "Charlie"]);
+    expect(localStorage.getItem("humla.noteSort")).toBe("title");
+
+    await userEvent.click(screen.getByRole("button", { name: "Sort" }));
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "Oldest first" }));
+    expect(titles().map((t) => t.match(/Alpha|Bravo|Charlie/)?.[0])).toEqual(["Charlie", "Alpha", "Bravo"]);
+  });
+
+  it("keeps title matches first in a search, each group in the chosen order", async () => {
+    mockTauri();
+    setNoteSort("oldest");
+    seed([
+      makeNote("n1", "Acme newer"),
+      { ...makeNote("n2", "Mentioned"), body: "<p>acme</p>" },
+      makeNote("n3", "Acme older"),
+    ]);
+    renderAt("/all-notes?q=acme");
+
+    expect(titles().map((t) => t.match(/Acme newer|Acme older|Mentioned/)?.[0])).toEqual([
+      "Acme older",
+      "Acme newer",
+      "Mentioned",
+    ]);
+  });
+});
+
+describe("AllNotes with nothing to show", () => {
+  function renderAt(path: string) {
+    return render(
+      <MemoryRouter initialEntries={[path]}>
+        <AllNotes />
+        <LocationProbe />
+      </MemoryRouter>,
+    );
+  }
+
+  it("offers to clear the filters a search ran inside, keeping the search", async () => {
+    mockTauri();
+    seed([makeNote("n1", "Acme")]);
+    renderAt("/all-notes?q=acme&status=summarized");
+    expect(screen.getByText("No notes match “acme” with these filters.")).toBeTruthy();
+
+    await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+
+    await waitFor(() => expect(loc()).toBe("/all-notes?q=acme"));
+    expect(screen.getByRole("link", { name: /Acme/ })).toBeTruthy();
+  });
+
+  it("offers to clear a search that found nothing", async () => {
+    mockTauri();
+    seed([makeNote("n1", "Acme")]);
+    renderAt("/all-notes?q=zebra");
+
+    await userEvent.click(screen.getByRole("button", { name: "Clear search" }));
+
+    await waitFor(() => expect(loc()).toBe("/all-notes"));
   });
 });

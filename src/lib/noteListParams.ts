@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { NOTE_FILTER_LABEL, UNASSIGNED, type NoteFilter, type NoteState } from "./noteList";
+import { type SnippetField } from "./noteSearch";
 
 // A note list's search and filters live in its URL (`?q=&status=&client=&owner=&folder=`),
 // so Back from a note returns to the same view, and a search runs inside the
@@ -46,12 +47,23 @@ export function listSearch({ q, filter }: ListParams): string {
   return s ? `?${s}` : "";
 }
 
-/** What a note opened from a list carries in its history entry: that list's URL. */
-export type FromList = { list: string };
+/** What a note opened from a list carries in its history entry: that list's
+ *  URL, and for a search result, the part of the note the match was shown from. */
+export type FromList = { list: string; field?: SnippetField | null };
 
-function fromList(state: unknown): string | null {
+/** The list a note was opened from, if it was. */
+export function listFrom(state: unknown): string | null {
   const list = (state as Partial<FromList> | null)?.list;
   return typeof list === "string" && isListPath(list.split("?")[0]) ? list : null;
+}
+
+/** The search a note was opened from, if it was opened from search results. */
+export function searchFrom(state: unknown): { q: string; field: SnippetField | null } | null {
+  const list = listFrom(state);
+  const q = list ? parseListParams(list.split("?")[1] ?? "").q.trim() : "";
+  if (!q) return null;
+  const field = (state as Partial<FromList>).field;
+  return { q, field: field === "notes" || field === "summary" || field === "transcript" ? field : null };
 }
 
 /**
@@ -65,7 +77,7 @@ export function searchTarget(
 ): string {
   let list = "/all-notes";
   if (isListPath(at.pathname)) list = at.pathname + at.search;
-  else list = fromList(at.state) ?? list;
+  else list = listFrom(at.state) ?? list;
   const [pathname, search = ""] = list.split("?");
   return pathname + listSearch({ q, filter: parseListParams(search).filter });
 }

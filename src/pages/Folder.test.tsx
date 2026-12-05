@@ -213,6 +213,16 @@ describe("Folder search", () => {
     expect(screen.getByText("No notes in this folder match “retro”.")).toBeTruthy();
   });
 
+  it("offers the same search over every note when the folder has none", async () => {
+    mockTauri();
+    renderAt("/folder/f2?q=retro");
+
+    const offers = screen.getAllByRole("button", { name: /Search all notes/ });
+    await userEvent.click(offers[offers.length - 1]);
+
+    await waitFor(() => expect(where()).toContain("/all-notes?q=retro|"));
+  });
+
   it("opens a note with the list it came from, so a search there runs here", async () => {
     mockTauri();
     renderAt("/folder/f1?q=acme");
@@ -220,7 +230,7 @@ describe("Folder search", () => {
     fireEvent.click(screen.getByRole("link", { name: /Acme kickoff/ }));
 
     await waitFor(() =>
-      expect(where()).toBe('/note/n1|{"list":"/folder/f1?q=acme"}'),
+      expect(where()).toBe('/note/n1|{"list":"/folder/f1?q=acme","field":null}'),
     );
   });
 });

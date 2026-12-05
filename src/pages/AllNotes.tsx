@@ -3,13 +3,15 @@ import { useNavigate } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { ipc } from "../lib/ipc";
 import { useNotesStore } from "../lib/store";
-import { filterActive, indexById, matchesFilter } from "../lib/noteList";
+import { NO_FILTER, filterActive, indexById, matchesFilter } from "../lib/noteList";
 import { searchNotes, searchTerms } from "../lib/noteSearch";
 import { useNoteListParams, useWellScroll } from "../lib/noteListParams";
 import { NoteCard } from "../components/NoteCard";
 import { NoteFilters } from "../components/NoteFilters";
 import { useCloudStore } from "../lib/cloud";
 import { NoteBulkActions, useNoteSelection } from "../components/NoteSelection";
+import { NoMatches } from "../components/NoMatches";
+import { setNoteSort, sortNotes, useNoteSort } from "../lib/noteSort";
 
 export function AllNotes() {
   const navigate = useNavigate();
@@ -21,11 +23,9 @@ export function AllNotes() {
   const upsert = useNotesStore((s) => s.upsertLocal);
   const myId = useCloudStore((s) => s.status.user?.id ?? null);
   const recorded = useNotesStore((s) => s.recordedNoteIds);
+  const sort = useNoteSort();
 
-  const sorted = useMemo(
-    () => [...notes].sort((a, b) => b.created_at - a.created_at),
-    [notes],
-  );
+  const sorted = useMemo(() => sortNotes(notes, sort), [notes, sort]);
   const folderById = useMemo(() => indexById(folders), [folders]);
   const clientById = useMemo(() => indexById(clients), [clients]);
 
@@ -80,6 +80,8 @@ export function AllNotes() {
                   showUnfiled={folders.length > 0}
                   query={query}
                   onClearQuery={clearQuery}
+                  sort={sort}
+                  onSort={setNoteSort}
                 />
               </div>
             )}
@@ -104,13 +106,18 @@ export function AllNotes() {
             </button>
           </div>
         ) : shown === 0 ? (
-          <div className="max-w-[1180px] mx-auto w-full px-8 pt-16 text-center text-sm text-[var(--color-text-muted)]">
-            {!query
-              ? "No notes match these filters."
-              : filterActive(filter)
-                ? `No notes match “${query}” with these filters.`
-                : `No notes match “${query}”.`}
-          </div>
+          <NoMatches
+            message={
+              !query
+                ? "No notes match these filters."
+                : filterActive(filter)
+                  ? `No notes match “${query}” with these filters.`
+                  : `No notes match “${query}”.`
+            }
+            filtered={filterActive(filter)}
+            onClearFilters={() => setFilter(NO_FILTER)}
+            onClearQuery={clearQuery}
+          />
         ) : (
           // The grid clears the title bar's fade before the first row.
           <div className="max-w-[1180px] mx-auto w-full px-8 pt-6 pb-24">

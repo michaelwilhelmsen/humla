@@ -1,8 +1,8 @@
-import { Link, useNavigate, useOutletContext, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useOutletContext, useParams } from "react-router-dom";
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { defaultRangeExtractor, useVirtualizer, type Range as VirtualRange } from "@tanstack/react-virtual";
 import {
   Building2,
   Calendar,
@@ -115,6 +115,35 @@ import {
   writePanelOpen,
   writePanelWidth,
 } from "../lib/notePanel";
+import { FindBar } from "../components/FindBar";
+import { onFindRequest } from "../lib/findInNote";
+import { hasAnyTerm, searchTerms } from "../lib/noteSearch";
+import { listFrom, searchFrom } from "../lib/noteListParams";
+
+const NO_TERMS: string[] = [];
+
+// A note opened from search results opens its find bar once per history
+// entry, so Back to it later shows the note as it was left.
+const searchesShown = new Set<string>();
+
+// The rows of a virtualized reader that hold a find term. They stay mounted
+// while the find bar is open, so it can count, paint and reach every match.
+function rowsWithTerms(rows: string[], terms: string[]): number[] {
+  if (terms.length === 0) return [];
+  const out: number[] = [];
+  rows.forEach((text, i) => {
+    if (hasAnyTerm(text, terms)) out.push(i);
+  });
+  return out;
+}
+
+function keepingRows(rows: number[]) {
+  return (range: VirtualRange) => {
+    const base = defaultRangeExtractor(range);
+    if (rows.length === 0) return base;
+    return [...new Set([...base, ...rows])].sort((a, b) => a - b);
+  };
+}
 
 // Memoized Markdown renderer. ReactMarkdown's parse step is O(N) over
 // the source string and we paint summaries that can hit 10K+ chars on
@@ -425,6 +454,52 @@ export function Note() {
     setPanelOpen(readPanelOpen());
   }, [id]);
   const [activeTab, setActiveTab] = useState<"summary" | "transcript" | "chat">("summary");
+  // Find in the note (⌘F). The query outlives the bar, so ⌘F reopens on it.
+  const location = useLocation();
+  const [findOpen, setFindOpen] = useState(false);
+  const [findQuery, setFindQuery] = useState("");
+  const [findStart, setFindStart] = useState<string | null>(null);
+  const [findFocus, setFindFocus] = useState(0);
+  const closeFind = useCallback(() => setFindOpen(false), []);
+  const findTerms = useMemo(
+    () => (findOpen && findQuery.trim() ? searchTerms(findQuery) : NO_TERMS),
+    [findOpen, findQuery],
+  );
+  useEffect(
+    () =>
+      onFindRequest(() => {
+        setFindOpen(true);
+        setFindStart(null);
+        setFindFocus((n) => n + 1);
+      }),
+    [],
+  );
+  // Another note closes the bar. Compared, not just run on `id`, so a second
+  // run of this effect on the same note can't close a bar a search opened.
+  const findNote = useRef(id);
+  useEffect(() => {
+    if (findNote.current === id) return;
+    findNote.current = id;
+    setFindOpen(false);
+  }, [id]);
+  // Opened from search results: the bar opens on the query, at the first match
+  // in the part of the note the result was shown from.
+  const searchShownHere = useRef<string | null>(null);
+  useEffect(() => {
+    const from = searchFrom(location.state);
+    if (!from) return;
+    if (searchesShown.has(location.key) && searchShownHere.current !== location.key) return;
+    searchesShown.add(location.key);
+    searchShownHere.current = location.key;
+    setFindQuery(from.q);
+    setFindStart(from.field);
+    setFindFocus(0);
+    setFindOpen(true);
+    if (from.field === "summary" || from.field === "transcript") {
+      setActiveTab(from.field);
+      setPanelOpen(true);
+    }
+  }, [location.key, location.state]);
   // Chat session chrome for the panel header (issue #62). ChatPanel owns all
   // chat state and publishes this projection up; the header's +/history buttons
   // render purely from it. null = no chat chrome (provider not ready / no tab).
@@ -447,6 +522,13 @@ export function Note() {
   // only mount once the note has loaded; measured before paint, or the panel
   // draws uncapped and then animates down to the cap.
   const [columnsEl, setColumnsEl] = useState<HTMLDivElement | null>(null);
+  // A ref as well as state: refs are attached before effects run, so the find
+  // bar mounting with the page already has its scope.
+  const findScope = useRef<HTMLDivElement | null>(null);
+  const columnsRef = useCallback((el: HTMLDivElement | null) => {
+    findScope.current = el;
+    setColumnsEl(el);
+  }, []);
   const [columnsWidth, setColumnsWidth] = useState(0);
   useLayoutEffect(() => {
     if (!columnsEl) return;
@@ -1330,8 +1412,17 @@ export function Note() {
     cleanedWords > 0;
 
   const folder = draft.folder_id ? folders.find((f) => f.id === draft.folder_id) : null;
-  const backTo = folder ? `/folder/${folder.id}` : "/all-notes";
-  const backLabel = folder ? folder.name : "All notes";
+  // Back to the list the note was opened from, with its search and filters.
+  const openedFrom = listFrom(location.state);
+  const openedFromPath = openedFrom?.split("?")[0];
+  const openedFromFolder = folders.find((f) => openedFromPath === `/folder/${f.id}`);
+  const backFromList = openedFromPath === "/all-notes" || !!openedFromFolder;
+  const backTo = backFromList && openedFrom ? openedFrom : folder ? `/folder/${folder.id}` : "/all-notes";
+  const backLabel = backFromList
+    ? (openedFromFolder?.name ?? "All notes")
+    : folder
+      ? folder.name
+      : "All notes";
   const otherActiveRecording = recPhase.noteId !== null && recPhase.noteId !== draft.id;
   // Why Record is refused here, or null when it isn't. The backend holds the
   // single capture slot until the previous stop has landed on idle (#182), so
@@ -1359,7 +1450,7 @@ export function Note() {
   const wsInitial = noteWsName.slice(0, 1).toUpperCase();
 
   return (
-    <div ref={setColumnsEl} className="h-full flex min-h-0">
+    <div ref={columnsRef} className="h-full flex min-h-0">
       {/* Body column — toolbar + scrollable writing area. The context
           panel is a sibling card to the right; closing it widens the body
           into a focus-writing mode. */}
@@ -1380,6 +1471,19 @@ export function Note() {
           isTranscribing={isTranscribing}
           sidebarCollapsed={sidebarCollapsed}
         />
+        {/* Its own row, so it never sits over the title it may be finding in. */}
+        {findOpen && (
+          <div className="shrink-0 flex justify-end px-3 pb-2">
+            <FindBar
+              scope={findScope}
+              query={findQuery}
+              onQuery={setFindQuery}
+              startIn={findStart}
+              focusNonce={findFocus}
+              onClose={closeFind}
+            />
+          </div>
+        )}
         <div className="flex-1 overflow-y-auto">
           <div
             className={cn(
@@ -1593,12 +1697,14 @@ export function Note() {
           </div>
         </div>
 
-        <NoteEditor
-          key={draft.id}
-          initialHTML={initialBody}
-          onChange={(html) => patch("body", html)}
-          editable={!readOnly}
-        />
+        <div data-find-root="notes">
+          <NoteEditor
+            key={draft.id}
+            initialHTML={initialBody}
+            onChange={(html) => patch("body", html)}
+            editable={!readOnly}
+          />
+        </div>
 
         <div className="mt-6 border-t border-[var(--color-line)] pt-3">
           <button
@@ -1798,11 +1904,11 @@ export function Note() {
                     saved summary, then streaming as a first-time fallback,
                     then a skeleton; finally the empty state. */}
                 {isSummarizing && contentStream.length > 0 ? (
-                  <div className="prose-summary text-sm leading-relaxed"><Markdown source={contentStream} /></div>
+                  <div data-find-root="summary" className="prose-summary text-sm leading-relaxed"><Markdown source={contentStream} /></div>
                 ) : hasSummary ? (
-                  <div className="prose-summary text-sm leading-relaxed"><Markdown source={draft.summary} /></div>
+                  <div data-find-root="summary" className="prose-summary text-sm leading-relaxed"><Markdown source={draft.summary} /></div>
                 ) : contentStream.length > 0 ? (
-                  <div className="prose-summary text-sm leading-relaxed"><Markdown source={contentStream} /></div>
+                  <div data-find-root="summary" className="prose-summary text-sm leading-relaxed"><Markdown source={contentStream} /></div>
                 ) : isSummarizing ? (
                   <SkeletonLines lines={5} />
                 ) : (
@@ -1984,6 +2090,7 @@ export function Note() {
                           disabledReason={transcriptLockReason}
                           fill
                           bottomAligned={transcriptLive}
+                          findTerms={findTerms}
                         />
                       </div>
                     ) : timeline.length > 0 ? (
@@ -2004,6 +2111,7 @@ export function Note() {
                         cleanView={cleanView}
                         cleanPending={cleanPending}
                         onCleanEdit={editClean}
+                        findTerms={findTerms}
                       />
                     ) : (
                       <TranscriptEditor
@@ -2013,6 +2121,7 @@ export function Note() {
                         disabledReason={transcriptLockReason}
                         fill
                         bottomAligned={transcriptLive}
+                        findTerms={findTerms}
                       />
                     )}
                     {isRecording && <SkeletonLines lines={2} className="mt-3 shrink-0" />}
@@ -3025,6 +3134,7 @@ export const TranscriptEditor = memo(function TranscriptEditor({
   disabledReason,
   fill,
   bottomAligned,
+  findTerms = NO_TERMS,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -3032,6 +3142,7 @@ export const TranscriptEditor = memo(function TranscriptEditor({
   disabledReason?: string;
   fill?: boolean;
   bottomAligned: boolean;
+  findTerms?: string[];
 }) {
   const [editing, setEditing] = useState(false);
   const taRef = useRef<HTMLTextAreaElement | null>(null);
@@ -3180,6 +3291,7 @@ export const TranscriptEditor = memo(function TranscriptEditor({
           disabledReason={disabledReason}
           fill={fill}
           bottomAligned={bottomAligned}
+          findTerms={findTerms}
         />
       )}
     </div>
@@ -3276,7 +3388,7 @@ function TurnTitle({
         {name}
       </span>
       {meta && (
-        <span className="text-[11px] text-[var(--color-text-disabled)] tabular-nums shrink-0">
+        <span data-find-skip className="text-[11px] text-[var(--color-text-disabled)] tabular-nums shrink-0">
           {meta}
         </span>
       )}
@@ -3299,6 +3411,7 @@ const TranscriptView = memo(function TranscriptView({
   disabledReason = LOCK_WHILE_RECORDING,
   fill,
   bottomAligned,
+  findTerms = NO_TERMS,
 }: {
   transcript: string;
   onClick: () => void;
@@ -3306,10 +3419,21 @@ const TranscriptView = memo(function TranscriptView({
   disabledReason?: string;
   fill?: boolean;
   bottomAligned: boolean;
+  findTerms?: string[];
 }) {
   const labels = useMemo(() => extractSpeakerLabels(transcript), [transcript]);
   const colors = useMemo(() => speakerColorMap(labels), [labels]);
   const lines = useMemo(() => parseTranscriptLines(transcript), [transcript]);
+  const rangeExtractor = useMemo(
+    () =>
+      keepingRows(
+        rowsWithTerms(
+          lines.map((l) => (l.kind === "speaker" ? `${l.label}\n${l.rest}` : l.text)),
+          findTerms,
+        ),
+      ),
+    [lines, findTerms],
+  );
 
   // Virtualize the line list. With long meetings the DOM grows to 3-5k
   // line nodes; even when memoized, the browser still spends layout +
@@ -3323,6 +3447,7 @@ const TranscriptView = memo(function TranscriptView({
     // is roughly correct; measureElement corrects after mount.
     estimateSize: () => 24,
     overscan: 12,
+    rangeExtractor,
   });
 
   // Live recording: pin to the latest line so newly transcribed chunks
@@ -3346,6 +3471,7 @@ const TranscriptView = memo(function TranscriptView({
       style={fill ? undefined : { maxHeight: "14rem" }}
     >
       <div
+        data-find-root="transcript"
         style={{
           height: virtualizer.getTotalSize(),
           position: "relative",
@@ -3468,6 +3594,7 @@ export const TranscriptPlayer = memo(function TranscriptPlayer({
   cleanView = null,
   cleanPending = false,
   onCleanEdit,
+  findTerms = NO_TERMS,
 }: {
   noteId: string;
   timeline: TimelineEntry[];
@@ -3496,6 +3623,7 @@ export const TranscriptPlayer = memo(function TranscriptPlayer({
   // placeholder instead of their verbatim text.
   cleanPending?: boolean;
   onCleanEdit?: (sessionId: string, turnId: string, edit: CleanEdit) => Promise<void>;
+  findTerms?: string[];
 }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   // Which session's audio is loaded in the player. Defaults to the first
@@ -3652,6 +3780,16 @@ export const TranscriptPlayer = memo(function TranscriptPlayer({
   // and dominates scroll/paint frames. Virtualizing collapses it to the
   // visible window plus a small overscan buffer.
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const rangeExtractor = useMemo(
+    () =>
+      keepingRows(
+        rowsWithTerms(
+          groups.map((g) => `${g.label ?? ""}\n${g.text}\n${g.words.map((w) => w.text).join(" ")}`),
+          findTerms,
+        ),
+      ),
+    [groups, findTerms],
+  );
   const virtualizer = useVirtualizer({
     count: groups.length,
     getScrollElement: () => scrollRef.current,
@@ -3659,6 +3797,7 @@ export const TranscriptPlayer = memo(function TranscriptPlayer({
     // single-line turn, measureElement corrects after mount.
     estimateSize: () => 32,
     overscan: 8,
+    rangeExtractor,
   });
 
   useEffect(() => {
@@ -3996,6 +4135,7 @@ export const TranscriptPlayer = memo(function TranscriptPlayer({
       )}
       {clean && cleanView ? (
         <div
+          data-find-root="transcript"
           className={cn(
             READER_TEXT,
             READER_BLEED,
@@ -4028,6 +4168,7 @@ export const TranscriptPlayer = memo(function TranscriptPlayer({
         >
         <div
           ref={containerRef}
+          data-find-root="transcript"
           style={{
             height: virtualizer.getTotalSize(),
             position: "relative",
@@ -4350,7 +4491,7 @@ function SessionDivider({
   const caption = session ? formatSessionCaption(session) : "";
   const title = sessionTitle(index);
   return (
-    <div className="flex items-center gap-2 px-2 pt-3 pb-1 select-none">
+    <div data-find-skip className="flex items-center gap-2 px-2 pt-3 pb-1 select-none">
       <span className="nd-label shrink-0">{title}</span>
       {caption && caption !== title && (
         <span className="text-[10px] text-[color:var(--color-text-muted)] tracking-[0.02em]">

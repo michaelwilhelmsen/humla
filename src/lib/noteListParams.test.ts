@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { NO_FILTER, UNASSIGNED } from "./noteList";
-import { isListPath, listSearch, parseListParams, searchTarget } from "./noteListParams";
+import { isListPath, listSearch, parseListParams, searchFrom, searchTarget } from "./noteListParams";
 
 describe("list params", () => {
   it("round-trips the query and every filter through the URL", () => {
@@ -53,5 +53,25 @@ describe("searchTarget", () => {
     expect(searchTarget({ pathname: "/chat", search: "", state: { list: "/chat" } }, "acme")).toBe(
       "/all-notes?q=acme",
     );
+  });
+});
+
+describe("searchFrom", () => {
+  it("reads the search a note was opened from, and where its match was", () => {
+    expect(searchFrom({ list: "/folder/f1?q=acme+demo&status=summarized", field: "transcript" })).toEqual({
+      q: "acme demo",
+      field: "transcript",
+    });
+  });
+
+  it("is nothing for a list without a search, or no list at all", () => {
+    expect(searchFrom({ list: "/all-notes?status=summarized" })).toBeNull();
+    expect(searchFrom({ list: "/all-notes?q=%20%20" })).toBeNull();
+    expect(searchFrom(null)).toBeNull();
+    expect(searchFrom({ list: "/note/n2?q=acme" })).toBeNull();
+  });
+
+  it("drops a field it doesn't know", () => {
+    expect(searchFrom({ list: "/all-notes?q=acme", field: "chat" })?.field).toBeNull();
   });
 });
