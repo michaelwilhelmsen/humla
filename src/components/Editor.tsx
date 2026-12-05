@@ -4,6 +4,7 @@ import StarterKit from "@tiptap/starter-kit";
 import { Placeholder } from "@tiptap/extensions";
 import { useEffect, useRef } from "react";
 import { SlashCommand, makeSlashSuggestion } from "../lib/slash";
+import { MathInline } from "../lib/tiptapMath";
 import { cn } from "../lib/cn";
 
 type Props = {
@@ -41,6 +42,7 @@ export function NoteEditor({
       SlashCommand.configure({
         suggestion: makeSlashSuggestion(),
       }),
+      MathInline,
     ],
     content: initialHTML || "",
     editable,

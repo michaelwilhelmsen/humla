@@ -17,4 +17,12 @@ describe("NoteEditor", () => {
     rerender(<NoteEditor initialHTML={html} onChange={onChange} />);
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  it("renders inline math nodes from saved HTML without emitting a spurious update", () => {
+    const onChange = vi.fn();
+    const html = '<p>Formula <span data-type="inline-math" data-latex="NH_4^+">$NH_4^+$</span></p>';
+    const { container } = render(<NoteEditor initialHTML={html} onChange={onChange} />);
+    expect(container.querySelector('.katex')).not.toBeNull();
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });

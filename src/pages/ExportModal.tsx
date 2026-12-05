@@ -18,7 +18,7 @@ import { Btn } from "./settings/components/Btn";
 
 // Slugify a note title into a filename stem. Unicode-letter/number aware so
 // non-ASCII titles still produce a readable name; empty → "note".
-const FORMATS: Record<ExportFormat, { label: string; filter: string; extensions: string[] }> = {
+export const FORMATS: Record<ExportFormat, { label: string; filter: string; extensions: string[] }> = {
   markdown: { label: "Markdown", filter: "Markdown", extensions: ["md", "markdown"] },
   txt: { label: "Plain text", filter: "Plain text", extensions: ["txt"] },
   pdf: { label: "PDF", filter: "PDF document", extensions: ["pdf"] },
@@ -36,11 +36,11 @@ export function slug(title: string): string {
 // Cheap "does the typed body have any text" check for the checkbox
 // enable/disable state. The authoritative HTML→text conversion happens
 // backend; this only needs to know whether the section is worth offering.
-function hasText(html: string): boolean {
+export function hasText(html: string): boolean {
   return html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim() !== "";
 }
 
-function Check({
+export function Check({
   checked,
   onChange,
   disabled,

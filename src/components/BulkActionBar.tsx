@@ -1,4 +1,4 @@
-import { FolderInput, Trash2, X } from "lucide-react";
+import { Download, FolderInput, Trash2, X } from "lucide-react";
 import { type Folder } from "../lib/ipc";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "./ui/Menu";
 
@@ -12,6 +12,7 @@ export function BulkActionBar({
   busy,
   onDelete,
   onMove,
+  onExport,
   onCancel,
 }: {
   count: number;
@@ -19,6 +20,7 @@ export function BulkActionBar({
   busy: boolean;
   onDelete: () => void;
   onMove: (folderId: string | null) => void;
+  onExport: () => void;
   onCancel: () => void;
 }) {
   return (
@@ -70,6 +72,15 @@ export function BulkActionBar({
             ))}
           </MenuContent>
         </Menu>
+
+        <button
+          onClick={onExport}
+          disabled={busy}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] text-[var(--color-text)] hover:bg-[var(--color-pill-hover)] transition-colors disabled:opacity-50"
+        >
+          <Download size={14} strokeWidth={1.7} />
+          Export
+        </button>
 
         <button
           onClick={onCancel}
