@@ -331,6 +331,20 @@ describe("Sidebar search", () => {
     expect(field().value).toBe("");
   });
 
+  it("offers a clear button in place of the ⌘K hint while it holds a query", async () => {
+    mockTauri();
+    renderAt("/folder/f1?q=acme&status=summarized");
+    expect(screen.queryByText("⌘K")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+
+    await waitFor(() => expect(loc()).toBe("/folder/f1?status=summarized"));
+    expect(field().value).toBe("");
+    expect(document.activeElement).toBe(field());
+    expect(screen.queryByRole("button", { name: "Clear search" })).not.toBeInTheDocument();
+    expect(screen.getByText("⌘K")).toBeInTheDocument();
+  });
+
   it("takes focus when ⌘K had to open the sidebar first", () => {
     mockTauri();
     focusSearch(); // no field on screen yet

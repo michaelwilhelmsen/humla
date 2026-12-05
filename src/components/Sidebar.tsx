@@ -12,6 +12,7 @@ import {
   Search,
   Settings as SettingsIcon,
   Trash2,
+  X,
 } from "lucide-react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useNotesStore } from "../lib/store";
@@ -234,9 +235,25 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
           placeholder="Search notes"
           className="flex-1 text-sm min-w-0 bg-transparent"
         />
-        <kbd className="shrink-0 px-1.5 py-0.5 text-[10px] text-[var(--color-text-disabled)] border border-[var(--color-line-visible)] rounded tabular-nums">
-          ⌘K
-        </kbd>
+        {q ? (
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              setQ("");
+              searchRef.current?.focus();
+            }}
+            title="Clear search (Esc)"
+            aria-label="Clear search"
+            className="nd-btn-icon nd-btn-icon-sm -mr-1.5"
+          >
+            <X size={14} strokeWidth={1.7} />
+          </button>
+        ) : (
+          <kbd className="shrink-0 px-1.5 py-0.5 text-[10px] text-[var(--color-text-disabled)] border border-[var(--color-line-visible)] rounded tabular-nums">
+            ⌘K
+          </kbd>
+        )}
       </div>
 
       {/* Scrollable nav body: primary links, then the Folders section. */}
