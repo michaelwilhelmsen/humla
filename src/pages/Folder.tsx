@@ -7,6 +7,7 @@ import { searchNotes, searchTerms } from "../lib/noteSearch";
 import { listSearch, useNoteListParams, useWellScroll } from "../lib/noteListParams";
 import { NoteCard } from "../components/NoteCard";
 import { NoteFilters } from "../components/NoteFilters";
+import { NoteBulkActions, useNoteSelection } from "../components/NoteSelection";
 import { useCloudStore } from "../lib/cloud";
 
 export function Folder() {
@@ -38,6 +39,8 @@ export function Folder() {
   );
   const hits = useMemo(() => searchNotes(filtered, query), [filtered, query]);
   const terms = useMemo(() => searchTerms(query), [query]);
+  const orderedIds = useMemo(() => hits.map((h) => h.note.id), [hits]);
+  const selection = useNoteSelection(orderedIds);
 
   if (!folder) {
     return (
@@ -111,12 +114,17 @@ export function Folder() {
                   recorded={recorded.has(n.id)}
                   showFolder={false}
                   search={query ? { terms, snippet } : undefined}
+                  selected={selection.selected.has(n.id)}
+                  selectionActive={selection.selected.size > 0}
+                  onSelect={(e) => selection.select(n.id, e)}
                 />
               ))}
             </ul>
           </div>
         )}
       </div>
+
+      <NoteBulkActions selection={selection} />
     </div>
   );
 }

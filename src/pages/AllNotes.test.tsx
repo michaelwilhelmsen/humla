@@ -648,6 +648,21 @@ describe("AllNotes search", () => {
     expect(cards()).toHaveLength(2);
   });
 
+  it("drops a selected note that a filter hides, so the bar never acts on it", async () => {
+    mockTauri();
+    seed([{ ...makeNote("n1", "Acme one"), summary: "done" }, makeNote("n2", "Acme two")]);
+    renderAt("/all-notes?q=acme");
+
+    fireEvent.click(screen.getByRole("link", { name: /Acme one/ }), { metaKey: true });
+    fireEvent.click(screen.getByRole("link", { name: /Acme two/ }), { metaKey: true });
+    expect(screen.getByText("2 selected")).toBeTruthy();
+
+    await userEvent.click(screen.getByRole("button", { name: "Status" }));
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "Summarized" }));
+
+    expect(await screen.findByText("1 selected")).toBeTruthy();
+  });
+
   it("shift-click ranges over the results in the order they are shown", async () => {
     mockTauri();
     seed([

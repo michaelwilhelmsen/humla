@@ -224,3 +224,56 @@ describe("Folder search", () => {
     );
   });
 });
+
+describe("Folder selection", () => {
+  const FOLDERS = [
+    { id: "f1", name: "Work", created_at: 0, updated_at: 0 },
+    { id: "f2", name: "Home", created_at: 0, updated_at: 0 },
+  ];
+
+  function renderAt(entry: string) {
+    return render(
+      <MemoryRouter initialEntries={[entry]}>
+        <Routes>
+          <Route path="/folder/:id" element={<Folder />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+  }
+
+  beforeEach(() => {
+    useNotesStore.setState({
+      folders: FOLDERS,
+      notes: [
+        makeNote({ id: "n1", title: "Acme kickoff", folder_id: "f1", created_at: 3 }),
+        makeNote({ id: "n2", title: "Retro", folder_id: "f1", created_at: 2 }),
+        makeNote({ id: "n3", title: "Acme pricing", folder_id: "f1", created_at: 1 }),
+      ],
+    });
+  });
+
+  it("selects with the checkbox and Shift, and the bar counts them", () => {
+    mockTauri();
+    renderAt("/folder/f1");
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select Acme kickoff" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select Acme pricing" }), { shiftKey: true });
+
+    expect(screen.getByText("3 selected")).toBeTruthy();
+  });
+
+  it("moves the selected search results out of the folder", async () => {
+    const moved: unknown[] = [];
+    mockTauri({ notes_move: (args) => void moved.push(args) });
+    renderAt("/folder/f1?q=acme");
+
+    fireEvent.click(screen.getByRole("link", { name: /Acme kickoff/ }), { metaKey: true });
+    fireEvent.click(screen.getByRole("link", { name: /Acme pricing/ }), { shiftKey: true });
+    await userEvent.click(screen.getByRole("button", { name: /Move to folder/ }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Home" }));
+
+    await waitFor(() => expect(moved).toHaveLength(2));
+    expect(screen.queryByRole("link", { name: /Acme/ })).toBeNull();
+    expect(screen.queryByText(/selected/)).toBeNull();
+  });
+});
