@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { NOTE_FILTER_LABEL, UNASSIGNED, type NoteFilter, type NoteState } from "./noteList";
 import { type SnippetField } from "./noteSearch";
+import { type Folder } from "./ipc";
 
 // A note list's search and filters live in its URL (`?q=&status=&client=&owner=&folder=`),
 // so Back from a note returns to the same view, and a search runs inside the
@@ -18,6 +19,11 @@ const NONE = "none";
 
 export function isListPath(pathname: string): boolean {
   return pathname === "/all-notes" || /^\/folder\/[^/]+$/.test(pathname);
+}
+
+function splitList(list: string): { pathname: string; search: string } {
+  const i = list.indexOf("?");
+  return i === -1 ? { pathname: list, search: "" } : { pathname: list.slice(0, i), search: list.slice(i) };
 }
 
 export function parseListParams(search: string | URLSearchParams): ListParams {
@@ -54,13 +60,13 @@ export type FromList = { list: string; field?: SnippetField | null };
 /** The list a note was opened from, if it was. */
 export function listFrom(state: unknown): string | null {
   const list = (state as Partial<FromList> | null)?.list;
-  return typeof list === "string" && isListPath(list.split("?")[0]) ? list : null;
+  return typeof list === "string" && isListPath(splitList(list).pathname) ? list : null;
 }
 
 /** The search a note was opened from, if it was opened from search results. */
 export function searchFrom(state: unknown): { q: string; field: SnippetField | null } | null {
   const list = listFrom(state);
-  const q = list ? parseListParams(list.split("?")[1] ?? "").q.trim() : "";
+  const q = list ? parseListParams(splitList(list).search).q.trim() : "";
   if (!q) return null;
   const field = (state as Partial<FromList>).field;
   return { q, field: field === "notes" || field === "summary" || field === "transcript" ? field : null };
@@ -78,8 +84,26 @@ export function searchTarget(
   let list = "/all-notes";
   if (isListPath(at.pathname)) list = at.pathname + at.search;
   else list = listFrom(at.state) ?? list;
-  const [pathname, search = ""] = list.split("?");
+  const { pathname, search } = splitList(list);
   return pathname + listSearch({ q, filter: parseListParams(search).filter });
+}
+
+/** Where a note's Back goes and what it says: the list the note was opened
+ *  from, search and filters included; else the note's folder; else All notes. */
+export function backLink(
+  state: unknown,
+  folders: Pick<Folder, "id" | "name">[],
+  folderId: string | null,
+): { to: string; label: string } {
+  const list = listFrom(state);
+  if (list) {
+    const { pathname } = splitList(list);
+    if (pathname === "/all-notes") return { to: list, label: "All notes" };
+    const from = folders.find((f) => pathname === `/folder/${f.id}`);
+    if (from) return { to: list, label: from.name };
+  }
+  const own = folders.find((f) => f.id === folderId);
+  return own ? { to: `/folder/${own.id}`, label: own.name } : { to: "/all-notes", label: "All notes" };
 }
 
 /** The current list's search and filters, read from and written to its URL. */

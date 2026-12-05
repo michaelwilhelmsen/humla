@@ -119,7 +119,7 @@ import { FindBar } from "../components/FindBar";
 import { FindRowContext, useFindRow, useNoteFind } from "../lib/useNoteFind";
 import { readableSummary, type SnippetField } from "../lib/noteSearch";
 import type { FindData, FindText } from "../lib/findInNote";
-import { listFrom } from "../lib/noteListParams";
+import { backLink } from "../lib/noteListParams";
 
 // Memoized Markdown renderer. ReactMarkdown's parse step is O(N) over
 // the source string and we paint summaries that can hit 10K+ chars on
@@ -1364,18 +1364,7 @@ export function Note() {
     !recActive &&
     cleanedWords > 0;
 
-  const folder = draft.folder_id ? folders.find((f) => f.id === draft.folder_id) : null;
-  // Back to the list the note was opened from, with its search and filters.
-  const openedFrom = listFrom(location.state);
-  const openedFromPath = openedFrom?.split("?")[0];
-  const openedFromFolder = folders.find((f) => openedFromPath === `/folder/${f.id}`);
-  const backFromList = openedFromPath === "/all-notes" || !!openedFromFolder;
-  const backTo = backFromList && openedFrom ? openedFrom : folder ? `/folder/${folder.id}` : "/all-notes";
-  const backLabel = backFromList
-    ? (openedFromFolder?.name ?? "All notes")
-    : folder
-      ? folder.name
-      : "All notes";
+  const { to: backTo, label: backLabel } = backLink(location.state, folders, draft.folder_id);
   const otherActiveRecording = recPhase.noteId !== null && recPhase.noteId !== draft.id;
   // Why Record is refused here, or null when it isn't. The backend holds the
   // single capture slot until the previous stop has landed on idle (#182), so

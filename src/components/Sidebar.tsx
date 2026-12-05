@@ -26,7 +26,7 @@ import { ImportDialog } from "./ImportDialog";
 import { ChatConversations } from "./ChatConversations";
 import { useCloudStore } from "../lib/cloud";
 import { trafficLightSpacerCssPx, useZoomStore } from "../lib/zoom";
-import { isListPath, searchTarget } from "../lib/noteListParams";
+import { isListPath, parseListParams, searchTarget } from "../lib/noteListParams";
 import { takeFocusOnMount } from "../lib/searchFocus";
 
 // Humla mark sourced from humla-small.svg — single-path silhouette of
@@ -61,7 +61,7 @@ function useSearchField(): [string, (next: string) => void] {
   const location = useLocation();
   const navigate = useNavigate();
   const onResults = isListPath(location.pathname);
-  const urlQuery = onResults ? (new URLSearchParams(location.search).get("q") ?? "") : "";
+  const urlQuery = onResults ? parseListParams(location.search).q : "";
   const [query, setQuery] = useState(urlQuery);
   const sent = useRef<string[]>([]);
 

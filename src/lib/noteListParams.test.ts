@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { NO_FILTER, UNASSIGNED } from "./noteList";
-import { isListPath, listSearch, parseListParams, searchFrom, searchTarget } from "./noteListParams";
+import { backLink, isListPath, listSearch, parseListParams, searchFrom, searchTarget } from "./noteListParams";
 
 describe("list params", () => {
   it("round-trips the query and every filter through the URL", () => {
@@ -73,5 +73,33 @@ describe("searchFrom", () => {
 
   it("drops a field it doesn't know", () => {
     expect(searchFrom({ list: "/all-notes?q=acme", field: "chat" })?.field).toBeNull();
+  });
+});
+
+describe("backLink", () => {
+  const folders = [
+    { id: "f1", name: "Kunder" },
+    { id: "f2", name: "Produkt" },
+  ];
+
+  it("goes back to the list the note was opened from, search and filters included", () => {
+    expect(backLink({ list: "/all-notes?q=acme&status=summarized" }, folders, "f2")).toEqual({
+      to: "/all-notes?q=acme&status=summarized",
+      label: "All notes",
+    });
+    expect(backLink({ list: "/folder/f1?q=acme" }, folders, "f2")).toEqual({
+      to: "/folder/f1?q=acme",
+      label: "Kunder",
+    });
+  });
+
+  it("goes to the note's folder when it was opened from no list, or from one that is gone", () => {
+    expect(backLink(null, folders, "f2")).toEqual({ to: "/folder/f2", label: "Produkt" });
+    expect(backLink({ list: "/folder/gone?q=acme" }, folders, "f2")).toEqual({ to: "/folder/f2", label: "Produkt" });
+  });
+
+  it("goes to All notes when there is neither", () => {
+    expect(backLink(null, folders, null)).toEqual({ to: "/all-notes", label: "All notes" });
+    expect(backLink(null, folders, "gone")).toEqual({ to: "/all-notes", label: "All notes" });
   });
 });
