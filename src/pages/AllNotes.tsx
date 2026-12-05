@@ -1,17 +1,25 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { ipc } from "../lib/ipc";
 import { useNotesStore, useRecordingStore } from "../lib/store";
-import { indexById, matchesFilter, NO_FILTER, type NoteFilter } from "../lib/noteList";
+import { filterActive, indexById, matchesFilter, NO_FILTER, type NoteFilter } from "../lib/noteList";
+import { searchNotes, searchPath, searchTerms } from "../lib/noteSearch";
 import { NoteCard, type SelectIntent } from "../components/NoteCard";
 import { NoteFilters } from "../components/NoteFilters";
 import { useCloudStore } from "../lib/cloud";
 import { BulkActionBar } from "../components/BulkActionBar";
 import { Modal } from "./settings/components/Modal";
 
+// Where the grid was scrolled, per history entry, so Back from a note lands on
+// the card it left from.
+const wellScroll = new Map<string, number>();
+
 export function AllNotes() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [params] = useSearchParams();
+  const query = (params.get("q") ?? "").trim();
   const notes = useNotesStore((s) => s.notes);
   const folders = useNotesStore((s) => s.folders);
   const clients = useNotesStore((s) => s.clients);
@@ -44,11 +52,18 @@ export function AllNotes() {
       ),
     [sorted, filter, recorded, myId],
   );
+  const hits = useMemo(() => searchNotes(filtered, query), [filtered, query]);
+  const terms = useMemo(() => searchTerms(query), [query]);
   // Visual order of the currently-rendered cards — the source of truth for
   // Shift-click range selection.
-  const orderedIds = useMemo(() => filtered.map((n) => n.id), [filtered]);
+  const orderedIds = useMemo(() => hits.map((h) => h.note.id), [hits]);
   const total = sorted.length;
-  const shown = filtered.length;
+  const shown = hits.length;
+
+  const wellRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (wellRef.current) wellRef.current.scrollTop = wellScroll.get(location.key) ?? 0;
+  }, [location.key]);
 
   function clearSelection() {
     setSelected(new Set());
@@ -157,7 +172,11 @@ export function AllNotes() {
     <div className="h-full flex flex-col overflow-hidden">
       {/* One scrolling well: the grid runs under a translucent title bar. New
           note + theme toggle live in the floating TopBar (top-right). */}
-      <div className="flex-1 overflow-y-auto nd-well flex flex-col">
+      <div
+        ref={wellRef}
+        onScroll={(e) => wellScroll.set(location.key, e.currentTarget.scrollTop)}
+        className="flex-1 overflow-y-auto nd-well flex flex-col"
+      >
         <div className="nd-well-bar shrink-0">
           <div className="max-w-[1180px] mx-auto w-full px-8 pt-14 pb-3">
             <div className="flex items-center gap-3 px-1">
@@ -175,6 +194,8 @@ export function AllNotes() {
                   onChange={setFilter}
                   clients={clients}
                   showUnfiled={folders.length > 0}
+                  query={query}
+                  onClearQuery={() => navigate(searchPath(""), { replace: true })}
                 />
               </div>
             )}
@@ -200,16 +221,21 @@ export function AllNotes() {
           </div>
         ) : shown === 0 ? (
           <div className="max-w-[1180px] mx-auto w-full px-8 pt-16 text-center text-sm text-[var(--color-text-muted)]">
-            No notes match these filters.
+            {!query
+              ? "No notes match these filters."
+              : filterActive(filter)
+                ? `No notes match “${query}” with these filters.`
+                : `No notes match “${query}”.`}
           </div>
         ) : (
           // The grid clears the title bar's fade before the first row.
           <div className="max-w-[1180px] mx-auto w-full px-8 pt-6 pb-24">
-            <ul className="nd-notegrid">
-              {filtered.map((n) => (
+            <ul className="nd-notegrid" data-search-results={query ? "" : undefined}>
+              {hits.map(({ note: n, snippet }) => (
                 <NoteCard
                   key={n.id}
                   note={n}
+                  search={query ? { terms, snippet } : undefined}
                   folder={n.folder_id ? folderById.get(n.folder_id) : undefined}
                   client={n.client_id ? clientById.get(n.client_id) : undefined}
                   recorded={recorded.has(n.id)}

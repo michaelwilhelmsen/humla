@@ -1,4 +1,4 @@
-import { type MouseEvent, type KeyboardEvent, useRef } from "react";
+import { Fragment, type MouseEvent, type KeyboardEvent, useRef } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { Link } from "react-router-dom";
 import { Building2, Check, Folder as FolderIcon, Lock, Users } from "lucide-react";
@@ -8,6 +8,7 @@ import { cn } from "../lib/cn";
 import { noteActivity } from "../lib/noteActivity";
 import { useRecordingStore } from "../lib/store";
 import { formatTime, useCaptureElapsed } from "../lib/captureClock";
+import { highlightSegments, SNIPPET_FIELD_LABEL, type SearchHit, type Segment } from "../lib/noteSearch";
 
 // Selection intent reported to the parent. Only the shift flag matters (range
 // vs toggle); works for a modifier-click, the checkbox, and the keyboard toggle.
@@ -39,6 +40,22 @@ function LiveElapsed() {
   return <span className="tabular-nums opacity-80">{formatTime(elapsed)}</span>;
 }
 
+function Marked({ segments }: { segments: Segment[] }) {
+  return (
+    <>
+      {segments.map((s, i) =>
+        s.hit ? (
+          <mark key={i} className="nd-hit">
+            {s.text}
+          </mark>
+        ) : (
+          <Fragment key={i}>{s.text}</Fragment>
+        ),
+      )}
+    </>
+  );
+}
+
 export function NoteCard({
   note,
   folder,
@@ -48,6 +65,7 @@ export function NoteCard({
   selected = false,
   selectionActive = false,
   onSelect,
+  search,
 }: {
   note: Note;
   folder?: Folder;
@@ -60,6 +78,8 @@ export function NoteCard({
   /** True when any note in the view is selected. Forces every checkbox visible. */
   selectionActive?: boolean;
   onSelect?: (e: SelectIntent) => void;
+  /** On a search result: the terms to mark, and the passage the match was found in. */
+  search?: { terms: string[]; snippet: SearchHit["snippet"] };
 }) {
   const title = note.title.trim() || "Untitled";
   const excerpt = noteExcerpt(note);
@@ -112,12 +132,21 @@ export function NoteCard({
         </div>
         {/* Room for the checkbox in the corner, so a long title can't run under it. */}
         <h3 className="mt-1.5 pr-7 text-[16.5px] font-semibold leading-[1.28] tracking-[-0.015em] text-[var(--color-text)] line-clamp-2">
-          {title}
+          {search ? <Marked segments={highlightSegments(title, search.terms)} /> : title}
         </h3>
-        {excerpt && (
+        {search?.snippet ? (
           <p className="mt-2 text-[13.5px] leading-[1.55] text-[var(--color-text-muted)] line-clamp-4">
-            {excerpt}
+            <span className="text-[var(--color-text-disabled)]">
+              {SNIPPET_FIELD_LABEL[search.snippet.field]} ·{" "}
+            </span>
+            <Marked segments={search.snippet.segments} />
           </p>
+        ) : (
+          excerpt && (
+            <p className="mt-2 text-[13.5px] leading-[1.55] text-[var(--color-text-muted)] line-clamp-4">
+              {search ? <Marked segments={highlightSegments(excerpt, search.terms)} /> : excerpt}
+            </p>
+          )
         )}
         <div className="mt-auto pt-4 flex items-center gap-x-2.5 gap-y-1.5 flex-wrap text-[11.5px]">
           <span

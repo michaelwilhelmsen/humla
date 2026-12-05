@@ -484,6 +484,16 @@ button.nd-speaker-dot:enabled:hover {
       var(--shadow-card), 0 12px 26px -18px rgba(0, 0, 0, 0.45);
   }
 
+  /* A search term in a card's title or excerpt. Full text colour as well as
+     the tint, because graphite's --color-accent-soft sits close to its surface. */
+  .nd-hit {
+    background: var(--color-accent-soft);
+    color: var(--color-text);
+    border-radius: 3px;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
   /* A short entrance stagger over the first row or two, written out because
      CSS cannot count siblings into a delay. */
   .nd-notegrid > :nth-child(2) { animation-delay: 20ms; }

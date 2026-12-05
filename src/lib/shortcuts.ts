@@ -6,6 +6,7 @@ import { resolveHotkeyAction } from "./hotkey";
 import { useNotesStore, useRecordingStore } from "./store";
 import { useCloudStore } from "./cloud";
 import { useZoomStore } from "./zoom";
+import { focusSearch } from "./searchFocus";
 
 // Is the note on this route one this user may record into? The Record button is
 // hidden for viewers on a shared note, so every keyboard path has to be gated
@@ -59,8 +60,7 @@ export function useGlobalShortcuts() {
         }
       } else if (e.key === "k") {
         e.preventDefault();
-        const el = document.querySelector<HTMLInputElement>("[data-search-input]");
-        el?.focus();
+        focusSearch();
       } else if (e.key === "=" || e.key === "+") {
         e.preventDefault();
         await useZoomStore.getState().zoomIn();

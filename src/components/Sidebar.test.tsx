@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useNavigate } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
 import { LocationProbe } from "../test/app";
 import { mockTauri } from "../test/tauri";
 import { useNotesStore, useRecordingStore } from "../lib/store";
 import type { Note } from "../lib/ipc";
+import { focusSearch } from "../lib/searchFocus";
 
 function makeNote(id: string, title: string): Note {
   return {
@@ -244,5 +245,78 @@ describe("Sidebar folder chat (#110)", () => {
     expect(await screen.findByText(/the folder was left alone/)).toBeInTheDocument();
     expect(deleted).toEqual([]);
     expect(useNotesStore.getState().folders).toHaveLength(1);
+  });
+});
+
+describe("Sidebar search", () => {
+  // Stands in for every other way the URL moves: Back, a card, the page's chip.
+  function GoTo({ to }: { to: string }) {
+    const navigate = useNavigate();
+    return <button onClick={() => navigate(to)}>go {to}</button>;
+  }
+
+  function renderAt(path: string) {
+    return render(
+      <MemoryRouter initialEntries={[path]}>
+        <Sidebar onCollapse={() => {}} />
+        <GoTo to="/note/n1" />
+        <GoTo to="/all-notes?q=beta" />
+        <LocationProbe />
+      </MemoryRouter>,
+    );
+  }
+
+  const field = () => screen.getByPlaceholderText("Search notes") as HTMLInputElement;
+
+  it("opens the results page from anywhere, and lists nothing in the sidebar", async () => {
+    mockTauri();
+    useNotesStore.setState({ notes: [makeNote("n1", "Acme kickoff")], folders: [] });
+    renderAt("/note/n1");
+
+    fireEvent.change(field(), { target: { value: "acme" } });
+
+    await waitFor(() => expect(loc()).toBe("/all-notes?q=acme"));
+    expect(screen.queryByRole("link", { name: /Acme kickoff/ })).not.toBeInTheDocument();
+  });
+
+  it("keeps every keystroke when they come faster than the route", async () => {
+    mockTauri();
+    renderAt("/note/n1");
+
+    for (const value of ["a", "ac", "acm", "acme"]) {
+      fireEvent.change(field(), { target: { value } });
+    }
+
+    await waitFor(() => expect(loc()).toBe("/all-notes?q=acme"));
+    expect(field().value).toBe("acme");
+  });
+
+  it("shows the query of the results page it is on, and empties when you leave", async () => {
+    mockTauri();
+    renderAt("/all-notes?q=acme");
+    expect(field().value).toBe("acme");
+
+    fireEvent.click(screen.getByText("go /note/n1"));
+    await waitFor(() => expect(field().value).toBe(""));
+
+    fireEvent.click(screen.getByText("go /all-notes?q=beta"));
+    await waitFor(() => expect(field().value).toBe("beta"));
+  });
+
+  it("Esc clears the query and stays on the notes", async () => {
+    mockTauri();
+    renderAt("/all-notes?q=acme");
+
+    fireEvent.keyDown(field(), { key: "Escape" });
+
+    await waitFor(() => expect(loc()).toBe("/all-notes"));
+    expect(field().value).toBe("");
+  });
+
+  it("takes focus when ⌘K had to open the sidebar first", () => {
+    mockTauri();
+    focusSearch(); // no field on screen yet
+    renderAt("/note/n1");
+    expect(document.activeElement).toBe(field());
   });
 });

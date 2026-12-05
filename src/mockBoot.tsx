@@ -2019,6 +2019,18 @@ const CASES: Record<string, Scenario> = {
     },
   },
 
+  // Search results in the grid: title hits first, then cards showing the
+  // passage the query was found in, with the query's chip in the filter row.
+  "notes-search": {
+    route: "/all-notes?q=nordvik",
+    render: () => null, // unused — `route` renders the app
+    ipc: {
+      notes_list: () => demoNotes(),
+      folders_list: () => DEMO_FOLDERS,
+      clients_list: () => DEMO_CLIENTS,
+    },
+  },
+
   // The filter row at its widest: a workspace (so the owner axis appears), a
   // client list, folders, and one note whose audio is still waiting to be
   // transcribed. Every axis renders, which is the only way to see whether four

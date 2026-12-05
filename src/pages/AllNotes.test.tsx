@@ -558,3 +558,88 @@ describe("AllNotes filters", () => {
     expect(titles()).toHaveLength(2);
   });
 });
+
+describe("AllNotes search", () => {
+  function renderAt(path: string) {
+    return render(
+      <MemoryRouter initialEntries={[path]}>
+        <AllNotes />
+        <LocationProbe />
+      </MemoryRouter>,
+    );
+  }
+
+  const cards = () => screen.queryAllByRole("link").map((a) => a.textContent ?? "");
+
+  it("shows the matching notes as cards, title hits first, with where the rest matched", () => {
+    mockTauri();
+    seed([
+      { ...makeNote("n1", "Weekly sync"), transcript: "Hege: Acme wants a demo" },
+      makeNote("n2", "Acme kickoff"),
+      makeNote("n3", "Unrelated"),
+    ]);
+    renderAt("/all-notes?q=acme");
+
+    const shown = cards();
+    expect(shown).toHaveLength(2);
+    expect(shown[0]).toContain("Acme kickoff");
+    expect(shown[1]).toContain("Weekly sync");
+    expect(shown[1]).toContain("Transcript · Hege: Acme wants a demo");
+    expect(screen.getByText("2 of 3")).toBeTruthy();
+    expect(screen.getAllByText("Acme", { selector: "mark" })).toHaveLength(2);
+  });
+
+  it("never matches the markup around typed notes", () => {
+    mockTauri();
+    seed([{ ...makeNote("n1", "Plan"), body: "<p><strong>Ship</strong></p>" }]);
+    renderAt("/all-notes?q=strong");
+
+    expect(cards()).toHaveLength(0);
+    expect(screen.getByText("No notes match “strong”.")).toBeTruthy();
+  });
+
+  it("combines the query with the filters", async () => {
+    mockTauri();
+    seed([
+      { ...makeNote("n1", "Acme one"), summary: "done" },
+      makeNote("n2", "Acme two"),
+    ]);
+    renderAt("/all-notes?q=acme");
+
+    await userEvent.click(screen.getByRole("button", { name: "Status" }));
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "Summarized" }));
+
+    expect(cards()).toHaveLength(1);
+    expect(cards()[0]).toContain("Acme one");
+  });
+
+  it("clears the search from its chip", async () => {
+    mockTauri();
+    seed([makeNote("n1", "Acme"), makeNote("n2", "Beta")]);
+    renderAt("/all-notes?q=acme");
+    expect(cards()).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear search “acme”" }));
+
+    await waitFor(() => expect(loc()).toBe("/all-notes"));
+    expect(cards()).toHaveLength(2);
+  });
+
+  it("shift-click ranges over the results in the order they are shown", async () => {
+    mockTauri();
+    seed([
+      { ...makeNote("n1", "First"), body: "<p>acme</p>" },
+      makeNote("n2", "Acme title"),
+      makeNote("n3", "Other"),
+      { ...makeNote("n4", "Last"), body: "<p>acme</p>" },
+    ]);
+    renderAt("/all-notes?q=acme");
+
+    fireEvent.click(screen.getByRole("link", { name: /Acme title/ }), { metaKey: true });
+    fireEvent.click(screen.getByRole("link", { name: /First/ }), { shiftKey: true });
+
+    expect(screen.getByRole("link", { name: /Acme title/ })).toHaveAttribute("data-selected", "true");
+    expect(screen.getByRole("link", { name: /First/ })).toHaveAttribute("data-selected", "true");
+    expect(screen.getByRole("link", { name: /Last/ })).not.toHaveAttribute("data-selected");
+  });
+});

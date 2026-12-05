@@ -1,5 +1,5 @@
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronLeft,
   FileAudio,
@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useNotesStore } from "../lib/store";
-import { ipc, type Folder, type Note } from "../lib/ipc";
+import { ipc, type Folder } from "../lib/ipc";
 import { cn } from "../lib/cn";
 import { ContextMenu, ContextMenuItem } from "./ContextMenu";
 import { Modal } from "../pages/settings/components/Modal";
@@ -25,6 +25,8 @@ import { ImportDialog } from "./ImportDialog";
 import { ChatConversations } from "./ChatConversations";
 import { useCloudStore } from "../lib/cloud";
 import { trafficLightSpacerCssPx, useZoomStore } from "../lib/zoom";
+import { searchPath } from "../lib/noteSearch";
+import { takeFocusOnMount } from "../lib/searchFocus";
 
 // Humla mark sourced from humla-small.svg — single-path silhouette of
 // the bee's head + antennae arc. Uses currentColor so it inherits text
@@ -48,15 +50,56 @@ function HumlaMark({ size = 18 }: { size?: number }) {
   );
 }
 
+// The search field and the results page's `?q=`. Typing sends the field's text
+// to the URL; the field takes the URL's text only when it changed elsewhere
+// (Back, the page's clear button, leaving the results). Router updates land in
+// a transition, so a field bound to the URL would fall behind the keyboard:
+// `sent` holds what was typed and not yet seen come back.
+function useSearchField(): [string, (next: string) => void] {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const onResults = location.pathname === "/all-notes";
+  const urlQuery = onResults ? (new URLSearchParams(location.search).get("q") ?? "") : "";
+  const [query, setQuery] = useState(urlQuery);
+  const sent = useRef<string[]>([]);
+
+  useEffect(() => {
+    const echoed = sent.current.lastIndexOf(urlQuery);
+    if (echoed !== -1) {
+      sent.current.splice(0, echoed + 1);
+      return;
+    }
+    sent.current = [];
+    setQuery(urlQuery);
+  }, [urlQuery]);
+
+  function change(next: string) {
+    setQuery(next);
+    const pending = sent.current;
+    const current = pending.length > 0 ? pending[pending.length - 1] : urlQuery;
+    const showingResults = pending.length > 0 || onResults;
+    if (next === current || (!next.trim() && !showingResults)) return;
+    pending.push(next);
+    // One history entry per search: the first keystroke pushes, the rest
+    // refine it in place.
+    navigate(searchPath(next), { replace: showingResults && current !== "" });
+  }
+
+  return [query, change];
+}
+
 export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
   const navigate = useNavigate();
   const location = useLocation();
   const notes = useNotesStore((s) => s.notes);
   const folders = useNotesStore((s) => s.folders);
-  const removeLocal = useNotesStore((s) => s.removeLocal);
   const upsertLocal = useNotesStore((s) => s.upsertLocal);
   const upsertFolder = useNotesStore((s) => s.upsertFolder);
-  const [q, setQ] = useState("");
+  const [q, setQ] = useSearchField();
+  const searchRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (takeFocusOnMount()) searchRef.current?.focus();
+  }, []);
   const [creatingFolder, setCreatingFolder] = useState(false);
   const [newFolderName, setNewFolderName] = useState("");
   // Path of the file awaiting an import-config dialog. Non-null while the
@@ -99,14 +142,6 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
     navigate(`/note/${note.id}`);
   }
 
-  async function deleteNote(e: React.MouseEvent, id: string) {
-    e.preventDefault();
-    e.stopPropagation();
-    await ipc.deleteNote(id);
-    removeLocal(id);
-    if (location.pathname === `/note/${id}`) navigate("/all-notes");
-  }
-
   async function commitNewFolder() {
     const name = newFolderName.trim();
     if (!name) {
@@ -123,25 +158,6 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
     }
   }
 
-  const needle = q.trim().toLowerCase();
-  const searching = needle.length > 0;
-
-  const noteMatches = (n: Note) =>
-    n.title.toLowerCase().includes(needle) ||
-    n.body.toLowerCase().includes(needle) ||
-    n.transcript.toLowerCase().includes(needle);
-
-  // When searching, surface a flat list of all matching notes regardless
-  // of folder — folder context shows as a small chip on each row. When
-  // not searching, folder rows + root note groups render normally.
-  const searchResults = useMemo(() => {
-    if (!searching) return [] as Note[];
-    return notes
-      .filter(noteMatches)
-      .sort((a, b) => b.created_at - a.created_at);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [notes, needle]);
-
   const folderCounts = useMemo(() => {
     const map = new Map<string, number>();
     for (const n of notes) {
@@ -150,17 +166,7 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
     return map;
   }, [notes]);
 
-  const folderById = useMemo(() => {
-    const map = new Map<string, Folder>();
-    for (const f of folders) map.set(f.id, f);
-    return map;
-  }, [folders]);
-
   const empty = folders.length === 0 && notes.length === 0;
-  const noResults = searching && searchResults.length === 0;
-  // Search still wins over the route: searching notes from `/chat` is a reasonable
-  // thing to do, and its results navigate away anyway.
-  //
   // A folder chat swaps the section for the same reason `/chat` does (#110) — the
   // list on screen is that surface's conversations, and showing the folder tree
   // beneath a folder's own chat would offer navigation the page already is.
@@ -206,9 +212,24 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
       <div className="no-drag nd-bar mt-2.5">
         <Search size={14} strokeWidth={1.5} className="text-[var(--color-icon)] shrink-0" />
         <input
+          ref={searchRef}
           data-search-input
           value={q}
           onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              if (!q) return e.currentTarget.blur();
+              // Ahead of the page's own Esc, which clears a selection.
+              e.stopPropagation();
+              setQ("");
+            } else if (e.key === "ArrowDown") {
+              const first = document.querySelector<HTMLElement>("[data-search-results] a");
+              if (first) {
+                e.preventDefault();
+                first.focus();
+              }
+            }
+          }}
           placeholder="Search notes"
           className="flex-1 text-sm min-w-0 bg-transparent"
         />
@@ -217,8 +238,7 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
         </kbd>
       </div>
 
-      {/* Scrollable nav body: primary links → Folders section (or search
-          results when searching). */}
+      {/* Scrollable nav body: primary links, then the Folders section. */}
       <div className="flex-1 overflow-y-auto -mx-1 px-1 mt-3.5">
         <div className="flex flex-col gap-1">
           <NavItem to="/" icon={HomeIcon} label="Home" active={location.pathname === "/"} />
@@ -248,22 +268,7 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
           </button>
         </div>
 
-        {searching ? (
-          <div className="mt-3">
-            {noResults && (
-              <div className="px-2 py-4 text-sm text-[var(--color-text-muted)]">No matches</div>
-            )}
-            {searchResults.map((n) => (
-              <NoteRow
-                key={n.id}
-                note={n}
-                active={location.pathname === `/note/${n.id}`}
-                onDelete={deleteNote}
-                folderName={n.folder_id ? folderById.get(n.folder_id)?.name : undefined}
-              />
-            ))}
-          </div>
-        ) : onChat ? (
+        {onChat ? (
           // Route-dependent section (#95): on `/chat` the body below the nav items
           // lists conversations instead of folders. Folders are inert there, and a
           // conversation list is navigation, so this is where it belongs. Only the
@@ -609,45 +614,6 @@ function FolderRow({
         </div>
       </Modal>
     </>
-  );
-}
-
-function NoteRow({
-  note,
-  active,
-  onDelete,
-  folderName,
-}: {
-  note: Note;
-  active: boolean;
-  onDelete: (e: React.MouseEvent, id: string) => void;
-  folderName?: string;
-}) {
-  return (
-    <Link
-      to={`/note/${note.id}`}
-      className={cn(
-        "no-drag group nd-navrow gap-1 pr-1",
-        active && "is-active"
-      )}
-    >
-      <span className="flex-1 min-w-0 flex flex-col">
-        <span className="truncate">{note.title.trim() || "Untitled"}</span>
-        {folderName && (
-          <span className="truncate text-[10px] text-[var(--color-text-disabled)]">
-            {folderName}
-          </span>
-        )}
-      </span>
-      <button
-        onClick={(e) => onDelete(e, note.id)}
-        aria-label="Delete note"
-        title="Delete"
-        className="opacity-0 group-hover:opacity-100 focus:opacity-100 shrink-0 p-1 rounded text-[var(--color-text-muted)] hover:text-[var(--color-danger)] hover:bg-[var(--color-pill-hover)] transition-colors"
-      >
-        <Trash2 size={14} strokeWidth={1.5} />
-      </button>
-    </Link>
   );
 }
 

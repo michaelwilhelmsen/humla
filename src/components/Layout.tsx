@@ -10,6 +10,7 @@ import { CaptureIndicator, indicatorState } from "./RecordingBar";
 import { useCaptureElapsed } from "../lib/captureClock";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { bindBackendListeners, useRecordingStore } from "../lib/store";
+import { onOpenSearch } from "../lib/searchFocus";
 
 // Passed down to routed pages via <Outlet context>. The Note toolbar uses it
 // to inset its top-left content clear of the floating expand button + the
@@ -35,6 +36,8 @@ export function Layout() {
   useEffect(() => {
     bindBackendListeners();
   }, []);
+
+  useEffect(() => onOpenSearch(() => setManualCollapsed(false)), []);
 
   useEffect(() => {
     const onResize = () => setViewportWidth(window.innerWidth);
