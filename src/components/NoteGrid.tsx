@@ -28,8 +28,8 @@ export function useNoteGrid(notes: Note[]) {
     () => sorted.filter((n) => matchesFilter(n, filter, { recorded: recorded.has(n.id), myId })),
     [sorted, filter, recorded, myId],
   );
-  const hits = useMemo(() => searchNotes(filtered, query), [filtered, query]);
   const terms = useMemo(() => searchTerms(query), [query]);
+  const hits = useMemo(() => searchNotes(filtered, terms), [filtered, terms]);
   // The cards in the order they are shown, which Shift-click ranges over.
   const orderedIds = useMemo(() => hits.map((h) => h.note.id), [hits]);
   const selection = useNoteSelection(orderedIds);

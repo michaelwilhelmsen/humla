@@ -83,6 +83,11 @@ function plainSummaryLine(line: string): string {
     .replace(/\*\*|__|`/g, "");
 }
 
+/** A Markdown summary as it reads. */
+export function readableSummary(summary: string): string {
+  return summary.split("\n").map(plainSummaryLine).join("\n");
+}
+
 function prepare(note: Note): Prepared {
   const cached = prepared.get(note);
   if (cached) return cached;
@@ -107,8 +112,8 @@ function prepare(note: Note): Prepared {
   return result;
 }
 
-export function searchNotes(notes: Note[], query: string): SearchHit[] {
-  const terms = searchTerms(query);
+/** The notes holding every term, from `searchTerms`. */
+export function searchNotes(notes: Note[], terms: string[]): SearchHit[] {
   if (terms.length === 0) return notes.map((note) => ({ note, snippet: null }));
   const titled: SearchHit[] = [];
   const rest: SearchHit[] = [];
@@ -177,30 +182,44 @@ export function highlightSegments(text: string, terms: string[]): Segment[] {
   return segments;
 }
 
-// One form of `text` built character by character, remembering which
-// character of `text` each of its units came from, so a match in the form
-// maps back to the original even where folding changed the length (æ → ae).
-function mapped(text: string, folded: boolean) {
-  let form = "";
-  const from: number[] = [];
-  const to: number[] = [];
-  let at = 0;
-  for (const ch of text) {
-    const lower = ch.toLowerCase();
-    const f = folded ? fold(lower) : lower;
-    for (let k = 0; k < f.length; k++) {
-      from.push(at);
-      to.push(at + ch.length);
-    }
-    form += f;
-    at += ch.length;
+// `text` cut into clusters of a character and the marks after it, so each
+// cluster normalizes on its own and keeps track of where it came from.
+const CLUSTER = /\P{M}\p{M}*|\p{M}+/gsu;
+
+// The lowercased and the folded form of `text`, exactly as `forms` builds them
+// from its NFC normalization, with the [from, to) span of `text` each unit of
+// a form came from.
+function mapped(text: string) {
+  const clusters: { nfc: string; at: number; end: number }[] = [];
+  for (const m of text.matchAll(CLUSTER)) {
+    clusters.push({ nfc: m[0].normalize("NFC"), at: m.index, end: m.index + m[0].length });
   }
-  return { form, from, to };
+  // Lowercased whole, for the context-dependent final sigma; every cluster's
+  // share is as long as its own lowercase.
+  const lowerAll = clusters.map((c) => c.nfc).join("").toLowerCase();
+  const lower = { form: "", from: [] as number[], to: [] as number[] };
+  const folded = { form: "", from: [] as number[], to: [] as number[] };
+  let at = 0;
+  for (const c of clusters) {
+    const n = c.nfc.toLowerCase().length;
+    const l = lowerAll.slice(at, at + n);
+    at += n;
+    for (const [m, f] of [[lower, l], [folded, fold(l)]] as const) {
+      m.form += f;
+      for (let k = 0; k < f.length; k++) {
+        m.from.push(c.at);
+        m.to.push(c.end);
+      }
+    }
+  }
+  return { lower, folded };
 }
 
-/** Where the terms occur in `text`, as [from, to) offsets in order, overlaps merged. */
+/** Where the terms occur in `text`, as [from, to) offsets in order, overlaps
+ *  merged. Matches exactly where `hasAnyTerm` does. */
 export function matchRanges(text: string, terms: string[]): [number, number][] {
-  const forms = { lower: mapped(text, false), folded: mapped(text, true) };
+  if (terms.length === 0) return [];
+  const forms = mapped(text);
   const ranges: [number, number][] = [];
   for (const term of terms) {
     const m = plain(term) ? forms.folded : forms.lower;
