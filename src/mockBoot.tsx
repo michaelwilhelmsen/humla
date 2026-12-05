@@ -55,8 +55,24 @@ import { Permissions } from "./components/Permissions";
 import { Section } from "./pages/settings/components/Section";
 import { TranscriptionStep } from "./pages/onboarding/steps/Transcription";
 import { STEP_ORDER, type StepContext, type StepId } from "./pages/onboarding/types";
-import type { CleanItem, CleanView, DiarizeEngine, ProviderConfig, RecordingStatus, Step, TimelineEntry } from "./lib/ipc";
+import type { CleanItem, CleanView, DiarizeEngine, Note, ProviderConfig, RecordingStatus, Step, TimelineEntry } from "./lib/ipc";
 import { DEMO_CLIENTS, DEMO_FOLDERS, demoNotes } from "./test/noteLibrary";
+
+function longNote(): Note {
+  const speakers = ["Michael", "Hege", "Ola Berg", "Kari Nordvik"];
+  return {
+    ...demoNotes()[0],
+    id: "long-budget",
+    title: "Budsjettgjennomgang, hele året",
+    body: "<p>Gå gjennom budsjett for hvert kvartal.</p>",
+    summary: "Vi gikk gjennom budsjett og prognoser for alle avdelinger.",
+    transcript: Array.from(
+      { length: 4000 },
+      (_, i) =>
+        `${speakers[i % 4]}: ${i % 50 === 0 ? "Budsjett" : "Neste punkt"} på linje ${i}, vi ser på tallene en gang til.`,
+    ).join("\n"),
+  };
+}
 import { DEMO_RECOVERY_CODES, DEMO_TWO_FACTOR_SETUP } from "./test/twoFactorFixtures";
 // Mirrors src/main.tsx — every theme's typeface, so a scenario reviewed under
 // `?palette=<id>` renders in that design's face rather than falling back.
@@ -2028,6 +2044,21 @@ const CASES: Record<string, Scenario> = {
     ipc: {
       notes_list: () => demoNotes(),
       notes_get: (args) => demoNotes().find((n) => n.id === (args as { id: string }).id),
+      note_timeline: () => [],
+      folders_list: () => DEMO_FOLDERS,
+      clients_list: () => DEMO_CLIENTS,
+    },
+  },
+
+  // Find in a long note: a 4,000-turn transcript, its summary and typed notes
+  // all holding "budsjett", for a one-letter ⌘F and stepping across tabs.
+  "notes-search-long": {
+    route: "/all-notes?q=budsjett",
+    render: () => null, // unused — `route` renders the app
+    ipc: {
+      notes_list: () => [longNote(), ...demoNotes()],
+      notes_get: (args) =>
+        [longNote(), ...demoNotes()].find((n) => n.id === (args as { id: string }).id),
       note_timeline: () => [],
       folders_list: () => DEMO_FOLDERS,
       clients_list: () => DEMO_CLIENTS,

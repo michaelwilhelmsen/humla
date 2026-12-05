@@ -1,11 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronUp, Search, X } from "lucide-react";
 import { searchTerms, type SnippetField } from "../lib/noteSearch";
 import {
   clearMatches,
+  countMatches,
+  drawnMatch,
+  drawnRoots,
+  findHits,
   findMatches,
   paintMatches,
   revealMatch,
+  type FindData,
+  type FindHit,
   type FindMatch,
 } from "../lib/findInNote";
 
@@ -14,75 +20,111 @@ import {
 const FOLLOW_MS = 1500;
 
 /**
- * Find in the note (⌘F). Matches every term of the query in the note's find
- * roots, paints them, and steps through them with Enter, ⇧Enter, ⌘G and ⇧⌘G.
- * Opened from a search, it starts at the first match in the part of the note
- * the result was found in (`startIn`) and leaves focus where it was.
+ * Find in the note (⌘F). Counts every term of the query in the note's `data`,
+ * paints the matches drawn in `scope`, and steps through them with Enter,
+ * ⇧Enter, ⌘G and ⇧⌘G. A match that isn't drawn is brought out: `onShowRoot`
+ * opens its panel tab, `onRow` its transcript row. Opened from a search, it
+ * starts at the first match in the part of the note the result was found in
+ * (`startIn`) and leaves focus where it was.
  */
 export function FindBar({
   scope,
+  data,
   query,
   onQuery,
   startIn,
   focusNonce,
   onClose,
+  onShowRoot,
+  onRow,
 }: {
   scope: HTMLElement | null;
+  data: FindData;
   query: string;
   onQuery: (q: string) => void;
   startIn: SnippetField | null;
   /** Bumped by every ⌘F: the field takes focus with its text selected. */
   focusNonce: number;
   onClose: () => void;
+  onShowRoot: (root: SnippetField) => void;
+  onRow: (row: number | null) => void;
 }) {
   const barRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const matches = useRef<FindMatch[]>([]);
+  const hits = useRef<FindHit[]>([]);
+  const drawn = useRef<FindMatch[]>([]);
+  const shown = useRef(new Set<SnippetField>());
   const current = useRef(0);
+  // The current match was asked to be revealed before it was drawn.
+  const revealWhenDrawn = useRef(false);
   const follow = useRef<{ root: SnippetField; until: number } | null>(
     startIn ? { root: startIn, until: Date.now() + FOLLOW_MS } : null,
   );
   const [view, setView] = useState({ index: 0, total: 0 });
   const terms = useMemo(() => searchTerms(query), [query]);
-  const termsRef = useRef(terms);
-  termsRef.current = terms;
 
   function show(i: number, reveal: boolean) {
     current.current = i;
-    paintMatches(matches.current, i);
-    const m = matches.current[i];
-    if (reveal && m) revealMatch(m);
-    setView({ index: i, total: matches.current.length });
+    const hit = hits.current[i];
+    if (reveal && hit) {
+      if (!shown.current.has(hit.root)) onShowRoot(hit.root);
+      onRow(hit.row);
+    }
+    const m = hit ? drawnMatch(hit, drawn.current) : null;
+    paintMatches(drawn.current, m);
+    if (reveal) revealWhenDrawn.current = !m;
+    if (m && (reveal || revealWhenDrawn.current)) {
+      revealWhenDrawn.current = false;
+      revealMatch(m);
+    }
+    setView({ index: i, total: hits.current.length });
   }
 
   // `fresh`: the query changed, so start over at the first match. Otherwise the
-  // page changed under the matches, and the current one keeps its place.
+  // page or the note changed under the matches, and the current one keeps its place.
   function recompute(fresh: boolean) {
     if (!scope) return;
-    matches.current = findMatches(scope, termsRef.current);
+    drawn.current = findMatches(scope, terms);
+    shown.current = drawnRoots(scope);
+    hits.current = findHits(data, drawn.current, shown.current, terms);
     const f = follow.current;
     if (f && Date.now() > f.until) follow.current = null;
     if (follow.current) {
-      const k = matches.current.findIndex((m) => m.root === follow.current?.root);
-      show(Math.max(0, k), true);
+      const { root } = follow.current;
+      const k = hits.current.findIndex((h) => h.root === root);
+      if (k >= 0) {
+        show(k, true);
+      } else if (countMatches(data[root], terms) === 0) {
+        follow.current = null;
+        show(0, true);
+      } else {
+        paintMatches(drawn.current, null);
+        setView({ index: 0, total: hits.current.length });
+      }
     } else if (fresh) {
       show(0, true);
     } else {
-      show(Math.min(current.current, Math.max(0, matches.current.length - 1)), false);
+      show(Math.min(current.current, Math.max(0, hits.current.length - 1)), false);
     }
   }
 
   function step(by: 1 | -1) {
-    const n = matches.current.length;
+    const n = hits.current.length;
     if (n === 0) return;
     follow.current = null;
     show((current.current + by + n) % n, true);
   }
 
+  const onQueryChanged = useEffectEvent(() => recompute(true));
+  const onPageChanged = useEffectEvent(() => recompute(false));
+
   useEffect(() => {
-    recompute(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    onQueryChanged();
   }, [terms, scope]);
+
+  useEffect(() => {
+    onPageChanged();
+  }, [data]);
 
   useEffect(() => {
     if (!scope) return;
@@ -90,7 +132,7 @@ export function FindBar({
     const observer = new MutationObserver((records) => {
       if (records.every((r) => barRef.current?.contains(r.target))) return;
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => recompute(false));
+      frame = requestAnimationFrame(() => onPageChanged());
     });
     observer.observe(scope, { childList: true, subtree: true, characterData: true });
     return () => {
@@ -98,7 +140,6 @@ export function FindBar({
       cancelAnimationFrame(frame);
       clearMatches();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scope]);
 
   useEffect(() => {
@@ -109,26 +150,26 @@ export function FindBar({
 
   // ⌘G steps from anywhere on the note. Esc closes from the bar, or from the
   // page when nothing editable has focus and no one else took the key.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "g") {
+  const onKey = useEffectEvent((e: KeyboardEvent) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "g") {
+      e.preventDefault();
+      step(e.shiftKey ? -1 : 1);
+    } else if (e.key === "Escape" && !e.defaultPrevented) {
+      const t = e.target as HTMLElement | null;
+      const inBar = !!t && !!barRef.current?.contains(t);
+      const editing =
+        !!t && (t.isContentEditable || t.tagName === "INPUT" || t.tagName === "TEXTAREA");
+      if (inBar || !editing) {
         e.preventDefault();
-        step(e.shiftKey ? -1 : 1);
-      } else if (e.key === "Escape" && !e.defaultPrevented) {
-        const t = e.target as HTMLElement | null;
-        const inBar = !!t && !!barRef.current?.contains(t);
-        const editing =
-          !!t && (t.isContentEditable || t.tagName === "INPUT" || t.tagName === "TEXTAREA");
-        if (inBar || !editing) {
-          e.preventDefault();
-          onClose();
-        }
+        onClose();
       }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onClose]);
+    }
+  });
+  useEffect(() => {
+    const listener = (e: KeyboardEvent) => onKey(e);
+    window.addEventListener("keydown", listener);
+    return () => window.removeEventListener("keydown", listener);
+  }, []);
 
   const status =
     terms.length === 0 ? "" : view.total === 0 ? "No matches" : `${view.index + 1} of ${view.total}`;

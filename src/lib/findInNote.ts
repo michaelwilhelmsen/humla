@@ -1,15 +1,29 @@
 import { matchRanges, type SnippetField } from "./noteSearch";
 
-// Find in a note: the matches of a query in the parts of the page marked
-// `data-find-root` (the typed notes, the summary, the transcript), under the
-// same matching rules as search. They are painted with the CSS Custom
-// Highlight API, so the editor and readers they sit in are never touched.
+// Find in a note. The matches are counted from the note's text, so parts of
+// the page that aren't drawn (a virtualized reader's rows out of view, a panel
+// tab that isn't open) still count, and painted where they are drawn: in the
+// elements marked `data-find-root` (the typed notes, the summary, the
+// transcript), with the CSS Custom Highlight API, so the editor and readers
+// they sit in are never touched.
 
+/** A match on the page. `row` is the `data-index` of the virtualized row it is in. */
 export type FindMatch = {
   range: Range;
-  /** The `data-find-root` the match is in. */
   root: SnippetField;
+  row: number | null;
 };
+
+/** A part of the note as find counts it: its text, or a virtualized reader's
+ *  rows, each as it is drawn. */
+export type FindText = string | string[];
+export type FindData = Record<SnippetField, FindText>;
+
+/** A match in the note: the root it is in, its row when the root is a
+ *  virtualized reader, and its place among that row's or root's matches. */
+export type FindHit = { root: SnippetField; row: number | null; nth: number };
+
+const ROOTS: SnippetField[] = ["notes", "summary", "transcript"];
 
 const FIND_ROOT = "data-find-root";
 /** Marks UI inside a root that isn't the note's content (a timestamp, a divider). */
@@ -79,7 +93,7 @@ function nodeAt(starts: number[], at: number): number {
   return lo;
 }
 
-/** Every match of the terms in `scope`'s find roots, in document order. */
+/** Every match of the terms in `scope`'s find roots, in page order. */
 export function findMatches(scope: Element, terms: string[]): FindMatch[] {
   if (terms.length === 0) return [];
   const out: FindMatch[] = [];
@@ -92,10 +106,71 @@ export function findMatches(scope: Element, terms: string[]): FindMatch[] {
       const range = root.ownerDocument.createRange();
       range.setStart(nodes[a], from - starts[a]);
       range.setEnd(nodes[b], to - starts[b]);
-      out.push({ range, root: name });
+      const rowEl = nodes[a].parentElement?.closest("[data-index]");
+      const row = rowEl && root.contains(rowEl) ? Number(rowEl.getAttribute("data-index")) : null;
+      out.push({ range, root: name, row });
     }
   }
   return out;
+}
+
+/** The find roots drawn in `scope`. */
+export function drawnRoots(scope: Element): Set<SnippetField> {
+  return new Set(
+    [...scope.querySelectorAll(`[${FIND_ROOT}]`)].map((r) => r.getAttribute(FIND_ROOT) as SnippetField),
+  );
+}
+
+const rowCounts = new WeakMap<string[], { terms: string; counts: number[] }>();
+
+function countRows(rows: string[], terms: string[]): number[] {
+  const key = terms.join(" ");
+  const cached = rowCounts.get(rows);
+  if (cached?.terms === key) return cached.counts;
+  const counts = rows.map((r) => matchRanges(r, terms).length);
+  rowCounts.set(rows, { terms: key, counts });
+  return counts;
+}
+
+/** How many matches `text` holds. */
+export function countMatches(text: FindText, terms: string[]): number {
+  if (typeof text === "string") return matchRanges(text, terms).length;
+  return countRows(text, terms).reduce((a, b) => a + b, 0);
+}
+
+/**
+ * Every match in the note, in order: the notes, the summary, the transcript.
+ * A virtualized reader's matches come from its rows; another root's from the
+ * page where it is drawn, and from its text where it isn't.
+ */
+export function findHits(
+  data: FindData,
+  drawn: FindMatch[],
+  shown: Set<SnippetField>,
+  terms: string[],
+): FindHit[] {
+  if (terms.length === 0) return [];
+  const out: FindHit[] = [];
+  for (const root of ROOTS) {
+    const text = data[root];
+    if (Array.isArray(text)) {
+      countRows(text, terms).forEach((n, row) => {
+        for (let nth = 0; nth < n; nth++) out.push({ root, row, nth });
+      });
+      continue;
+    }
+    const n = shown.has(root)
+      ? drawn.filter((m) => m.root === root).length
+      : matchRanges(text, terms).length;
+    for (let nth = 0; nth < n; nth++) out.push({ root, row: null, nth });
+  }
+  return out;
+}
+
+/** Where `hit` is on the page, or null while it isn't drawn. */
+export function drawnMatch(hit: FindHit, drawn: FindMatch[]): FindMatch | null {
+  const here = drawn.filter((m) => m.root === hit.root && (hit.row === null || m.row === hit.row));
+  return here.length > 0 ? here[Math.min(hit.nth, here.length - 1)] : null;
 }
 
 const ALL = "humla-find";
@@ -111,11 +186,10 @@ function registry(): { reg: Registry; Highlight: HighlightCtor } | null {
 }
 
 /** Paint the matches, the current one on top. Where the API is missing, nothing is painted. */
-export function paintMatches(matches: FindMatch[], current: number): void {
+export function paintMatches(matches: FindMatch[], cur: FindMatch | null): void {
   const api = registry();
   if (!api) return;
   api.reg.set(ALL, new api.Highlight(...matches.map((m) => m.range)));
-  const cur = matches[current];
   if (cur) {
     const h = new api.Highlight(cur.range);
     h.priority = 1;

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { clearMatches, findMatches, paintMatches } from "./findInNote";
+import { clearMatches, drawnMatch, drawnRoots, findHits, findMatches, paintMatches } from "./findInNote";
 import { searchTerms } from "./noteSearch";
 
 function page(html: string): HTMLElement {
@@ -61,6 +61,36 @@ describe("findMatches", () => {
   });
 });
 
+describe("findHits", () => {
+  const data = {
+    notes: "",
+    summary: "Acme signed",
+    transcript: ["Hege\nacme and acme", "nothing", "Acme"],
+  };
+
+  it("counts a reader's rows and a part that isn't drawn from the note's text", () => {
+    const hits = findHits(data, [], new Set(), ["acme"]);
+    expect(hits).toEqual([
+      { root: "summary", row: null, nth: 0 },
+      { root: "transcript", row: 0, nth: 0 },
+      { root: "transcript", row: 0, nth: 1 },
+      { root: "transcript", row: 2, nth: 0 },
+    ]);
+  });
+
+  it("counts a drawn part from the page, and finds a hit's match in its row", () => {
+    const el = page(
+      `<div data-find-root="summary"><p>Acme, acme</p></div>` +
+        `<div data-find-root="transcript"><div data-index="2">Acme</div></div>`,
+    );
+    const drawn = findMatches(el, ["acme"]);
+    const hits = findHits(data, drawn, drawnRoots(el), ["acme"]);
+    expect(hits.filter((h) => h.root === "summary")).toHaveLength(2);
+    expect(drawnMatch({ root: "transcript", row: 2, nth: 0 }, drawn)?.range.toString()).toBe("Acme");
+    expect(drawnMatch({ root: "transcript", row: 0, nth: 0 }, drawn)).toBeNull();
+  });
+});
+
 describe("paintMatches", () => {
   const g = globalThis as unknown as { CSS?: unknown; Highlight?: unknown };
   const saved = { CSS: g.CSS, Highlight: g.Highlight };
@@ -82,7 +112,7 @@ describe("paintMatches", () => {
     const el = page(`<div data-find-root="notes"><p>acme, acme</p></div>`);
     const matches = findMatches(el, ["acme"]);
 
-    paintMatches(matches, 1);
+    paintMatches(matches, matches[1]);
     expect(registry.get("humla-find")?.ranges).toHaveLength(2);
     expect(registry.get("humla-find-current")?.ranges[0]).toBe(matches[1].range);
     expect(registry.get("humla-find-current")?.priority).toBe(1);
@@ -94,6 +124,6 @@ describe("paintMatches", () => {
   it("does nothing where the highlight API is missing", () => {
     g.CSS = undefined;
     const el = page(`<div data-find-root="notes"><p>acme</p></div>`);
-    expect(() => paintMatches(findMatches(el, ["acme"]), 0)).not.toThrow();
+    expect(() => paintMatches(findMatches(el, ["acme"]), null)).not.toThrow();
   });
 });
