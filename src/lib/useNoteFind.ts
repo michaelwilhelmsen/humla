@@ -15,19 +15,9 @@ import { htmlToText } from "./noteList";
 import { hasAnyTerm, searchTerms, type SnippetField } from "./noteSearch";
 import { searchFrom } from "./noteListParams";
 
-const NO_TERMS: string[] = [];
-
 // History entries whose note already opened its search's find bar, so Back to
-// one shows the note as it was left. Only recent entries can be gone back to.
-const SHOWN_LIMIT = 50;
-const searchesShown: string[] = [];
-
-function markShown(key: string): boolean {
-  if (searchesShown.includes(key)) return false;
-  searchesShown.push(key);
-  if (searchesShown.length > SHOWN_LIMIT) searchesShown.shift();
-  return true;
-}
+// one shows the note as it was left.
+const searchesShown = new Set<string>();
 
 function inBody(note: Note, terms: string[]): boolean {
   return [htmlToText(note.body), note.summary, note.transcript].some((t) => hasAnyTerm(t, terms));
@@ -47,35 +37,39 @@ export function useNoteFind(note: Note | null, onSearchField: (field: SnippetFie
   const [focusNonce, setFocusNonce] = useState(0);
   const [row, setRow] = useState<number | null>(null);
   const open = openFor === location.key;
-  const close = useCallback(() => setOpenFor(null), []);
-  const terms = useMemo(() => (open && query.trim() ? searchTerms(query) : NO_TERMS), [open, query]);
 
-  useEffect(
-    () =>
-      onFindRequest(() => {
-        setOpenFor(location.key);
-        setStartIn(null);
-        setFocusNonce((n) => n + 1);
-      }),
-    [location.key],
-  );
+  const openHere = () => {
+    if (!open) setRow(null);
+    setOpenFor(location.key);
+  };
+  const close = useCallback(() => {
+    setOpenFor(null);
+    setRow(null);
+  }, []);
+
+  const onRequest = useEffectEvent(() => {
+    openHere();
+    setStartIn(null);
+    setFocusNonce((n) => n + 1);
+  });
+  useEffect(() => onFindRequest(() => onRequest()), []);
 
   const from = searchFrom(location.state);
-  const loaded = note !== null;
-  useEffect(() => {
-    if (!from || !note) return;
-    if (!markShown(location.key)) return;
+  const openFromSearch = useEffectEvent(() => {
+    if (!from || !note || searchesShown.has(location.key)) return;
+    searchesShown.add(location.key);
     if (!inBody(note, searchTerms(from.q))) return;
     setQuery(from.q);
     setStartIn(from.field);
     setFocusNonce(0);
-    setOpenFor(location.key);
+    openHere();
     if (from.field) onSearchField(from.field);
-    // Runs once the note has loaded; later edits to it don't reopen the bar.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.key, from?.q, from?.field, loaded]);
+  });
+  // Once per history entry, when its note has loaded.
+  const loaded = note !== null;
+  useEffect(() => openFromSearch(), [location.key, from?.q, from?.field, loaded]);
 
-  return { open, query, setQuery, startIn, focusNonce, close, terms, row: open ? row : null, setRow };
+  return { open, query, setQuery, startIn, focusNonce, close, row: open ? row : null, setRow };
 }
 
 /** The transcript row the find bar's current match is in, provided by the note. */

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { clearMatches, drawnMatch, drawnRoots, findHits, findMatches, paintMatches } from "./findInNote";
 import { searchTerms } from "./noteSearch";
+import { fakeHighlights } from "../test/highlights";
 
 function page(html: string): HTMLElement {
   const el = document.createElement("div");
@@ -33,6 +34,15 @@ describe("findMatches", () => {
   it("looks only inside find roots", () => {
     const el = page(`<button>Acme</button><div data-find-root="summary"><p>Acme</p></div>`);
     expect(found(el, "acme")).toEqual(["summary:Acme"]);
+  });
+
+  it("leaves out a root in a hidden part of the page, and doesn't count it as drawn", () => {
+    const el = page(
+      `<div data-find-root="notes"><p>Acme</p></div>` +
+        `<aside aria-hidden="true"><div data-find-root="summary"><p>Acme</p></div></aside>`,
+    );
+    expect(found(el, "acme")).toEqual(["notes:Acme"]);
+    expect([...drawnRoots(el)]).toEqual(["notes"]);
   });
 
   it("folds accents the way search does", () => {
@@ -92,23 +102,8 @@ describe("findHits", () => {
 });
 
 describe("paintMatches", () => {
-  const g = globalThis as unknown as { CSS?: unknown; Highlight?: unknown };
-  const saved = { CSS: g.CSS, Highlight: g.Highlight };
-  afterEach(() => {
-    g.CSS = saved.CSS;
-    g.Highlight = saved.Highlight;
-  });
-
   it("paints every match and puts the current one on top", () => {
-    const registry = new Map<string, { ranges: Range[]; priority: number }>();
-    g.CSS = { highlights: registry };
-    g.Highlight = class {
-      ranges: Range[];
-      priority = 0;
-      constructor(...ranges: Range[]) {
-        this.ranges = ranges;
-      }
-    };
+    const registry = fakeHighlights();
     const el = page(`<div data-find-root="notes"><p>acme, acme</p></div>`);
     const matches = findMatches(el, ["acme"]);
 
@@ -122,7 +117,7 @@ describe("paintMatches", () => {
   });
 
   it("does nothing where the highlight API is missing", () => {
-    g.CSS = undefined;
+    fakeHighlights({ missing: true });
     const el = page(`<div data-find-root="notes"><p>acme</p></div>`);
     expect(() => paintMatches(findMatches(el, ["acme"]), null)).not.toThrow();
   });

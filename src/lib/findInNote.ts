@@ -1,4 +1,4 @@
-import { matchRanges, type SnippetField } from "./noteSearch";
+import { matchRanges, SNIPPET_FIELDS, type SnippetField } from "./noteSearch";
 
 // Find in a note. The matches are counted from the note's text, so parts of
 // the page that aren't drawn (a virtualized reader's rows out of view, a panel
@@ -22,8 +22,6 @@ export type FindData = Record<SnippetField, FindText>;
 /** A match in the note: the root it is in, its row when the root is a
  *  virtualized reader, and its place among that row's or root's matches. */
 export type FindHit = { root: SnippetField; row: number | null; nth: number };
-
-const ROOTS: SnippetField[] = ["notes", "summary", "transcript"];
 
 const FIND_ROOT = "data-find-root";
 /** Marks UI inside a root that isn't the note's content (a timestamp, a divider). */
@@ -93,11 +91,18 @@ function nodeAt(starts: number[], at: number): number {
   return lo;
 }
 
-/** Every match of the terms in `scope`'s find roots, in page order. */
+// A root inside a hidden part of the page, like the closed context panel, isn't drawn.
+function rootsIn(scope: Element): Element[] {
+  return [...scope.querySelectorAll(`[${FIND_ROOT}]`)].filter(
+    (r) => !r.closest('[hidden], [aria-hidden="true"]'),
+  );
+}
+
+/** Every match of the terms in `scope`'s drawn find roots, in page order. */
 export function findMatches(scope: Element, terms: string[]): FindMatch[] {
   if (terms.length === 0) return [];
   const out: FindMatch[] = [];
-  for (const root of scope.querySelectorAll(`[${FIND_ROOT}]`)) {
+  for (const root of rootsIn(scope)) {
     const name = root.getAttribute(FIND_ROOT) as SnippetField;
     const { text, nodes, starts } = flatten(root);
     for (const [from, to] of matchRanges(text, terms)) {
@@ -116,9 +121,7 @@ export function findMatches(scope: Element, terms: string[]): FindMatch[] {
 
 /** The find roots drawn in `scope`. */
 export function drawnRoots(scope: Element): Set<SnippetField> {
-  return new Set(
-    [...scope.querySelectorAll(`[${FIND_ROOT}]`)].map((r) => r.getAttribute(FIND_ROOT) as SnippetField),
-  );
+  return new Set(rootsIn(scope).map((r) => r.getAttribute(FIND_ROOT) as SnippetField));
 }
 
 const rowCounts = new WeakMap<string[], { terms: string; counts: number[] }>();
@@ -151,7 +154,7 @@ export function findHits(
 ): FindHit[] {
   if (terms.length === 0) return [];
   const out: FindHit[] = [];
-  for (const root of ROOTS) {
+  for (const root of SNIPPET_FIELDS) {
     const text = data[root];
     if (Array.isArray(text)) {
       countRows(text, terms).forEach((n, row) => {

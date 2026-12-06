@@ -8,7 +8,9 @@ import { htmlToText } from "./noteList";
 // with one matches only that ("bård"). Notes whose title holds every term come
 // first; the order within each group is the order the notes came in.
 
-export type SnippetField = "notes" | "summary" | "transcript";
+/** The parts of a note a match can be shown from, in the note's order. */
+export const SNIPPET_FIELDS = ["notes", "summary", "transcript"] as const;
+export type SnippetField = (typeof SNIPPET_FIELDS)[number];
 
 export const SNIPPET_FIELD_LABEL: Record<SnippetField, string> = {
   notes: "Notes",

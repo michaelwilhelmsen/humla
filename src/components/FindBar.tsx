@@ -134,7 +134,12 @@ export function FindBar({
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => onPageChanged());
     });
-    observer.observe(scope, { childList: true, subtree: true, characterData: true });
+    observer.observe(scope, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributeFilter: ["hidden", "aria-hidden"],
+    });
     return () => {
       observer.disconnect();
       cancelAnimationFrame(frame);
