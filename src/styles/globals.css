@@ -33,6 +33,12 @@
    rules win over ANY @layer regardless of selector specificity, which
    was masking text-color utilities on form controls — most visibly the
    "Install & Restart" button rendering black-on-black. */
+/* Search-hit tints. On :root, where the palette is set, so they follow it. */
+:root {
+  --color-hit: color-mix(in srgb, var(--color-accent-text) 22%, transparent);
+  --color-hit-strong: color-mix(in srgb, var(--color-accent-text) 34%, transparent);
+}
+
 @layer base {
   html, body, #root {
     height: 100%;
@@ -482,6 +488,28 @@ button.nd-speaker-dot:enabled:hover {
   .nd-notecard[data-selected="true"]:hover {
     box-shadow: 0 0 0 1px var(--color-accent-text), 0 0 0 4px var(--color-accent-soft),
       var(--shadow-card), 0 12px 26px -18px rgba(0, 0, 0, 0.45);
+  }
+
+  /* A search term in a card's title or excerpt. */
+  .nd-hit {
+    background: var(--color-hit);
+    color: var(--color-text);
+    font-weight: 600;
+    border-radius: 3px;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  /* Find in note. ::highlight takes only colours, text-decoration and
+     text-shadow, so the current match is a stronger tint and an underline. */
+  ::highlight(humla-find) {
+    background-color: var(--color-hit);
+    color: var(--color-text);
+  }
+  ::highlight(humla-find-current) {
+    background-color: var(--color-hit-strong);
+    color: var(--color-text);
+    text-decoration: underline 2px var(--color-accent-text);
   }
 
   /* A short entrance stagger over the first row or two, written out because

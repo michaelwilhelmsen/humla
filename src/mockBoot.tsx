@@ -55,8 +55,9 @@ import { Permissions } from "./components/Permissions";
 import { Section } from "./pages/settings/components/Section";
 import { TranscriptionStep } from "./pages/onboarding/steps/Transcription";
 import { STEP_ORDER, type StepContext, type StepId } from "./pages/onboarding/types";
-import type { CleanItem, CleanView, DiarizeEngine, ProviderConfig, RecordingStatus, Step, TimelineEntry } from "./lib/ipc";
+import type { CleanItem, CleanView, DiarizeEngine, Note, ProviderConfig, RecordingStatus, Step, TimelineEntry } from "./lib/ipc";
 import { DEMO_CLIENTS, DEMO_FOLDERS, demoNotes } from "./test/noteLibrary";
+
 import { DEMO_RECOVERY_CODES, DEMO_TWO_FACTOR_SETUP } from "./test/twoFactorFixtures";
 // Mirrors src/main.tsx — every theme's typeface, so a scenario reviewed under
 // `?palette=<id>` renders in that design's face rather than falling back.
@@ -66,6 +67,22 @@ import "@fontsource/hanken-grotesk/600.css";
 import "@fontsource/hanken-grotesk/700.css";
 import "@fontsource/dm-mono/400.css";
 import "./styles/globals.css";
+
+const LONG_NOTE: Note = (() => {
+  const speakers = ["Michael", "Hege", "Ola Berg", "Kari Nordvik"];
+  return {
+    ...demoNotes()[0],
+    id: "long-budget",
+    title: "Budsjettgjennomgang, hele året",
+    body: "<p>Gå gjennom budsjett for hvert kvartal.</p>",
+    summary: "Vi gikk gjennom budsjett og prognoser for alle avdelinger.",
+    transcript: Array.from(
+      { length: 4000 },
+      (_, i) =>
+        `${speakers[i % 4]}: ${i % 50 === 0 ? "Budsjett" : "Neste punkt"} på linje ${i}, vi ser på tallene en gang til.`,
+    ).join("\n"),
+  };
+})();
 
 type Handler = (args: unknown) => unknown;
 // A scenario carries everything that varies between steps — which step it is
@@ -2015,6 +2032,60 @@ const CASES: Record<string, Scenario> = {
     ipc: {
       notes_list: () => demoNotes(),
       folders_list: () => DEMO_FOLDERS,
+      clients_list: () => DEMO_CLIENTS,
+    },
+  },
+
+  // Search results in the grid: title hits first, then cards showing the
+  // passage the query was found in, with the query's chip in the filter row.
+  // A card opens its note with the find bar on the query, at the match.
+  "notes-search": {
+    route: "/all-notes?q=nordvik",
+    render: () => null, // unused — `route` renders the app
+    ipc: {
+      notes_list: () => demoNotes(),
+      notes_get: (args) => demoNotes().find((n) => n.id === (args as { id: string }).id),
+      note_timeline: () => [],
+      folders_list: () => DEMO_FOLDERS,
+      clients_list: () => DEMO_CLIENTS,
+    },
+  },
+
+  // Find in a long note: a 4,000-turn transcript, its summary and typed notes
+  // all holding "budsjett", for a one-letter ⌘F and stepping across tabs.
+  "notes-search-long": {
+    route: "/all-notes?q=budsjett",
+    render: () => null, // unused — `route` renders the app
+    ipc: {
+      notes_list: () => [LONG_NOTE, ...demoNotes()],
+      notes_get: (args) =>
+        [LONG_NOTE, ...demoNotes()].find((n) => n.id === (args as { id: string }).id),
+      note_timeline: () => [],
+      folders_list: () => DEMO_FOLDERS,
+      clients_list: () => DEMO_CLIENTS,
+    },
+  },
+
+  // The same search inside one folder: "mote" finds "Produktmøte" with the
+  // accent left out, and the filter row offers to widen it to every note.
+  "notes-search-folder": {
+    route: "/folder/f2?q=mote",
+    render: () => null, // unused — `route` renders the app
+    ipc: {
+      notes_list: () => demoNotes(),
+      folders_list: () => DEMO_FOLDERS,
+      clients_list: () => DEMO_CLIENTS,
+    },
+  },
+
+  // A search in a folder with no notes: the query's chip and the offer to
+  // widen it stay, in place of the empty-folder line.
+  "notes-search-empty-folder": {
+    route: "/folder/f9?q=nordvik",
+    render: () => null, // unused — `route` renders the app
+    ipc: {
+      notes_list: () => demoNotes(),
+      folders_list: () => [...DEMO_FOLDERS, { id: "f9", name: "Arkiv", created_at: 0, updated_at: 0 }],
       clients_list: () => DEMO_CLIENTS,
     },
   },

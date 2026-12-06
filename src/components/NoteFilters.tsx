@@ -1,4 +1,4 @@
-import { Building2, CircleDot, FolderOpen, User, X } from "lucide-react";
+import { ArrowDownUp, Building2, CircleDot, Files, FolderOpen, Search, User, X } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { type Client } from "../lib/ipc";
 import { useCloudStore } from "../lib/cloud";
@@ -11,10 +11,12 @@ import {
   type NoteState,
 } from "../lib/noteList";
 import { cn } from "../lib/cn";
+import { NOTE_SORTS, NOTE_SORT_LABEL, type NoteSort } from "../lib/noteSort";
 import { SelectablePopover, type PopoverItem } from "./SelectablePopover";
 
-// The filter bar above the note grid: how far a note has got, whose client it
-// is, who recorded it, and whether it is filed anywhere.
+// The filter bar above the note grid: the search query, how far a note has
+// got, whose client it is, who recorded it, and whether it is filed anywhere,
+// with the grid's order at the far end.
 
 const STATES: NoteState[] = ["empty", "notes", "recorded", "transcribed", "summarized"];
 
@@ -23,6 +25,11 @@ export function NoteFilters({
   onChange,
   clients,
   showUnfiled,
+  query = "",
+  onClearQuery,
+  onSearchAll,
+  sort,
+  onSort,
 }: {
   value: NoteFilter;
   onChange: (next: NoteFilter) => void;
@@ -30,6 +37,13 @@ export function NoteFilters({
   /** False where the toggle can't narrow anything: a library with no folders,
    *  and a folder view, whose every note is filed here. */
   showUnfiled: boolean;
+  /** The search the grid is showing, as a chip that clears it. */
+  query?: string;
+  onClearQuery?: () => void;
+  /** Inside a folder: the same search over every note. */
+  onSearchAll?: () => void;
+  sort: NoteSort;
+  onSort: (sort: NoteSort) => void;
 }) {
   // `useShallow` because `Object.values` builds a fresh array each call.
   const members = useCloudStore(useShallow((s) => Object.values(s.members)));
@@ -41,6 +55,25 @@ export function NoteFilters({
 
   return (
     <div className="flex flex-wrap items-center gap-1 -mx-2">
+      {query && (
+        <button
+          type="button"
+          aria-label={`Clear search “${query}”`}
+          title="Clear search"
+          className="nd-meta is-interactive is-selected no-drag"
+          onClick={onClearQuery}
+        >
+          <Search size={14} strokeWidth={1.6} />
+          <span className="truncate" style={{ maxWidth: 220 }}>{query}</span>
+          <X size={14} strokeWidth={1.8} />
+        </button>
+      )}
+      {query && onSearchAll && (
+        <button type="button" className="nd-meta is-interactive no-drag" onClick={onSearchAll}>
+          <Files size={14} strokeWidth={1.6} />
+          Search all notes
+        </button>
+      )}
       <FilterPicker
         ariaLabel="Status"
         icon={<CircleDot size={14} strokeWidth={1.6} />}
@@ -100,6 +133,23 @@ export function NoteFilters({
           Clear
         </button>
       )}
+      <div className="ml-auto">
+        <SelectablePopover
+          ariaLabel="Sort"
+          align="end"
+          trigger={
+            <span className="nd-meta is-interactive no-drag">
+              <ArrowDownUp size={14} strokeWidth={1.6} />
+              {NOTE_SORT_LABEL[sort]}
+            </span>
+          }
+          items={NOTE_SORTS.map((s) => ({ id: s, label: NOTE_SORT_LABEL[s] }))}
+          activeId={sort}
+          onSelect={(id) => {
+            if (id) onSort(id as NoteSort);
+          }}
+        />
+      </div>
     </div>
   );
 }

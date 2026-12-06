@@ -1,4 +1,4 @@
-import { Link, useNavigate, useOutletContext, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useOutletContext, useParams } from "react-router-dom";
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -115,6 +115,11 @@ import {
   writePanelOpen,
   writePanelWidth,
 } from "../lib/notePanel";
+import { FindBar } from "../components/FindBar";
+import { FindRowContext, useFindRow, useNoteFind } from "../lib/useNoteFind";
+import { readableSummary, type SnippetField } from "../lib/noteSearch";
+import type { FindData, FindText } from "../lib/findInNote";
+import { backLink } from "../lib/noteListParams";
 
 // Memoized Markdown renderer. ReactMarkdown's parse step is O(N) over
 // the source string and we paint summaries that can hit 10K+ chars on
@@ -425,6 +430,13 @@ export function Note() {
     setPanelOpen(readPanelOpen());
   }, [id]);
   const [activeTab, setActiveTab] = useState<"summary" | "transcript" | "chat">("summary");
+  const location = useLocation();
+  const showFindRoot = useCallback((field: SnippetField) => {
+    if (field === "notes") return;
+    setActiveTab(field);
+    setPanelOpen(true);
+  }, []);
+  const find = useNoteFind(draft?.id === id ? draft : null, showFindRoot);
   // Chat session chrome for the panel header (issue #62). ChatPanel owns all
   // chat state and publishes this projection up; the header's +/history buttons
   // render purely from it. null = no chat chrome (provider not ready / no tab).
@@ -1273,6 +1285,26 @@ export function Note() {
     !!draft?.transcript.trim() && !readOnly,
   );
 
+  const transcriptReader: TranscriptReader =
+    timeline.length === 0 ? "editor" : timelineCoversTranscript ? "player" : "view";
+  const findClean = showsClean ? cleanView : null;
+  const findTranscript = useMemo<FindText>(() => {
+    const t = draft?.transcript ?? "";
+    if (!find.open || !t.trim()) return "";
+    return transcriptFindText(transcriptReader, t, timeline, findClean);
+  }, [find.open, draft?.transcript, transcriptReader, timeline, findClean]);
+  const findData = useMemo<FindData | null>(
+    () =>
+      find.open
+        ? {
+            notes: htmlToText(draft?.body ?? ""),
+            summary: readableSummary(draft?.summary ?? ""),
+            transcript: findTranscript,
+          }
+        : null,
+    [find.open, draft?.body, draft?.summary, findTranscript],
+  );
+
   if (!draft) return null;
 
   // Who may move this note to another workspace: its creator, or a workspace
@@ -1289,6 +1321,12 @@ export function Note() {
     noteWsRole === "admin";
 
   const hasSummary = draft.summary.trim().length > 0;
+  const summarySource =
+    isSummarizing && contentStream.length > 0
+      ? contentStream
+      : hasSummary
+        ? draft.summary
+        : contentStream;
   const hasTranscript = draft.transcript.trim().length > 0;
   // Live-feed alignment: while a recording is in flight, pin the
   // collapsed transcript card to its bottom so newly transcribed
@@ -1329,9 +1367,7 @@ export function Note() {
     !recActive &&
     cleanedWords > 0;
 
-  const folder = draft.folder_id ? folders.find((f) => f.id === draft.folder_id) : null;
-  const backTo = folder ? `/folder/${folder.id}` : "/all-notes";
-  const backLabel = folder ? folder.name : "All notes";
+  const { to: backTo, label: backLabel } = backLink(location.state, folders, draft.folder_id);
   const otherActiveRecording = recPhase.noteId !== null && recPhase.noteId !== draft.id;
   // Why Record is refused here, or null when it isn't. The backend holds the
   // single capture slot until the previous stop has landed on idle (#182), so
@@ -1359,6 +1395,7 @@ export function Note() {
   const wsInitial = noteWsName.slice(0, 1).toUpperCase();
 
   return (
+    <FindRowContext value={find.row}>
     <div ref={setColumnsEl} className="h-full flex min-h-0">
       {/* Body column — toolbar + scrollable writing area. The context
           panel is a sibling card to the right; closing it widens the body
@@ -1380,6 +1417,22 @@ export function Note() {
           isTranscribing={isTranscribing}
           sidebarCollapsed={sidebarCollapsed}
         />
+        {/* Its own row, so it never sits over the title it may be finding in. */}
+        {find.open && findData && (
+          <div className="shrink-0 flex justify-end px-3 pb-2">
+            <FindBar
+              scope={columnsEl}
+              data={findData}
+              onShowRoot={showFindRoot}
+              onRow={find.setRow}
+              query={find.query}
+              onQuery={find.setQuery}
+              startIn={find.startIn}
+              focusNonce={find.focusNonce}
+              onClose={find.close}
+            />
+          </div>
+        )}
         <div className="flex-1 overflow-y-auto">
           <div
             className={cn(
@@ -1593,12 +1646,14 @@ export function Note() {
           </div>
         </div>
 
-        <NoteEditor
-          key={draft.id}
-          initialHTML={initialBody}
-          onChange={(html) => patch("body", html)}
-          editable={!readOnly}
-        />
+        <div data-find-root="notes">
+          <NoteEditor
+            key={draft.id}
+            initialHTML={initialBody}
+            onChange={(html) => patch("body", html)}
+            editable={!readOnly}
+          />
+        </div>
 
         <div className="mt-6 border-t border-[var(--color-line)] pt-3">
           <button
@@ -1794,15 +1849,8 @@ export function Note() {
                   </div>
                 )}
 
-                {/* Render priority: streaming while summarizing, then the
-                    saved summary, then streaming as a first-time fallback,
-                    then a skeleton; finally the empty state. */}
-                {isSummarizing && contentStream.length > 0 ? (
-                  <div className="prose-summary text-sm leading-relaxed"><Markdown source={contentStream} /></div>
-                ) : hasSummary ? (
-                  <div className="prose-summary text-sm leading-relaxed"><Markdown source={draft.summary} /></div>
-                ) : contentStream.length > 0 ? (
-                  <div className="prose-summary text-sm leading-relaxed"><Markdown source={contentStream} /></div>
+                {summarySource ? (
+                  <div data-find-root="summary" className="prose-summary text-sm leading-relaxed"><Markdown source={summarySource} /></div>
                 ) : isSummarizing ? (
                   <SkeletonLines lines={5} />
                 ) : (
@@ -1963,7 +2011,7 @@ export function Note() {
                         timeline.jsonl is still written, so speaker pills,
                         session dividers and rename all still work — the player
                         row is what disappears. */}
-                    {timeline.length > 0 && !timelineCoversTranscript ? (
+                    {transcriptReader === "view" ? (
                       // The turn list renders from the timeline alone, so any
                       // transcript text the timeline doesn't carry would simply
                       // not be drawn (#169). When repair-on-open couldn't
@@ -1986,7 +2034,7 @@ export function Note() {
                           bottomAligned={transcriptLive}
                         />
                       </div>
-                    ) : timeline.length > 0 ? (
+                    ) : transcriptReader === "player" ? (
                       <TranscriptPlayer
                         noteId={draft.id}
                         timeline={timeline}
@@ -2070,6 +2118,7 @@ export function Note() {
           </div>
         </aside>
     </div>
+    </FindRowContext>
   );
 }
 
@@ -3276,7 +3325,7 @@ function TurnTitle({
         {name}
       </span>
       {meta && (
-        <span className="text-[11px] text-[var(--color-text-disabled)] tabular-nums shrink-0">
+        <span data-find-skip className="text-[11px] text-[var(--color-text-disabled)] tabular-nums shrink-0">
           {meta}
         </span>
       )}
@@ -3287,6 +3336,56 @@ function TurnTitle({
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * A row of `TranscriptView`. A known speaker's line is titled with their name
+ * at the start of a run of their lines. Plain text has no session ids, so a
+ * run is the label alone, where the player also splits on session; otherwise
+ * the two readers must agree, since which one a note gets depends on whether
+ * its timeline is on this machine.
+ */
+type ViewRow = { speaker: string | null; titled: boolean; text: string };
+
+function viewRows(transcript: string): ViewRow[] {
+  const labels = new Set(extractSpeakerLabels(transcript));
+  const lines = parseTranscriptLines(transcript);
+  return lines.map((line, i) => {
+    if (line.kind !== "speaker") return { speaker: null, titled: false, text: line.text };
+    if (!labels.has(line.trimmedLabel)) {
+      return { speaker: null, titled: false, text: `${line.lead}${line.label}: ${line.rest}` };
+    }
+    const prev = lines[i - 1];
+    const titled = !prev || prev.kind !== "speaker" || prev.trimmedLabel !== line.trimmedLabel;
+    return { speaker: line.trimmedLabel, titled, text: line.rest };
+  });
+}
+
+/** A reader's row as find counts it: its title, then its text. */
+function findRowText(title: string | null, text: string): string {
+  return title ? `${title}\n${text}` : text;
+}
+
+/** Which reader the Transcript tab draws: the player off the timeline, the
+ *  plain reader when the timeline can't account for the transcript, or the
+ *  editor when there is no timeline. */
+type TranscriptReader = "player" | "view" | "editor";
+
+/** The transcript as find counts it: row by row in the virtualized readers,
+ *  and as `clean`'s paragraphs when the player shows those. */
+function transcriptFindText(
+  reader: TranscriptReader,
+  transcript: string,
+  timeline: TimelineEntry[],
+  clean: CleanView | null,
+): FindText {
+  if (reader !== "player") {
+    return viewRows(transcript).map((r) => findRowText(r.titled ? r.speaker : null, r.text));
+  }
+  if (clean) return cleanViewText(clean);
+  return groupTimeline(timeline).map((g) =>
+    findRowText(g.label || null, g.words.length > 0 ? g.words.map((w) => w.text).join(" ") : g.text),
   );
 }
 
@@ -3309,29 +3408,31 @@ const TranscriptView = memo(function TranscriptView({
 }) {
   const labels = useMemo(() => extractSpeakerLabels(transcript), [transcript]);
   const colors = useMemo(() => speakerColorMap(labels), [labels]);
-  const lines = useMemo(() => parseTranscriptLines(transcript), [transcript]);
+  const rows = useMemo(() => viewRows(transcript), [transcript]);
 
   // Virtualize the line list. With long meetings the DOM grows to 3-5k
   // line nodes; even when memoized, the browser still spends layout +
   // paint time per scroll frame proportional to that node count. Render
   // only the visible window + a small buffer instead.
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const rangeExtractor = useFindRow((row) => virtualizer.scrollToIndex(row, { align: "center" }));
   const virtualizer = useVirtualizer({
-    count: lines.length,
+    count: rows.length,
     getScrollElement: () => scrollRef.current,
     // Slightly higher than the rendered line-height so the first paint
     // is roughly correct; measureElement corrects after mount.
     estimateSize: () => 24,
     overscan: 12,
+    rangeExtractor,
   });
 
   // Live recording: pin to the latest line so newly transcribed chunks
   // stay visible without manual scrolling. Equivalent to the old
   // `bottomAligned` flex-end trick, but expressed as a scrollToIndex.
   useEffect(() => {
-    if (!bottomAligned || lines.length === 0) return;
-    virtualizer.scrollToIndex(lines.length - 1, { align: "end" });
-  }, [bottomAligned, lines.length, virtualizer]);
+    if (!bottomAligned || rows.length === 0) return;
+    virtualizer.scrollToIndex(rows.length - 1, { align: "end" });
+  }, [bottomAligned, rows.length, virtualizer]);
 
   return (
     <div
@@ -3346,6 +3447,7 @@ const TranscriptView = memo(function TranscriptView({
       style={fill ? undefined : { maxHeight: "14rem" }}
     >
       <div
+        data-find-root="transcript"
         style={{
           height: virtualizer.getTotalSize(),
           position: "relative",
@@ -3353,68 +3455,7 @@ const TranscriptView = memo(function TranscriptView({
         }}
       >
         {virtualizer.getVirtualItems().map((vrow) => {
-          const line = lines[vrow.index];
-          let content: React.ReactNode;
-          if (line.kind === "speaker") {
-            const color = colors.get(line.trimmedLabel);
-            if (color) {
-              // Same turn title as the timeline-backed reader (#176), and for
-              // the same reason: this view stripped the `Hege: ` prefix off the
-              // line and put a dot where it had been, so past four speakers two
-              // turns were the same colour with the name nowhere on either. The
-              // two readers must agree — which one a note gets depends on
-              // whether its timeline happens to be on this machine, and a
-              // teammate's note must not look like a different app.
-              //
-              // Titled at the START OF A RUN only. `groupTimeline` does this
-              // for the other reader off the timeline, splitting on label AND
-              // session; there are no session ids in plain text, so here the
-              // run is the label alone — one line longer, by exactly that.
-              const prev = lines[vrow.index - 1];
-              const startsRun =
-                !prev || prev.kind !== "speaker" || prev.trimmedLabel !== line.trimmedLabel;
-              content = (
-                <>
-                  {startsRun && (
-                    <TurnTitle
-                      name={line.trimmedLabel}
-                      dot={
-                        <span
-                          className="nd-speaker-dot"
-                          style={{ background: color }}
-                          title={line.trimmedLabel}
-                          // Decorative now that the name is beside it — a
-                          // labelled span here made a screen reader say the
-                          // speaker twice per turn. This dot is not a control
-                          // in this reader (the player's is).
-                          aria-hidden
-                        />
-                      }
-                      // `pt-`, not `mt-`: the virtualizer measures each row off
-                      // its bounding box, which excludes margins — a margin here
-                      // would leave every row positioned short of where it
-                      // paints. Matches the 8px the other reader gets from its
-                      // per-turn `py-1`.
-                      className={vrow.index > 0 ? "pt-2" : undefined}
-                    />
-                  )}
-                  <div className="whitespace-pre-wrap">{line.rest || " "}</div>
-                </>
-              );
-            } else {
-              content = (
-                <div className="whitespace-pre-wrap">
-                  {`${line.lead}${line.label}: ${line.rest}`}
-                </div>
-              );
-            }
-          } else {
-            content = (
-              <div className="whitespace-pre-wrap">
-                {line.text || " "}
-              </div>
-            );
-          }
+          const row = rows[vrow.index];
           return (
             <div
               key={vrow.key}
@@ -3428,7 +3469,25 @@ const TranscriptView = memo(function TranscriptView({
                 transform: `translateY(${vrow.start}px)`,
               }}
             >
-              {content}
+              {row.speaker && row.titled && (
+                <TurnTitle
+                  name={row.speaker}
+                  dot={
+                    <span
+                      className="nd-speaker-dot"
+                      style={{ background: colors.get(row.speaker) }}
+                      title={row.speaker}
+                      // Decorative: the name is beside it, and this reader's
+                      // dot is not a control.
+                      aria-hidden
+                    />
+                  }
+                  // `pt-`, not `mt-`: the virtualizer measures each row off
+                  // its bounding box, which excludes margins.
+                  className={vrow.index > 0 ? "pt-2" : undefined}
+                />
+              )}
+              <div className="whitespace-pre-wrap">{row.text || " "}</div>
             </div>
           );
         })}
@@ -3652,6 +3711,7 @@ export const TranscriptPlayer = memo(function TranscriptPlayer({
   // and dominates scroll/paint frames. Virtualizing collapses it to the
   // visible window plus a small overscan buffer.
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const rangeExtractor = useFindRow((row) => virtualizer.scrollToIndex(row, { align: "center" }));
   const virtualizer = useVirtualizer({
     count: groups.length,
     getScrollElement: () => scrollRef.current,
@@ -3659,6 +3719,7 @@ export const TranscriptPlayer = memo(function TranscriptPlayer({
     // single-line turn, measureElement corrects after mount.
     estimateSize: () => 32,
     overscan: 8,
+    rangeExtractor,
   });
 
   useEffect(() => {
@@ -3996,6 +4057,7 @@ export const TranscriptPlayer = memo(function TranscriptPlayer({
       )}
       {clean && cleanView ? (
         <div
+          data-find-root="transcript"
           className={cn(
             READER_TEXT,
             READER_BLEED,
@@ -4028,6 +4090,7 @@ export const TranscriptPlayer = memo(function TranscriptPlayer({
         >
         <div
           ref={containerRef}
+          data-find-root="transcript"
           style={{
             height: virtualizer.getTotalSize(),
             position: "relative",
@@ -4350,7 +4413,7 @@ function SessionDivider({
   const caption = session ? formatSessionCaption(session) : "";
   const title = sessionTitle(index);
   return (
-    <div className="flex items-center gap-2 px-2 pt-3 pb-1 select-none">
+    <div data-find-skip className="flex items-center gap-2 px-2 pt-3 pb-1 select-none">
       <span className="nd-label shrink-0">{title}</span>
       {caption && caption !== title && (
         <span className="text-[10px] text-[color:var(--color-text-muted)] tracking-[0.02em]">
