@@ -1,15 +1,33 @@
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
+import { useLocation } from "react-router-dom";
 import { type Note } from "../lib/ipc";
 import { useNotesStore } from "../lib/store";
 import { useCloudStore } from "../lib/cloud";
 import { NO_FILTER, filterActive, indexById, matchesFilter } from "../lib/noteList";
 import { searchNotes, searchTerms } from "../lib/noteSearch";
-import { useNoteListParams, useWellScroll } from "../lib/noteListParams";
+import { useNoteListParams } from "../lib/noteListParams";
 import { sortNotes, useNoteSortStore } from "../lib/noteSort";
 import { NoteCard } from "./NoteCard";
 import { NoteFilters } from "./NoteFilters";
 import { NoMatches, type NoMatchesScope } from "./NoMatches";
 import { useNoteSelection } from "./NoteSelection";
+
+// Where a list's scrolling well was, per list URL, so coming back to the same
+// list from a note lands on the card it left from.
+const wellScroll = new Map<string, number>();
+
+function useWellScroll() {
+  const { pathname, search } = useLocation();
+  const list = pathname + search;
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (ref.current) ref.current.scrollTop = wellScroll.get(list) ?? 0;
+  }, [list]);
+  return {
+    ref,
+    onScroll: (e: React.UIEvent<HTMLDivElement>) => wellScroll.set(list, e.currentTarget.scrollTop),
+  };
+}
 
 /**
  * A note grid over `notes`: sorted, then narrowed by the filters and search in
@@ -119,7 +137,6 @@ export function NoteGridResults({
             note={n}
             search={query ? { terms, snippet } : undefined}
             folder={showFolder && n.folder_id ? folderById.get(n.folder_id) : undefined}
-            showFolder={showFolder}
             client={n.client_id ? clientById.get(n.client_id) : undefined}
             recorded={recorded.has(n.id)}
             selected={selection.selected.has(n.id)}

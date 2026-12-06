@@ -80,7 +80,7 @@ function useSearchField(): [string, (next: string) => void] {
     const pending = sent.current;
     const current = pending.length > 0 ? pending[pending.length - 1] : urlQuery;
     const showingResults = pending.length > 0 || onResults;
-    if (next === current || (!next.trim() && !showingResults)) return;
+    if (next.trim() === current.trim() || (!next.trim() && !showingResults)) return;
     pending.push(next);
     // One history entry per search: the first keystroke pushes, the rest
     // refine it in place.

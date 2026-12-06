@@ -58,7 +58,17 @@ import { STEP_ORDER, type StepContext, type StepId } from "./pages/onboarding/ty
 import type { CleanItem, CleanView, DiarizeEngine, Note, ProviderConfig, RecordingStatus, Step, TimelineEntry } from "./lib/ipc";
 import { DEMO_CLIENTS, DEMO_FOLDERS, demoNotes } from "./test/noteLibrary";
 
-function longNote(): Note {
+import { DEMO_RECOVERY_CODES, DEMO_TWO_FACTOR_SETUP } from "./test/twoFactorFixtures";
+// Mirrors src/main.tsx — every theme's typeface, so a scenario reviewed under
+// `?palette=<id>` renders in that design's face rather than falling back.
+import "@fontsource/hanken-grotesk/400.css";
+import "@fontsource/hanken-grotesk/500.css";
+import "@fontsource/hanken-grotesk/600.css";
+import "@fontsource/hanken-grotesk/700.css";
+import "@fontsource/dm-mono/400.css";
+import "./styles/globals.css";
+
+const LONG_NOTE: Note = (() => {
   const speakers = ["Michael", "Hege", "Ola Berg", "Kari Nordvik"];
   return {
     ...demoNotes()[0],
@@ -72,16 +82,7 @@ function longNote(): Note {
         `${speakers[i % 4]}: ${i % 50 === 0 ? "Budsjett" : "Neste punkt"} på linje ${i}, vi ser på tallene en gang til.`,
     ).join("\n"),
   };
-}
-import { DEMO_RECOVERY_CODES, DEMO_TWO_FACTOR_SETUP } from "./test/twoFactorFixtures";
-// Mirrors src/main.tsx — every theme's typeface, so a scenario reviewed under
-// `?palette=<id>` renders in that design's face rather than falling back.
-import "@fontsource/hanken-grotesk/400.css";
-import "@fontsource/hanken-grotesk/500.css";
-import "@fontsource/hanken-grotesk/600.css";
-import "@fontsource/hanken-grotesk/700.css";
-import "@fontsource/dm-mono/400.css";
-import "./styles/globals.css";
+})();
 
 type Handler = (args: unknown) => unknown;
 // A scenario carries everything that varies between steps — which step it is
@@ -2056,9 +2057,9 @@ const CASES: Record<string, Scenario> = {
     route: "/all-notes?q=budsjett",
     render: () => null, // unused — `route` renders the app
     ipc: {
-      notes_list: () => [longNote(), ...demoNotes()],
+      notes_list: () => [LONG_NOTE, ...demoNotes()],
       notes_get: (args) =>
-        [longNote(), ...demoNotes()].find((n) => n.id === (args as { id: string }).id),
+        [LONG_NOTE, ...demoNotes()].find((n) => n.id === (args as { id: string }).id),
       note_timeline: () => [],
       folders_list: () => DEMO_FOLDERS,
       clients_list: () => DEMO_CLIENTS,

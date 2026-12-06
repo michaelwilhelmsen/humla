@@ -61,7 +61,6 @@ export function NoteCard({
   note,
   folder,
   client,
-  showFolder = true,
   recorded = false,
   selected = false,
   selectionActive = false,
@@ -71,8 +70,6 @@ export function NoteCard({
   note: Note;
   folder?: Folder;
   client?: Client;
-  /** False inside a folder view, where the note's folder is the view itself. */
-  showFolder?: boolean;
   /** This note holds at least one recording session. */
   recorded?: boolean;
   selected?: boolean;
@@ -193,7 +190,7 @@ export function NoteCard({
               <span className="truncate max-w-[9rem]">{client.name}</span>
             </span>
           )}
-          {showFolder && folder && (
+          {folder && (
             <span className="inline-flex items-center gap-1.5 min-w-0 text-[var(--color-text-muted)]">
               <FolderIcon size={12} strokeWidth={1.7} aria-hidden className="shrink-0 opacity-70" />
               <span className="truncate max-w-[9rem]">{folder.name}</span>

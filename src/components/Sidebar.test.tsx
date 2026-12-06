@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter, useNavigate } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
 import { LocationProbe } from "../test/app";
@@ -319,6 +319,17 @@ describe("Sidebar search", () => {
 
     fireEvent.click(screen.getByText("go /all-notes?q=beta"));
     await waitFor(() => expect(field().value).toBe("beta"));
+  });
+
+  it("leaves the URL alone when the text only gains spaces", async () => {
+    mockTauri();
+    renderAt("/all-notes?status=summarized");
+
+    fireEvent.change(field(), { target: { value: " " } });
+    await act(() => new Promise((r) => setTimeout(r, 0)));
+
+    expect(loc()).toBe("/all-notes?status=summarized");
+    expect(field().value).toBe(" ");
   });
 
   it("Esc clears the query and stays on the notes", async () => {

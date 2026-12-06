@@ -3,7 +3,7 @@ import { act, render, screen, fireEvent, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { AllNotes } from "./AllNotes";
-import { LocationProbe, pickFilter as pick } from "../test/app";
+import { cardTexts, LocationProbe, pickFilter } from "../test/app";
 import { mockTauri } from "../test/tauri";
 import { useNotesStore, useRecordingStore } from "../lib/store";
 import { useCloudStore } from "../lib/cloud";
@@ -53,7 +53,6 @@ function renderAll(path = "/") {
 }
 
 const loc = () => screen.getByTestId("location").textContent;
-const cards = () => screen.queryAllByRole("link").map((a) => a.textContent ?? "");
 
 beforeEach(() => {
   useNotesStore.setState({ notes: [], folders: [], clients: [], recordedNoteIds: new Set() });
@@ -453,17 +452,17 @@ describe("AllNotes filters", () => {
     ]);
     renderAll();
 
-    await pick("Status", "Summarized");
-    expect(cards().join(" ")).toContain("Alpha");
-    expect(cards().join(" ")).not.toContain("Beta");
+    await pickFilter("Status", "Summarized");
+    expect(cardTexts().join(" ")).toContain("Alpha");
+    expect(cardTexts().join(" ")).not.toContain("Beta");
     expect(screen.getByText("1 of 3")).toBeTruthy();
 
     // Transcribed holds both: the axis asks what a note has, not where it
     // stopped, so summarizing one doesn't take it out of the transcripts.
-    await pick("Status", "Transcribed");
-    expect(cards().join(" ")).toContain("Alpha");
-    expect(cards().join(" ")).toContain("Beta");
-    expect(cards().join(" ")).not.toContain("Gamma");
+    await pickFilter("Status", "Transcribed");
+    expect(cardTexts().join(" ")).toContain("Alpha");
+    expect(cardTexts().join(" ")).toContain("Beta");
+    expect(cardTexts().join(" ")).not.toContain("Gamma");
   });
 
   // The one status the note row can't answer on its own (#146).
@@ -476,9 +475,9 @@ describe("AllNotes filters", () => {
     renderAll();
 
     expect(screen.getByRole("link", { name: /Beta/ }).textContent).toContain("Recorded");
-    await pick("Status", "Recorded");
-    expect(cards().join(" ")).toContain("Beta");
-    expect(cards().join(" ")).not.toContain("Alpha");
+    await pickFilter("Status", "Recorded");
+    expect(cardTexts().join(" ")).toContain("Beta");
+    expect(cardTexts().join(" ")).not.toContain("Alpha");
   });
 
   it("narrows by client, including the untagged notes", async () => {
@@ -489,13 +488,13 @@ describe("AllNotes filters", () => {
     seed([{ ...makeNote("n1", "Alpha"), client_id: "c1" }, makeNote("n2", "Beta")]);
     renderAll();
 
-    await pick("Client", "Acme");
-    expect(cards().join(" ")).toContain("Alpha");
-    expect(cards().join(" ")).not.toContain("Beta");
+    await pickFilter("Client", "Acme");
+    expect(cardTexts().join(" ")).toContain("Alpha");
+    expect(cardTexts().join(" ")).not.toContain("Beta");
 
-    await pick("Client", "No client");
-    expect(cards().join(" ")).toContain("Beta");
-    expect(cards().join(" ")).not.toContain("Alpha");
+    await pickFilter("Client", "No client");
+    expect(cardTexts().join(" ")).toContain("Beta");
+    expect(cardTexts().join(" ")).not.toContain("Alpha");
   });
 
   // Personal has one author, so an owner picker there offers a single name
@@ -522,9 +521,9 @@ describe("AllNotes filters", () => {
     ]);
     renderAll();
 
-    await pick("Created by", "Me");
-    expect(cards().join(" ")).toContain("Alpha");
-    expect(cards().join(" ")).not.toContain("Beta");
+    await pickFilter("Created by", "Me");
+    expect(cardTexts().join(" ")).toContain("Alpha");
+    expect(cardTexts().join(" ")).not.toContain("Beta");
   });
 
   it("keeps the folder axis to the notes filed nowhere", async () => {
@@ -536,8 +535,8 @@ describe("AllNotes filters", () => {
     renderAll();
 
     await userEvent.click(screen.getByRole("button", { name: /No folder/ }));
-    expect(cards().join(" ")).toContain("Beta");
-    expect(cards().join(" ")).not.toContain("Alpha");
+    expect(cardTexts().join(" ")).toContain("Beta");
+    expect(cardTexts().join(" ")).not.toContain("Alpha");
   });
 
   it("clears every axis at once", async () => {
@@ -545,10 +544,10 @@ describe("AllNotes filters", () => {
     seed([{ ...makeNote("n1", "Alpha"), summary: "s" }, makeNote("n2", "Beta")]);
     renderAll();
 
-    await pick("Status", "Summarized");
-    expect(cards()).toHaveLength(1);
+    await pickFilter("Status", "Summarized");
+    expect(cardTexts()).toHaveLength(1);
     await userEvent.click(screen.getByRole("button", { name: /Clear/ }));
-    expect(cards()).toHaveLength(2);
+    expect(cardTexts()).toHaveLength(2);
   });
 });
 
@@ -563,7 +562,7 @@ describe("AllNotes search", () => {
     ]);
     renderAll("/all-notes?q=acme");
 
-    const shown = cards();
+    const shown = cardTexts();
     expect(shown).toHaveLength(2);
     expect(shown[0]).toContain("Acme kickoff");
     expect(shown[1]).toContain("Weekly sync");
@@ -577,7 +576,7 @@ describe("AllNotes search", () => {
     seed([{ ...makeNote("n1", "Plan"), body: "<p><strong>Ship</strong></p>" }]);
     renderAll("/all-notes?q=strong");
 
-    expect(cards()).toHaveLength(0);
+    expect(cardTexts()).toHaveLength(0);
     expect(screen.getByText("No notes match “strong”.")).toBeTruthy();
   });
 
@@ -589,10 +588,10 @@ describe("AllNotes search", () => {
     ]);
     renderAll("/all-notes?q=acme");
 
-    await pick("Status", "Summarized");
+    await pickFilter("Status", "Summarized");
 
-    expect(cards()).toHaveLength(1);
-    expect(cards()[0]).toContain("Acme one");
+    expect(cardTexts()).toHaveLength(1);
+    expect(cardTexts()[0]).toContain("Acme one");
   });
 
   it("keeps the filters in the URL, beside the query", async () => {
@@ -600,12 +599,12 @@ describe("AllNotes search", () => {
     seed([{ ...makeNote("n1", "Acme one"), summary: "done" }, makeNote("n2", "Acme two")]);
     renderAll("/all-notes?q=acme");
 
-    await pick("Status", "Summarized");
+    await pickFilter("Status", "Summarized");
     await waitFor(() => expect(loc()).toBe("/all-notes?q=acme&status=summarized"));
 
     fireEvent.click(screen.getByRole("button", { name: "Clear search “acme”" }));
     await waitFor(() => expect(loc()).toBe("/all-notes?status=summarized"));
-    expect(cards()).toHaveLength(1);
+    expect(cardTexts()).toHaveLength(1);
   });
 
   it("opens filtered from its URL", () => {
@@ -613,7 +612,7 @@ describe("AllNotes search", () => {
     seed([{ ...makeNote("n1", "Alpha"), summary: "done" }, makeNote("n2", "Beta")]);
     renderAll("/all-notes?status=summarized");
 
-    expect(cards()).toHaveLength(1);
+    expect(cardTexts()).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Status" }).textContent).toContain("Summarized");
   });
 
@@ -621,12 +620,12 @@ describe("AllNotes search", () => {
     mockTauri();
     seed([makeNote("n1", "Acme"), makeNote("n2", "Beta")]);
     renderAll("/all-notes?q=acme");
-    expect(cards()).toHaveLength(1);
+    expect(cardTexts()).toHaveLength(1);
 
     fireEvent.click(screen.getByRole("button", { name: "Clear search “acme”" }));
 
     await waitFor(() => expect(loc()).toBe("/all-notes"));
-    expect(cards()).toHaveLength(2);
+    expect(cardTexts()).toHaveLength(2);
   });
 
   it("drops a selected note that a filter hides, so the bar never acts on it", async () => {
@@ -638,7 +637,7 @@ describe("AllNotes search", () => {
     fireEvent.click(screen.getByRole("link", { name: /Acme two/ }), { metaKey: true });
     expect(screen.getByText("2 selected")).toBeTruthy();
 
-    await pick("Status", "Summarized");
+    await pickFilter("Status", "Summarized");
 
     expect(await screen.findByText("1 selected")).toBeTruthy();
   });
@@ -672,15 +671,15 @@ describe("AllNotes order", () => {
     mockTauri();
     seed([makeNote("n1", "Bravo"), makeNote("n2", "Alpha"), makeNote("n3", "Charlie")]);
     renderAll("/all-notes");
-    expect(cards()[0]).toContain("Bravo");
+    expect(cardTexts()[0]).toContain("Bravo");
 
-    await pick("Sort", "Title");
+    await pickFilter("Sort", "Title");
 
-    expect(cards().map((t) => t.match(/Alpha|Bravo|Charlie/)?.[0])).toEqual(["Alpha", "Bravo", "Charlie"]);
+    expect(cardTexts().map((t) => t.match(/Alpha|Bravo|Charlie/)?.[0])).toEqual(["Alpha", "Bravo", "Charlie"]);
     expect(localStorage.getItem("humla.noteSort")).toBe("title");
 
-    await pick("Sort", "Oldest first");
-    expect(cards().map((t) => t.match(/Alpha|Bravo|Charlie/)?.[0])).toEqual(["Charlie", "Alpha", "Bravo"]);
+    await pickFilter("Sort", "Oldest first");
+    expect(cardTexts().map((t) => t.match(/Alpha|Bravo|Charlie/)?.[0])).toEqual(["Charlie", "Alpha", "Bravo"]);
   });
 
   it("keeps title matches first in a search, each group in the chosen order", async () => {
@@ -693,7 +692,7 @@ describe("AllNotes order", () => {
     ]);
     renderAll("/all-notes?q=acme");
 
-    expect(cards().map((t) => t.match(/Acme newer|Acme older|Mentioned/)?.[0])).toEqual([
+    expect(cardTexts().map((t) => t.match(/Acme newer|Acme older|Mentioned/)?.[0])).toEqual([
       "Acme older",
       "Acme newer",
       "Mentioned",

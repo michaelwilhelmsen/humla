@@ -17,6 +17,9 @@ export function LocationProbe({ withState = false }: { withState?: boolean }) {
   );
 }
 
+/** The text of each note card on the page, in order. */
+export const cardTexts = () => screen.queryAllByRole("link").map((a) => a.textContent ?? "");
+
 /** Picks `option` from a note grid's filter or sort menu, named `control`. */
 export async function pickFilter(control: string, option: string) {
   await userEvent.click(screen.getByRole("button", { name: control }));

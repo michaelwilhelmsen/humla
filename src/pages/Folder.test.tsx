@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { Folder } from "./Folder";
 import { mockTauri } from "../test/tauri";
-import { LocationProbe, pickFilter as pick } from "../test/app";
+import { cardTexts, LocationProbe, pickFilter } from "../test/app";
 import { useNotesStore } from "../lib/store";
 import { makeNote } from "../test/fixtures";
 
@@ -59,8 +59,6 @@ describe("Folder view", () => {
 });
 
 describe("Folder filters", () => {
-  const titles = () => screen.getAllByRole("link").map((a) => a.textContent ?? "").join(" ");
-
   it("narrows the folder's own notes, and the count says how much is hidden", async () => {
     mockTauri();
     useNotesStore.setState({
@@ -73,11 +71,11 @@ describe("Folder filters", () => {
     });
     renderFolder();
 
-    await pick("Status", "Summarized");
-    expect(titles()).toContain("Alpha");
-    expect(titles()).not.toContain("Beta");
+    await pickFilter("Status", "Summarized");
+    expect(cardTexts().join(" ")).toContain("Alpha");
+    expect(cardTexts().join(" ")).not.toContain("Beta");
     // The other folder's note was never in reach to begin with.
-    expect(titles()).not.toContain("Gamma");
+    expect(cardTexts().join(" ")).not.toContain("Gamma");
     expect(screen.getByText("1 of 2")).toBeTruthy();
   });
 
@@ -101,7 +99,7 @@ describe("Folder filters", () => {
     });
     renderFolder();
 
-    await pick("Status", "Summarized");
+    await pickFilter("Status", "Summarized");
     expect(screen.getByText("No notes match these filters.")).toBeTruthy();
     expect(screen.queryByText("No notes in this folder yet.")).toBeNull();
   });
@@ -134,7 +132,7 @@ describe("Folder filter reset", () => {
       </MemoryRouter>,
     );
 
-    await pick("Status", "Summarized");
+    await pickFilter("Status", "Summarized");
     expect(screen.getByRole("button", { name: "Status" }).textContent).toContain("Summarized");
 
     await userEvent.click(screen.getByRole("button", { name: "Go to Home" }));
@@ -159,7 +157,7 @@ describe("Folder search", () => {
     mockTauri();
     renderFolder("/folder/f1?q=acme");
 
-    const shown = screen.getAllByRole("link").map((a) => a.textContent ?? "");
+    const shown = cardTexts();
     expect(shown).toHaveLength(2);
     expect(shown[0]).toContain("Acme kickoff");
     expect(shown[1]).toContain("Transcript · You: acme again");

@@ -90,53 +90,41 @@ export function NoteBulkActions({ selection }: { selection: NoteSelection }) {
   const noteById = (id: string) => useNotesStore.getState().notes.find((n) => n.id === id);
   const titleFor = (id: string) => noteById(id)?.title.trim() || "Untitled";
 
-  // Bulk soft-delete. Each note fires its own `note_deleted` sync hook via the
-  // single-note command, satisfying the per-note tombstone invariant. On the
-  // first failure we stop and report (never silently skip); notes already
-  // deleted are dropped from the selection as we go.
-  async function doDelete() {
+  // Each selected note in turn, through the single-note command so each fires
+  // its own sync hook (`note_deleted`'s tombstone, `note_upserted`). A note is
+  // dropped from the selection once done; the first failure stops and is
+  // reported, never skipped.
+  async function eachSelected(verb: string, act: (id: string) => Promise<void>) {
     setBusy(true);
-    const ids = [...selected];
     try {
-      for (const id of ids) {
+      for (const id of [...selected]) {
         try {
-          await ipc.deleteNote(id);
-          removeLocal(id);
+          await act(id);
           drop(id);
         } catch (e) {
-          pushError({ noteId: id, message: `Couldn't delete "${titleFor(id)}": ${String(e)}` });
+          pushError({ noteId: id, message: `Couldn't ${verb} "${titleFor(id)}": ${String(e)}` });
           return;
         }
       }
       clear();
     } finally {
       setBusy(false);
-      setConfirmDelete(false);
     }
   }
 
-  // Bulk move (folderId null = "no folder"). Each note fires `note_upserted`
-  // via the single-note command. Same stop-and-report semantics as delete.
-  async function doMove(folderId: string | null) {
-    setBusy(true);
-    const ids = [...selected];
-    try {
-      for (const id of ids) {
-        try {
-          await ipc.moveNote(id, folderId);
-          const note = noteById(id);
-          if (note) upsert({ ...note, folder_id: folderId });
-          drop(id);
-        } catch (e) {
-          pushError({ noteId: id, message: `Couldn't move "${titleFor(id)}": ${String(e)}` });
-          return;
-        }
-      }
-      clear();
-    } finally {
-      setBusy(false);
-    }
-  }
+  const doDelete = () =>
+    eachSelected("delete", async (id) => {
+      await ipc.deleteNote(id);
+      removeLocal(id);
+    }).finally(() => setConfirmDelete(false));
+
+  // `folderId` null is "no folder".
+  const doMove = (folderId: string | null) =>
+    eachSelected("move", async (id) => {
+      await ipc.moveNote(id, folderId);
+      const note = noteById(id);
+      if (note) upsert({ ...note, folder_id: folderId });
+    });
 
   return (
     <>

@@ -1,7 +1,7 @@
-import { useLayoutEffect, useMemo, useRef } from "react";
-import { useLocation, useSearchParams } from "react-router-dom";
+import { useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import { NOTE_FILTER_LABEL, UNASSIGNED, type NoteFilter, type NoteState } from "./noteList";
-import { type SnippetField } from "./noteSearch";
+import { SNIPPET_FIELDS, type SnippetField } from "./noteSearch";
 import { type Folder } from "./ipc";
 
 // A note list's search and filters live in its URL (`?q=&status=&client=&owner=&folder=`),
@@ -58,7 +58,7 @@ export function listSearch({ q, filter }: ListParams): string {
 export type FromList = { list: string; field?: SnippetField | null };
 
 /** The list a note was opened from, if it was. */
-export function listFrom(state: unknown): string | null {
+function listFrom(state: unknown): string | null {
   const list = (state as Partial<FromList> | null)?.list;
   return typeof list === "string" && isListPath(splitList(list).pathname) ? list : null;
 }
@@ -69,7 +69,7 @@ export function searchFrom(state: unknown): { q: string; field: SnippetField | n
   const q = list ? parseListParams(splitList(list).search).q.trim() : "";
   if (!q) return null;
   const field = (state as Partial<FromList>).field;
-  return { q, field: field === "notes" || field === "summary" || field === "transcript" ? field : null };
+  return { q, field: SNIPPET_FIELDS.find((f) => f === field) ?? null };
 }
 
 /**
@@ -81,9 +81,7 @@ export function searchTarget(
   at: { pathname: string; search: string; state?: unknown },
   q: string,
 ): string {
-  let list = "/all-notes";
-  if (isListPath(at.pathname)) list = at.pathname + at.search;
-  else list = listFrom(at.state) ?? list;
+  const list = isListPath(at.pathname) ? at.pathname + at.search : (listFrom(at.state) ?? "/all-notes");
   const { pathname, search } = splitList(list);
   return pathname + listSearch({ q, filter: parseListParams(search).filter });
 }
@@ -117,22 +115,5 @@ export function useNoteListParams() {
     setFilter: (filter: NoteFilter) =>
       setParams(listSearch({ q: parsed.q, filter }), { replace: true }),
     clearQuery: () => setParams(listSearch({ q: "", filter: parsed.filter }), { replace: true }),
-  };
-}
-
-// Where a list's scrolling well was, per list URL, so coming back to the same
-// list from a note lands on the card it left from.
-const wellScroll = new Map<string, number>();
-
-export function useWellScroll() {
-  const { pathname, search } = useLocation();
-  const list = pathname + search;
-  const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    if (ref.current) ref.current.scrollTop = wellScroll.get(list) ?? 0;
-  }, [list]);
-  return {
-    ref,
-    onScroll: (e: React.UIEvent<HTMLDivElement>) => wellScroll.set(list, e.currentTarget.scrollTop),
   };
 }
