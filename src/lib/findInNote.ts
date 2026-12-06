@@ -91,11 +91,13 @@ function nodeAt(starts: number[], at: number): number {
   return lo;
 }
 
-// A root inside a hidden part of the page, like the closed context panel, isn't drawn.
+// A root inside a hidden part of the note, like the closed context panel, isn't
+// drawn. Only `scope` counts: a modal hides the whole app behind it.
 function rootsIn(scope: Element): Element[] {
-  return [...scope.querySelectorAll(`[${FIND_ROOT}]`)].filter(
-    (r) => !r.closest('[hidden], [aria-hidden="true"]'),
-  );
+  return [...scope.querySelectorAll(`[${FIND_ROOT}]`)].filter((r) => {
+    const hidden = r.closest('[hidden], [aria-hidden="true"]');
+    return !hidden || !scope.contains(hidden);
+  });
 }
 
 /** Every match of the terms in `scope`'s drawn find roots, in page order. */

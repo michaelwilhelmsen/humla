@@ -45,6 +45,12 @@ describe("findMatches", () => {
     expect([...drawnRoots(el)]).toEqual(["notes"]);
   });
 
+  it("still counts its roots while a modal hides the page behind it", () => {
+    const app = page(`<main><div data-find-root="notes"><p>Acme</p></div></main>`);
+    app.setAttribute("aria-hidden", "true");
+    expect(found(app.querySelector("main")!, "acme")).toEqual(["notes:Acme"]);
+  });
+
   it("folds accents the way search does", () => {
     const el = page(`<div data-find-root="notes"><p>Møte med Bjørn</p></div>`);
     expect(found(el, "mote bjorn")).toEqual(["notes:Møte", "notes:Bjørn"]);

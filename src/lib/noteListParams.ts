@@ -9,7 +9,7 @@ import { type Folder } from "./ipc";
 // list it was started from.
 
 export type ListParams = {
-  /** As typed: the search field compares against it, so it keeps its spaces. */
+  /** As it stands in the URL; trimmed before it is searched. */
   q: string;
   filter: NoteFilter;
 };

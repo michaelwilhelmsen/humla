@@ -77,14 +77,15 @@ function useSearchField(): [string, (next: string) => void] {
 
   function change(next: string) {
     setQuery(next);
+    const q = next.trim();
     const pending = sent.current;
-    const current = pending.length > 0 ? pending[pending.length - 1] : urlQuery;
+    const current = pending.length > 0 ? pending[pending.length - 1] : urlQuery.trim();
     const showingResults = pending.length > 0 || onResults;
-    if (next.trim() === current.trim() || (!next.trim() && !showingResults)) return;
-    pending.push(next);
+    if (q === current || (!q && !showingResults)) return;
+    pending.push(q);
     // One history entry per search: the first keystroke pushes, the rest
     // refine it in place.
-    navigate(searchTarget(location, next), { replace: showingResults && current !== "" });
+    navigate(searchTarget(location, q), { replace: showingResults && current !== "" });
   }
 
   return [query, change];

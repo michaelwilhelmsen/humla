@@ -332,6 +332,19 @@ describe("Sidebar search", () => {
     expect(field().value).toBe(" ");
   });
 
+  it("sends the query without the spaces around it", async () => {
+    mockTauri();
+    renderAt("/all-notes");
+
+    for (const value of ["acme b", "acme ", "acme"]) {
+      fireEvent.change(field(), { target: { value } });
+      await act(() => new Promise((r) => setTimeout(r, 0)));
+    }
+
+    expect(loc()).toBe("/all-notes?q=acme");
+    expect(field().value).toBe("acme");
+  });
+
   it("Esc clears the query and stays on the notes", async () => {
     mockTauri();
     renderAt("/all-notes?q=acme");
