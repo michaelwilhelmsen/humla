@@ -3,13 +3,39 @@ export type Release = {
   date: string;
   title: string;
   summary: string;
-  visual?: "filters" | "privacy" | "activity" | "updates" | "speakers" | "webhook" | "export" | "two-factor" | "date" | "audio" | "copilot" | "custom" | "share" | "system-audio" | "clean" | "meetings";
+  visual?: "filters" | "privacy" | "activity" | "updates" | "speakers" | "webhook" | "export" | "two-factor" | "date" | "audio" | "copilot" | "custom" | "share" | "system-audio" | "clean" | "meetings" | "search";
   paragraphs: string[];
   highlights: string[];
   issues: { title: string; reference: string; status: "Open" | "Closed"; url: string }[];
 };
 
 export const releases: Release[] = [
+  {
+    version: "0.86.0",
+    date: "2026-12-06",
+    title: "Search in the note grid, find in a note",
+    summary: "Search now shows its results as cards in the note grid, in the list you're looking at, with the passage that matched. Inside a note, ⌘F finds every match in your notes, the summary and the transcript.",
+    visual: "search",
+    paragraphs: [
+      "The search field in the sidebar now searches the list in view: All notes, or the folder you're in, with your filters kept. Results show up as cards in the grid, notes with a matching title first, and each card shows the passage where your words were found, marked more clearly than before. While the field holds a search, a clear button sits where the ⌘K hint was.",
+      "Open a result and the note opens on that match, with find already showing your search. Press ⌘F in any note to find something yourself, and ⌘G to step to the next match. Find counts every match in your notes, the summary and the transcript, including the parts of a long transcript you haven't scrolled to yet. When the next match is in another tab, or in the panel you closed, Humla switches to it.",
+      "The grid can now be sorted: newest or oldest first, recently edited, or by title. Folders get the same multi-select as All notes, so you can move or delete several notes at once. When nothing matches, Humla offers a way out: clear the filters, clear the search, or search all notes. Back from a note takes you to the list you came from, with its search, filters and scroll position.",
+      "Also in this release: text you need to read no longer uses the faintest grey, so empty states, note counts and setup hints are easier to read. A selected note card keeps its look, with a thin outline instead of a solid fill.",
+    ],
+    highlights: [
+      "Search results as cards in the note grid, in the list you're looking at.",
+      "Each result shows the passage where it matched.",
+      "⌘F finds every match in a note's notes, summary and transcript.",
+      "A search result opens on its match.",
+      "Sort the grid by date, last edit or title.",
+      "Select several notes in a folder and move or delete them at once.",
+      "Back returns you to your search, filters and scroll position.",
+      "Easier-to-read empty states and counts, and a calmer selected card.",
+    ],
+    issues: [
+      { title: "App-wide contrast audit: --color-text-disabled on interactive text", reference: "#65", status: "Closed", url: "https://github.com/michaelwilhelmsen/humla/issues/65" },
+    ],
+  },
   {
     version: "0.85.0",
     date: "2026-12-04",

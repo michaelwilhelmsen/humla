@@ -1,5 +1,5 @@
-import { useCallback, useState } from "react";
-import { ArrowUpRight, Calendar, Check, ChevronDown, CircleCheck, CircleDot, Building2, FileAudio, FileText, Folder, Languages, Lock, MoreHorizontal, Pause, ShieldCheck, Tag, Users, Video, X } from "lucide-react";
+import { useCallback, useState, type ReactNode } from "react";
+import { ArrowDownUp, ArrowUpRight, Calendar, Check, ChevronDown, CircleCheck, CircleDot, Building2, FileAudio, FileText, Folder, Languages, Lock, MoreHorizontal, Pause, Search, ShieldCheck, Tag, Users, Video, X } from "lucide-react";
 import { isTauri } from "@tauri-apps/api/core";
 import { open as openExternal } from "@tauri-apps/plugin-shell";
 import { latestReleases, type Release } from "../content/releases";
@@ -15,12 +15,12 @@ function releaseDate(date: string) {
   });
 }
 
-function PreviewNote({ recording = false }: { recording?: boolean }) {
+function PreviewNote({ recording = false, body }: { recording?: boolean; body?: ReactNode }) {
   return (
     <div className="nd-notecard release-preview-note">
       <div className="release-preview-date">15 Sept · 09:30</div>
       <h4>Product catch-up</h4>
-      <p>Review the latest designs and agree on what we want to focus on next.</p>
+      <p>{body ?? "Review the latest designs and agree on what we want to focus on next."}</p>
       <div className="release-preview-note-meta">
         <span className={recording ? "release-preview-recording" : "release-preview-summarized"}>
           <i />{recording ? "Recording" : "Summarized"}{recording && <span>04:32</span>}
@@ -56,6 +56,7 @@ const VISUAL_CAPTION: Record<NonNullable<Release["visual"]>, string> = {
   "system-audio": "Record the call, not the screen.",
   clean: "Read what was said, cleaned up.",
   meetings: "Take notes when a meeting starts.",
+  search: "Search the grid, find in the note.",
 };
 
 function ReleaseVisual({ kind }: { kind: NonNullable<Release["visual"]> }) {
@@ -110,6 +111,15 @@ function ReleaseVisual({ kind }: { kind: NonNullable<Release["visual"]> }) {
         {kind === "activity" && <>
           <div className="release-demo-heading"><span>All notes</span><small>8 notes</small></div>
           <PreviewNote recording />
+        </>}
+        {kind === "search" && <>
+          <div className="release-demo-heading"><span>All notes</span><small>1 of 8 notes</small></div>
+          <div className="release-demo-filters">
+            <span className="nd-meta is-selected"><Search size={14} strokeWidth={1.6} />designs<X size={12} strokeWidth={1.8} /></span>
+            <span className="nd-meta"><ArrowDownUp size={14} strokeWidth={1.6} />Newest first</span>
+          </div>
+          <PreviewNote body={<>Review the latest <mark className="nd-hit">designs</mark> and agree on what we want to focus on next.</>} />
+          <div className="release-preview-sent"><Search size={14} strokeWidth={1.8} />Find in note: 1 of 3</div>
         </>}
         {kind === "webhook" && <>
           <div className="release-demo-heading"><span>Weekly planning</span><span className="release-preview-more"><MoreHorizontal size={16} strokeWidth={1.7} /></span></div>
