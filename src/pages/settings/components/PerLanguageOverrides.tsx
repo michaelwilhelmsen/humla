@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { LANGUAGES, languageOptionLabel } from "../../../lib/languages";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { LANGUAGES, languageOptionLabel, useLanguagesByName } from "../../../lib/languages";
 import type { ProviderConfig, TranscribeConfig } from "../../../lib/ipc";
 import { ProviderConfigForm } from "./ProviderConfigForm";
 import { Select } from "../../../components/ui/Select";
@@ -49,7 +50,7 @@ export function PerLanguageOverrides({
         </div>
       ) : (
         <p className="text-xs text-[var(--color-text-muted)] italic">
-          No overrides.
+          <Trans>No overrides.</Trans>
         </p>
       )}
 
@@ -59,7 +60,7 @@ export function PerLanguageOverrides({
           onClick={() => setShowAddForm(true)}
           className="self-start text-sm px-3 py-1.5 rounded-md border border-[var(--color-line)] hover:bg-[var(--color-pill-hover)]"
         >
-          + Add language override
+          <Trans>+ Add language override</Trans>
         </button>
       )}
       {showAddForm && (
@@ -89,7 +90,30 @@ function OverrideRow({
   managed: PolicyRule | null;
   onDelete: () => void;
 }) {
+  const { t } = useLingui();
   const lang = LANGUAGES.find((l) => l.value === language);
+
+  function summary(): string {
+    switch (cfg.provider) {
+      case "openai":
+        return `OpenAI · ${cfg.model}`;
+      case "deepgram":
+        return `Deepgram · ${cfg.model}`;
+      case "groq":
+        return `Groq · ${cfg.model}`;
+      case "custom": {
+        const model = cfg.model;
+        return t`Custom · ${model}`;
+      }
+      case "local": {
+        const { model_id: modelId, preset } = cfg;
+        return cfg.use_gpu
+          ? t`Local · ${modelId} · ${preset} preset · GPU on`
+          : t`Local · ${modelId} · ${preset} preset · GPU off`;
+      }
+    }
+  }
+
   return (
     <div className="flex items-start gap-3 px-3 py-2 rounded-md border border-[var(--color-line)]">
       <div className="flex-1 flex flex-col gap-0.5">
@@ -98,13 +122,13 @@ function OverrideRow({
           {managed && <ManagedBadge source={managed.source} reason={managed.reason} />}
         </div>
         <div className="text-xs text-[var(--color-text-muted)]">
-          {summariseProvider(cfg)}
+          {summary()}
         </div>
       </div>
       <button
         type="button"
         onClick={onDelete}
-        aria-label={`Remove ${language} override`}
+        aria-label={t`Remove ${language} override`}
         className="text-sm px-2 py-1 rounded hover:bg-[var(--color-pill-hover)]"
       >
         ×
@@ -113,20 +137,6 @@ function OverrideRow({
   );
 }
 
-function summariseProvider(cfg: ProviderConfig): string {
-  switch (cfg.provider) {
-    case "openai":
-      return `OpenAI · ${cfg.model}`;
-    case "deepgram":
-      return `Deepgram · ${cfg.model}`;
-    case "groq":
-      return `Groq · ${cfg.model}`;
-    case "custom":
-      return `Custom · ${cfg.model}`;
-    case "local":
-      return `Local · ${cfg.model_id} · ${cfg.preset} preset · GPU ${cfg.use_gpu ? "on" : "off"}`;
-  }
-}
 
 function AddOverrideForm({
   existingLanguages,
@@ -144,7 +154,8 @@ function AddOverrideForm({
   // Filter the language picker to languages NOT already overridden.
   // Drop "auto" — overrides apply to specific recording languages, not
   // the auto-detect sentinel.
-  const available = LANGUAGES.filter(
+  const available = useLanguagesByName().filter(
+
     (l) => l.value !== "auto" && !existingLanguages.includes(l.value),
   );
   const initialLanguage = available[0]?.value ?? "no";
@@ -156,7 +167,7 @@ function AddOverrideForm({
   return (
     <div className="flex flex-col gap-3 px-3 py-3 rounded-md border border-[var(--color-line)] bg-[var(--color-canvas)]">
       <div className="text-xs font-medium text-[var(--color-text-muted)]">
-        New override
+        <Trans>New override</Trans>
       </div>
       <Select
         value={language}
@@ -179,15 +190,16 @@ function AddOverrideForm({
           onClick={onCancel}
           className="text-sm px-3 py-1.5 rounded-md border border-[var(--color-line)] hover:bg-[var(--color-pill-hover)]"
         >
-          Cancel
+          <Trans>Cancel</Trans>
         </button>
         <button
           type="button"
           onClick={() => onAdd(language, cfg)}
           className="text-sm px-3 py-1.5 rounded-md bg-[var(--color-text)] text-[var(--color-canvas)]"
         >
-          Add
+          <Trans>Add</Trans>
         </button>
+
       </div>
     </div>
   );

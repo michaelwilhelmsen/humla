@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { open as openExternal } from "@tauri-apps/plugin-shell";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { Row, Section } from "../components/Section";
 import { Select } from "../../../components/ui/Select";
 import { Toggle } from "../components/Toggle";
@@ -25,6 +26,8 @@ export function SummaryTab({
   update,
   onOpenTemplates,
 }: Pick<SettingsHook, "s" | "update"> & { onOpenTemplates?: () => void }) {
+  const { t, i18n } = useLingui();
+  const providerOptions = SUMMARY_PROVIDERS.map((p) => ({ value: p.value, label: i18n._(p.label) }));
   const [templates, setTemplates] = useState<SummaryPrompt[]>([]);
   const activeWorkspaceId = useActiveWorkspaceId();
   const orgVersion = useOrgContentVersion();
@@ -63,23 +66,23 @@ export function SummaryTab({
 
   return (
     <>
-      <Section title="Summaries" scope={workspaceScope}>
+      <Section title={t`Summaries`} scope={workspaceScope}>
         {managed ? (
           <ManagedRow
-            label="Provider"
+            label={t`Provider`}
             source={managed.source}
             reason={managed.reason}
-            control={<Select value={provider} onChange={() => {}} options={SUMMARY_PROVIDERS} disabled />}
+            control={<Select value={provider} onChange={() => {}} options={providerOptions} disabled />}
           />
         ) : (
           <Row
-            label="Provider"
-            description="Local keeps the transcript on your Mac. The others send it to the provider."
+            label={t`Provider`}
+            description={t`Local keeps the transcript on your Mac. The others send it to the provider.`}
             control={
               <Select
                 value={s.summary_provider}
                 onChange={(v) => update("summary_provider", v)}
-                options={SUMMARY_PROVIDERS}
+                options={providerOptions}
               />
             }
           />
@@ -88,7 +91,7 @@ export function SummaryTab({
         {isOpenAi && (
           <>
             <Row
-              label="Model"
+              label={t`Model`}
               control={
                 <Select
                   value={s.summary_model}
@@ -104,7 +107,7 @@ export function SummaryTab({
         {isAnthropic && (
           <>
             <Row
-              label="Model"
+              label={t`Model`}
               control={
                 <Select
                   value={s.anthropic_model}
@@ -122,7 +125,7 @@ export function SummaryTab({
             copilot={copilot}
             model={s.copilot_model}
             onModelChange={(v) => update("copilot_model", v)}
-            modelDescription="Also used for titles."
+            modelDescription={t`Also used for titles.`}
           />
         )}
 
@@ -136,7 +139,7 @@ export function SummaryTab({
             <CustomModelField
               value={s.custom_model}
               onChange={(v) => update("custom_model", v)}
-              description="Also used for titles. The endpoint's own defaults apply."
+              description={t`Also used for titles. The endpoint's own defaults apply.`}
             />
           </>
         )}
@@ -151,31 +154,35 @@ export function SummaryTab({
             />
             <div className="py-3 space-y-2">
               <p className="text-xs text-[var(--color-text-muted)]">
-                Don't have a server?{" "}
-                <button
-                  type="button"
-                  onClick={() => openExternal("https://ollama.com/download")}
-                  className="underline hover:text-[var(--color-text)]"
-                >
-                  Install Ollama
-                </button>
-                , then pull the recommended model:
+                <Trans>
+                  Don't have a server?{" "}
+                  <button
+                    type="button"
+                    onClick={() => openExternal("https://ollama.com/download")}
+                    className="underline hover:text-[var(--color-text)]"
+                  >
+                    Install Ollama
+                  </button>
+                  , then pull the recommended model:
+                </Trans>
               </p>
               <CommandSnippet
                 command={`ollama pull ${RECOMMENDED_OLLAMA_MODEL}`}
-                ariaLabel="Copy Ollama pull command"
+                ariaLabel={t`Copy Ollama pull command`}
               />
               <p className="text-xs text-[var(--color-text-muted)]">
-                On a 16 GB Mac use <code>ollama pull {RECOMMENDED_OLLAMA_MODEL_16GB}</code> instead.{" "}
-                {RECOMMENDED_OLLAMA_MODEL} needs 24 GB.
+                <Trans>
+                  On a 16 GB Mac use <code>ollama pull {RECOMMENDED_OLLAMA_MODEL_16GB}</code> instead.{" "}
+                  {RECOMMENDED_OLLAMA_MODEL} needs 24 GB.
+                </Trans>
               </p>
             </div>
             <Row
-              label="Thinking mode"
-              description="Qwen 3+ on Ollama. Can take many minutes on a long meeting."
+              label={t`Thinking mode`}
+              description={t`Qwen 3+ on Ollama. Can take many minutes on a long meeting.`}
               control={
                 <Toggle
-                  label="Enable thinking mode"
+                  label={t`Enable thinking mode`}
                   checked={s.local_llm_think === "true"}
                   onChange={(on) =>
                     update("local_llm_think", on ? "true" : "false")
@@ -187,7 +194,7 @@ export function SummaryTab({
         )}
 
         <Row
-          label="Default template"
+          label={t`Default template`}
           description={
             onOpenTemplates && (
               <button
@@ -195,7 +202,8 @@ export function SummaryTab({
                 onClick={onOpenTemplates}
                 className="underline hover:text-[var(--color-text)]"
               >
-                Edit templates
+                <Trans>Edit templates</Trans>
+
               </button>
             )
           }

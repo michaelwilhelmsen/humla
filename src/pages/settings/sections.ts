@@ -13,6 +13,8 @@ import {
   UserRound,
   type LucideIcon,
 } from "lucide-react";
+import { msg } from "@lingui/core/macro";
+import type { MessageDescriptor } from "@lingui/core";
 
 export type SectionId =
   | "templates"
@@ -24,30 +26,30 @@ export type SectionId =
   | "account"
   | "general";
 
-export type SectionSpec = { id: SectionId; label: string; icon: LucideIcon };
+export type SectionSpec = { id: SectionId; label: MessageDescriptor; icon: LucideIcon };
 
-export const SECTION_GROUPS: { label: string; sections: SectionSpec[] }[] = [
+export const SECTION_GROUPS: { label: MessageDescriptor; sections: SectionSpec[] }[] = [
   {
-    label: "Content",
+    label: msg`Content`,
     sections: [
-      { id: "templates", label: "Templates", icon: LayoutTemplate },
-      { id: "vocabulary", label: "Vocabulary", icon: BookA },
+      { id: "templates", label: msg`Templates`, icon: LayoutTemplate },
+      { id: "vocabulary", label: msg`Vocabulary`, icon: BookA },
     ],
   },
   {
-    label: "Setup",
+    label: msg`Setup`,
     sections: [
-      { id: "recording", label: "Recording", icon: Mic },
-      { id: "transcription", label: "Transcription", icon: AudioLines },
-      { id: "summaries", label: "Summaries", icon: Sparkles },
-      { id: "chat", label: "Chat", icon: MessageCircle },
+      { id: "recording", label: msg`Recording`, icon: Mic },
+      { id: "transcription", label: msg`Transcription`, icon: AudioLines },
+      { id: "summaries", label: msg`Summaries`, icon: Sparkles },
+      { id: "chat", label: msg`Chat`, icon: MessageCircle },
     ],
   },
   {
-    label: "Account",
+    label: msg`Account`,
     sections: [
-      { id: "account", label: "Account", icon: UserRound },
-      { id: "general", label: "General", icon: Settings2 },
+      { id: "account", label: msg`Account`, icon: UserRound },
+      { id: "general", label: msg`General`, icon: Settings2 },
     ],
   },
 ];

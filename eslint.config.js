@@ -61,6 +61,8 @@ export default tseslint.config(
             // One "word" not starting with a capital: keys, ids, CSS, paths.
             "^(?![A-Z])\\S+$",
             "^[A-Z0-9_:-]+$",
+            // "Provider · model".
+            "^(OpenAI|Anthropic|Deepgram|Groq|Ollama) · ",
             // Markdown shown as syntax.
             "^[|a-z ]+$",
             // Product and provider names.
@@ -72,6 +74,12 @@ export default tseslint.config(
             { regex: { pattern: "className|class$|style|color|variant|key$|id$|Id$|href|src|type|role|tone|kind|mode|icon|cmd|command|path|url|Url|mime|accept", flags: "i" } },
             { regex: { pattern: "^[A-Z0-9_]+$" } },
             "displayName",
+            // Language names in their own language, and model prompts.
+            "native",
+            "english",
+            "prompt_no",
+            "prompt_en",
+            "LANGUAGE_LABELS",
             "value",
             "name",
             "fill",
@@ -125,6 +133,12 @@ export default tseslint.config(
         },
       ],
     },
+  },
+  {
+    // Registries whose names are pinned to Rust, shown in their own language,
+    // or sent to a model; their displayed text is translated where it renders.
+    files: ["src/lib/providers.ts", "src/lib/palette.ts", "src/lib/locale.ts", "src/lib/presets.ts"],
+    rules: { "lingui/no-unlocalized-strings": "off" },
   },
   {
     // Tests reach for `any` when stubbing IPC payloads, and asserting on a

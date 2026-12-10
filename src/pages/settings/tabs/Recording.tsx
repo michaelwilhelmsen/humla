@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { Permissions } from "../../../components/Permissions";
 import { ipc, type StoredAudioStats } from "../../../lib/ipc";
-import { formatBytes, s as plural } from "../components/format";
+import { formatBytes } from "../components/format";
 import { HotkeyField } from "../components/HotkeyField";
 import { LaunchAtLoginField } from "../components/LaunchAtLoginField";
 import { Row, Section } from "../components/Section";
@@ -18,6 +20,7 @@ export function RecordingSection({
   s,
   update,
 }: Pick<SettingsHook, "s" | "update">) {
+  const { t } = useLingui();
   const policy = useOrgPolicy();
   const workspaceScope = useWorkspaceScope();
   const audioManaged = policySource(policy, "audio_forbidden");
@@ -29,34 +32,30 @@ export function RecordingSection({
   const detectionSupported = useMeetingDetectionSupported();
   return (
     <>
-      <Section title="Permissions">
+      <Section title={t`Permissions`}>
         <Permissions />
       </Section>
 
-      <Section title="Audio retention" scope={workspaceScope}>
+      <Section title={t`Audio retention`} scope={workspaceScope}>
         {audioManaged ? (
           <ManagedRow
-            label="Keep recorded audio"
+            label={t`Keep recorded audio`}
             source={audioManaged.source}
             reason={audioManaged.reason}
-            control={<Toggle label="Keep recorded audio" checked={false} onChange={() => {}} disabled />}
+            control={<Toggle label={t`Keep recorded audio`} checked={false} onChange={() => {}} disabled />}
           />
         ) : (
           <Row
-            label="Keep recorded audio"
-            // The copy states which regime is in force rather than describing
-            // the knob (#24). Before that issue this setting was a half-truth:
-            // the mixed playback audio was written either way, so "off keeps
-            // nothing" was false. It's now literal, which is also why the off
-            // text names the cost — no playback, no re-detection.
+            label={t`Keep recorded audio`}
+            // The copy states which regime is in force; off names its cost.
             description={
               keeping
-                ? "For playback and speaker re-detection. About 2 MB per minute per source."
-                : "Transcript only. No playback or speaker re-detection."
+                ? t`For playback and speaker re-detection. About 2 MB per minute per source.`
+                : t`Transcript only. No playback or speaker re-detection.`
             }
             control={
               <Toggle
-                label="Keep recorded audio"
+                label={t`Keep recorded audio`}
                 checked={keeping}
                 onChange={(on) => update("keep_audio", on ? "true" : "false")}
               />
@@ -72,11 +71,11 @@ export function RecordingSection({
             silently leave a regime running that the UI no longer shows. */}
         {keeping && (
           <Row
-            label="Transcribe manually"
-            description="Lighter on your Mac while recording."
+            label={t`Transcribe manually`}
+            description={t`Lighter on your Mac while recording.`}
             control={
               <Toggle
-                label="Transcribe manually"
+                label={t`Transcribe manually`}
                 checked={manualTranscription}
                 onChange={(on) =>
                   update("transcribe_manually", on ? "true" : "false")
@@ -88,13 +87,13 @@ export function RecordingSection({
         <StoredAudioCleanup />
       </Section>
 
-      <Section title="Power">
+      <Section title={t`Power`}>
         <Row
-          label="Keep Mac awake while recording"
-          description="Stops your Mac from going to sleep during a recording."
+          label={t`Keep Mac awake while recording`}
+          description={t`Stops your Mac from going to sleep during a recording.`}
           control={
             <Toggle
-              label="Keep Mac awake while recording"
+              label={t`Keep Mac awake while recording`}
               checked={keepAwake}
               onChange={(on) => update("keep_awake", on ? "true" : "false")}
             />
@@ -102,17 +101,17 @@ export function RecordingSection({
         />
       </Section>
 
-      <Section title="Meetings">
+      <Section title={t`Meetings`}>
         <Row
-          label="Detect meetings"
+          label={t`Detect meetings`}
           description={
             detectionSupported === false
-              ? "Needs macOS 14 or later."
-              : "Sees when a meeting app uses the microphone, never what it hears."
+              ? t`Needs macOS 14 or later.`
+              : t`Sees when a meeting app uses the microphone, never what it hears.`
           }
           control={
             <Toggle
-              label="Detect meetings"
+              label={t`Detect meetings`}
               checked={detectionSupported === true && detectMeetings}
               disabled={detectionSupported !== true}
               onChange={(on) => update("auto_detect_meetings", on ? "true" : "false")}
@@ -121,33 +120,33 @@ export function RecordingSection({
         />
       </Section>
 
-      <Section title="Menu bar">
+      <Section title={t`Menu bar`}>
         <Row
-          label="Open at login"
-          description="Starts in the menu bar, without a window. If Humla is in Login Items in System Settings, remove it there."
+          label={t`Open at login`}
+          description={t`Starts in the menu bar, without a window. If Humla is in Login Items in System Settings, remove it there.`}
           control={<LaunchAtLoginField />}
         />
         <Row
-          label="Keep running in the menu bar"
+          label={t`Keep running in the menu bar`}
           // Off by default, so closing the window still quits until the user
           // opts in — and the copy states which of the two regimes is in force
           // rather than describing the switch.
           description={
             closeToTray
-              ? "Closing the window keeps Humla in the menu bar."
-              : "Closing the window quits Humla."
+              ? t`Closing the window keeps Humla in the menu bar.`
+              : t`Closing the window quits Humla.`
           }
           control={
             <Toggle
-              label="Keep running in the menu bar"
+              label={t`Keep running in the menu bar`}
               checked={closeToTray}
               onChange={(on) => update("close_to_tray", on ? "true" : "false")}
             />
           }
         />
         <Row
-          label="Record shortcut"
-          description="Start and stop a recording from any app."
+          label={t`Record shortcut`}
+          description={t`Start and stop a recording from any app.`}
           control={<HotkeyField />}
         />
       </Section>
@@ -179,6 +178,7 @@ function useMeetingDetectionSupported(): boolean | null {
 // deadlock the main thread), and the deletion is irreversible, so the armed
 // state spells out the count.
 function StoredAudioCleanup() {
+  const { t } = useLingui();
   const [stats, setStats] = useState<StoredAudioStats | null>(null);
   const [armed, setArmed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -217,9 +217,9 @@ function StoredAudioCleanup() {
   if (!stats || stats.notes === 0) {
     if (!done) return null;
     return (
-      <Row label="Stored audio">
+      <Row label={t`Stored audio`}>
         <p className="text-xs text-[var(--color-text-muted)]">
-          No audio stored.
+          <Trans>No audio stored.</Trans>
         </p>
       </Row>
     );
@@ -227,8 +227,8 @@ function StoredAudioCleanup() {
 
   return (
     <Row
-      label="Stored audio"
-      description={`${stats.notes} note${plural(stats.notes)} · ${formatBytes(stats.bytes)}. Transcripts stay.`}
+      label={t`Stored audio`}
+      description={t`${plural(stats.notes, { one: "# note", other: "# notes" })} · ${formatBytes(stats.bytes)}. Transcripts stay.`}
       control={
         <div className="flex flex-col items-end gap-1">
           {armed ? (
@@ -239,7 +239,7 @@ function StoredAudioCleanup() {
                 onClick={() => setArmed(false)}
                 disabled={busy}
               >
-                Cancel
+                <Trans>Cancel</Trans>
               </button>
               {/* Inline style, not a text-* utility: `.nd-btn` is unlayered, so
                   it wins the cascade over Tailwind's layered utilities and the
@@ -252,7 +252,7 @@ function StoredAudioCleanup() {
                 onClick={remove}
                 disabled={busy}
               >
-                {busy ? "Deleting…" : `Delete ${stats.files} files`}
+                {busy ? t`Deleting…` : t`${plural(stats.files, { one: "Delete # file", other: "Delete # files" })}`}
               </button>
             </div>
           ) : (
@@ -261,7 +261,8 @@ function StoredAudioCleanup() {
               className="nd-btn"
               onClick={() => setArmed(true)}
             >
-              Delete stored audio…
+              <Trans>Delete stored audio…</Trans>
+
             </button>
           )}
           {error && (

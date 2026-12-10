@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { ProgressTrack } from "../../../components/ui/ProgressTrack";
 import { downloadProgress } from "../../../lib/diarizeEngine";
 import type { DiarizeState } from "../types";
@@ -16,6 +17,7 @@ export function DiarizeModelManager({
   onDownload: () => void;
   onDelete: () => void;
 }) {
+  const { t } = useLingui();
   if (state.downloading) {
     const { label, value } = downloadProgress(state.phase, state.fraction);
     return (
@@ -27,11 +29,11 @@ export function DiarizeModelManager({
   }
 
   if (state.status?.downloaded) {
+    const size = state.status.sizeBytes ? formatBytes(state.status.sizeBytes) : null;
     return (
       <div className="flex flex-col gap-2">
         <div className="text-xs text-[var(--color-text-muted)]">
-          Downloaded
-          {state.status.sizeBytes ? ` (${formatBytes(state.status.sizeBytes)})` : ""}
+          {size ? t`Downloaded (${size})` : t`Downloaded`}
         </div>
         {state.status.path && (
           <div className="nd-code text-[var(--color-text-muted)] break-all">
@@ -39,7 +41,9 @@ export function DiarizeModelManager({
           </div>
         )}
         <div className="flex gap-2">
-          <Btn onClick={onDelete}>Delete model</Btn>
+          <Btn onClick={onDelete}>
+            <Trans>Delete model</Trans>
+          </Btn>
         </div>
         <Messages state={state} />
       </div>
@@ -53,13 +57,17 @@ export function DiarizeModelManager({
     return (
       <div className="flex flex-col gap-2">
         <div className="text-xs text-[var(--color-text-muted)]">
-          {failed != null
-            ? `Couldn’t be prepared for this version of macOS${failed ? `: ${failed}` : "."}`
-            : "Preparing for this Mac. About 2 minutes."}
+          {failed == null
+            ? t`Preparing for this Mac. About 2 minutes.`
+            : failed
+              ? t`Couldn’t be prepared for this version of macOS: ${failed}`
+              : t`Couldn’t be prepared for this version of macOS.`}
         </div>
         <div className="flex gap-2">
-          <Btn onClick={onDownload}>{failed != null ? "Try again" : "Prepare now"}</Btn>
-          <Btn onClick={onDelete}>Delete model</Btn>
+          <Btn onClick={onDownload}>{failed != null ? t`Try again` : t`Prepare now`}</Btn>
+          <Btn onClick={onDelete}>
+            <Trans>Delete model</Trans>
+          </Btn>
         </div>
         <Messages state={state} />
       </div>
@@ -68,9 +76,14 @@ export function DiarizeModelManager({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="text-xs text-[var(--color-text-muted)]">Not downloaded. {cost}</div>
+      <div className="text-xs text-[var(--color-text-muted)]">
+        <Trans>Not downloaded. {cost}</Trans>
+      </div>
       <div className="flex gap-2">
-        <Btn onClick={onDownload}>Download model</Btn>
+        <Btn onClick={onDownload}>
+          <Trans>Download model</Trans>
+        </Btn>
+
       </div>
       <Messages state={state} />
     </div>

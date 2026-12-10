@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
+import { useLingui } from "@lingui/react/macro";
 import {
   ipc,
   onDiarizeDownloadProgress,
@@ -25,6 +26,7 @@ import {
 // can grab only the slices they care about, and so the page renders
 // stay focused on layout.
 export function useSettings() {
+  const { t } = useLingui();
   const [local, setLocal] = useState<LocalState>(EMPTY_LOCAL_STATE);
   // One per engine, so each can be downloaded or deleted on its own whichever
   // `diarize_model` selects.
@@ -263,12 +265,12 @@ export function useSettings() {
       ) {
         flashLocal({
           kind: "suggest_language_override",
-          message: `${label} downloaded.`,
+          message: t`${label} downloaded.`,
           language: downloaded.specificLanguage,
           modelId,
         });
       } else {
-        flashLocal({ kind: "info", message: `${label} downloaded` });
+        flashLocal({ kind: "info", message: t`${label} downloaded` });
       }
     } catch (e) {
       const models = await ipc.localWhisperModels().catch(() => local.models);
@@ -288,7 +290,7 @@ export function useSettings() {
       setLocal((p) => ({ ...p, models, error: null, flash: null }));
       flashLocal({
         kind: "info",
-        message: before ? `Deleted ${before.label}` : "Whisper model deleted",
+        message: before ? t`Deleted ${before.label}` : t`Whisper model deleted`,
       });
       // If the deleted model was the default's model_id, fall back to
       // the first still-downloaded multilingual (or the registry default
@@ -317,7 +319,8 @@ export function useSettings() {
       await ipc.diarizeDownload(engine);
       const status = await ipc.diarizeStatus(engine);
       updateDiarize(engine, () => ({ ...EMPTY_DIARIZE_STATE, status }));
-      flashDiarize(engine, `${DIARIZE_ENGINE_LABEL[engine]} model downloaded`);
+      const engineLabel = DIARIZE_ENGINE_LABEL[engine];
+      flashDiarize(engine, t`${engineLabel} model downloaded`);
     } catch (e) {
       const status = await ipc.diarizeStatus(engine).catch(() => null);
       updateDiarize(engine, () => ({ ...EMPTY_DIARIZE_STATE, status, error: String(e) }));
@@ -326,13 +329,14 @@ export function useSettings() {
 
   async function deleteDiarize(engine: DiarizeEngine) {
     const beforePath = diarize[engine].status?.path;
+    const engineLabel = DIARIZE_ENGINE_LABEL[engine];
     try {
       await ipc.diarizeDelete(engine);
       const status = await ipc.diarizeStatus(engine);
       updateDiarize(engine, () => ({ ...EMPTY_DIARIZE_STATE, status }));
       flashDiarize(
         engine,
-        beforePath ? `Deleted ${beforePath}` : `${DIARIZE_ENGINE_LABEL[engine]} model deleted`,
+        beforePath ? t`Deleted ${beforePath}` : t`${engineLabel} model deleted`,
       );
     } catch (e) {
       updateDiarize(engine, (d) => ({ ...d, error: String(e) }));

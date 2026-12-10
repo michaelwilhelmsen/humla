@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { i18n } from "@lingui/core";
 import { SECTIONS, SECTION_GROUPS, resolveSectionId } from "./sections";
 
 describe("resolveSectionId", () => {
@@ -37,7 +38,7 @@ describe("SECTIONS", () => {
 
 describe("SECTION_GROUPS", () => {
   it("puts every section in exactly one group, in sidebar order", () => {
-    expect(SECTION_GROUPS.map((g) => g.label)).toEqual(["Content", "Setup", "Account"]);
+    expect(SECTION_GROUPS.map((g) => i18n._(g.label))).toEqual(["Content", "Setup", "Account"]);
     expect(SECTION_GROUPS.flatMap((g) => g.sections.map((s) => s.id))).toEqual(
       SECTIONS.map((s) => s.id),
     );

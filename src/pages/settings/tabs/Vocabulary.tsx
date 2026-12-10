@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Lock, X } from "lucide-react";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { Section } from "../components/Section";
 import {
   editableOrgs,
@@ -47,6 +48,7 @@ function splitDraft(draft: string): string[] {
 }
 
 export function VocabularySection({ s, update }: Pick<SettingsHook, "s" | "update">) {
+  const { t } = useLingui();
   const terms = parseVocabulary(s.custom_vocabulary);
   const orgsState = useOrgsState();
   const orgs = orgsState ?? [];
@@ -77,7 +79,7 @@ export function VocabularySection({ s, update }: Pick<SettingsHook, "s" | "updat
   const candidates = splitDraft(draft);
   const badged = orgs.filter(
     (o) =>
-      (inScope(o) && o.vocabulary.some((t) => t.trim())) ||
+      (inScope(o) && o.vocabulary.some((term) => term.trim())) ||
       editable.some((e) => e.id === o.id) ||
       twoFactorLocked.includes(o),
   );
@@ -90,7 +92,7 @@ export function VocabularySection({ s, update }: Pick<SettingsHook, "s" | "updat
   }
 
   function remove(term: string) {
-    void update("custom_vocabulary", serializeVocabulary(terms.filter((t) => t !== term)));
+    void update("custom_vocabulary", serializeVocabulary(terms.filter((other) => other !== term)));
   }
 
   return (
@@ -98,7 +100,9 @@ export function VocabularySection({ s, update }: Pick<SettingsHook, "s" | "updat
       {(locked.length > 0 || editable.length > 0 || twoFactorLocked.length > 0) && (
         <section className="mb-8">
           <div className="flex items-center justify-between gap-3 mb-2.5 min-h-7">
-            <h2 className="text-sm font-medium">From your organisation</h2>
+            <h2 className="text-sm font-medium">
+              <Trans>From your organisation</Trans>
+            </h2>
             <div className="flex flex-wrap justify-end gap-1">
               {badged.map((o) => (
                 <ManagedBadge key={o.id} source={o.name} reason={o.reason} />
@@ -116,7 +120,7 @@ export function VocabularySection({ s, update }: Pick<SettingsHook, "s" | "updat
             ))}
             {locked.length > 0 && (
               <div className="rounded-[var(--radius-card)] border border-[var(--color-line-visible)] bg-[var(--color-surface)] px-4 py-3.5">
-                <ul className="flex flex-wrap gap-1.5" aria-label="Organisation terms">
+                <ul className="flex flex-wrap gap-1.5" aria-label={t`Organisation terms`}>
                   {locked.map((term) => (
                     <li
                       key={term}
@@ -131,16 +135,18 @@ export function VocabularySection({ s, update }: Pick<SettingsHook, "s" | "updat
             )}
             {twoFactorLocked.map((o) => (
               <p key={o.id} className="text-xs text-[var(--color-text-muted)]">
-                {o.name} requires two-factor authentication to edit its terms. Set it up in Settings → Account.
+                <Trans>
+                  {o.name} requires two-factor authentication to edit its terms. Set it up in Settings → Account.
+                </Trans>
               </p>
             ))}
           </div>
         </section>
       )}
-      <Section title="Your terms">
+      <Section title={t`Your terms`}>
         <div className="flex flex-col gap-3 py-3.5">
           {terms.length > 0 && (
-            <ul className="flex flex-wrap gap-1.5" aria-label="Your terms">
+            <ul className="flex flex-wrap gap-1.5" aria-label={t`Your terms`}>
               {terms.map((term) => (
                 <li
                   key={term}
@@ -149,7 +155,7 @@ export function VocabularySection({ s, update }: Pick<SettingsHook, "s" | "updat
                   {term}
                   <button
                     type="button"
-                    aria-label={`Remove ${term}`}
+                    aria-label={t`Remove ${term}`}
                     onClick={() => remove(term)}
                     className="grid place-items-center w-4 h-4 rounded text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
                   >
@@ -162,8 +168,8 @@ export function VocabularySection({ s, update }: Pick<SettingsHook, "s" | "updat
           <div className="flex gap-2">
             <input
               type="text"
-              aria-label="Add a term"
-              placeholder="Add a term"
+              aria-label={t`Add a term`}
+              placeholder={t`Add a term`}
               value={draft}
               disabled={full}
               onChange={(e) => setDraft(e.target.value)}
@@ -181,10 +187,12 @@ export function VocabularySection({ s, update }: Pick<SettingsHook, "s" | "updat
               disabled={full || candidates.length === 0}
               onClick={add}
             >
-              Add
+              <Trans>Add</Trans>
             </button>
           </div>
-          <p className="text-xs text-[var(--color-text-muted)]">Limit: {VOCABULARY_LIMIT}</p>
+          <p className="text-xs text-[var(--color-text-muted)]">
+            <Trans>Limit: {VOCABULARY_LIMIT}</Trans>
+          </p>
         </div>
       </Section>
     </>
@@ -202,6 +210,8 @@ function OrgTermsEditor({
   named: boolean;
   onEdited: () => void;
 }) {
+  const { t } = useLingui();
+  const orgName = org.name;
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -209,8 +219,8 @@ function OrgTermsEditor({
   // A stored term may hold a comma ("Smith, John"), so only lines split.
   const candidates = draft
     .split("\n")
-    .map((t) => t.trim())
-    .filter((t) => t.length >= MIN_TERM_LENGTH);
+    .map((line) => line.trim())
+    .filter((term) => term.length >= MIN_TERM_LENGTH);
   const full = terms.length >= VOCABULARY_LIMIT;
 
   async function edit(add: string[], remove: string[]) {
@@ -232,7 +242,8 @@ function OrgTermsEditor({
     <div className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-[var(--color-line-visible)] bg-[var(--color-surface)] px-4 py-3.5">
       {named && <h3 className="text-xs font-medium text-[var(--color-text-muted)]">{org.name}</h3>}
       {terms.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5" aria-label={`${org.name} terms`}>
+        <ul className="flex flex-wrap gap-1.5" aria-label={t`${orgName}
+ terms`}>
           {terms.map((term) => (
             <li
               key={term}
@@ -241,7 +252,8 @@ function OrgTermsEditor({
               {term}
               <button
                 type="button"
-                aria-label={`Remove ${term} from ${org.name}`}
+                aria-label={t`Remove ${term} from ${orgName}
+`}
                 disabled={busy}
                 onClick={() => void edit([], [term])}
                 className="grid place-items-center w-4 h-4 rounded text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
@@ -255,8 +267,10 @@ function OrgTermsEditor({
       <div className="flex gap-2">
         <input
           type="text"
-          aria-label={`Add a term for ${org.name}`}
-          placeholder={`Add a term for ${org.name}`}
+          aria-label={t`Add a term for ${orgName}
+`}
+          placeholder={t`Add a term for ${orgName}
+`}
           value={draft}
           disabled={full || busy}
           onChange={(e) => setDraft(e.target.value)}
@@ -274,10 +288,11 @@ function OrgTermsEditor({
           disabled={full || busy || candidates.length === 0}
           onClick={() => void edit(candidates, [])}
         >
-          Add
+          <Trans>Add</Trans>
         </button>
       </div>
       {error && (
+
         <p role="alert" className="text-xs" style={{ color: "var(--color-danger)" }}>
           {error}
         </p>

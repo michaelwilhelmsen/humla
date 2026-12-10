@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLingui } from "@lingui/react/macro";
 import { ipc } from "../../lib/ipc";
 import type { KeyProvider } from "../../lib/providers";
 
@@ -13,6 +14,7 @@ export function useProviderKey(
   provider: KeyProvider,
   { enabled = true }: { enabled?: boolean } = {},
 ) {
+  const { t } = useLingui();
   const [hasKey, setHasKey] = useState(false);
   const [draft, setDraft] = useState("");
   const [testing, setTesting] = useState(false);
@@ -79,10 +81,12 @@ export function useProviderKey(
         setResult({ ok: true });
         return true;
       }
+      const status = r.status;
       setResult({
         ok: false,
-        message: `${r.status}: ${r.error ?? "unknown error"}`,
+        message: r.error ? `${status}: ${r.error}` : t`${status}: unknown error`,
       });
+
       return false;
     } catch (e) {
       setResult({ ok: false, message: String(e) });

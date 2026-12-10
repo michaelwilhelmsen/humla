@@ -3,6 +3,7 @@
 // when the two drift. Which key cards to show, which ids may be sent over
 // IPC and which providers can summarise all derive from here.
 
+import { t } from "@lingui/core/macro";
 import { isLoopbackUrl } from "./loopback";
 
 export const PROVIDERS = [
@@ -50,7 +51,10 @@ export const KEY_ONLY_PROVIDERS: readonly KeyOnlyProvider[] = KEY_PROVIDERS.filt
   (p): p is KeyOnlyProvider => p !== "custom",
 );
 
+/** `label` stays English to match providers.rs; this is the displayed name. */
 export function providerLabel(p: Provider): string {
+  if (p === "local") return t`Local`;
+  if (p === "custom") return t`Custom`;
   return PROVIDERS.find((s) => s.id === p)!.label;
 }
 

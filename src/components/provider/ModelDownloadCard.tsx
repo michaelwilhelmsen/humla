@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { ipc, type LocalWhisperModelStatus } from "../../lib/ipc";
 import { useDownloadStore } from "../../lib/store";
 import { formatBytes } from "../../pages/settings/components/format";
@@ -36,6 +37,7 @@ export function ModelDownloadCard({
   onDownload?: (modelId: string) => void;
   onDelete?: (modelId: string) => void;
 }) {
+  const { t } = useLingui();
   const active = useDownloadStore((s) => s.active);
   const mine = active?.modelId === model.id ? active : null;
 
@@ -78,6 +80,9 @@ export function ModelDownloadCard({
 
   const pct =
     mine && mine.total ? Math.round((mine.received / mine.total) * 100) : null;
+  const modelLabel = model.label;
+  const progress = mine ? (pct !== null ? `${pct}%` : formatBytes(mine.received)) : "";
+  const size = formatBytes(model.downloaded ? (model.sizeBytes ?? model.sizeBytesHint) : model.sizeBytesHint);
 
   return (
     <div className="py-3.5 flex items-start gap-3">
@@ -88,7 +93,7 @@ export function ModelDownloadCard({
           disabled={!model.downloaded}
           onChange={onSelect}
           className="mt-1 shrink-0"
-          aria-label={`Use ${model.label}`}
+          aria-label={t`Use ${modelLabel}`}
         />
       )}
       <div className="min-w-0 flex-1">
@@ -101,7 +106,7 @@ export function ModelDownloadCard({
           )}
           {selected && model.downloaded && (
             <span className="text-xs text-[var(--color-text-muted)]">
-              · active
+              <Trans>· active</Trans>
             </span>
           )}
         </div>
@@ -110,10 +115,10 @@ export function ModelDownloadCard({
         </p>
         <p className="text-xs text-[var(--color-text-muted)] mt-1">
           {mine
-            ? `Downloading — ${pct !== null ? `${pct}%` : formatBytes(mine.received)}`
+            ? t`Downloading — ${progress}`
             : model.downloaded
-              ? `Downloaded · ${formatBytes(model.sizeBytes ?? model.sizeBytesHint)}`
-              : `Not downloaded · ~${formatBytes(model.sizeBytesHint)}`}
+              ? t`Downloaded · ${size}`
+              : t`Not downloaded · ~${size}`}
         </p>
         {warning && !mine && (
           <p className="text-xs text-[var(--color-warning)] mt-1">{warning}</p>
@@ -135,12 +140,15 @@ export function ModelDownloadCard({
       </div>
       <div className="shrink-0">
         {model.downloaded ? (
-          <Btn onClick={deleteModel}>Delete</Btn>
+          <Btn onClick={deleteModel}>
+            <Trans>Delete</Trans>
+          </Btn>
         ) : (
           // One download at a time app-wide (the backend serialises them
           // anyway); any active download disables every other card's button.
           <Btn onClick={download} disabled={active !== null}>
-            {mine ? "Downloading…" : "Download"}
+            {mine ? t`Downloading…` : t`Download`}
+
           </Btn>
         )}
       </div>

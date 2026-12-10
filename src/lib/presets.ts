@@ -5,10 +5,12 @@
 // prompt at request time from the note's stored preset value, so this file
 // is mostly UI labeling + the "custom" path's seed text.
 
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+
 export type PresetSpec = {
   value: string;
-  label_no: string;
-  label_en: string;
+  label: MessageDescriptor;
   prompt_no: string;
   prompt_en: string;
 };
@@ -27,43 +29,37 @@ export type PresetSpec = {
 export const SUMMARY_PRESETS: PresetSpec[] = [
   {
     value: "meeting",
-    label_no: "Møte",
-    label_en: "Meeting",
+    label: msg`Meeting`,
     prompt_no: `Du lager møtenotater fra [Notater] (brukerens) og [Transkripsjon] (automatisk). Samle alt som ble sagt om samme tema i én seksjon, selv når temaet ble tatt opp flere ganger. Skriv på norsk i Markdown.`,
     prompt_en: `You produce meeting notes from [Notater] (user-written) and [Transkripsjon] (auto). Group everything said about the same topic into one section, even when it came up at several points. Reply in {LANGUAGE} using Markdown.`,
   },
   {
     value: "one_on_one",
-    label_no: "1:1-samtale",
-    label_en: "1:1 conversation",
+    label: msg`1:1 conversation`,
     prompt_no: `Du lager notater fra en 1:1-samtale fra [Notater] (brukerens) og [Transkripsjon] (automatisk). Samle alt som ble sagt om samme tema i én seksjon, selv når temaet ble tatt opp flere ganger. Skriv på norsk i Markdown.`,
     prompt_en: `You produce 1:1 notes from [Notater] (user-written) and [Transkripsjon] (auto). Group everything said about the same topic into one section, even when it came up at several points. Reply in {LANGUAGE} using Markdown.`,
   },
   {
     value: "lecture",
-    label_no: "Foredrag",
-    label_en: "Lecture",
+    label: msg`Lecture`,
     prompt_no: `Du lager studienotater fra [Notater] (brukerens) og [Transkripsjon] (automatisk). Skriv på norsk i Markdown.`,
     prompt_en: `You produce study notes from [Notater] (user-written) and [Transkripsjon] (auto). Reply in {LANGUAGE} using Markdown.`,
   },
   {
     value: "interview",
-    label_no: "Intervju",
-    label_en: "Interview",
+    label: msg`Interview`,
     prompt_no: `Du lager intervjunotater fra [Notater] (brukerens) og [Transkripsjon] (automatisk). Samle alt som ble sagt om samme tema i én seksjon, selv når temaet ble tatt opp flere ganger. Skriv på norsk i Markdown.`,
     prompt_en: `You produce interview notes from [Notater] (user-written) and [Transkripsjon] (auto). Group everything said about the same topic into one section, even when it came up at several points. Reply in {LANGUAGE} using Markdown.`,
   },
   {
     value: "brainstorm",
-    label_no: "Idémyldring",
-    label_en: "Brainstorm",
+    label: msg`Brainstorm`,
     prompt_no: `Du oppsummerer en idémyldring fra [Notater] (brukerens) og [Transkripsjon] (automatisk). Skriv på norsk i Markdown.`,
     prompt_en: `You summarize a brainstorm from [Notater] (user-written) and [Transkripsjon] (auto). Reply in {LANGUAGE} using Markdown.`,
   },
   {
     value: "voice_memo",
-    label_no: "Stemmenotat",
-    label_en: "Voice memo",
+    label: msg`Voice memo`,
     prompt_no: `Du rydder opp i et stemmenotat fra [Notater] (brukerens) og [Transkripsjon] (automatisk). Behold brukerens stemme. Skriv på norsk i Markdown.`,
     prompt_en: `You clean up a voice memo from [Notater] (user-written) and [Transkripsjon] (auto). Preserve the user's voice. Reply in {LANGUAGE} using Markdown.`,
   },
@@ -93,19 +89,10 @@ export function presetTemplateText(preset: PresetSpec): string {
   return preset.prompt_en.replace("Reply in {LANGUAGE} using Markdown.", "Use Markdown.");
 }
 
-export function presetLabelForLang(preset: PresetSpec, lang: string): string {
-  return lang === "no" ? preset.label_no : preset.label_en;
-}
-
-// UI-facing label. Always English because the app chrome itself isn't
-// localised — the preset's *prompt* still adapts to the recording's
-// language, but the dropdown/chip text stays consistent so a user
-// switching between Norwegian and English notes doesn't see their
-// preset names rename mid-app. Use this in any user-facing surface;
-// keep `presetLabelForLang` only for places that explicitly want the
-// localised form (none in current code).
+// The label follows the interface language, never the note's: the prompt is
+// what adapts to the recording.
 export function presetLabel(preset: PresetSpec): string {
-  return preset.label_en;
+  return i18n._(preset.label);
 }
 
 export function presetByValue(value: string): PresetSpec | undefined {

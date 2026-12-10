@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { Select } from "../ui/Select";
 import { completionModels, isOllamaUrl } from "../../lib/localModels";
 import { useOllamaProbe } from "./useOllamaProbe";
@@ -20,6 +21,7 @@ export function OllamaConnect({
   onModelChange: (model: string) => void;
   pollMs?: number;
 }) {
+  const { t } = useLingui();
   const { reachable, installed } = useOllamaProbe(baseUrl, { pollMs });
 
   // This is a completion-model picker (chat + summary), so embedding-only
@@ -53,10 +55,13 @@ export function OllamaConnect({
     <div className="py-3.5 flex flex-col gap-3">
       <div className="flex items-center justify-between gap-6">
         <div className="min-w-0">
-          <div className="text-sm">Server</div>
+          <div className="text-sm">
+            <Trans>Server</Trans>
+          </div>
           <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
-            Ollama's default is http://localhost:11434 — change it for LM
-            Studio or a remote llama-server.
+            <Trans>
+              Ollama's default is http://localhost:11434 — change it for LM Studio or a remote llama-server.
+            </Trans>
           </p>
         </div>
         <div className="shrink-0 flex items-center gap-2">
@@ -64,12 +69,12 @@ export function OllamaConnect({
             type="url"
             value={baseUrl}
             onChange={(e) => onBaseUrlChange(e.target.value)}
-            aria-label="Local LLM server URL"
+            aria-label={t`Local LLM server URL`}
             className="w-56 text-sm px-3 py-1.5 rounded-md border border-[var(--color-line-visible)] bg-[var(--color-surface)] focus:border-[var(--color-text-muted)] transition-colors"
           />
           {reachable === true && (
             <span className="text-xs text-[var(--color-success)] whitespace-nowrap">
-              Connected
+              <Trans>Connected</Trans>
             </span>
           )}
         </div>
@@ -77,23 +82,26 @@ export function OllamaConnect({
 
       {reachable === false && (
         <p className="text-xs text-[var(--color-text-muted)]">
-          Waiting for the server… Install Ollama from ollama.com (or start
-          your server) and it's detected automatically.
+          <Trans>
+            Waiting for the server… Install Ollama from ollama.com (or start your server) and it's detected
+            automatically.
+          </Trans>
         </p>
       )}
 
       {reachable === true && (
         <div className="flex items-center justify-between gap-6">
           <div className="min-w-0">
-            <div className="text-sm">Model</div>
+            <div className="text-sm">
+              <Trans>Model</Trans>
+            </div>
             <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
               {isOllamaUrl(baseUrl) ? (
-                <>
-                  Installed on the server; pull new ones with <code>ollama pull</code> and they
-                  appear here.
-                </>
+                <Trans>
+                  Installed on the server; pull new ones with <code>ollama pull</code> and they appear here.
+                </Trans>
               ) : (
-                <>Whatever the server lists. Load another one there and it appears here.</>
+                <Trans>Whatever the server lists. Load another one there and it appears here.</Trans>
               )}
             </p>
           </div>
@@ -103,7 +111,7 @@ export function OllamaConnect({
               onChange={onModelChange}
               options={[
                 ...(model === "" || modelMissing
-                  ? [{ value: model, label: model === "" ? "Choose a model…" : model }]
+                  ? [{ value: model, label: model === "" ? t`Choose a model…` : model }]
                   : []),
                 ...models.map((m) => ({ value: m, label: m })),
               ]}
@@ -114,13 +122,14 @@ export function OllamaConnect({
 
       {modelMissing && (
         <p className="text-xs text-[var(--color-warning)]">
-          "{model}" isn't on this server anymore — pick another model
           {isOllamaUrl(baseUrl) ? (
-            <>
-              {" "}or <code>ollama pull {model}</code>
-            </>
-          ) : null}
-          .
+            <Trans>
+              "{model}" isn't on this server anymore — pick another model or <code>ollama pull {model}</code>.
+            </Trans>
+          ) : (
+            <Trans>"{model}" isn't on this server anymore — pick another model.</Trans>
+          )}
+
         </p>
       )}
     </div>

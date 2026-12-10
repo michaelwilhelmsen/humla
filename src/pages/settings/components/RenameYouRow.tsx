@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { Row } from "./Section";
 import { ipc, type Note } from "../../../lib/ipc";
 import { useNotesStore } from "../../../lib/store";
 import { useCloudStore } from "../../../lib/cloud";
-import { s as plural } from "./format";
 import {
   notesIRecorded,
   notesWithSpeaker,
@@ -11,38 +12,14 @@ import {
   renameSpeakerAcrossNotes,
 } from "../../../lib/crossNoteRename";
 
-// The `You` case of the cross-note rename (#116 part 2).
-//
-// Mic chunks on remote calls are labelled with the literal "You", which reads
-// wrong in a transcript anyone else opens and splits you from your own name
-// everywhere else. This is the same cross-note rename the chip strip offers, with
-// its arguments pre-filled.
-//
-// **Count-gated, and deliberately not a permanent surface.** It renders only when
-// a transcript actually says "You", so it never existed for a new install and
-// disappears for good once used — the self-retiring shape #122's rebuild row
-// uses. A library-level speaker-management view was rejected: at a few dozen
-// notes this is a legacy cleanup, and a management screen would be dead weight
-// the day after it was used.
-//
-// It lives in Transcription rather than Chat because the row is about what
-// transcripts *say*, which is where someone whose transcript reads "You:" looks.
-//
-// An automatic migration was rejected and stays rejected. Migrations run at
-// `open()`, before sign-in, so a workspace note's owner name isn't resolvable
-// then; it would mass-rewrite synced user content in one go; and it's
-// irreversible, where Personal falls back to the macOS name and could stamp
-// `admin` across every transcript. Running after sign-in, showing the exact
-// string first, and going through primitives that ping the sync observer are the
-// mitigations for all three.
-//
-// This does NOT remove the compatibility path: `You:` keeps arriving from older
-// clients and from every new remote recording, so `chat/tools.rs` still resolves
-// it at query time. The row is about readability and convergence, not retrieval.
+// The `You` case of the cross-note rename: mic chunks on remote calls carry the
+// literal "You", a stored label that is never translated. The row shows only
+// while a transcript still says "You", so it retires itself once used.
 
 const YOU_LABEL = "You";
 
 export function RenameYouRow() {
+  const { t } = useLingui();
   const notes = useNotesStore((s) => s.notes);
   const replaceTranscript = useNotesStore((s) => s.replaceTranscript);
   const cloudName = useCloudStore((s) => s.status.user?.name ?? null);
@@ -100,6 +77,9 @@ export function RenameYouRow() {
   // Frozen once a run starts, for the same reason: the live count is on its way
   // to zero and the button must keep saying what it did.
   const count = state.kind === "idle" ? affected.length : ranAgainst;
+  const shownTarget = target || "…";
+  const retryCount = state.kind === "done" ? state.retryable.length : 0;
+
 
   async function run(targets: Note[]) {
     setRanAgainst(targets.length);
@@ -121,17 +101,20 @@ export function RenameYouRow() {
   }
 
   return (
-    <Row label='Speaker labelled "You"'>
+    <Row label={t`Speaker labelled "${YOU_LABEL}"`}>
       <p className="text-xs text-[color:var(--color-text-muted)]">
-        {count} recording{plural(count)} label{count === 1 ? "s" : ""} your side of the call "You".
+        {t`${plural(count, {
+          one: `# recording labels your side of the call "${YOU_LABEL}".`,
+          other: `# recordings label your side of the call "${YOU_LABEL}".`,
+        })}`}
       </p>
       <div className="flex items-center gap-2 mt-2">
         <input
-          aria-label="Rename You to"
+          aria-label={t`Rename ${YOU_LABEL} to`}
           value={name}
           onChange={(e) => setName(e.target.value)}
           className="min-w-0 flex-1 text-sm px-2.5 py-1.5 rounded-md border border-[var(--color-line-visible)] bg-[var(--color-surface)] focus:border-[var(--color-text-muted)] transition-colors"
-          placeholder="Your name"
+          placeholder={t`Your name`}
         />
         <button
           className="nd-btn shrink-0"
@@ -140,8 +123,8 @@ export function RenameYouRow() {
         >
           {/* The exact string it will write, so nothing about this is a surprise. */}
           {state.kind === "running"
-            ? "Renaming…"
-            : `Rename You → ${target || "…"} in ${count} note${plural(count)}`}
+            ? t`Renaming…`
+            : t`Rename ${YOU_LABEL} → ${shownTarget} in ${plural(count, { one: "# note", other: "# notes" })}`}
         </button>
       </div>
       {state.kind === "done" && (
@@ -155,13 +138,13 @@ export function RenameYouRow() {
           {state.message}
           {state.retryable.length > 0 && (
             <button className="nd-btn ml-2" onClick={() => void run(state.retryable)}>
-              Retry {state.retryable.length}
+              <Trans>Retry {retryCount}</Trans>
             </button>
           )}
         </p>
       )}
       <p className="text-xs text-[color:var(--color-text-muted)] mt-1">
-        Rewrites each transcript and its playback labels.
+        <Trans>Rewrites each transcript and its playback labels.</Trans>
       </p>
     </Row>
   );

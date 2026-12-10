@@ -1,18 +1,25 @@
 import { useCallback, useEffect, useState } from "react";
+import { t } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react";
+
 import { ipc, type CopilotStatus } from "../../lib/ipc";
 import { copilotReady } from "../../lib/copilot";
 
 export { copilotReady };
 
 /** What still stands between Copilot and a working call, or `""` when nothing
- *  does. `at` says where the controls are ("above", "in Settings → Chat"). */
+ *  does. `where` says where the controls are: just above, or in Settings → Chat. */
 export function copilotHint(
   { status, error }: { status: CopilotStatus | null; error: string | null },
-  at: string,
+  where: "above" | "settings",
 ): string {
-  if (!status) return error ? `Couldn't check GitHub Copilot: ${error}` : "Checking GitHub Copilot…";
-  if (!status.cliPath) return `Download the Copilot CLI ${at} to use GitHub Copilot.`;
-  if (!status.login) return `Sign in to GitHub Copilot ${at}.`;
+  const above = where === "above";
+  if (!status) return error ? t`Couldn't check GitHub Copilot: ${error}` : t`Checking GitHub Copilot…`;
+  if (!status.cliPath)
+    return above
+      ? t`Download the Copilot CLI above to use GitHub Copilot.`
+      : t`Download the Copilot CLI in Settings → Chat to use GitHub Copilot.`;
+  if (!status.login) return above ? t`Sign in to GitHub Copilot above.` : t`Sign in to GitHub Copilot in Settings → Chat.`;
   return "";
 }
 
@@ -63,6 +70,7 @@ export function useCopilotStatus({ enabled }: { enabled: boolean }) {
  *  then, or if the listing fails, Auto stands in. The stored value is always
  *  among the options so the picker never reads blank. */
 export function useCopilotModels(ready: boolean, selected: string) {
+  useLingui();
   const [live, setLive] = useState<{ value: string; label: string }[] | null>(null);
 
   useEffect(() => {
@@ -78,7 +86,8 @@ export function useCopilotModels(ready: boolean, selected: string) {
     };
   }, [ready]);
 
-  const options = live ?? [{ value: "auto", label: "Auto" }];
+  const options = live ?? [{ value: "auto", label: t({ message: "Auto", comment: "Copilot model: let Copilot choose" }) }];
+
   return selected && !options.some((o) => o.value === selected)
     ? [{ value: selected, label: selected }, ...options]
     : options;

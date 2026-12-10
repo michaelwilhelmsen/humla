@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import { t } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react";
+
 import { ipc } from "../../lib/ipc";
 import { DEFAULTS } from "../../pages/settings/types";
 import { isEmbeddingModel, isOllamaUrl } from "../../lib/localModels";
@@ -28,18 +31,25 @@ export function localChatHint({
   baseUrl: string;
   where: "above" | "settings";
 }): string {
-  const at = where === "above" ? "above" : "in Settings → Chat";
-  if (reachable === false)
-    return isOllamaUrl(baseUrl)
-      ? "Start or install Ollama — it's detected automatically."
-      : `Couldn't reach the local server at ${baseUrl} — start it, or check the URL ${at}.`;
-  if (!model) return `Choose a chat model ${at}.`;
-  if (isEmbeddingModel(model)) return `“${model}” is an embedding model — pick a chat model ${at}.`;
-  if (installed && !installed.includes(model))
-    return isOllamaUrl(baseUrl)
-      ? `“${model}” isn't installed on the server — run ollama pull ${model}.`
-      : `“${model}” isn't one of the models the local server lists — pick another ${at}.`;
-  if (reachable === null) return "Checking the local server…";
+  const above = where === "above";
+  if (reachable === false) {
+    if (isOllamaUrl(baseUrl)) return t`Start or install Ollama — it's detected automatically.`;
+    return above
+      ? t`Couldn't reach the local server at ${baseUrl} — start it, or check the URL above.`
+      : t`Couldn't reach the local server at ${baseUrl} — start it, or check the URL in Settings → Chat.`;
+  }
+  if (!model) return above ? t`Choose a chat model above.` : t`Choose a chat model in Settings → Chat.`;
+  if (isEmbeddingModel(model))
+    return above
+      ? t`“${model}” is an embedding model — pick a chat model above.`
+      : t`“${model}” is an embedding model — pick a chat model in Settings → Chat.`;
+  if (installed && !installed.includes(model)) {
+    if (isOllamaUrl(baseUrl)) return t`“${model}” isn't installed on the server — run ollama pull ${model}.`;
+    return above
+      ? t`“${model}” isn't one of the models the local server lists — pick another above.`
+      : t`“${model}” isn't one of the models the local server lists — pick another in Settings → Chat.`;
+  }
+  if (reachable === null) return t`Checking the local server…`;
   return "";
 }
 
@@ -62,9 +72,12 @@ export function cloudChatHint({
   where: "above" | "settings";
   requireModel?: boolean;
 }): string {
-  const at = where === "above" ? "above" : "in Settings → Chat";
-  if (!hasKey) return `Add your ${providerLabel} key ${at} to use chat.`;
-  if (requireModel && !model) return `Choose a chat model ${at}.`;
+  const above = where === "above";
+  if (!hasKey)
+    return above
+      ? t`Add your ${providerLabel} key above to use chat.`
+      : t`Add your ${providerLabel} key in Settings → Chat to use chat.`;
+  if (requireModel && !model) return above ? t`Choose a chat model above.` : t`Choose a chat model in Settings → Chat.`;
   return "";
 }
 
@@ -79,9 +92,15 @@ export function customChatHint({
   model: string;
   where: "above" | "settings";
 }): string {
-  const at = where === "above" ? "above" : "in Settings → Chat";
-  if (!baseUrl.trim()) return `Add the custom endpoint's base URL ${at}.`;
-  if (!model.trim()) return `Type a chat model for the custom endpoint ${at}.`;
+  const above = where === "above";
+  if (!baseUrl.trim())
+    return above
+      ? t`Add the custom endpoint's base URL above.`
+      : t`Add the custom endpoint's base URL in Settings → Chat.`;
+  if (!model.trim())
+    return above
+      ? t`Type a chat model for the custom endpoint above.`
+      : t`Type a chat model for the custom endpoint in Settings → Chat.`;
   return "";
 }
 
@@ -91,6 +110,8 @@ export function customChatHint({
 // dialog, which isn't open while chatting. Every provider hook runs
 // unconditionally (rules of hooks); the local probe parks itself on cloud chat.
 export function useChatReadiness() {
+  // The hint is built in the interface language, so a change of language re-renders.
+  useLingui();
   const [loading, setLoading] = useState(true);
   const [provider, setProvider] = useState(DEFAULTS.chat_provider);
   const [model, setModel] = useState(DEFAULTS.chat_model);
@@ -149,7 +170,8 @@ export function useChatReadiness() {
     hint = localChatHint({ reachable, installed, model, baseUrl, where: "settings" });
     ready = hint === "";
   } else if (isCopilot) {
-    hint = copilotHint(copilot, "in Settings → Chat");
+    hint = copilotHint(copilot, "settings");
+
     ready = hint === "";
   } else if (isCustom) {
     hint = customChatHint({ baseUrl: customBaseUrl, model, where: "settings" });

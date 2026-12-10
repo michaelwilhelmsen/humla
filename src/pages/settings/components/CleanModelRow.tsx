@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import { Row } from "./Section";
 import { Select } from "../../../components/ui/Select";
 import { CustomModelField } from "../../../components/provider/CustomEndpoint";
@@ -21,6 +22,7 @@ export function CleanModelRow({
   localBaseUrl: string;
   onChange: (setting: string) => void;
 }) {
+  const { t } = useLingui();
   const model = cleanModelFor(setting, provider);
   const choose = (m: string) => onChange(cleanModelSetting(provider, m));
   const isOpenAi = provider === "openai";
@@ -38,22 +40,23 @@ export function CleanModelRow({
 
   if (provider === "custom") {
     return (
-      <CustomModelField value={model} onChange={choose} description="Empty uses the summary model." />
+      <CustomModelField value={model} onChange={choose} description={t`Empty uses the summary model.`} />
     );
   }
   const [fallback, models] = isOpenAi
-    ? [`Default (${CLEAN_OPENAI_MODEL})`, openai]
+    ? [t`Default (${CLEAN_OPENAI_MODEL})`, openai]
     : isAnthropic
-      ? ["Same as summaries", anthropic]
+      ? [t`Same as summaries`, anthropic]
       : isCopilot
-        ? ["Default (cheapest)", copilotModels]
+        ? [t`Default (cheapest)`, copilotModels]
         : [
-            "Same as summaries",
+            t`Same as summaries`,
             completionModels(installed).map((m) => ({ value: m, label: m })),
           ];
   const options = [{ value: "", label: fallback }, ...models];
   if (model && !options.some((o) => o.value === model)) options.splice(1, 0, { value: model, label: model });
   return (
-    <Row label="Cleaning model" control={<Select value={model} onChange={choose} options={options} />} />
+    <Row label={t`Cleaning model`} control=
+{<Select value={model} onChange={choose} options={options} />} />
   );
 }
