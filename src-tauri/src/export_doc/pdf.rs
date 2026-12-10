@@ -21,21 +21,65 @@ use std::sync::Arc;
 static ROMAN: &[u8] = include_bytes!("../../fonts/HankenGrotesk-Variable.ttf");
 static ITALIC: &[u8] = include_bytes!("../../fonts/HankenGrotesk-Italic-Variable.ttf");
 
-/// macOS's CJK fonts, best first; the first that loads is the fallback.
-const FALLBACK_FONTS: [&str; 4] = [
-    "/System/Library/Fonts/Hiragino Sans GB.ttc",
-    "/System/Library/Fonts/STHeiti Medium.ttc",
-    "/System/Library/Fonts/Supplemental/Songti.ttc",
-    "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+/// macOS's CJK fonts, best first, as the file the regular face comes from and
+/// the one the heavy face does. The first pair that loads is the fallback.
+const FALLBACK_FONTS: [(&str, &str); 4] = [
+    ("/System/Library/Fonts/Hiragino Sans GB.ttc", "/System/Library/Fonts/Hiragino Sans GB.ttc"),
+    ("/System/Library/Fonts/STHeiti Light.ttc", "/System/Library/Fonts/STHeiti Medium.ttc"),
+    ("/System/Library/Fonts/Supplemental/Songti.ttc", "/System/Library/Fonts/Supplemental/Songti.ttc"),
+    ("/System/Library/Fonts/Supplemental/Arial Unicode.ttf", "/System/Library/Fonts/Supplemental/Arial Unicode.ttf"),
 ];
 
-/// The bytes of the first fallback font that parses and has Chinese in it.
-fn load_fallback() -> Option<Arc<Vec<u8>>> {
-    FALLBACK_FONTS.iter().find_map(|path| {
-        let data = std::fs::read(path).ok()?;
-        let face = rustybuzz::ttf_parser::Face::parse(&data, 0).ok()?;
-        face.glyph_index('中')?;
-        Some(Arc::new(data))
+/// A face in a font file: its bytes and its index in the collection.
+type FaceRef = (Arc<Vec<u8>>, u32);
+
+/// The fallback's faces: `regular` sets regular and italic text, `heavy` the
+/// semibold and bold. They are the same face when the font has one weight.
+struct Fallback {
+    regular: FaceRef,
+    heavy: FaceRef,
+}
+
+/// The face in `data` with Chinese in it whose weight is nearest `target`, the
+/// lighter on a tie. Hidden system faces (a PostScript name starting with a
+/// dot) are passed over.
+fn nearest_weight(data: &[u8], target: i32) -> Option<u32> {
+    use rustybuzz::ttf_parser::{fonts_in_collection, name_id, Face};
+    let count = fonts_in_collection(data).unwrap_or(1);
+    (0..count)
+        .filter_map(|i| {
+            let face = Face::parse(data, i).ok()?;
+            face.glyph_index('中')?;
+            let hidden = face
+                .names()
+                .into_iter()
+                .filter(|n| n.name_id == name_id::POST_SCRIPT_NAME)
+                .find_map(|n| n.to_string())
+                .is_some_and(|name| name.starts_with('.'));
+            let weight = i32::from(face.weight().to_number());
+            (!hidden && !face.is_italic()).then_some((i, weight))
+        })
+        .min_by_key(|&(i, weight)| ((weight - target).abs(), weight, i))
+        .map(|(i, _)| i)
+}
+
+fn load_fallback() -> Option<Fallback> {
+    FALLBACK_FONTS.iter().find_map(|&(regular_path, heavy_path)| {
+        let regular_data = std::fs::read(regular_path).ok().map(Arc::new);
+        let heavy_data = if heavy_path == regular_path {
+            regular_data.clone()
+        } else {
+            std::fs::read(heavy_path).ok().map(Arc::new)
+        };
+        let pick = |data: &Option<Arc<Vec<u8>>>, target| {
+            let data = data.as_ref()?;
+            Some((Arc::clone(data), nearest_weight(data, target)?))
+        };
+        match (pick(&regular_data, 400), pick(&heavy_data, 700)) {
+            (Some(regular), Some(heavy)) => Some(Fallback { regular, heavy }),
+            (Some(one), None) | (None, Some(one)) => Some(Fallback { regular: one.clone(), heavy: one }),
+            (None, None) => None,
+        }
     })
 }
 
@@ -62,6 +106,13 @@ enum Face {
     SemiboldItalic,
 }
 
+impl Face {
+    /// Set in the fallback's heavy face when Hanken has no glyph.
+    fn heavy(self) -> bool {
+        matches!(self, Face::Semibold | Face::Bold | Face::SemiboldItalic)
+    }
+}
+
 const FACES: [(Face, bool, f32); 5] = [
     (Face::Regular, false, 400.0),
     (Face::Semibold, false, 600.0),
@@ -72,11 +123,12 @@ const FACES: [(Face, bool, f32); 5] = [
 
 struct Fonts<'d> {
     faces: Vec<(Face, Font, rustybuzz::Face<'static>)>,
-    fallback: Option<(Font, rustybuzz::Face<'d>)>,
+    /// The fallback's regular face, then its heavy one.
+    fallback: Option<[(Font, rustybuzz::Face<'d>); 2]>,
 }
 
 impl<'d> Fonts<'d> {
-    fn new(fallback: Option<&'d Arc<Vec<u8>>>) -> Result<Self, String> {
+    fn new(fallback: Option<&'d Fallback>) -> Result<Self, String> {
         let mut faces = Vec::new();
         for (face, italic, weight) in FACES {
             let data = if italic { ITALIC } else { ROMAN };
@@ -86,10 +138,16 @@ impl<'d> Fonts<'d> {
             shaper.set_variation(rustybuzz::ttf_parser::Tag::from_bytes(b"wght"), weight);
             faces.push((face, font, shaper));
         }
-        let fallback = fallback.and_then(|data| {
-            let shaper = rustybuzz::Face::from_slice(data.as_slice(), 0)?;
-            let font = Font::new(Arc::clone(data).into(), 0)?;
+        let load = |(data, index): &'d FaceRef| {
+            let shaper = rustybuzz::Face::from_slice(data.as_slice(), *index)?;
+            let font = Font::new(Arc::clone(data).into(), *index)?;
             Some((font, shaper))
+        };
+        let fallback = fallback.and_then(|f| {
+            let regular = load(&f.regular)?;
+            let same = Arc::ptr_eq(&f.regular.0, &f.heavy.0) && f.regular.1 == f.heavy.1;
+            let heavy = if same { (regular.0.clone(), regular.1.clone()) } else { load(&f.heavy)? };
+            Some([regular, heavy])
         });
         Ok(Fonts { faces, fallback })
     }
@@ -98,15 +156,20 @@ impl<'d> Fonts<'d> {
         self.faces.iter().find(|(f, ..)| *f == face).expect("every face is loaded")
     }
 
+    /// The fallback face that sets what Hanken can't in `face`.
+    fn fallback(&self, face: Face) -> Option<&(Font, rustybuzz::Face<'d>)> {
+        self.fallback.as_ref().map(|[regular, heavy]| if face.heavy() { heavy } else { regular })
+    }
+
     fn shaper(&self, face: Face, fallback: bool) -> &rustybuzz::Face<'_> {
-        match &self.fallback {
+        match self.fallback(face) {
             Some((_, shaper)) if fallback => shaper,
             _ => &self.get(face).2,
         }
     }
 
     fn font(&self, face: Face, fallback: bool) -> Font {
-        match &self.fallback {
+        match self.fallback(face) {
             Some((font, _)) if fallback => font.clone(),
             _ => self.get(face).1.clone(),
         }
@@ -115,7 +178,7 @@ impl<'d> Fonts<'d> {
     /// `text` cut where it moves between Hanken and the fallback, each run with
     /// whether the fallback sets it. A character neither has stays with Hanken.
     fn runs<'t>(&self, face: Face, text: &'t str) -> Vec<(bool, &'t str)> {
-        let Some((_, fallback)) = &self.fallback else { return vec![(false, text)] };
+        let Some((_, fallback)) = self.fallback(face) else { return vec![(false, text)] };
         let main = &self.get(face).2;
         let mut runs = Vec::new();
         let mut current: Option<(bool, usize)> = None;
@@ -205,20 +268,30 @@ enum Token {
     Break,
 }
 
-/// A character a line may break before and after without a space: CJK
-/// ideographs, kana and Hangul.
+/// A CJK ideograph: a line may break before and after one without a space.
 fn breaks_around(c: char) -> bool {
-    matches!(c as u32, 0x3040..=0x30FF | 0x3400..=0x4DBF | 0x4E00..=0x9FFF | 0xAC00..=0xD7AF | 0xF900..=0xFAFF | 0x20000..=0x2FFFF)
+    matches!(c as u32, 0x3400..=0x4DBF | 0x4E00..=0x9FFF | 0xF900..=0xFAFF | 0x20000..=0x2FFFF)
 }
 
-/// Full-width punctuation that never starts a line.
+/// Full-width punctuation, which a line may break beside as beside an
+/// ideograph. Curly quotes and the ellipsis aren't: English uses them too.
+fn full_width(c: char) -> bool {
+    matches!(c as u32, 0x3001..=0x303F | 0xFF01..=0xFF60)
+}
+
+/// Punctuation that never starts a line.
 fn closes(c: char) -> bool {
-    "，。、；：！？）」』》〉】〕％…".contains(c)
+    "”’）》」』】〉〕、。，：；！？％…".contains(c)
 }
 
-/// Full-width punctuation that never ends a line.
+/// Punctuation that never ends a line.
 fn opens(c: char) -> bool {
-    "（「『《〈【〔".contains(c)
+    "“‘（《「『【〈〔".contains(c)
+}
+
+/// Whether a line may break between `a` and `b`, which have no space between.
+fn breaks_between(a: char, b: char) -> bool {
+    !opens(a) && !closes(b) && [a, b].into_iter().any(|c| breaks_around(c) || full_width(c))
 }
 
 fn push_piece(pieces: &mut Vec<Piece>, face: Face, text: &str) {
@@ -228,17 +301,14 @@ fn push_piece(pieces: &mut Vec<Piece>, face: Face, text: &str) {
     }
 }
 
-/// Split spans into words: at spaces, and around each CJK character, which
-/// needs none. Preformatted text keeps its spaces, so each of its lines is one
-/// word.
+/// Split spans into words: at spaces, and where `breaks_between` allows a
+/// break without one. Preformatted text keeps its spaces, so each of its lines
+/// is one word.
 fn tokenize(spans: &[Span], heading: bool, preformatted: bool) -> Vec<Token> {
     let mut tokens = Vec::new();
     let mut word: Vec<Piece> = Vec::new();
     let mut space_before = false;
-    // The word so far ends here: the next character starts another.
-    let mut split = false;
-    // An opening bracket keeps the next character with it.
-    let mut held = false;
+    let mut previous: Option<char> = None;
     let flush = |tokens: &mut Vec<Token>, word: &mut Vec<Piece>, space_before: &mut bool| {
         if !word.is_empty() {
             tokens.push(Token::Word { pieces: std::mem::take(word), space_before: *space_before });
@@ -252,8 +322,7 @@ fn tokenize(spans: &[Span], heading: bool, preformatted: bool) -> Vec<Token> {
                 flush(&mut tokens, &mut word, &mut space_before);
                 tokens.push(Token::Break);
                 space_before = false;
-                split = false;
-                held = false;
+                previous = None;
                 continue;
             }
             if preformatted {
@@ -263,27 +332,13 @@ fn tokenize(spans: &[Span], heading: bool, preformatted: bool) -> Vec<Token> {
             if c.is_whitespace() {
                 flush(&mut tokens, &mut word, &mut space_before);
                 space_before = true;
-                split = false;
-                held = false;
+                previous = None;
                 continue;
             }
-            if closes(c) {
-                split = true;
-            } else if opens(c) {
-                if !held {
-                    flush(&mut tokens, &mut word, &mut space_before);
-                }
-                split = false;
-                held = true;
-                push_piece(&mut word, face, c.encode_utf8(&mut [0; 4]));
-                continue;
-            } else {
-                if (split || breaks_around(c)) && !held {
-                    flush(&mut tokens, &mut word, &mut space_before);
-                }
-                split = breaks_around(c);
+            if previous.is_some_and(|p| breaks_between(p, c)) {
+                flush(&mut tokens, &mut word, &mut space_before);
             }
-            held = false;
+            previous = Some(c);
             push_piece(&mut word, face, c.encode_utf8(&mut [0; 4]));
         }
     }
@@ -749,7 +804,7 @@ mod tests {
     }
 
     /// The fallback font, or `None` on a Mac without any of them.
-    fn fallback() -> Option<Arc<Vec<u8>>> {
+    fn fallback() -> Option<Fallback> {
         let data = load_fallback();
         if data.is_none() {
             eprintln!("skipped: none of the CJK fallback fonts is on this machine");
@@ -761,16 +816,55 @@ mod tests {
         lines.iter().map(|l| l.iter().map(|(_, t)| t.as_str()).collect()).collect()
     }
 
-    #[test]
-    fn chinese_breaks_between_characters_but_not_before_closing_punctuation() {
-        let words: Vec<String> = tokenize(&[Span::plain("我们用Humla（测试）。好")], false, false)
+    fn words(text: &str) -> Vec<String> {
+        tokenize(&[Span::plain(text)], false, false)
             .into_iter()
             .map(|t| match t {
                 Token::Word { pieces, .. } => pieces.into_iter().map(|(_, t)| t).collect(),
                 Token::Break => "\n".into(),
             })
-            .collect();
-        assert_eq!(words, ["我", "们", "用", "Humla", "（测", "试）。", "好"]);
+            .collect()
+    }
+
+    #[test]
+    fn chinese_breaks_between_characters_but_not_before_closing_punctuation() {
+        assert_eq!(words("我们用Humla（测试）。好"), ["我", "们", "用", "Humla", "（测", "试）。", "好"]);
+        assert_eq!(words("请在“设置”→“录音”中打开。"), ["请", "在", "“设", "置”→“录", "音”", "中", "打", "开。"]);
+        assert_eq!(words("《会议》、「纪要」：好！"), ["《会", "议》、", "「纪", "要」：", "好！"]);
+        assert_eq!(words("He said “hello” to me, didn’t he… ‘Yes.’"), ["He", "said", "“hello”", "to", "me,", "didn’t", "he…", "‘Yes.’"]);
+        assert_eq!(words("我说“hello”。"), ["我", "说", "“hello”。"]);
+        assert_eq!(words("カタカナ 한국어 텍스트"), ["カタカナ", "한국어", "텍스트"]);
+    }
+
+    #[test]
+    fn a_chinese_settings_path_keeps_its_quotes_with_the_words_inside() {
+        let data = load_fallback();
+        let f = Fonts::new(data.as_ref()).unwrap();
+        let l = Layout::new(&f);
+        let text = "如果没有声音，请在“设置”→“录音”中打开麦克风，然后在“隐私”里允许Humla。";
+        let widest = tokenize(&[Span::plain(text)], false, false)
+            .into_iter()
+            .filter_map(|t| match t {
+                Token::Word { pieces, .. } => Some(pieces.iter().map(|(face, t)| f.width(*face, BODY.size, t)).sum::<f32>()),
+                Token::Break => None,
+            })
+            .fold(0.0, f32::max);
+        let full = f.width(Face::Regular, BODY.size, text);
+        let (mut before_opener, mut after_closer) = (false, false);
+        let mut width = widest;
+        while width < full {
+            let lines = line_texts(&l.wrap(tokenize(&[Span::plain(text)], false, false), BODY.size, width));
+            assert_eq!(lines.concat(), text);
+            for line in &lines {
+                let (first, last) = (line.chars().next().unwrap(), line.chars().last().unwrap());
+                assert!(!closes(first), "a line starts with {first} at {width}pt: {lines:?}");
+                assert!(!opens(last), "a line ends with {last} at {width}pt: {lines:?}");
+            }
+            before_opener |= lines.iter().skip(1).any(|line| line.starts_with('“'));
+            after_closer |= lines.iter().rev().skip(1).any(|line| line.ends_with('”'));
+            width += 0.5;
+        }
+        assert!(before_opener && after_closer, "no break landed beside the quotes");
     }
 
     #[test]
@@ -798,19 +892,43 @@ mod tests {
     #[test]
     fn the_fallback_font_is_embedded_only_when_the_text_needs_it() {
         let Some(data) = fallback() else { return };
-        let face = rustybuzz::ttf_parser::Face::parse(&data, 0).unwrap();
-        let name = face
-            .names()
-            .into_iter()
-            .filter(|n| n.name_id == rustybuzz::ttf_parser::name_id::POST_SCRIPT_NAME)
-            .find_map(|n| n.to_string())
-            .expect("the fallback has a PostScript name");
-        let contains = |pdf: &[u8]| pdf.windows(name.len()).any(|w| w == name.as_bytes());
+        let name = post_script_name(&data.regular).expect("the fallback has a PostScript name");
+        let contains = |pdf: &[u8]| contains(pdf, &name);
         let section = |body: &str| vec![Section { name: "摘要".into(), blocks: parse_markdown(body) }];
         let chinese = render_pdf("周会", &section("我们决定在周五发布。"), "（空）").unwrap();
         assert!(contains(&chinese), "{name} is not in the PDF");
         let latin = render_pdf("Weekly", &[Section { name: "Summary".into(), blocks: parse_markdown("Ship on Friday.") }], "(empty)").unwrap();
         assert!(!contains(&latin), "{name} is in a PDF with no Chinese");
+    }
+
+    fn post_script_name((data, index): &FaceRef) -> Option<String> {
+        let face = rustybuzz::ttf_parser::Face::parse(data, *index).ok()?;
+        face.names()
+            .into_iter()
+            .filter(|n| n.name_id == rustybuzz::ttf_parser::name_id::POST_SCRIPT_NAME)
+            .find_map(|n| n.to_string())
+    }
+
+    fn contains(pdf: &[u8], name: &str) -> bool {
+        pdf.windows(name.len()).any(|w| w == name.as_bytes())
+    }
+
+    #[test]
+    fn a_bold_chinese_heading_is_set_in_the_heavy_face() {
+        let Some(data) = fallback() else { return };
+        let (Some(regular), Some(heavy)) = (post_script_name(&data.regular), post_script_name(&data.heavy)) else {
+            eprintln!("skipped: the fallback's faces have no PostScript names to look for");
+            return;
+        };
+        let weight = |(data, index): &FaceRef| rustybuzz::ttf_parser::Face::parse(data, *index).unwrap().weight().to_number();
+        assert!(weight(&data.heavy) >= weight(&data.regular), "{heavy} is lighter than {regular}");
+        let headed = render_pdf("周会纪要", &[Section { name: "摘要".into(), blocks: parse_markdown("Ship on Friday.") }], "（空）").unwrap();
+        assert!(contains(&headed, &heavy), "{heavy} is not in the PDF");
+        if heavy != regular {
+            let body = render_pdf("Weekly", &[Section { name: "Summary".into(), blocks: parse_markdown("我们决定在周五发布。") }], "(empty)").unwrap();
+            assert!(contains(&body, &regular), "{regular} is not in the PDF");
+            assert!(!contains(&body, &heavy), "{heavy} sets regular Chinese text");
+        }
     }
 
     /// Writes a sample to `$HUMLA_EXPORT_SAMPLE` for looking at by eye.
