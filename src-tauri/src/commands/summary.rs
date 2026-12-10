@@ -14,6 +14,7 @@ use crate::anthropic;
 use crate::custom_endpoint;
 use crate::openai;
 use crate::presets::{self, DEFAULT_SUMMARY_PRESET};
+use crate::interface_language::errors::{SettingsPath, UserError};
 use crate::providers::ProviderId;
 use crate::recording::{StreamDeltaPayload, SummaryPayload, SummaryStatusPayload};
 use crate::AppState;
@@ -198,7 +199,7 @@ pub(super) fn summary_provider_id(
 
     let id = ProviderId::parse(&provider)
         .filter(|p| p.capabilities().summarize)
-        .ok_or_else(|| anyhow::anyhow!("unknown summary provider “{provider}” — pick one in Settings"))?;
+        .ok_or_else(|| UserError::UnknownProvider { provider: provider.clone(), path: SettingsPath::Summaries })?;
     super::check_llm_endpoint(conn, Some(&note.workspace_id), id)?;
     Ok(id)
 }
@@ -247,7 +248,7 @@ fn resolve_unchecked(
         ProviderId::OpenAi => {
             let api_key = api_key
                 .filter(|s| !s.is_empty())
-                .ok_or_else(|| anyhow::anyhow!("OpenAI API key not set"))?;
+                .ok_or(UserError::ApiKeyNotSet { provider: "OpenAI", path: SettingsPath::Summaries })?;
             let model = db::get_setting(conn, "summary_model")?
                 .unwrap_or_else(|| DEFAULT_SUMMARY_MODEL.to_string());
             eprintln!("[llm] resolved openai: model={model}");
@@ -264,7 +265,7 @@ fn resolve_unchecked(
         ProviderId::Anthropic => {
             let api_key = api_key
                 .filter(|s| !s.is_empty())
-                .ok_or_else(|| anyhow::anyhow!("Anthropic API key not set"))?;
+                .ok_or(UserError::ApiKeyNotSet { provider: "Anthropic", path: SettingsPath::Summaries })?;
             let model = db::get_setting(conn, "anthropic_model")?
                 .map(|s| s.trim().to_string())
                 .filter(|s| !s.is_empty())
@@ -543,6 +544,7 @@ pub(super) fn language_directive(lang: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::interface_language::errors::InEnglish;
 
     #[test]
     fn no_job_asks_the_clean_model_for_no_reasoning() {
@@ -733,7 +735,7 @@ mod tests {
         let conn = db::open(&dir.path().join("t.sqlite")).unwrap();
         db::set_setting(&conn, "summary_provider", "anthropic").unwrap();
         let note = db::create_note(&conn, "no", "meeting", "").unwrap();
-        let err = resolve_provider(&conn, &note, None).err().unwrap().to_string();
+        let err = resolve_provider(&conn, &note, None).err().unwrap().in_english();
         assert!(err.contains("Anthropic API key"), "{err}");
     }
 
@@ -787,11 +789,11 @@ mod tests {
         db::set_setting(&conn, "summary_provider", "custom").unwrap();
         db::set_setting(&conn, "custom_model", "m").unwrap();
         let note = db::create_note(&conn, "no", "meeting", "").unwrap();
-        let err = resolve_provider(&conn, &note, None).err().unwrap().to_string();
+        let err = resolve_provider(&conn, &note, None).err().unwrap().in_english();
         assert!(err.contains("base URL"), "{err}");
         db::set_setting(&conn, "custom_base_url", "https://gateway.example/v1").unwrap();
         db::set_setting(&conn, "custom_model", "  ").unwrap();
-        let err = resolve_provider(&conn, &note, None).err().unwrap().to_string();
+        let err = resolve_provider(&conn, &note, None).err().unwrap().in_english();
         assert!(err.contains("model"), "{err}");
     }
 
@@ -812,7 +814,7 @@ mod tests {
         let note = governed_note(&conn);
         for id in ["openai", "anthropic", "copilot"] {
             db::set_setting(&conn, "summary_provider", id).unwrap();
-            let err = summary_provider_id(&conn, &note).unwrap_err().to_string();
+            let err = summary_provider_id(&conn, &note).unwrap_err().in_english();
             assert_eq!(err, "Blocked by Northwind: processing stays on this Mac.", "{id}");
         }
     }
@@ -878,7 +880,7 @@ mod tests {
         for cloud in ["anthropic", "openai", "copilot"] {
             note.summary_provider = cloud.into();
             assert!(summary_provider_id(&conn, &note).is_err(), "{cloud}");
-            let err = resolve_provider(&conn, &note, Some("sk-test".into())).err().unwrap().to_string();
+            let err = resolve_provider(&conn, &note, Some("sk-test".into())).err().unwrap().in_english();
             assert_eq!(err, "Blocked by Northwind: processing stays on this Mac.", "{cloud}");
         }
         note.summary_provider = "anthropic".into();

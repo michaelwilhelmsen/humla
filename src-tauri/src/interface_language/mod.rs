@@ -10,6 +10,11 @@ use std::sync::atomic::{AtomicU8, Ordering};
 use tauri::{AppHandle, Manager};
 
 pub mod errors;
+pub mod export;
+mod lists;
+pub mod messages;
+pub mod recovery_codes;
+mod spacing;
 
 /// The `settings` key; unset means match macOS.
 pub const SETTING: &str = "interface_language";

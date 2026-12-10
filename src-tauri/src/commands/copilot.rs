@@ -37,7 +37,7 @@ pub struct CopilotStatus {
 #[tauri::command]
 pub async fn copilot_status(app: AppHandle, state: State<'_, AppState>) -> Result<CopilotStatus, String> {
     let login = copilot::read_credentials(&state.keychain_cache)?.map(|c| c.login);
-    let app_data = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let app_data = app.path().app_data_dir().map_err(crate::commands::err)?;
     let cli_path = state.copilot.cli(&app_data).await;
     let cli_version = match &cli_path {
         Some(p) => cli::version(p).await,
@@ -223,5 +223,5 @@ pub(crate) async fn copilot_client(app: &AppHandle) -> anyhow::Result<copilot_sd
 #[tauri::command]
 pub async fn copilot_models(app: AppHandle) -> Result<Vec<copilot::session::ModelInfo>, String> {
     let client = copilot_client(&app).await.map_err(super::user_err(crate::interface_language::for_app(&app)))?;
-    copilot::session::list_models(&client).await.map_err(|e| e.to_string())
+    copilot::session::list_models(&client).await.map_err(super::user_err(crate::interface_language::for_app(&app)))
 }

@@ -1187,6 +1187,7 @@ pub(crate) fn note_in(conn: &Connection, workspace: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::interface_language::errors::InEnglish;
     use crate::providers::REGISTRY;
 
     fn conn() -> (tempfile::TempDir, Connection) {
@@ -1621,10 +1622,10 @@ mod tests {
     fn refusals_name_the_organisation_that_set_local_only() {
         let (_d, conn) = conn();
         cache_one_org(&conn);
-        let err = check_endpoint(&conn, Some("w1"), ProviderId::OpenAi, None).unwrap_err().to_string();
+        let err = check_endpoint(&conn, Some("w1"), ProviderId::OpenAi, None).unwrap_err().in_english();
         assert_eq!(err, "Blocked by Northwind: processing stays on this Mac.");
         assert!(check_endpoint(&conn, Some("w1"), ProviderId::Local, None).is_ok());
-        assert_eq!(check_leaves_mac(&conn, Some("w1")).unwrap_err().to_string(), err);
+        assert_eq!(check_leaves_mac(&conn, Some("w1")).unwrap_err().in_english(), err);
     }
 
     #[test]
@@ -1637,7 +1638,7 @@ mod tests {
         for spec in REGISTRY {
             if !matches!(spec.id, ProviderId::Local | ProviderId::Custom) {
                 let err = check_endpoint(&conn, Some("w1"), spec.id, None).unwrap_err();
-                assert_eq!(err.to_string(), "Blocked by your organisation: processing stays on this Mac.");
+                assert_eq!(err.in_english(), "Blocked by your organisation: processing stays on this Mac.");
             }
         }
         assert!(check_endpoint(&conn, Some("w1"), ProviderId::Custom, Some("https://api.example.com")).is_err());

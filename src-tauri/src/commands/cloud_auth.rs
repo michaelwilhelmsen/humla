@@ -478,7 +478,7 @@ fn store_account(cache: &crate::keychain::Cache, account: Option<&StoredAccount>
     if dev_account().is_some() {
         return Ok(());
     }
-    let json = account.map(serde_json::to_string).transpose().map_err(|e| e.to_string())?;
+    let json = account.map(serde_json::to_string).transpose().map_err(crate::commands::err)?;
     crate::keychain::write(cache, CRED_ACCOUNT, json.as_deref())
 }
 
@@ -1010,7 +1010,7 @@ pub(crate) fn recovery_codes_file(codes: &[String], locale: Locale) -> Result<St
     if codes.is_empty() || codes.len() > 20 || !codes.iter().all(well_formed) {
         return Err(ErrorText::NotRecoveryCodes.get(locale).into());
     }
-    Ok(errors::recovery_codes_file(locale, &codes.join("\n")))
+    Ok(crate::interface_language::recovery_codes::recovery_codes_file(locale, &codes.join("\n")))
 }
 
 /// Save the recovery codes to a text file the user picked.

@@ -1,7 +1,6 @@
 //! Folder CRUD commands. Thin wrappers over `db::*`, surfaced to the
 //! frontend via `commands::folders_*` (re-exported from the parent module).
 
-use super::err;
 use crate::db;
 use crate::AppState;
 use tauri::State;
@@ -10,7 +9,7 @@ use tauri::State;
 pub fn folders_list(state: State<AppState>) -> Result<Vec<db::Folder>, String> {
     let conn = state.db.lock();
     let workspace = super::cloud::active_workspace(&conn);
-    db::list_folders(&conn, &workspace).map_err(err)
+    db::list_folders(&conn, &workspace).map_err(super::conn_err(&conn))
 }
 
 #[tauri::command]
@@ -22,7 +21,7 @@ pub fn folders_create(state: State<AppState>, name: String) -> Result<db::Folder
     let folder = {
         let conn = state.db.lock();
         let workspace = super::cloud::active_workspace(&conn);
-        db::create_folder(&conn, trimmed, &workspace).map_err(err)?
+        db::create_folder(&conn, trimmed, &workspace).map_err(super::conn_err(&conn))?
     };
     state.sync.folder_upserted(&folder.id);
     Ok(folder)
@@ -36,7 +35,7 @@ pub fn folders_rename(state: State<AppState>, id: String, name: String) -> Resul
     }
     {
         let conn = state.db.lock();
-        db::rename_folder(&conn, &id, trimmed).map_err(err)?;
+        db::rename_folder(&conn, &id, trimmed).map_err(super::conn_err(&conn))?;
     }
     state.sync.folder_upserted(&id);
     Ok(())
@@ -46,7 +45,7 @@ pub fn folders_rename(state: State<AppState>, id: String, name: String) -> Resul
 pub fn folders_delete(state: State<AppState>, id: String) -> Result<(), String> {
     let reparented = {
         let conn = state.db.lock();
-        db::delete_folder(&conn, &id).map_err(err)?
+        db::delete_folder(&conn, &id).map_err(super::conn_err(&conn))?
     };
     state.sync.folder_deleted(&id);
     // delete_folder reparents this folder's notes to root and bumps their

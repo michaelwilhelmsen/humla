@@ -350,7 +350,7 @@ async fn microsoft_login(
 
 fn open_in_browser(app: &tauri::AppHandle, url: String) -> Result<(), String> {
     #[allow(deprecated)]
-    tauri_plugin_shell::ShellExt::shell(app).open(url, None).map_err(|e| e.to_string())
+    tauri_plugin_shell::ShellExt::shell(app).open(url, None).map_err(crate::commands::err)
 }
 
 #[derive(Debug, Default, PartialEq, Serialize)]
@@ -452,7 +452,7 @@ mod tests {
         let opened = std::sync::Arc::new(Mutex::new(None::<String>));
         let seen = opened.clone();
         let outcome = microsoft_login(&base, "", move |url| {
-            let parsed = reqwest::Url::parse(&url).map_err(|e| e.to_string())?;
+            let parsed = reqwest::Url::parse(&url).map_err(crate::commands::err)?;
             let q = |k: &str| parsed.query_pairs().find(|(n, _)| n == k).map(|(_, v)| v.into_owned());
             let (state, redirect) = (q("state").unwrap(), q("redirect_uri").unwrap());
             *seen.lock() = Some(url);

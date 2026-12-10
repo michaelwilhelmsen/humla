@@ -1,5 +1,5 @@
 use anyhow::{anyhow, Result};
-use crate::interface_language::errors::{LlmServer, UserError};
+use crate::interface_language::errors::{LlmFailure, LlmServer, UserError};
 use serde::{Deserialize, Serialize};
 
 pub const BASE: &str = "https://api.openai.com/v1";
@@ -406,12 +406,12 @@ impl<'a> Endpoint<'a> {
 
     fn timeout_error(&self, secs: u64) -> anyhow::Error {
         let (server, url) = self.server();
-        UserError::LlmTimeout { server, url, secs: Some(secs) }.into()
+        UserError::Llm { server, url, failure: LlmFailure::Timeout { secs: Some(secs) } }.into()
     }
 
     fn connect_error(&self) -> anyhow::Error {
         let (server, url) = self.server();
-        UserError::LlmUnreachable { server, url }.into()
+        UserError::Llm { server, url, failure: LlmFailure::Unreachable }.into()
     }
 
     /// Attach the key. A custom endpoint's key is optional, and one that takes
@@ -434,7 +434,7 @@ impl<'a> Endpoint<'a> {
 
     fn network_error(&self, cause: &str) -> anyhow::Error {
         let (server, url) = self.server();
-        UserError::LlmNetwork { server, url, cause: cause.to_string() }.into()
+        UserError::Llm { server, url, failure: LlmFailure::Network { cause: cause.to_string() } }.into()
     }
 }
 
@@ -1000,9 +1000,9 @@ where
             );
             if e.is_timeout() {
                 let secs = started.elapsed().as_secs();
-                anyhow::Error::from(UserError::LlmTimeout { server: LlmServer::Ollama, url: url.to_string(), secs: Some(secs) })
+                anyhow::Error::from(UserError::Llm { server: LlmServer::Ollama, url: url.to_string(), failure: LlmFailure::Timeout { secs: Some(secs) } })
             } else if e.is_connect() {
-                UserError::LlmUnreachable { server: LlmServer::Ollama, url: url.to_string() }.into()
+                UserError::Llm { server: LlmServer::Ollama, url: url.to_string(), failure: LlmFailure::Unreachable }.into()
             } else {
                 anyhow!("network error talking to {url}: {e}")
             }
@@ -1608,9 +1608,9 @@ where
         .await
         .map_err(|e| {
             if e.is_timeout() {
-                anyhow::Error::from(UserError::LlmTimeout { server: LlmServer::Ollama, url: url.clone(), secs: None })
+                anyhow::Error::from(UserError::Llm { server: LlmServer::Ollama, url: url.clone(), failure: LlmFailure::Timeout { secs: None } })
             } else if e.is_connect() {
-                UserError::LlmUnreachable { server: LlmServer::Ollama, url: url.clone() }.into()
+                UserError::Llm { server: LlmServer::Ollama, url: url.clone(), failure: LlmFailure::Unreachable }.into()
             } else {
                 anyhow!("network error talking to {url}: {e}")
             }
@@ -1801,9 +1801,9 @@ pub(crate) async fn openai_embed(
     }
     let r = req.send().await.map_err(|e| {
         if e.is_timeout() {
-            anyhow::Error::from(UserError::LlmTimeout { server: LlmServer::Embeddings, url: url.clone(), secs: None })
+            anyhow::Error::from(UserError::Llm { server: LlmServer::Embeddings, url: url.clone(), failure: LlmFailure::Timeout { secs: None } })
         } else if e.is_connect() {
-            UserError::LlmUnreachable { server: LlmServer::Embeddings, url: url.clone() }.into()
+            UserError::Llm { server: LlmServer::Embeddings, url: url.clone(), failure: LlmFailure::Unreachable }.into()
         } else {
             anyhow!("network error requesting embeddings from {url}: {}", error_chain(&e))
         }
@@ -1916,12 +1916,13 @@ mod tests {
         let err = fold
             .feed(&json!({"type":"response.failed","response":{"status":"failed","error":{"code":"server_error","message":"The server had an error"}}}))
             .unwrap_err()
-            .to_string();
+            .in_english();
         assert!(err.contains("The server had an error"), "{err}");
-        assert!(fold.feed(&json!({"type":"error","message":"rate limited"})).unwrap_err().to_string().contains("rate limited"));
+        assert!(fold.feed(&json!({"type":"error","message":"rate limited"})).unwrap_err().in_english().contains("rate limited"));
     }
 
     use super::*;
+    use crate::interface_language::errors::InEnglish;
     use serde_json::json;
 
     #[test]
@@ -2224,7 +2225,7 @@ data: [DONE]
                 json!({"choices":[{"delta":{"tool_calls":null},"finish_reason":"length"}]}),
             ]);
             let (port, _server) = serve(vec![(200, "text/event-stream", body)]).await;
-            let err = step(&base(port)).await.unwrap_err().to_string();
+            let err = step(&base(port)).await.unwrap_err().in_english();
             assert!(err.contains("output limit"), "{err}");
             assert!(err.contains("reasoning"), "{err}");
         }
@@ -2235,7 +2236,7 @@ data: [DONE]
                 "role":"assistant","content":null,"reasoning":"Thinking"}}]})
             .to_string();
             let (port, server) = serve(vec![(200, "application/json", body)]).await;
-            let err = summarize(&base(port)).await.unwrap_err().to_string();
+            let err = summarize(&base(port)).await.unwrap_err().in_english();
             assert!(err.contains("output limit"), "{err}");
             let sent = request_json(&server.await.unwrap()[0]);
             assert_eq!(sent["max_tokens"], LOCAL_MAX_TOKENS);
@@ -2322,7 +2323,7 @@ data: [DONE]
             let err = summarize_custom(&root, Some("k"), "m", "sys", "t", |_| {})
                 .await
                 .unwrap_err()
-                .to_string();
+                .in_english();
             assert!(err.contains(&format!("{root}/chat/completions")), "{err}");
             assert!(err.contains("404"), "{err}");
             assert!(err.contains("base URL"), "{err}");
@@ -2335,7 +2336,7 @@ data: [DONE]
             let err = summarize_custom(&base(port), Some("k"), "m", "sys", "t", |_| {})
                 .await
                 .unwrap_err()
-                .to_string();
+                .in_english();
             assert!(err.contains("API key"), "{err}");
             assert!(err.contains("bad key"), "{err}");
         }

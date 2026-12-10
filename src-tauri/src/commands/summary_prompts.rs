@@ -2,7 +2,6 @@
 //! to the frontend via `commands::summary_prompts_*` (re-exported from the
 //! parent module).
 
-use super::err;
 use crate::db;
 use crate::AppState;
 use tauri::State;
@@ -13,7 +12,7 @@ pub fn summary_prompts_list(
 ) -> Result<Vec<db::SummaryPrompt>, String> {
     let conn = state.db.lock();
     let workspace = super::cloud::active_workspace(&conn);
-    db::list_summary_prompts(&conn, &workspace).map_err(err)
+    db::list_summary_prompts(&conn, &workspace).map_err(super::conn_err(&conn))
 }
 
 #[tauri::command]
@@ -29,7 +28,7 @@ pub fn summary_prompts_create(
     let prompt = {
         let conn = state.db.lock();
         let workspace = super::cloud::active_workspace(&conn);
-        db::create_summary_prompt(&conn, trimmed_name, &content, &workspace).map_err(err)?
+        db::create_summary_prompt(&conn, trimmed_name, &content, &workspace).map_err(super::conn_err(&conn))?
     };
     state.sync.summary_prompt_upserted(&prompt.id);
     Ok(prompt)

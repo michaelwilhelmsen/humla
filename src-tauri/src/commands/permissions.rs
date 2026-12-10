@@ -154,7 +154,7 @@ pub async fn permissions_open_settings(kind: String) -> Result<(), String> {
         .map_err(|e| format!("open: {e}"))?
         .wait()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::commands::err)?;
     Ok(())
 }
 

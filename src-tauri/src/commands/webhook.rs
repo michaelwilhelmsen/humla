@@ -219,19 +219,19 @@ pub async fn webhook_send_note(
     let locale = interface_language::for_state(&state);
     let (note, facts) = {
         let conn = state.db.lock();
-        if db::get_setting(&conn, ENABLED).map_err(err)?.as_deref() != Some("true") {
+        if db::get_setting(&conn, ENABLED).map_err(super::conn_err(&conn))?.as_deref() != Some("true") {
             return Err(errors::webhook_turn_on(locale));
         }
-        let note = db::get_note(&conn, &note_id).map_err(err)?;
+        let note = db::get_note(&conn, &note_id).map_err(super::conn_err(&conn))?;
         if note.deleted_at.is_some() {
             return Err(ErrorText::RestoreBeforeSending.get(locale).into());
         }
         let facts = NoteFacts {
-            language: note_language(&conn, &note).map_err(err)?,
+            language: note_language(&conn, &note).map_err(super::conn_err(&conn))?,
             folder: named(note.folder_id.as_deref(), |id| db::folder_name(&conn, id))
-                .map_err(err)?,
+                .map_err(super::conn_err(&conn))?,
             client: named(note.client_id.as_deref(), |id| db::client_name(&conn, id))
-                .map_err(err)?,
+                .map_err(super::conn_err(&conn))?,
         };
         (note, facts)
     };

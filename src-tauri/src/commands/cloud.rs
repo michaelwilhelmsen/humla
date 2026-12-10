@@ -14,7 +14,6 @@
 //! Roles are derived from a workspace's relation fields: `owner` (single) =
 //! owner, anyone in `admins` = admin, anyone else in `members` = member.
 
-use super::err;
 use crate::db;
 use crate::interface_language::errors::{self, ErrorText};
 use crate::interface_language::{self, Locale};
@@ -263,7 +262,7 @@ async fn authed_get(
         .query(query)
         .send()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::commands::err)?;
     pb_json(resp).await
 }
 
@@ -279,7 +278,7 @@ async fn authed_post(
         .json(&body)
         .send()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::commands::err)?;
     pb_json(resp).await
 }
 
@@ -295,7 +294,7 @@ async fn authed_patch(
         .json(&body)
         .send()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::commands::err)?;
     pb_json(resp).await
 }
 
@@ -307,7 +306,7 @@ async fn authed_delete(base: &str, token: &str, path: &str) -> Result<(), String
         .bearer_auth(token)
         .send()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::commands::err)?;
     if resp.status().is_success() {
         return Ok(());
     }
@@ -801,7 +800,7 @@ pub fn cloud_configure(state: State<'_, AppState>, base_url: String) -> Result<(
     let moved = {
         let conn = state.db.lock();
         let moved = self::base_url(&conn).is_some_and(|old| old != trimmed);
-        db::set_setting(&conn, SETTING_BASE_URL, &trimmed).map_err(err)?;
+        db::set_setting(&conn, SETTING_BASE_URL, &trimmed).map_err(super::conn_err(&conn))?;
         moved
     };
     // Credentials for one server are never sent to another.
@@ -845,7 +844,7 @@ pub async fn cloud_signup(
         }))
         .send()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::commands::err)?;
     let status = resp.status();
     let val: serde_json::Value = resp
         .json()
@@ -885,7 +884,7 @@ pub async fn cloud_resend_verification(state: State<'_, AppState>) -> Result<(),
         .json(&serde_json::json!({ "email": session.email }))
         .send()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::commands::err)?;
     if resp.status().is_success() {
         return Ok(()); // 204 No Content
     }
@@ -910,7 +909,7 @@ pub async fn cloud_request_password_reset(
         .json(&serde_json::json!({ "email": email.trim() }))
         .send()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::commands::err)?;
     if resp.status().is_success() {
         return Ok(()); // 204 No Content
     }
@@ -948,7 +947,7 @@ pub async fn cloud_create_workspace(
     let id = val.get("id").and_then(|v| v.as_str()).unwrap_or_default().to_string();
     {
         let conn = state.db.lock();
-        db::set_setting(&conn, SETTING_WORKSPACE, &id).map_err(err)?;
+        db::set_setting(&conn, SETTING_WORKSPACE, &id).map_err(super::conn_err(&conn))?;
     }
     state.sync.config_changed(); // new workspace selected → (re)start the worker
     // A freshly created workspace has no subscription yet → no seat count.
@@ -966,7 +965,7 @@ pub async fn cloud_create_workspace(
 pub fn cloud_select_workspace(state: State<'_, AppState>, id: String) -> Result<(), String> {
     {
         let conn = state.db.lock();
-        db::set_setting(&conn, SETTING_WORKSPACE, &id).map_err(err)?;
+        db::set_setting(&conn, SETTING_WORKSPACE, &id).map_err(super::conn_err(&conn))?;
     }
     // Drop the db guard before notifying — the observer contract forbids
     // re-locking the db while a guard is held. Switching to "" (Personal) makes
@@ -1297,7 +1296,7 @@ pub async fn cloud_delete_workspace(
     if read_workspace_id(&state).as_deref() == Some(workspace_id.as_str()) {
         {
             let conn = state.db.lock();
-            db::set_setting(&conn, SETTING_WORKSPACE, "").map_err(err)?;
+            db::set_setting(&conn, SETTING_WORKSPACE, "").map_err(super::conn_err(&conn))?;
         }
         state.sync.config_changed(); // deleted the active workspace → stop syncing
     }
@@ -1330,7 +1329,7 @@ pub async fn cloud_leave_workspace(
         .json(&serde_json::json!({ "workspace_id": workspace_id }))
         .send()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::commands::err)?;
     pb_json(resp).await?; // surfaces the hook's message (e.g. owner-can't-leave)
     clear_roster_cache(&state, &workspace_id); // the cache dies with the membership (#116)
     discard_audit_queue(&state, &workspace_id);
@@ -1338,7 +1337,7 @@ pub async fn cloud_leave_workspace(
     if read_workspace_id(&state).as_deref() == Some(workspace_id.as_str()) {
         {
             let conn = state.db.lock();
-            db::set_setting(&conn, SETTING_WORKSPACE, "").map_err(err)?;
+            db::set_setting(&conn, SETTING_WORKSPACE, "").map_err(super::conn_err(&conn))?;
         }
         state.sync.config_changed(); // left the active workspace → stop syncing
     }
@@ -1365,7 +1364,7 @@ pub async fn cloud_transfer_workspace(
         .json(&serde_json::json!({ "workspace_id": workspace_id, "new_owner_id": new_owner_id }))
         .send()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::commands::err)?;
     pb_json(resp).await?; // surfaces the hook's message (e.g. owner-only, not-a-member)
     Ok(())
 }
@@ -1401,7 +1400,7 @@ async fn find_note_remote(
 /// slot, is read from and written to. For a note never recorded locally (no
 /// manifest) that is the flat `recordings/<note_id>/`, as before #16.
 fn latest_session(app: &tauri::AppHandle, note_id: &str) -> Result<std::path::PathBuf, String> {
-    let app_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let app_dir = app.path().app_data_dir().map_err(crate::commands::err)?;
     let recordings = crate::sessions::recordings_dir(&app_dir, note_id);
     Ok(crate::sessions::latest_session_dir(&recordings))
 }
@@ -1423,7 +1422,7 @@ pub(crate) async fn upload_note_audio(app: &tauri::AppHandle, note_id: &str) -> 
         if db::get_setting(&conn, "sync_audio").ok().flatten().as_deref() == Some("false") {
             return Ok(());
         }
-        db::get_note(&conn, note_id).map_err(err)?.workspace_id
+        db::get_note(&conn, note_id).map_err(super::conn_err(&conn))?.workspace_id
     };
     if workspace.is_empty() {
         return Ok(()); // Personal — never leaves the device
@@ -1446,7 +1445,7 @@ pub(crate) async fn upload_note_audio(app: &tauri::AppHandle, note_id: &str) -> 
     let Some(path) = found.filter(|p| p.ends_with("playback.wav")) else {
         return Ok(());
     };
-    let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
+    let bytes = std::fs::read(&path).map_err(crate::commands::err)?;
 
     let (base, session) = ensure_session(&state).await.map_err(|e| e.text(crate::interface_language::for_state(&state)))?;
     // The note record syncs asynchronously post-stop; wait for it to exist.
@@ -1465,7 +1464,7 @@ pub(crate) async fn upload_note_audio(app: &tauri::AppHandle, note_id: &str) -> 
     let part = reqwest::multipart::Part::bytes(bytes)
         .file_name("playback.wav")
         .mime_str("audio/wav")
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::commands::err)?;
     let form = reqwest::multipart::Form::new().part("audio", part);
     let resp = http()
         .patch(format!("{base}/api/collections/notes/records/{pb_id}"))
@@ -1473,7 +1472,7 @@ pub(crate) async fn upload_note_audio(app: &tauri::AppHandle, note_id: &str) -> 
         .multipart(form)
         .send()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::commands::err)?;
     pb_json(resp).await?;
     Ok(())
 }
@@ -1493,7 +1492,7 @@ pub(crate) async fn download_note_audio(app: &tauri::AppHandle, note_id: &str) -
     let state = app.state::<AppState>();
     let workspace = {
         let conn = state.db.lock();
-        db::get_note(&conn, note_id).map_err(err)?.workspace_id
+        db::get_note(&conn, note_id).map_err(super::conn_err(&conn))?.workspace_id
     };
     if workspace.is_empty() {
         return Ok(false);
@@ -1535,9 +1534,9 @@ pub(crate) async fn download_note_audio(app: &tauri::AppHandle, note_id: &str) -
     }
     let bytes = resp.bytes().await.map_err(|e| e.without_url().to_string())?;
     if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+        std::fs::create_dir_all(dir).map_err(crate::commands::err)?;
     }
-    std::fs::write(&path, &bytes).map_err(|e| e.to_string())?;
+    std::fs::write(&path, &bytes).map_err(crate::commands::err)?;
     Ok(true)
 }
 
@@ -1707,7 +1706,7 @@ pub(crate) async fn upload_note_sessions(
         let conn = state.db.lock();
         let sync_audio =
             db::get_setting(&conn, "sync_audio").ok().flatten().as_deref() != Some("false");
-        (db::get_note(&conn, note_id).map_err(err)?.workspace_id, sync_audio)
+        (db::get_note(&conn, note_id).map_err(super::conn_err(&conn))?.workspace_id, sync_audio)
     };
     if workspace.is_empty() {
         return Ok(()); // Personal — never leaves the device
@@ -1715,7 +1714,7 @@ pub(crate) async fn upload_note_sessions(
     // Audio recorded before `audio_forbidden` arrived stays on disk until the
     // sweep runs; it must not upload meanwhile.
     let sync_audio = sync_audio && !crate::commands::audio_forbidden(app, note_id);
-    let app_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let app_dir = app.path().app_data_dir().map_err(crate::commands::err)?;
     let recordings = crate::sessions::recordings_dir(&app_dir, note_id);
     // Only real (manifest-backed) sessions sync per-session; a legacy flat note
     // keeps using notes.audio until it gains a second take (which migrates it).
@@ -1787,7 +1786,7 @@ pub(crate) async fn upload_note_sessions(
             let part = reqwest::multipart::Part::bytes(bytes)
                 .file_name(field.file_name())
                 .mime_str(field.mime())
-                .map_err(|e| e.to_string())?;
+                .map_err(crate::commands::err)?;
             form = form.part(field.field(), part);
             any = true;
         }
@@ -1800,7 +1799,7 @@ pub(crate) async fn upload_note_sessions(
             .multipart(form)
             .send()
             .await
-            .map_err(|e| e.to_string())?;
+            .map_err(crate::commands::err)?;
         pb_json(resp).await?;
     }
     Ok(())
@@ -1821,7 +1820,7 @@ pub(crate) async fn download_note_sessions(app: &tauri::AppHandle, note_id: &str
     let state = app.state::<AppState>();
     let workspace = {
         let conn = state.db.lock();
-        db::get_note(&conn, note_id).map_err(err)?.workspace_id
+        db::get_note(&conn, note_id).map_err(super::conn_err(&conn))?.workspace_id
     };
     if workspace.is_empty() {
         return Ok(false);
@@ -1840,7 +1839,7 @@ pub(crate) async fn download_note_sessions(app: &tauri::AppHandle, note_id: &str
         return Ok(false); // no per-session data — caller falls back to notes.audio
     }
 
-    let app_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let app_dir = app.path().app_data_dir().map_err(crate::commands::err)?;
     let recordings = crate::sessions::recordings_dir(&app_dir, note_id);
 
     // Reconstruct the manifest from the remote metadata (tombstones drop entries,
@@ -1865,7 +1864,7 @@ pub(crate) async fn download_note_sessions(app: &tauri::AppHandle, note_id: &str
         let _manifest_guard = manifest_lock.lock().await;
         let existing = crate::sessions::read_manifest(&recordings);
         let manifest = crate::sessions::reconcile_manifest(existing, &remote_meta);
-        crate::sessions::write_manifest(&recordings, &manifest).map_err(|e| e.to_string())?;
+        crate::sessions::write_manifest(&recordings, &manifest).map_err(crate::commands::err)?;
     }
 
     // Mint one protected-file token and fetch each live session's core assets.
@@ -1881,7 +1880,7 @@ pub(crate) async fn download_note_sessions(app: &tauri::AppHandle, note_id: &str
         if !safe_path_seg(&rec.pb_id) {
             continue;
         }
-        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        std::fs::create_dir_all(&dir).map_err(crate::commands::err)?;
         for field in crate::sessions::session_download_plan(keep_audio, &remote_present_assets(rec)) {
             let filename = rec.files.get(field.field()).cloned().unwrap_or_default();
             if !filename.is_empty() && !safe_path_seg(&filename) {
@@ -1915,7 +1914,7 @@ pub(crate) async fn download_note_sessions(app: &tauri::AppHandle, note_id: &str
                 continue;
             }
             let bytes = resp.bytes().await.map_err(|e| e.without_url().to_string())?;
-            std::fs::write(&dest, &bytes).map_err(|e| e.to_string())?;
+            std::fs::write(&dest, &bytes).map_err(crate::commands::err)?;
             if field == crate::sessions::AssetField::PlaybackM4a {
                 // The take's WAV playback from an earlier pull is the same audio.
                 let _ = std::fs::remove_file(dir.join(crate::sessions::AssetField::Playback.file_name()));

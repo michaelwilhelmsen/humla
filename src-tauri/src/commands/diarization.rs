@@ -83,7 +83,7 @@ async fn rediarize_note_inner(app: AppHandle, note_id: String) -> Result<(), Str
             }
             Err(e) => {
                 progress.finished(&app);
-                return Err(errors::unification_failed(locale, &e.to_string()));
+                return Err(errors::unification_failed(locale, &errors::localize(locale, &e)));
             }
         }
     }
@@ -101,7 +101,7 @@ async fn rediarize_note_inner(app: AppHandle, note_id: String) -> Result<(), Str
         return Err(ErrorText::NoSavedAudio.get(locale).to_string());
     }
 
-    let chunks = read_chunks_for_note(&app, &note_id).map_err(err)?;
+    let chunks = read_chunks_for_note(&app, &note_id).map_err(super::user_err(locale))?;
     if chunks.is_empty() {
         return Err(ErrorText::NoChunkTimings.get(locale).to_string());
     }
@@ -126,7 +126,7 @@ async fn rediarize_note_inner(app: AppHandle, note_id: String) -> Result<(), Str
     )
     .await
     .map(|_| ())
-    .map_err(err)
+    .map_err(super::user_err(locale))
 }
 
 /// Parse chunk records from a single JSON file matching the shape
@@ -1202,11 +1202,8 @@ pub(super) async fn diarize_and_apply(
                     match timed_diarize(&app, &note_id, &wav, expected_speakers, &mut engine, thresholds, clock, ChunkSource::Mic).await {
                         Err(e) => {
                             eprintln!("diarize: mic diarize failed ({e}), falling back to single-speaker labels");
-                            emit_error(
-                                &app,
-                                Some(&note_id),
-                                &errors::speakers_failed_one_speaker(interface_language::for_app(&app), &e.to_string()),
-                            );
+                            let locale = interface_language::for_app(&app);
+                            emit_error(&app, Some(&note_id), &errors::speakers_failed_one_speaker(locale, &errors::localize(locale, &e)));
                             single_speaker_fallback()
                         }
                         Ok(segments) if segments.is_empty() => {
@@ -1250,11 +1247,8 @@ pub(super) async fn diarize_and_apply(
                     match timed_diarize(&app, &note_id, &wav, expected_speakers, &mut engine, thresholds, clock, ChunkSource::Sys).await {
                         Err(e) => {
                             eprintln!("diarize: sys diarize failed ({e}), falling back to single-speaker labels");
-                            emit_error(
-                                &app,
-                                Some(&note_id),
-                                &errors::speakers_failed_one_speaker(interface_language::for_app(&app), &e.to_string()),
-                            );
+                            let locale = interface_language::for_app(&app);
+                            emit_error(&app, Some(&note_id), &errors::speakers_failed_one_speaker(locale, &errors::localize(locale, &e)));
                             single_speaker_fallback()
                         }
                         Ok(segments) if segments.is_empty() => {
@@ -1322,11 +1316,8 @@ pub(super) async fn diarize_and_apply(
                         .await
                         .unwrap_or_else(|e| {
                             eprintln!("diarize: sys diarize failed ({e})");
-                            emit_error(
-                                &app,
-                                Some(&note_id),
-                                &errors::remote_speakers_failed(interface_language::for_app(&app), &e.to_string()),
-                            );
+                            let locale = interface_language::for_app(&app);
+                            emit_error(&app, Some(&note_id), &errors::remote_speakers_failed(locale, &errors::localize(locale, &e)));
                             Vec::new()
                         })
                 }

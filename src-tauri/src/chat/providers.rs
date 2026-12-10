@@ -644,6 +644,7 @@ mod local_compat_tests {
 #[cfg(test)]
 mod anthropic_tests {
     use super::*;
+    use crate::interface_language::errors::InEnglish;
     use crate::chat::adapter::CancelFlag;
     use crate::chat::test_server::serve_sse;
 
@@ -669,7 +670,7 @@ mod anthropic_tests {
             .step(ctx, &[ChatTurn::new("user", "")], &[], &mut |_| {})
             .await
             .expect_err("an empty turn list must not reach the wire")
-            .to_string();
+            .in_english();
         assert!(err.contains("Nothing to send"), "{err}");
     }
 

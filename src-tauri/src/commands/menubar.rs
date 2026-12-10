@@ -35,17 +35,17 @@ pub fn deep_links_ready(app: AppHandle) {
 /// is the record; nothing is stored in the settings table.
 #[tauri::command]
 pub fn launch_at_login_get(app: AppHandle) -> Result<bool, String> {
-    app.autolaunch().is_enabled().map_err(|e| e.to_string())
+    app.autolaunch().is_enabled().map_err(crate::commands::err)
 }
 
 #[tauri::command]
 pub fn launch_at_login_set(app: AppHandle, on: bool) -> Result<(), String> {
     if on {
-        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        let exe = std::env::current_exe().map_err(crate::commands::err)?;
         if let Some(problem) = menubar::login_item_path_problem(&exe) {
             return Err(crate::interface_language::tr(&app, problem).to_string());
         }
     }
     let manager = app.autolaunch();
-    if on { manager.enable() } else { manager.disable() }.map_err(|e| e.to_string())
+    if on { manager.enable() } else { manager.disable() }.map_err(crate::commands::err)
 }

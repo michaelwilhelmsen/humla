@@ -187,7 +187,7 @@ pub(super) async fn finalize_session(
         )
     })
     .await;
-    if let Err(e) = res.map_err(|e| e.to_string()).and_then(|r| r.map_err(|e| e.to_string())) {
+    if let Err(e) = res.map_err(crate::commands::err).and_then(|r| r.map_err(crate::commands::err)) {
         eprintln!("sessions: finalize {note_id}: {e}");
     }
 }
@@ -1254,11 +1254,8 @@ async fn post_stop_chain_inner(
     .await
     {
         eprintln!("diarize_and_apply: {e}");
-        emit_error(
-            &app,
-            Some(&note_id),
-            &errors::speakers_failed_transcript_saved(interface_language::for_app(&app), &e.to_string()),
-        );
+        let locale = interface_language::for_app(&app);
+        emit_error(&app, Some(&note_id), &errors::speakers_failed_transcript_saved(locale, &errors::localize(locale, &e)));
     }
 
     // An aborted press — Record, then Stop a second or two later — used to
@@ -1399,11 +1396,11 @@ pub(super) async fn check_provider_ready(
     // check and the prewarm use the resolved provider — otherwise a user with a
     // Norwegian override (Local) and an English default (Deepgram) would prewarm
     // the wrong model.
-    let transcribe_cfg = read_transcribe_config(state).map_err(|e| e.to_string())?;
+    let transcribe_cfg = read_transcribe_config(state).map_err(super::user_err(interface_language::for_state(state)))?;
     let language = {
         let conn = state.db.lock();
         let global = db::get_setting(&conn, "language")
-            .map_err(err)?
+            .map_err(super::conn_err(&conn))?
             .unwrap_or_else(|| DEFAULT_LANGUAGE.to_string());
         let note_lang = db::get_note(&conn, note_id)
             .map(|n| n.language)
@@ -1422,8 +1419,7 @@ pub(super) async fn check_provider_ready(
     // an OpenAI key.
     let pre_err: Option<String> = match &provider_cfg {
         crate::stt::ProviderConfig::Local(local_cfg) => {
-            let p = local_model_path(app, &language, &local_cfg.model_id)
-                .map_err(|e| e.to_string())?;
+            let p = local_model_path(app, &language, &local_cfg.model_id)?;
             if p.exists() {
                 None
             } else {
@@ -1444,7 +1440,7 @@ pub(super) async fn check_provider_ready(
             let provider_id = other.provider_id();
             if read_provider_api_key(state, provider_id)?.is_none() {
                 let label = other.provider().label();
-                Some(errors::api_key_not_set(locale, label))
+                Some(errors::api_key_not_set(locale, label, errors::SettingsPath::Transcription))
             } else {
                 None
             }

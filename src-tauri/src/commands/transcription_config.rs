@@ -21,7 +21,7 @@ use tauri::State;
 pub fn get_transcribe_config(
     state: State<AppState>,
 ) -> Result<crate::stt::TranscribeConfig, String> {
-    read_transcribe_config(&state).map_err(|e| e.to_string())
+    read_transcribe_config(&state).map_err(super::user_err(crate::interface_language::for_state(&state)))
 }
 
 /// Persist a typed `TranscribeConfig` to settings. Frontend writes the
@@ -39,7 +39,7 @@ pub fn set_transcribe_config(
     if !validate(&config, &policy, custom_base_url(&conn).as_deref()).is_empty() {
         return Err(policy.blocked_text(crate::interface_language::current(&conn)));
     }
-    db::set_setting(&conn, "transcribe_config", &json).map_err(err)
+    db::set_setting(&conn, "transcribe_config", &json).map_err(super::conn_err(&conn))
 }
 
 /// Read the active transcription config (default + per-language
@@ -146,6 +146,7 @@ pub(crate) fn enforce(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::interface_language::errors::InEnglish;
     use crate::stt::{CustomConfig, DeepgramConfig, OpenAiConfig};
 
     fn local_only() -> EffectivePolicy {
@@ -200,7 +201,7 @@ mod tests {
         org_policy::cache_local_only(&conn, "Northwind");
         let governed = org_policy::note_in(&conn, org_policy::TEST_ORG_WORKSPACE);
         let cfg = config();
-        let err = check(&conn, &governed, &cfg.default).unwrap_err().to_string();
+        let err = check(&conn, &governed, &cfg.default).unwrap_err().in_english();
         assert_eq!(err, "Blocked by Northwind: processing stays on this Mac.");
         assert!(check(&conn, &governed, &cfg.per_language["sv"]).is_ok());
         assert!(check(&conn, &governed, &cfg.per_language["da"]).is_err(), "custom with no URL");

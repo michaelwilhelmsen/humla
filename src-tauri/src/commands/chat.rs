@@ -9,7 +9,7 @@ use super::DEFAULT_SUMMARY_MODEL;
 use crate::chat::{self, ChatCtx, ChatEvent, Citation, ToolScope};
 use crate::db::{self, ChatTarget, CHAT_TENANT_PERSONAL};
 use crate::embed::{self, EmbeddingAdapter, OLLAMA_EMBED_MODEL, OPENAI_EMBED_MODEL};
-use crate::interface_language::errors::{self, ErrorText};
+use crate::interface_language::errors::{self, ErrorText, SettingsPath, UserError};
 use crate::interface_language::{self, Locale};
 use crate::openai;
 use crate::AppState;
@@ -76,7 +76,7 @@ fn chat_provider_id(
         .unwrap_or_else(|| "openai".into());
     let id = ProviderId::parse(&provider)
         .filter(|p| p.capabilities().chat)
-        .ok_or_else(|| anyhow::anyhow!("unknown chat provider “{provider}” — pick one in Settings → Chat."))?;
+        .ok_or_else(|| UserError::UnknownProvider { provider: provider.clone(), path: SettingsPath::Chat })?;
     let policy = super::check_llm_endpoint(conn, None, id)?;
     Ok((id, policy))
 }
@@ -226,7 +226,7 @@ pub fn chat_unembedded_note_count(state: State<AppState>) -> Result<usize, Strin
     let conn = state.db.lock();
     let Ok(resolved) = resolve_chat(&conn, key) else { return Ok(0) };
     let Some(cfg) = resolve_embed(&resolved) else { return Ok(0) };
-    notes_to_embed(&conn, &cfg.model, EmbedTarget::of(&resolved, &cfg)).map(|ids| ids.len()).map_err(super::err)
+    notes_to_embed(&conn, &cfg.model, EmbedTarget::of(&resolved, &cfg)).map(|ids| ids.len()).map_err(super::conn_err(&conn))
 }
 
 /// The notes missing vectors under `model` that the policy lets go to `to`.
@@ -246,7 +246,7 @@ pub async fn chat_embed_missing(app: AppHandle) -> Result<usize, String> {
         let conn = state.db.lock();
         let Ok(resolved) = resolve_chat(&conn, key) else { return Ok(0) };
         let Some(cfg) = resolve_embed(&resolved) else { return Ok(0) };
-        notes_to_embed(&conn, &cfg.model, EmbedTarget::of(&resolved, &cfg)).map_err(super::err)?.len()
+        notes_to_embed(&conn, &cfg.model, EmbedTarget::of(&resolved, &cfg)).map_err(super::conn_err(&conn))?.len()
     };
     embed_backfill(app).await;
     Ok(before)
@@ -262,7 +262,7 @@ pub async fn chat_embed_missing(app: AppHandle) -> Result<usize, String> {
 #[tauri::command]
 pub fn chat_stale_note_count(state: State<AppState>) -> Result<usize, String> {
     let conn = state.db.lock();
-    db::notes_with_stale_chunks(&conn).map_err(super::err)
+    db::notes_with_stale_chunks(&conn).map_err(super::conn_err(&conn))
 }
 
 /// Rebuild the retrieval index for the WHOLE library (issue #104).
@@ -297,7 +297,7 @@ pub async fn chat_rebuild_index(app: AppHandle) -> Result<usize, String> {
     };
     let rebuilt = tauri::async_runtime::spawn_blocking(move || {
         let mut conn = db.lock();
-        let ids = db::live_note_ids(&conn).map_err(super::err)?;
+        let ids = db::live_note_ids(&conn).map_err(super::conn_err(&conn))?;
         // `bump` hands the connection to any command waiting on it after each
         // note; without it a large library would stall every one of them until
         // the rebuild finishes.
@@ -350,7 +350,7 @@ fn heal_and_read_breadth(
 ) -> Result<String, String> {
     let breadth = chat::validate_breadth(stored)?;
     if breadth == "folder" && !note_has_folder(note) {
-        db::set_conversation_breadth(conn, conversation_id, "note").map_err(|e| e.to_string())?;
+        db::set_conversation_breadth(conn, conversation_id, "note").map_err(crate::commands::conn_err(conn))?;
         return Ok("note".into());
     }
     Ok(breadth.to_string())
@@ -372,7 +372,7 @@ fn heal_and_read_pinned_breadth(
     pinned: &'static str,
 ) -> Result<String, String> {
     if chat::validate_breadth(stored)? != pinned {
-        db::set_conversation_breadth(conn, conversation_id, pinned).map_err(|e| e.to_string())?;
+        db::set_conversation_breadth(conn, conversation_id, pinned).map_err(crate::commands::conn_err(conn))?;
     }
     Ok(pinned.into())
 }
@@ -407,7 +407,7 @@ fn anchor_note(
     target: &ChatTarget,
 ) -> Result<Option<db::Note>, String> {
     match target.note_id() {
-        Some(id) => db::get_note(conn, id).map(Some).map_err(|e| e.to_string()),
+        Some(id) => db::get_note(conn, id).map(Some).map_err(crate::commands::conn_err(conn)),
         None => Ok(None),
     }
 }
@@ -796,7 +796,7 @@ fn conversation_meta(
     c: &db::Conversation,
 ) -> Result<ConversationMeta, String> {
     let message_count =
-        db::conversation_message_count(conn, &c.id).map_err(|e| e.to_string())?;
+        db::conversation_message_count(conn, &c.id).map_err(crate::commands::conn_err(conn))?;
     Ok(ConversationMeta {
         id: c.id.clone(),
         title: resolved_title(c),
@@ -837,7 +837,7 @@ fn resolve_existing(
     explicit: Option<&str>,
 ) -> Result<Option<db::Conversation>, String> {
     if let Some(id) = explicit {
-        let Some(c) = db::get_conversation_by_id(conn, id).map_err(|e| e.to_string())? else {
+        let Some(c) = db::get_conversation_by_id(conn, id).map_err(crate::commands::conn_err(conn))? else {
             return Ok(None);
         };
         if c.tenant != tenant || c.scope != target.scope() || c.scope_id != target.scope_id() {
@@ -851,7 +851,7 @@ fn resolve_existing(
         return Ok(Some(c));
     }
     db::latest_conversation(conn, tenant, target.scope(), target.scope_id())
-        .map_err(|e| e.to_string())
+        .map_err(crate::commands::conn_err(conn))
 }
 
 /// Whether opening this target's pane RESUMES its most-recent conversation, or
@@ -1092,18 +1092,18 @@ fn resolve_or_create(
     // inheritance is unchanged.
     let breadth = draft.breadth.unwrap_or_else(|| inherited_breadth(conn, tenant, target));
     let conv = db::create_conversation(conn, tenant, target.scope(), target.scope_id(), &breadth)
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::commands::conn_err(conn))?;
     if let Some(client) = draft.client_filter.as_deref().and_then(non_empty) {
         db::set_conversation_client_filter(conn, &conv.id, Some(&client))
-            .map_err(|e| e.to_string())?;
+            .map_err(crate::commands::conn_err(conn))?;
     }
     if let Some(speaker) = draft.speaker_filter.as_deref().and_then(non_empty) {
         db::set_conversation_speaker_filter(conn, &conv.id, Some(&speaker))
-            .map_err(|e| e.to_string())?;
+            .map_err(crate::commands::conn_err(conn))?;
     }
     let reread = |conn: &rusqlite::Connection| {
         db::get_conversation_by_id(conn, &conv.id)
-            .map_err(|e| e.to_string())?
+            .map_err(crate::commands::conn_err(conn))?
             .ok_or_else(|| "conversation vanished after insert".to_string())
     };
     let pinned = draft.client_filter.is_some() || draft.speaker_filter.is_some();
@@ -1117,7 +1117,7 @@ fn resolve_or_create(
         // rare, and `create_conversation` is on every path that makes a row.
         Some(owner) if !owner.is_empty() => {
             db::set_conversation_owner_filter(conn, &conv.id, Some(owner))
-                .map_err(|e| e.to_string())?;
+                .map_err(crate::commands::conn_err(conn))?;
             reread(conn)
         }
         // A row that got either pin is re-read, or the handle would carry the
@@ -1137,9 +1137,9 @@ fn new_personal_conversation(
 ) -> Result<db::Conversation, String> {
     if let Some(latest) =
         db::latest_conversation(conn, CHAT_TENANT_PERSONAL, target.scope(), target.scope_id())
-            .map_err(|e| e.to_string())?
+            .map_err(crate::commands::conn_err(conn))?
     {
-        if db::conversation_message_count(conn, &latest.id).map_err(|e| e.to_string())? == 0 {
+        if db::conversation_message_count(conn, &latest.id).map_err(crate::commands::conn_err(conn))? == 0 {
             return Ok(latest);
         }
     }
@@ -1151,7 +1151,7 @@ fn new_personal_conversation(
         target.scope_id(),
         &breadth,
     )
-    .map_err(|e| e.to_string())
+    .map_err(crate::commands::conn_err(conn))
 }
 
 /// List a Note's chat sessions, most-recently-updated first (issue #61).
@@ -1183,7 +1183,7 @@ pub async fn chat_list_conversations(
                 page,
                 list_filter_for(&target),
             )
-            .map_err(|e| e.to_string())?;
+            .map_err(crate::commands::conn_err(&conn))?;
             convs.iter().map(|c| conversation_meta(&conn, c)).collect()
         }
         Some(ws) => {
@@ -1297,7 +1297,7 @@ pub async fn chat_delete_conversation(
     }
 
     let conn = state.db.lock();
-    db::delete_conversation(&conn, &conv.id).map_err(|e| e.to_string())
+    db::delete_conversation(&conn, &conv.id).map_err(crate::commands::conn_err(&conn))
 }
 
 /// Rename a conversation (issue #109) — the user's override of the title derived
@@ -1355,9 +1355,9 @@ pub async fn chat_rename_conversation(
     }
 
     let conn = state.db.lock();
-    db::rename_conversation(&conn, &conv.id, &capped).map_err(|e| e.to_string())?;
+    db::rename_conversation(&conn, &conv.id, &capped).map_err(crate::commands::conn_err(&conn))?;
     let updated = db::get_conversation_by_id(&conn, &conv.id)
-        .map_err(|e| e.to_string())?
+        .map_err(crate::commands::conn_err(&conn))?
         .ok_or_else(|| ErrorText::ConversationGone.get(locale).to_string())?;
     conversation_meta(&conn, &updated)
 }
@@ -1393,7 +1393,7 @@ pub fn chat_set_breadth(
     else {
         return Ok(());
     };
-    db::set_conversation_breadth(&conn, &conversation.id, &breadth).map_err(|e| e.to_string())
+    db::set_conversation_breadth(&conn, &conversation.id, &breadth).map_err(crate::commands::conn_err(&conn))
 }
 
 /// Pin (or clear) the conversation's authorship filter (#103) — the user whose
@@ -1434,7 +1434,7 @@ pub fn chat_set_owner_filter(
         return Ok(());
     };
     db::set_conversation_owner_filter(&conn, &conversation.id, owner.as_deref())
-        .map_err(|e| e.to_string())
+        .map_err(crate::commands::conn_err(&conn))
 }
 
 /// Which pin a `chat_set_pin` / `chat_get_pin` call is about.
@@ -1479,7 +1479,7 @@ pub fn chat_set_pin(
         PinKind::Client => db::set_conversation_client_filter,
         PinKind::Speaker => db::set_conversation_speaker_filter,
     };
-    write(&conn, &conversation.id, value.as_deref()).map_err(|e| e.to_string())
+    write(&conn, &conversation.id, value.as_deref()).map_err(crate::commands::conn_err(&conn))
 }
 
 /// Read a persisted pin. `""` = off, and so is no session yet: a pin is only ever
@@ -2425,7 +2425,7 @@ pub async fn chat_history(
     else {
         return Ok(ChatHistoryResult { conversation_id: None, messages: Vec::new() });
     };
-    let messages = db::list_chat_messages(&conn, &conversation.id).map_err(|e| e.to_string())?;
+    let messages = db::list_chat_messages(&conn, &conversation.id).map_err(crate::commands::conn_err(&conn))?;
     let messages = messages
         .into_iter()
         .map(|m| ChatMessageDto {
@@ -2538,28 +2538,28 @@ fn ensure_workspace_handle(
     // for — a pin that doesn't propagate — is visible on the chip, where a pin
     // that undoes itself is not.
     if let Some(c) = db::get_conversation_by_remote_id(conn, workspace, remote_id)
-        .map_err(|e| e.to_string())?
+        .map_err(crate::commands::conn_err(conn))?
     {
         return Ok(c);
     }
     let breadth = chat::validate_breadth(breadth).unwrap_or_else(|_| chat::default_breadth(target));
     let handle =
         db::create_conversation(conn, workspace, target.scope(), target.scope_id(), breadth)
-            .map_err(|e| e.to_string())?;
-    db::set_conversation_remote_id(conn, &handle.id, remote_id).map_err(|e| e.to_string())?;
+            .map_err(crate::commands::conn_err(conn))?;
+    db::set_conversation_remote_id(conn, &handle.id, remote_id).map_err(crate::commands::conn_err(conn))?;
     let pin = pins.owner.unwrap_or_default();
     let client = pins.client.unwrap_or_default();
     let speaker = pins.speaker.unwrap_or_default();
     if !pin.is_empty() {
-        db::set_conversation_owner_filter(conn, &handle.id, Some(pin)).map_err(|e| e.to_string())?;
+        db::set_conversation_owner_filter(conn, &handle.id, Some(pin)).map_err(crate::commands::conn_err(conn))?;
     }
     if !client.is_empty() {
         db::set_conversation_client_filter(conn, &handle.id, Some(client))
-            .map_err(|e| e.to_string())?;
+            .map_err(crate::commands::conn_err(conn))?;
     }
     if !speaker.is_empty() {
         db::set_conversation_speaker_filter(conn, &handle.id, Some(speaker))
-            .map_err(|e| e.to_string())?;
+            .map_err(crate::commands::conn_err(conn))?;
     }
     Ok(db::Conversation {
         owner_filter: pin.to_string(),
@@ -2758,7 +2758,7 @@ async fn list_conversations_cloud(
                 // that means anything for these rows.
                 db::ListFilter::All,
             )
-                .map_err(|e| e.to_string())?;
+            .map_err(crate::commands::conn_err(&conn))?;
         unlisted_legacy_handles(&server_remote_ids, &local_handles)
             .into_iter()
             .map(|h| {
@@ -2808,7 +2808,7 @@ async fn legacy_workspace_sessions(
     let handle = {
         let conn = state.db.lock();
         db::latest_conversation(&conn, workspace, target.scope(), target.scope_id())
-            .map_err(|e| e.to_string())?
+            .map_err(crate::commands::conn_err(&conn))?
     };
     let Some(handle) = handle else { return Ok(Vec::new()) };
     let message_count = match handle.remote_id.as_deref() {
@@ -2873,6 +2873,7 @@ async fn new_conversation_cloud(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::interface_language::errors::InEnglish;
     use super::super::DEFAULT_LOCAL_LLM_BASE_URL;
     // Production code derives the scope from a `ChatTarget`; the tests still name
     // it directly to assert the stored value is what we think it is.
@@ -3218,7 +3219,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let conn = db::open(&dir.path().join("t.sqlite")).unwrap();
         db::set_setting(&conn, "chat_provider", "mistral").unwrap();
-        let err = resolve_chat(&conn, Some("sk-test".into())).err().unwrap().to_string();
+        let err = resolve_chat(&conn, Some("sk-test".into())).err().unwrap().in_english();
         assert!(err.contains("mistral"), "{err}");
     }
 
@@ -3231,7 +3232,7 @@ mod tests {
         reload_managed();
         for id in ["openai", "anthropic", "copilot"] {
             db::set_setting(&conn, "chat_provider", id).unwrap();
-            let err = resolve_chat(&conn, Some("k".into())).err().unwrap().to_string();
+            let err = resolve_chat(&conn, Some("k".into())).err().unwrap().in_english();
             assert_eq!(err, format!("Blocked by {MANAGED_SOURCE}: processing stays on this Mac."), "{id}");
             assert!(chat_provider_id(&conn).is_err(), "no Keychain slot opens for {id}");
         }
@@ -3318,7 +3319,7 @@ mod tests {
         db::set_setting(&conn, "chat_model", "embeddinggemma:latest").unwrap();
         let res = resolve_chat(&conn, None);
         assert!(res.is_err());
-        let err = res.err().unwrap().to_string();
+        let err = res.err().unwrap().in_english();
         assert!(err.contains("embedding model"), "clear guidance, not a raw 400: {err}");
     }
 
@@ -3384,7 +3385,7 @@ mod tests {
         db::set_setting(&conn, "custom_base_url", "https://gateway.example/v1").unwrap();
         db::set_setting(&conn, "custom_model", "summary-model").unwrap();
         db::set_setting(&conn, "chat_model", "gpt-5.5").unwrap();
-        let err = resolve_chat(&conn, None).err().unwrap().to_string();
+        let err = resolve_chat(&conn, None).err().unwrap().in_english();
         assert!(err.contains("model"), "{err}");
 
         db::set_setting(&conn, "custom_chat_model", "deepseek-chat").unwrap();
@@ -3451,7 +3452,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let conn = db::open(&dir.path().join("anthropic-nokey.sqlite")).unwrap();
         db::set_setting(&conn, "chat_provider", "anthropic").unwrap();
-        let err = resolve_chat(&conn, None).err().unwrap().to_string();
+        let err = resolve_chat(&conn, None).err().unwrap().in_english();
         assert!(err.contains("Anthropic API key not set"), "{err}");
     }
 

@@ -6,7 +6,6 @@
 //! the recording / transcribe / summary paths that stay in the parent
 //! module, hence `pub(crate)`.
 
-use super::err;
 use crate::db;
 use crate::keychain;
 use crate::openai;
@@ -51,7 +50,7 @@ fn migrate_legacy_api_key(
 ) -> Result<Option<String>, String> {
     let legacy = {
         let conn = state.db.lock();
-        db::get_setting(&conn, API_KEY).map_err(err)?.unwrap_or_default()
+        db::get_setting(&conn, API_KEY).map_err(super::conn_err(&conn))?.unwrap_or_default()
     };
     let trimmed = legacy.trim().to_string();
     if trimmed.is_empty() {

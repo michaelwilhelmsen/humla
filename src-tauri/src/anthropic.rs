@@ -9,7 +9,7 @@
 //! omitting it leaves each model's own adaptive default deciding.
 
 use anyhow::{anyhow, Result};
-use crate::interface_language::errors::{ErrorText, UserError};
+use crate::interface_language::errors::{ErrorText, LlmFailure, LlmServer, UserError};
 use serde_json::{json, Value};
 
 pub const BASE: &str = "https://api.anthropic.com/v1";
@@ -242,9 +242,13 @@ where
     let r = match crate::openai::send_with_retries(make, started).await {
         Ok(resp) => resp,
         Err(e) if e.is_timeout() => {
-            return Err(UserError::AnthropicTimeout { secs: started.elapsed().as_secs() }.into())
+            let failure = LlmFailure::Timeout { secs: Some(started.elapsed().as_secs()) };
+            return Err(UserError::Llm { server: LlmServer::Anthropic, url: url.clone(), failure }.into());
         }
-        Err(e) => return Err(UserError::AnthropicUnreachable { cause: crate::openai::error_chain(&e) }.into()),
+        Err(e) => {
+            let failure = LlmFailure::Network { cause: crate::openai::error_chain(&e) };
+            return Err(UserError::Llm { server: LlmServer::Anthropic, url: url.clone(), failure }.into());
+        }
     };
 
     let status = r.status();
@@ -344,6 +348,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::interface_language::errors::InEnglish;
 
     fn drain(parser: &mut AnthropicSseParser, chunks: &[&str]) -> Result<Vec<AnthropicEvent>> {
         let mut all = Vec::new();
@@ -434,7 +439,7 @@ mod tests {
             &["data: {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"Overloaded\"}}\n\n"],
         )
         .expect_err("an error event must not be swallowed")
-        .to_string();
+        .in_english();
         assert!(err.contains("overloaded_error"), "{err}");
         assert!(err.contains("Overloaded"), "{err}");
     }
@@ -442,20 +447,20 @@ mod tests {
     #[test]
     fn readable_errors_name_the_cause() {
         let body = "{\"type\":\"error\",\"error\":{\"type\":\"api_error\",\"message\":\"boom\"}}";
-        assert!(readable_error(401, body).to_string().contains("rejected the API key"));
-        assert!(readable_error(429, body).to_string().contains("rate limit"));
-        assert!(readable_error(529, body).to_string().contains("overloaded"));
-        let five = readable_error(500, body).to_string();
+        assert!(readable_error(401, body).in_english().contains("rejected the API key"));
+        assert!(readable_error(429, body).in_english().contains("rate limit"));
+        assert!(readable_error(529, body).in_english().contains("overloaded"));
+        let five = readable_error(500, body).in_english();
         assert!(five.contains("server error"), "{five}");
         assert!(five.contains("boom"), "{five}");
-        let other = readable_error(418, body).to_string();
+        let other = readable_error(418, body).in_english();
         assert!(other.contains("HTTP 418"), "{other}");
         assert!(other.contains("boom"), "{other}");
     }
 
     #[test]
     fn an_unparseable_body_falls_back_to_a_snippet() {
-        let msg = readable_error(400, "not json at all").to_string();
+        let msg = readable_error(400, "not json at all").in_english();
         assert!(msg.contains("not json at all"), "{msg}");
     }
 }

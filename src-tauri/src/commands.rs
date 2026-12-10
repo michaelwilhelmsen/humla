@@ -166,7 +166,12 @@ fn check_llm_endpoint(
     };
     crate::org_policy::check_endpoint(conn, workspace_id, id, url.as_deref())
 }
-fn err<E: std::fmt::Display>(e: E) -> String { e.to_string() }
+pub(crate) fn err<E: std::error::Error>(e: E) -> String { e.to_string() }
+
+/// [`user_err`] in the language `conn` reads, looked up only on an error.
+pub(crate) fn conn_err(conn: &rusqlite::Connection) -> impl FnOnce(anyhow::Error) -> String + '_ {
+    move |e| crate::interface_language::errors::localize(crate::interface_language::current(conn), &e)
+}
 
 /// An error from below the command boundary as the UI shows it, in `locale`.
 pub(crate) fn user_err(locale: crate::interface_language::Locale) -> impl Fn(anyhow::Error) -> String {

@@ -80,7 +80,7 @@ pub struct Check {
 pub async fn check(base_url: &str, api_key: Option<&str>, model: Option<&str>, locale: Locale) -> Check {
     let failed = |e: anyhow::Error| Probe { outcome: Outcome::Failed, message: errors::localize_chain(locale, &e) };
     let listing = match list_models(base_url, api_key).await {
-        Ok(ids) => Probe { outcome: Outcome::Ok, message: errors::lists_models(locale, ids.len()) },
+        Ok(ids) => Probe { outcome: Outcome::Ok, message: crate::interface_language::messages::lists_models(locale, ids.len()) },
         Err(e) => failed(e),
     };
     let completion = match model.map(str::trim).filter(|m| !m.is_empty()) {
@@ -92,7 +92,7 @@ pub async fn check(base_url: &str, api_key: Option<&str>, model: Option<&str>, l
             match crate::openai::summarize_custom(base_url, api_key, model, "Reply with OK.", "OK?", |_| {})
                 .await
             {
-                Ok(_) => Probe { outcome: Outcome::Ok, message: errors::model_answered(locale, model) },
+                Ok(_) => Probe { outcome: Outcome::Ok, message: crate::interface_language::messages::model_answered(locale, model) },
                 Err(e) => failed(e),
             }
         }
@@ -103,6 +103,7 @@ pub async fn check(base_url: &str, api_key: Option<&str>, model: Option<&str>, l
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::interface_language::errors::InEnglish;
     use crate::chat::test_server::serve;
 
     const LISTING: &str = r#"{"object":"list","data":[{"id":"z-model"},{"id":"a-model"}]}"#;
@@ -155,10 +156,10 @@ mod tests {
     #[test]
     fn a_401_says_whether_a_key_was_sent() {
         let url = "https://openrouter.ai/api/v1/audio/transcriptions";
-        let keyless = status_error(401, url, "No cookie auth credentials found", false).to_string();
+        let keyless = status_error(401, url, "No cookie auth credentials found", false).in_english();
         assert!(keyless.contains("no API key is saved"), "{keyless}");
         assert!(!keyless.contains("refused"), "{keyless}");
-        let refused = status_error(401, url, "bad key", true).to_string();
+        let refused = status_error(401, url, "bad key", true).in_english();
         assert!(refused.contains("refused the API key"), "{refused}");
     }
 

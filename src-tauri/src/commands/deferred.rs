@@ -772,7 +772,7 @@ async fn record_transcribed_take(app: &AppHandle, note_id: &str, session_id: &st
         sessions::record_transcribed_take(&recordings, &session_id)
     })
     .await;
-    match res.map_err(|e| e.to_string()).and_then(|r| r.map_err(|e| e.to_string())) {
+    match res.map_err(crate::commands::err).and_then(|r| r.map_err(crate::commands::err)) {
         Ok(true) => {}
         Ok(false) => eprintln!("transcribe: no manifest entry to record for {note_id}"),
         Err(e) => eprintln!("transcribe: record transcribed take {note_id}: {e}"),

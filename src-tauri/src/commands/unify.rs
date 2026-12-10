@@ -256,7 +256,7 @@ struct MergedNames {
 impl MergedNames {
     fn text(&self, locale: crate::interface_language::Locale) -> String {
         let merged: Vec<&str> = self.merged.iter().map(String::as_str).collect();
-        crate::interface_language::errors::speakers_merged(locale, &self.kept, &merged)
+        crate::interface_language::messages::speakers_merged(locale, &self.kept, &merged)
     }
 }
 

@@ -313,7 +313,9 @@ async fn record(app: &AppHandle, origin: Origin, open: Option<String>) -> Result
         let on_mic = state.mic.lock().app_on_mic(origin);
         state.follow.lock().start(take, on_mic);
     }
-    db::get_note(&app.state::<AppState>().db.lock(), &note_id).map_err(|e| e.to_string())
+    let state = app.state::<AppState>();
+    let conn = state.db.lock();
+    db::get_note(&conn, &note_id).map_err(crate::commands::conn_err(&conn))
 }
 
 fn open_note(app: &AppHandle, id: &str) -> Option<OpenNote> {

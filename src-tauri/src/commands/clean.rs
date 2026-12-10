@@ -1210,9 +1210,10 @@ pub async fn note_clean(app: AppHandle, note_id: String, request: CleanRequest) 
 /// paragraph covers yet.
 #[tauri::command]
 pub fn note_clean_view(app: AppHandle, note_id: String) -> Result<CleanView, String> {
-    let takes = note_takes(&app, &note_id).map_err(|e| e.to_string())?;
+    let takes = note_takes(&app, &note_id).map_err(super::user_err(crate::interface_language::for_app(&app)))?;
     let state: State<AppState> = app.state();
-    let stored = db::get_note(&state.db.lock(), &note_id).map_err(|e| e.to_string())?.clean_transcript;
+    let conn = state.db.lock();
+    let stored = db::get_note(&conn, &note_id).map_err(crate::commands::conn_err(&conn))?.clean_transcript;
     Ok(build_view(&takes, parse_doc(&stored).as_ref()))
 }
 
@@ -1268,13 +1269,13 @@ pub fn note_clean_edit(
     {
         let state: State<AppState> = app.state();
         let conn = state.db.lock();
-        let mut doc = read_doc(&conn, &note_id).map_err(|e| e.to_string())?;
+        let mut doc = read_doc(&conn, &note_id).map_err(crate::commands::conn_err(&conn))?;
         let applied = apply_edit(&mut doc, &session_id, &turn_id, &edit)
             .map_err(|e| e.get(crate::interface_language::current(&conn)).to_string())?;
         if !applied {
             return Ok(());
         }
-        write_doc(&conn, &note_id, &doc).map_err(|e| e.to_string())?;
+        write_doc(&conn, &note_id, &doc).map_err(crate::commands::conn_err(&conn))?;
     }
     super::note_changed_for_sync(&app, &note_id);
     Ok(())

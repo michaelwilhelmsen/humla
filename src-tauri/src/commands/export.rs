@@ -12,7 +12,8 @@ use super::err;
 use crate::db;
 use crate::export_doc::{self, Block};
 use crate::html_text::html_to_text;
-use crate::interface_language::errors::{export_labels, ErrorText, ExportLabels};
+use crate::interface_language::errors::ErrorText;
+use crate::interface_language::export::{export_labels, ExportLabels};
 use crate::interface_language::Locale;
 use crate::AppState;
 use serde::{Deserialize, Serialize};
@@ -181,7 +182,7 @@ pub fn export_note(app: AppHandle, note_id: String, spec: ExportSpec) -> Result<
     let state: tauri::State<AppState> = app.state();
     let (note, locale) = {
         let conn = state.db.lock();
-        (db::get_note(&conn, &note_id).map_err(err)?, crate::interface_language::current(&conn))
+        (db::get_note(&conn, &note_id).map_err(super::conn_err(&conn))?, crate::interface_language::current(&conn))
     };
     let clean = spec.clean_transcript.then(|| super::clean::clean_text(&app, &note_id, &note.transcript)).flatten();
     let transcript = clean.as_deref().unwrap_or(&note.transcript);
