@@ -1,6 +1,6 @@
 # Interface glossary
 
-Use the same word for the same thing everywhere. A term not listed here gets added here before it is used a second way.
+Use the same word for the same thing everywhere. A term not listed here gets added here before it is used a second way. Words macOS has its own name for (System Settings, Finder, Keychain, Copy) follow macOS in that language.
 
 | English | Norsk bokmål | 简体中文 |
 |---|---|---|
@@ -51,6 +51,27 @@ Use the same word for the same thing everywhere. A term not listed here gets add
 | menu bar | menylinjen | 菜单栏 |
 | microphone / system audio | mikrofon / systemlyd | 麦克风 / 系统音频 |
 | permission | tillatelse | 权限 |
+| clean (the action) | renskriv | 整理 |
+| turn (one speaker's lines) | replikk | 发言 |
+| summary preset | sammendragsmal | 摘要模板 |
+| prompt (instructions to a model) | instruks | 提示词 |
+| suggested prompts (chat) | forslag | 建议 |
+| term (in the vocabulary) | ord | 术语 |
+| per-language override | overstyring per språk | 按语言覆盖 |
+| embedding | embedding | 嵌入 |
+| setup (getting Humla ready) | oppsett | 配置 |
+| policy | retningslinje | 策略 |
+| managed by | styrt av | 由…管理 |
+| admin / owner / viewer | administrator / eier / leser | 管理员 / 所有者 / 查看者 |
+| read-only | skrivebeskyttet | 只读 |
+| plan (subscription) | abonnement | 方案 |
+| seat | bruker | 席位 |
+| billing | fakturering | 账单 |
+| authenticator app | autentiseringsapp | 验证器 App |
+| Keychain | nøkkelringen | 钥匙串 |
+| copy (to the clipboard) | kopier | 拷贝 |
+| Keep recorded audio | Behold lydopptak | 保留录音 |
+| Recorded (note status) | Tatt opp | 已录音 |
 
 ## Style
 
@@ -62,7 +83,7 @@ Use the same word for the same thing everywhere. A term not listed here gets add
   - Avoid anglicisms where a common Norwegian word exists, but keep established terms like "chat" and "webhook".
 - **简体中文:**
   - Use neutral, concise mainland usage and address the user as "你".
-  - Use full-width punctuation, “ ” for quotes, and no spaces between Chinese and digits unless the source has them.
-  - Leave Latin product names untranslated, with a space between them and Chinese text (`打开 Humla`).
+  - Use full-width punctuation and “ ” for quotes.
+  - Put a space between Chinese and Latin text or digits, as Apple's zh-Hans does (`打开 Humla`, `14 天`), but none next to full-width punctuation.
 - **Both:**
   - Keep placeholders (`{name}`, `#`), markup tags (`<0>…</0>`), keyboard shortcuts and product names exactly as they are.
