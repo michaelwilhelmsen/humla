@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render } from "@testing-library/react";
 import { NoteEditor } from "./Editor";
+import { tableRows } from "../test/tableRows";
 
 // How a table copied from a chat answer arrives on the clipboard.
 const PASTED_TABLE =
@@ -17,11 +18,9 @@ function paste(target: Element, html: string, text = "") {
 }
 
 function savedRows(onChange: ReturnType<typeof vi.fn>) {
-  const saved = new DOMParser().parseFromString(lastSaved(onChange), "text/html");
-  return [...saved.querySelectorAll("tr")].map((tr) =>
-    [...tr.querySelectorAll("th, td")].map((cell) => cell.textContent),
-  );
+  return tableRows(lastSaved(onChange));
 }
+
 
 function lastSaved(onChange: ReturnType<typeof vi.fn>): string {
   return onChange.mock.calls.at(-1)?.[0] ?? "";

@@ -1,23 +1,24 @@
-import { describe, expect, it } from "vitest";
-import { markdownTablesToHtml } from "./markdownPaste";
+import { afterEach, describe, expect, it } from "vitest";
+import { fireEvent } from "@testing-library/react";
+import { Editor } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
+import { TableKit } from "@tiptap/extension-table";
+import { MarkdownTablePaste, pastedTextToHtml } from "./markdownPaste";
+import { tableRows } from "../test/tableRows";
 
-function parse(html: string) {
+function blocks(html: string) {
   const doc = new DOMParser().parseFromString(html, "text/html");
-  const blocks = [...doc.body.children].map((el) => el.tagName.toLowerCase());
-  const rows = [...doc.querySelectorAll("tr")].map((tr) =>
-    [...tr.querySelectorAll("th, td")].map((cell) => cell.textContent),
-  );
-  return { doc, blocks, rows };
+  return { doc, tags: [...doc.body.children].map((el) => el.tagName.toLowerCase()) };
 }
 
-describe("markdownTablesToHtml", () => {
+describe("pastedTextToHtml", () => {
   it("is null for text without a table", () => {
-    expect(markdownTablesToHtml("Just a line\n| not | a table")).toBeNull();
-    expect(markdownTablesToHtml("")).toBeNull();
+    expect(pastedTextToHtml("Just a line\n| not | a table")).toBeNull();
+    expect(pastedTextToHtml("")).toBeNull();
   });
 
   it("turns a pipe table into a table and keeps the lines around it", () => {
-    const html = markdownTablesToHtml(
+    const html = pastedTextToHtml(
       [
         "Action items:",
         "",
@@ -30,9 +31,9 @@ describe("markdownTablesToHtml", () => {
         "Room 4",
       ].join("\n"),
     )!;
-    const { blocks, rows, doc } = parse(html);
-    expect(blocks).toEqual(["p", "table", "p", "p"]);
-    expect(rows).toEqual([
+    const { tags, doc } = blocks(html);
+    expect(tags).toEqual(["p", "table", "p", "p"]);
+    expect(tableRows(html)).toEqual([
       ["#", "Action", "Owner", "Deadline"],
       ["1", "Send updated quote", "Alice", "Friday"],
       ["2", "Book site visit", "Bob", "Next week"],
@@ -42,16 +43,52 @@ describe("markdownTablesToHtml", () => {
   });
 
   it("keeps inline formatting and escaped pipes inside cells", () => {
-    const html = markdownTablesToHtml("| A | B |\n| - | - |\n| **ship** it | this \\| that |")!;
-    const { rows, doc } = parse(html);
-    expect(rows[1]).toEqual(["ship it", "this | that"]);
-    expect(doc.querySelector("td strong")?.textContent).toBe("ship");
+    const html = pastedTextToHtml("| A | B |\n| - | - |\n| **ship** it | this \\| that |")!;
+    expect(tableRows(html)[1]).toEqual(["ship it", "this | that"]);
+    expect(blocks(html).doc.querySelector("td strong")?.textContent).toBe("ship");
   });
 
   it("leaves text outside the table as text, markup included", () => {
-    const html = markdownTablesToHtml("<b>not bold</b>\n\n| A |\n| - |\n| 1 |")!;
-    const { doc } = parse(html);
+    const { doc } = blocks(pastedTextToHtml("<b>not bold</b>\n\n| A |\n| - |\n| 1 |")!);
     expect(doc.querySelector("b")).toBeNull();
     expect(doc.body.firstElementChild?.textContent).toBe("<b>not bold</b>");
+  });
+});
+
+describe("MarkdownTablePaste", () => {
+  const TABLE = "| A | B |\n| - | - |\n| 1 | 2 |";
+  let editor: Editor;
+  afterEach(() => editor.destroy());
+
+  function pasteInto(content: string, at: number, text: string, html = "") {
+    editor = new Editor({ extensions: [StarterKit, TableKit, MarkdownTablePaste], content });
+    editor.commands.setTextSelection(at);
+    fireEvent.paste(editor.view.dom, {
+      clipboardData: {
+        types: html ? ["text/html", "text/plain"] : ["text/plain"],
+        getData: (type: string) => (type === "text/html" ? html : type === "text/plain" ? text : ""),
+      },
+    });
+    return editor.getHTML();
+  }
+
+  it("joins the lines around the table to the paragraph it lands in, as a text paste does", () => {
+    const html = pasteInto("<p>foobar</p>", 4, `before\n\n${TABLE}\n\nafter`);
+    const { tags, doc } = blocks(html);
+    expect(tags).toEqual(["p", "table", "p"]);
+    expect(doc.body.firstElementChild?.textContent).toBe("foobefore");
+    expect(doc.body.lastElementChild?.textContent).toBe("afterbar");
+    expect(tableRows(html)).toEqual([["A", "B"], ["1", "2"]]);
+  });
+
+  it("leaves rich HTML to the HTML paste, even when its text holds a table", () => {
+    const html = pasteInto(
+      "<p></p>",
+      1,
+      `Setup\n\n${TABLE}`,
+      `<h2>Setup</h2><pre><code>${TABLE}</code></pre>`,
+    );
+    expect(html).toContain("<h2>Setup</h2>");
+    expect(html).not.toContain("<table");
   });
 });

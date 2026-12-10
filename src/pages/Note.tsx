@@ -36,6 +36,7 @@ import { ipc, onNotesPurged, onSummaryThinkingDelta, onSummaryContentDelta, type
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { SUMMARY_CAPABLE, type SummaryProvider } from "../lib/providers";
 import { useLiveSetting, writeSetting } from "../lib/settingsBus";
+import { escapeHtml } from "../lib/escapeHtml";
 import {
   cleanPercent,
   cleanViewText,
@@ -4423,15 +4424,6 @@ function SessionDivider({
       <span className="h-px flex-1 bg-[color:var(--color-line-visible)]" aria-hidden />
     </div>
   );
-}
-
-function escapeHtml(s: string): string {
-  return s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
 }
 
 // "Diagnostics / Audio" links at the foot of the transcription settings. Each
