@@ -68,27 +68,49 @@ pub fn parse_markdown(src: &str) -> Vec<Block> {
 }
 
 /// Blocks for text that is already plain: one paragraph per line, with runs
-/// of `- ` lines (what `html_to_text` makes of a list) as a bulleted list.
+/// of `- ` lines (what `html_to_text` makes of a list) as a bulleted list and
+/// runs of `|` lines (what it makes of a table) as a table.
 pub fn plain_lines(src: &str) -> Vec<Block> {
     let mut blocks = Vec::new();
     let mut items: Vec<Vec<Block>> = Vec::new();
+    let mut rows: Vec<&str> = Vec::new();
     for line in src.lines() {
         let line = line.trim_end();
+        if line.starts_with('|') {
+            flush_items(&mut blocks, &mut items);
+            rows.push(line);
+            continue;
+        }
+        flush_rows(&mut blocks, &mut rows);
         if let Some(item) = line.strip_prefix("- ") {
             items.push(vec![Block::Paragraph(vec![Span::plain(item)])]);
             continue;
         }
-        if !items.is_empty() {
-            blocks.push(Block::List { start: None, items: std::mem::take(&mut items) });
-        }
+        flush_items(&mut blocks, &mut items);
         if !line.trim().is_empty() {
             blocks.push(Block::Paragraph(vec![Span::plain(line)]));
         }
     }
-    if !items.is_empty() {
-        blocks.push(Block::List { start: None, items });
-    }
+    flush_rows(&mut blocks, &mut rows);
+    flush_items(&mut blocks, &mut items);
     blocks
+}
+
+fn flush_items(blocks: &mut Vec<Block>, items: &mut Vec<Vec<Block>>) {
+    if !items.is_empty() {
+        blocks.push(Block::List { start: None, items: std::mem::take(items) });
+    }
+}
+
+fn flush_rows(blocks: &mut Vec<Block>, rows: &mut Vec<&str>) {
+    if rows.is_empty() {
+        return;
+    }
+    match parse_markdown(&rows.join("\n")).as_slice() {
+        [table @ Block::Table { .. }] => blocks.push(table.clone()),
+        _ => blocks.extend(rows.iter().map(|l| Block::Paragraph(vec![Span::plain(*l)]))),
+    }
+    rows.clear();
 }
 
 /// One paragraph per transcript turn, its speaker label (when `labelled`) in
@@ -437,6 +459,24 @@ mod tests {
                 para("Outro"),
             ]
         );
+    }
+
+    #[test]
+    fn plain_lines_reads_pipe_rows_as_a_table() {
+        let blocks = plain_lines("Intro\n\n| A | B |\n| --- | --- |\n| 1 \\| 2 | x |\n\nOutro");
+        assert_eq!(
+            blocks,
+            vec![
+                para("Intro"),
+                Block::Table {
+                    header: vec![vec![Span::plain("A")], vec![Span::plain("B")]],
+                    rows: vec![vec![vec![Span::plain("1 | 2")], vec![Span::plain("x")]]],
+                },
+                para("Outro"),
+            ]
+        );
+        // A line that only starts with a pipe is still a line of text.
+        assert_eq!(plain_lines("| not a table"), vec![para("| not a table")]);
     }
 
     #[test]

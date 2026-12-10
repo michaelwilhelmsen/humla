@@ -643,6 +643,23 @@ mod tests {
     }
 
     #[test]
+    fn a_table_in_the_notes_exports_as_a_table() {
+        let body = "<table><tbody><tr><th><p>Action</p></th><th><p>Owner</p></th></tr>\
+                    <tr><td><p>Send quote</p></td><td><p>Alice</p></td></tr></tbody></table>";
+        let mut s = spec(ExportFormat::Markdown);
+        s.include_summary = false;
+        s.include_transcript = false;
+        s.include_notes = true;
+        let md = build_export_document("T", "", "", body, &s);
+        assert!(md.contains("| Action | Owner |\n| --- | --- |\n| Send quote | Alice |"), "{md:?}");
+
+        s.format = ExportFormat::Txt;
+        let txt = build_export_document("T", "", "", body, &s);
+        assert!(!txt.contains('|'), "the text export pads columns: {txt:?}");
+        assert!(txt.contains("Send quote") && txt.contains("Alice"), "{txt:?}");
+    }
+
+    #[test]
     fn empty_checked_section_shows_placeholder() {
         let mut s = spec(ExportFormat::Markdown);
         s.include_transcript = false;

@@ -63,6 +63,17 @@ export const SLASH_ITEMS: SlashItem[] = [
       editor.chain().focus().deleteRange(range).toggleBlockquote().run(),
   },
   {
+    title: "Table",
+    hint: "| a | b |",
+    command: ({ editor, range }) =>
+      editor
+        .chain()
+        .focus()
+        .deleteRange(range)
+        .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+        .run(),
+  },
+  {
     title: "Divider",
     hint: "---",
     command: ({ editor, range }) =>

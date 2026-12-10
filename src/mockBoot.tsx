@@ -585,6 +585,37 @@ function noteShareCase(owner: string, isPrivate: boolean, sharedWith: string[]):
   };
 }
 
+// #272: tables in a note's body, a narrow one and one wider than the column.
+function noteTableCase(): Scenario {
+  const row = (cells: string[], tag = "td") =>
+    `<tr>${cells.map((c) => `<${tag}><p>${c}</p></${tag}>`).join("")}</tr>`;
+  const note = makeNote({
+    id: "n1",
+    title: "Prosjektmøte",
+    body:
+      "<p>Handlingspunkter fra møtet:</p>" +
+      `<table><tbody>${row(["#", "Action", "Owner", "Deadline"], "th")}` +
+      row(["1", "Send updated quote", "Alice", "Friday"]) +
+      row(["2", "Book site visit", "Bob", ""]) +
+      "</tbody></table>" +
+      "<p>Kostnader per leverandør:</p>" +
+      `<table><tbody>${row(["Leverandør", "Q1", "Q2", "Q3", "Q4", "Kommentar til budsjettet"], "th")}` +
+      row(["Nordlys Bygg AS", "120 000", "95 000", "140 000", "110 000", "Må reforhandles før neste kvartal, se e-post fra Hege"]) +
+      "</tbody></table>" +
+      "<p>Neste møte mandag.</p>",
+  });
+  return {
+    route: "/note/n1",
+    render: () => null, // unused — `route` renders the app
+    ipc: {
+      notes_list: () => [note],
+      notes_get: () => note,
+      note_timeline: () => [],
+      note_sessions: () => [],
+    },
+  };
+}
+
 // A note in a workspace under its organisation's 90-day retention: the meta row
 // says when it goes, and the date picker offers only earlier dates within it.
 // `-move` has the note in a second workspace and the backend refusing the move.
@@ -1813,6 +1844,7 @@ const CASES: Record<string, Scenario> = {
   "note-retention": noteRetentionCase(),
   "note-retention-move": noteRetentionCase(true),
   "note-player": notePlayerCase(),
+  "note-table": noteTableCase(),
   "note-clean": noteCleanCase("clean"),
   "note-clean-verbatim": noteCleanCase("verbatim"),
   "note-clean-pending": noteCleanCase("clean", true),

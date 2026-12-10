@@ -2,6 +2,7 @@ import { useEditor, useEditorState, EditorContent, type Editor } from "@tiptap/r
 import { BubbleMenu } from "@tiptap/react/menus";
 import StarterKit from "@tiptap/starter-kit";
 import { Placeholder } from "@tiptap/extensions";
+import { TableKit } from "@tiptap/extension-table";
 import { useEffect, useRef } from "react";
 import { SlashCommand, makeSlashSuggestion } from "../lib/slash";
 import { cn } from "../lib/cn";
@@ -33,6 +34,7 @@ export function NoteEditor({
         underline: false,
         trailingNode: false,
       }),
+      TableKit,
       Placeholder.configure({
         placeholder,
         emptyNodeClass:
