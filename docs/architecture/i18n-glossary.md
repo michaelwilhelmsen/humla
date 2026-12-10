@@ -50,6 +50,7 @@ Use the same word for the same thing everywhere. A term not listed here gets add
 | Match macOS | Følg macOS | 跟随 macOS |
 | menu bar | menylinjen | 菜单栏 |
 | microphone / system audio | mikrofon / systemlyd | 麦克风 / 系统音频 |
+| mic / sys (recording bar's short stream labels) | mik / sys | 话筒 / 系统 |
 | permission | tillatelse | 权限 |
 | clean (the action) | renskriv | 整理 |
 | turn (one speaker's lines) | replikk | 发言 |

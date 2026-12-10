@@ -2050,7 +2050,7 @@ msgstr "Fullfører forrige opptak"
 #: src/components/RecordingBar.tsx
 #: src/lib/noteActivity.ts
 msgid "Finishing transcript…"
-msgstr "Fullfører transkripsjon…"
+msgstr "Transkriberer resten…"
 
 #: src/lib/billing.ts
 #: src/pages/onboarding/steps/Cloud.tsx

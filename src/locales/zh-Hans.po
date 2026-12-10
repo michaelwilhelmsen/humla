@@ -2714,7 +2714,7 @@ msgstr "合并"
 #: src/components/RecordingBar.tsx
 #: src/pages/Note.tsx
 msgid "mic"
-msgstr "麦克风"
+msgstr "话筒"
 
 #: src/pages/onboarding/steps/Welcome.tsx
 msgid "Mic + meeting audio, captured together."
