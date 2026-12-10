@@ -1466,6 +1466,23 @@ pub(super) async fn check_provider_ready(
     Ok((provider_cfg, kept_by))
 }
 
+/// A sidecar error event as the UI shows it. An event whose code this build
+/// doesn't know, or that has none, shows its English `message` as it came.
+fn sidecar_error_payload(
+    locale: interface_language::Locale,
+    note_id: &str,
+    message: String,
+    code: Option<String>,
+    detail: Option<String>,
+    file: Option<String>,
+) -> ErrorPayload {
+    let rendered = code.as_deref().and_then(|code| errors::sidecar_error(locale, code, detail.as_deref(), file.as_deref()));
+    match rendered {
+        Some(r) => ErrorPayload { settings: r.settings, ..ErrorPayload::new(Some(note_id.to_string()), r.text) },
+        None => ErrorPayload::new(Some(note_id.to_string()), message),
+    }
+}
+
 /// Handle one decoded sidecar event during a live capture, an import, or a
 /// deferred replay (#146).
 ///
@@ -1548,9 +1565,11 @@ pub(super) async fn dispatch_sidecar_event(
             *sink.full_wav_slot(source).lock() = Some(PathBuf::from(path));
             false
         }
-        SidecarEvent::Error { message } => {
+        SidecarEvent::Error { message, code, detail, file } => {
             eprintln!("sidecar error: {message}");
-            let _ = app.emit("recording_error", ErrorPayload::new(Some(note_id.to_string()), message));
+            let locale = interface_language::for_app(app);
+            let payload = sidecar_error_payload(locale, note_id, message, code, detail, file);
+            let _ = app.emit("recording_error", payload);
             false
         }
         SidecarEvent::Stopped => true,
@@ -1801,6 +1820,21 @@ mod device_name_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_sidecar_error_without_a_known_code_shows_its_own_message() {
+        use interface_language::Locale;
+        let english = "mic engine: The operation couldn’t be completed.".to_string();
+        for code in [None, Some("from_a_newer_sidecar".to_string())] {
+            let payload = sidecar_error_payload(Locale::Nb, "n1", english.clone(), code, Some("x".into()), None);
+            assert_eq!(payload.message, english);
+            assert!(!payload.settings);
+        }
+        let payload = sidecar_error_payload(Locale::Nb, "n1", english, Some("system_audio_not_allowed".into()), None, None);
+        assert!(payload.message.starts_with("Systemlyd er ikke tillatt"));
+        assert!(payload.settings);
+        assert_eq!(payload.note_id.as_deref(), Some("n1"));
+    }
 
     fn mic(start_ms: u64, text: &str) -> ChunkRecord {
         ChunkRecord {

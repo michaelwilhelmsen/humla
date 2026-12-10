@@ -1505,8 +1505,16 @@ pub enum SidecarEvent {
         path: String,
         duration_ms: u64,
     },
+    /// `message` is English, for the log. `code` names the error for the
+    /// interface language; an older sidecar sends none.
     Error {
         message: String,
+        #[serde(default)]
+        code: Option<String>,
+        #[serde(default)]
+        detail: Option<String>,
+        #[serde(default)]
+        file: Option<String>,
     },
     Stopped,
     Paused,
@@ -2487,6 +2495,31 @@ mod tests {
                 assert_eq!(input_device.as_deref(), Some("Michael's AirPods Pro"));
             }
             _ => panic!("expected Diagnostic variant"),
+        }
+    }
+
+    #[test]
+    fn an_error_event_carries_its_code_and_detail() {
+        let json = r#"{"event":"error","code":"import_open_failed","message":"import open a.m4a: bad","detail":"bad","file":"a.m4a"}"#;
+        match serde_json::from_str::<SidecarEvent>(json).unwrap() {
+            SidecarEvent::Error { code, detail, file, .. } => {
+                assert_eq!(code.as_deref(), Some("import_open_failed"));
+                assert_eq!(detail.as_deref(), Some("bad"));
+                assert_eq!(file.as_deref(), Some("a.m4a"));
+            }
+            _ => panic!("expected Error variant"),
+        }
+    }
+
+    #[test]
+    fn an_older_sidecars_error_event_still_reads() {
+        let json = r#"{"event":"error","message":"mic engine: gone"}"#;
+        match serde_json::from_str::<SidecarEvent>(json).unwrap() {
+            SidecarEvent::Error { message, code, .. } => {
+                assert_eq!(message, "mic engine: gone");
+                assert_eq!(code, None);
+            }
+            _ => panic!("expected Error variant"),
         }
     }
 

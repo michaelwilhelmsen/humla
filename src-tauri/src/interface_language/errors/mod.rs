@@ -7,6 +7,7 @@ mod cloud;
 mod org_admin;
 mod policy;
 mod providers;
+mod sidecar;
 mod text;
 mod user_error;
 mod webhook;
@@ -16,6 +17,7 @@ pub use cloud::*;
 pub use org_admin::*;
 pub use policy::*;
 pub use providers::*;
+pub use sidecar::sidecar_error;
 pub use text::ErrorText;
 pub use user_error::{CopilotFailure, LlmFailure, LlmServer, UserError};
 pub use webhook::*;
@@ -37,6 +39,7 @@ pub enum SettingsPath {
     Chat,
     SpeakerLabels,
     Integrations,
+    Permissions,
 }
 
 impl SettingsPath {
@@ -57,6 +60,9 @@ impl SettingsPath {
             (SettingsPath::Integrations, Locale::En) => "Settings → General → Integrations",
             (SettingsPath::Integrations, Locale::Nb) => "Innstillinger → Generelt → Integrasjoner",
             (SettingsPath::Integrations, Locale::ZhHans) => "“设置”→“通用”→“集成”",
+            (SettingsPath::Permissions, Locale::En) => "Settings → Recording → Permissions",
+            (SettingsPath::Permissions, Locale::Nb) => "Innstillinger → Opptak → Tillatelser",
+            (SettingsPath::Permissions, Locale::ZhHans) => "“设置”→“录音”→“权限”",
         }
     }
 }
@@ -197,6 +203,7 @@ mod tests {
             SettingsPath::Chat,
             SettingsPath::SpeakerLabels,
             SettingsPath::Integrations,
+            SettingsPath::Permissions,
         ] {
             let english: Vec<&str> = path.get(Locale::En).split(" → ").skip(1).collect();
             let expect_nb: Vec<&str> = english.iter().map(|s| nb[*s].as_str()).collect();
