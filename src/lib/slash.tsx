@@ -15,7 +15,6 @@ export type SlashItem = {
   command: (args: { editor: Editor; range: Range }) => void;
 };
 
-// Titles and hints are getters, so each read is in the language in force.
 export const SLASH_ITEMS: SlashItem[] = [
   {
     get title() {

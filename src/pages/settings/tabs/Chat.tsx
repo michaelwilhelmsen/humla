@@ -85,13 +85,13 @@ export function ChatTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
       model: s.chat_model,
       baseUrl: s.local_llm_base_url,
       where: "above",
-    });
+    }).text;
     ready = hint === "";
   } else if (isCopilot) {
-    hint = copilotHint(copilot, "above");
+    hint = copilotHint(copilot, "above").text;
     ready = hint === "";
   } else if (isCustom) {
-    hint = customChatHint({ baseUrl: s.custom_base_url, model: s.custom_chat_model, where: "above" });
+    hint = customChatHint({ baseUrl: s.custom_base_url, model: s.custom_chat_model, where: "above" }).text;
     ready = hint === "";
   } else {
     hint = cloudChatHint({
@@ -99,7 +99,7 @@ export function ChatTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
       model: s.chat_model,
       providerLabel: isAnthropic ? "Anthropic" : "OpenAI",
       where: "above",
-    });
+    }).text;
     ready = hint === "";
   }
 

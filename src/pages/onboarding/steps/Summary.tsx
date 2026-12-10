@@ -227,8 +227,7 @@ export function SummaryStep({ ctx }: { ctx: StepContext }) {
   }
 
   function copyPullCommand() {
-    const cmd = `ollama pull ${RECOMMENDED_OLLAMA_MODEL}`;
-    navigator.clipboard?.writeText(cmd).then(
+    navigator.clipboard?.writeText(PULL_COMMAND).then(
       () => {
         setCopied(true);
         window.setTimeout(() => setCopied(false), 2000);
@@ -555,6 +554,8 @@ export function SummaryStep({ ctx }: { ctx: StepContext }) {
   );
 }
 
+const PULL_COMMAND = `ollama pull ${RECOMMENDED_OLLAMA_MODEL}`;
+
 function PullCommand({ copied, onCopy }: { copied: boolean; onCopy: () => void }) {
   const { t } = useLingui();
   return (
@@ -567,7 +568,7 @@ function PullCommand({ copied, onCopy }: { copied: boolean; onCopy: () => void }
           // model's CommandSnippet, which already uses it.
           style={{ fontFamily: "var(--font-code)" }}
         >
-          ollama pull {RECOMMENDED_OLLAMA_MODEL}
+          {PULL_COMMAND}
         </code>
         <button
           type="button"

@@ -7,7 +7,8 @@ import type { Step } from "./ipc";
  * user who presses Transcribe are watching the same work. It is shared with the
  * note grid's activity line for the same reason: the bar and the card must not
  * name the same step differently. Labels stay short: the row they sit in has
- * only a few pixels of slack. Getters, so each read is in the language in force.
+ * only a few pixels of slack. These are bare names, for placeholders in a
+ * longer line; `inProgress` is the line on its own.
  */
 export const STEP_LABELS: Record<Step, string> = {
   get transcribing() {
@@ -29,3 +30,8 @@ export const STEP_LABELS: Record<Step, string> = {
     return t`Matching speakers`;
   },
 };
+
+/** A step's name as a line of its own, while it runs. */
+export function inProgress(label: string): string {
+  return t({ message: `${label}…`, comment: "A step that is running, e.g. Transcribing…" });
+}

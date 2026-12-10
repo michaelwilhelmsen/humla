@@ -2399,6 +2399,12 @@ const CASES: Record<string, Scenario> = {
     render: () => null, // unused — `route` renders the app
     ipc: devicePolicyIpc({ notice: false }),
   },
+  // A configuration profile sets Norwegian as the interface language's default.
+  "general-managed-language": {
+    route: "/settings?tab=general",
+    render: () => null, // unused — `route` renders the app
+    ipc: { interface_language_get: () => ({ choice: null, locale: "nb", managed: "nb" }) },
+  },
   "org-audio-notice": {
     route: "/",
     render: () => null, // unused — `route` renders the app
@@ -2887,7 +2893,7 @@ if (mode === "light" || mode === "dark") {
 // answer the app hydrates from.
 const lang = params.get("lang");
 const langLocale: InterfaceLocale = isInterfaceLocale(lang) ? lang : "en";
-const langAnswer = { choice: lang, locale: langLocale };
+const langAnswer = { choice: lang, locale: langLocale, managed: null };
 activateLocale(langLocale);
 
 if (scenario.route) {

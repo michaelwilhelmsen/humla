@@ -178,7 +178,7 @@ describe("CopilotCard: the model picker", () => {
 });
 
 describe("copilotHint", () => {
-  const hint = (status: CopilotStatus | null) => copilotHint({ status, error: null }, "above");
+  const hint = (status: CopilotStatus | null) => copilotHint({ status, error: null }, "above").text;
   it("asks for the CLI first, then the sign-in, then nothing", () => {
     expect(hint({ ...SIGNED_IN, cliPath: null })).toMatch(/Download the Copilot CLI above/);
     expect(hint(SIGNED_OUT)).toBe("Sign in to GitHub Copilot above.");

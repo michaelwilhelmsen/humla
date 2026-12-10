@@ -1,10 +1,11 @@
-import { i18n } from "@lingui/core";
+import { i18n, type I18n, type MessageDescriptor } from "@lingui/core";
 import { useEffect } from "react";
+import { listen } from "@tauri-apps/api/event";
 import { create } from "zustand";
 import { messages as en } from "../locales/en.po";
 import { messages as nb } from "../locales/nb.po";
 import { messages as zhHans } from "../locales/zh-Hans.po";
-import { ipc } from "./ipc";
+import { ipc, type InterfaceLanguage } from "./ipc";
 
 // Mirrors `Locale::tag` in src-tauri/src/interface_language.rs, which decides
 // which of these is in force.
@@ -49,35 +50,62 @@ export function applyCachedLocale() {
   activateLocale(isInterfaceLocale(cached) ? cached : "en");
 }
 
+/** A label that is either a name written as is (a product, a language in its
+ *  own words) or a descriptor translated where it is rendered. */
+export type OptionLabel = string | MessageDescriptor;
+
+export function optionLabel(i18n: I18n, label: OptionLabel): string {
+  return typeof label === "string" ? label : i18n._(label);
+}
+
 /** The locale to hand `Intl` and `toLocale*String`, so dates follow the interface. */
 export function intlLocale(): string {
   return i18n.locale || "en";
 }
 
 type LocaleState = {
-  /** The user's pick; `null` matches macOS. */
+  /** The user's pick; `null` takes the default. */
   choice: string | null;
   locale: InterfaceLocale;
+  /** The default a configuration profile sets, in place of macOS's languages. */
+  managed: InterfaceLocale | null;
   hydrate: () => Promise<void>;
   setChoice: (choice: InterfaceLocale | null) => Promise<void>;
 };
 
-function settle(answer: { choice: string | null; locale: string }) {
+function settle(answer: InterfaceLanguage) {
   const locale = isInterfaceLocale(answer.locale) ? answer.locale : "en";
   activateLocale(locale);
-  return { choice: answer.choice, locale };
+  return {
+    choice: answer.choice,
+    locale,
+    managed: isInterfaceLocale(answer.managed) ? answer.managed : null,
+  };
 }
 
 export const useLocaleStore = create<LocaleState>((set) => ({
   choice: null,
   locale: "en",
+  managed: null,
   hydrate: async () => set(settle(await ipc.interfaceLanguageGet())),
   setChoice: async (choice) => set(settle(await ipc.interfaceLanguageSet(choice ?? ""))),
 }));
 
+/** Asks the backend for the language in force, and again whenever it changes
+ *  outside the setting (a configuration profile arriving). */
 export function useLocaleBoot() {
   const hydrate = useLocaleStore((s) => s.hydrate);
   useEffect(() => {
-    hydrate();
+    void hydrate();
+    let cancelled = false;
+    let unlisten: (() => void) | undefined;
+    void listen("interface_language_changed", () => void hydrate()).then((u) => {
+      if (cancelled) u();
+      else unlisten = u;
+    });
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
   }, [hydrate]);
 }

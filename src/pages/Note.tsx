@@ -2,7 +2,7 @@ import { Link, useLocation, useNavigate, useOutletContext, useParams } from "rea
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { i18n, type MessageDescriptor } from "@lingui/core";
+import { i18n } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useVirtualizer } from "@tanstack/react-virtual";
@@ -37,7 +37,7 @@ import { deletedAfter, redateBounds, useNoteOrgPolicy } from "../lib/orgPolicy";
 import { recordsOpens, reportCopied, reportOpened } from "../lib/audit";
 import { ipc, onNotesPurged, onSummaryThinkingDelta, onSummaryContentDelta, type CleanEdit, type CleanItem, type CleanRequest, type CleanView, type Note as TNote, type NoteRevision, type NoteSession, type SummaryPrompt, type TimelineEntry } from "../lib/ipc";
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { SUMMARY_CAPABLE, type SummaryProvider } from "../lib/providers";
+import { CUSTOM_LABEL, LOCAL_LABEL, SUMMARY_CAPABLE, type SummaryProvider } from "../lib/providers";
 import { useLiveSetting, writeSetting } from "../lib/settingsBus";
 import { escapeHtml } from "../lib/escapeHtml";
 import {
@@ -109,7 +109,7 @@ import {
   renameSpeakerAcrossNotes,
 } from "../lib/crossNoteRename";
 import { cn } from "../lib/cn";
-import { intlLocale } from "../lib/locale";
+import { intlLocale, optionLabel, type OptionLabel } from "../lib/locale";
 import { NoteAccessPicker } from "../components/NoteAccess";
 import {
   PANEL_FLOOR,
@@ -424,6 +424,7 @@ export function Note() {
   // new summarize starts and again when the summary lands. Scoped by note id
   // so a delta from a different note's run doesn't leak into this view.
   const [thinkingStream, setThinkingStream] = useState<string>("");
+  const reasoningChars = thinkingStream.length;
   const [contentStream, setContentStream] = useState<string>("");
   const [thinkingExpanded, setThinkingExpanded] = useState<boolean>(true);
   const [panelOpen, setPanelOpen] = useState<boolean>(readPanelOpen);
@@ -1860,10 +1861,11 @@ export function Note() {
                       className="flex items-center gap-1.5 text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
                     >
                       <span>
-                        <Trans>Reasoning</Trans>
-                        {thinkingStream.length > 0 &&
-                          ` · ${plural(thinkingStream.length, { one: "# char", other: "# chars" })}`}
-                        {isSummarizing && thinkingStream.length === 0 && ` · ${t`waiting for the model…`}`}
+                        {reasoningChars > 0
+                          ? t`Reasoning · ${plural(reasoningChars, { one: "# char", other: "# chars" })}`
+                          : isSummarizing
+                            ? t`Reasoning · waiting for the model…`
+                            : t`Reasoning`}
                       </span>
                       <span aria-hidden className="inline-block w-3 text-center">{thinkingExpanded ? "▾" : "▸"}</span>
                     </button>
@@ -3055,18 +3057,13 @@ function SpeakersPicker({
 // global Settings value when the note has no explicit choice (value === "").
 // Each summary-capable provider's one-word name on the chip; which ones are
 // offered comes from the registry.
-const CHIP_LABEL: Record<SummaryProvider, MessageDescriptor | string> = {
+const CHIP_LABEL: Record<SummaryProvider, OptionLabel> = {
   openai: msg({ message: "Cloud", comment: "Where a summary runs: a cloud provider" }),
   anthropic: "Claude",
   copilot: "Copilot",
-  local: msg({ message: "Local", comment: "Where a summary runs: on this Mac" }),
-  custom: msg({ message: "Custom", comment: "Where a summary runs: a custom endpoint" }),
+  local: LOCAL_LABEL,
+  custom: CUSTOM_LABEL,
 };
-
-function chipLabel(id: SummaryProvider): string {
-  const label = CHIP_LABEL[id];
-  return typeof label === "string" ? label : i18n._(label);
-}
 
 function SummaryProviderChip({
   value,
@@ -3079,7 +3076,7 @@ function SummaryProviderChip({
 }) {
   const { t } = useLingui();
   const effective = value.length > 0 ? value : globalDefault;
-  const label = chipLabel(Object.hasOwn(CHIP_LABEL, effective) ? (effective as SummaryProvider) : "openai");
+  const label = optionLabel(i18n, CHIP_LABEL[Object.hasOwn(CHIP_LABEL, effective) ? (effective as SummaryProvider) : "openai"]);
   return (
     <CtlSelect
       icon={<Cloud size={14} strokeWidth={1.6} />}
@@ -3087,7 +3084,7 @@ function SummaryProviderChip({
       value={effective}
       onChange={onChange}
       title={t`Where this note's summary runs`}
-      options={SUMMARY_CAPABLE.map((id) => ({ value: id, label: chipLabel(id) }))}
+      options={SUMMARY_CAPABLE.map((id) => ({ value: id, label: optionLabel(i18n, CHIP_LABEL[id]) }))}
     />
   );
 }

@@ -244,6 +244,7 @@ export function ChatPanel({
     loading: readinessLoading,
     ready,
     hint,
+    hintSaysWhere,
     provider,
     model,
     baseUrl: chatBaseUrl,
@@ -1206,9 +1207,7 @@ export function ChatPanel({
             <CommandSnippet command={`ollama pull ${model || RECOMMENDED_OLLAMA_MODEL}`} />
           </div>
         )}
-        {!message.includes(
-          t({ message: "Settings → Chat", comment: "Written as in the other chat set-up messages" }),
-        ) && (
+        {hint !== "" && !hintSaysWhere && (
           <p className="text-xs text-[var(--color-text-muted)]">
             <Trans>Set up in Settings → Chat.</Trans>
           </p>

@@ -75,11 +75,6 @@ msgstr "{0, plural, one {{lockedNames} krever tofaktorautentisering. Slå det p�
 msgid "{0, plural, one {{requiredNames} requires it, so it stays on while you're a member.} other {{requiredNames} require it, so it stays on while you're a member.}}"
 msgstr "{0, plural, one {{requiredNames} krever det, så det forblir på så lenge du er medlem.} other {{requiredNames} krever det, så det forblir på så lenge du er medlem.}}"
 
-#. placeholder {0}: thinkingStream.length
-#: src/pages/Note.tsx
-msgid "{0, plural, one {# char} other {# chars}}"
-msgstr "{0, plural, one {# tegn} other {# tegn}}"
-
 #. placeholder {0}: d.chunks
 #. placeholder {0}: diag.chunks
 #: src/components/RecordingBar.tsx
@@ -219,6 +214,11 @@ msgstr "{label} er lastet ned"
 msgid "{label} downloaded."
 msgstr "{label} er lastet ned."
 
+#. A step that is running, e.g. Transcribing…
+#: src/lib/recordingSteps.ts
+msgid "{label}…"
+msgstr "{label}…"
+
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "{left, plural, one {# left. Each works once.} other {# left. Each works once.}}"
 msgstr "{left, plural, one {# igjen. Hver virker én gang.} other {# igjen. Hver virker én gang.}}"
@@ -263,6 +263,16 @@ msgstr "{n, plural, one {# taler} other {# talere}}"
 #: src/pages/settings/tabs/Templates.tsx
 msgid "{name} (copy)"
 msgstr "{name} (kopi)"
+
+#. A running step and which unit of how many it is on, e.g. Identifying speakers 1/2…
+#: src/components/RecordingBar.tsx
+msgid "{name} {position}/{count}…"
+msgstr "{name} {position}/{count}…"
+
+#. A running step, e.g. Identifying speakers in take 2 of 3…
+#: src/components/RecordingBar.tsx
+msgid "{name} in take {current} of {takes}…"
+msgstr "{name} i opptak {current} av {takes}…"
 
 #: src/lib/orgInvites.ts
 msgid "{name} sets no policies on this Mac."
@@ -311,11 +321,6 @@ msgstr "{pendingTakes, plural, one {Ett opptak er ikke transkribert ennå.} othe
 #: src/components/FindBar.tsx
 msgid "{position} of {total}"
 msgstr "{position} av {total}"
-
-#. Which unit of how many a step is on
-#: src/components/RecordingBar.tsx
-msgid "{position}/{count}"
-msgstr "{position}/{count}"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "{price}/mo"
@@ -683,10 +688,6 @@ msgstr "Utseende"
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Applies from the next recording or re-diarize."
 msgstr "Gjelder fra neste opptak eller neste gang talerne identifiseres på nytt."
-
-#: src/lib/orgInvites.ts
-msgid "as admin"
-msgstr "som administrator"
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Ask {ownerName} to re-enter it."
@@ -1448,9 +1449,8 @@ msgstr "Opprettet av noen andre"
 msgid "Creating…"
 msgstr "Oppretter…"
 
-#. Where a summary runs: a custom endpoint
+#. A provider: a custom OpenAI-compatible endpoint
 #: src/lib/providers.ts
-#: src/pages/Note.tsx
 msgid "Custom"
 msgstr "Egendefinert"
 
@@ -1514,6 +1514,10 @@ msgstr "API-nøkkel for Deepgram"
 #: src/pages/settings/components/CleanModelRow.tsx
 msgid "Default ({CLEAN_OPENAI_MODEL})"
 msgstr "Standard ({CLEAN_OPENAI_MODEL})"
+
+#: src/pages/settings/tabs/General.tsx
+msgid "Default ({managedName})"
+msgstr "Standard ({managedName})"
 
 #: src/pages/settings/components/CleanModelRow.tsx
 msgid "Default (cheapest)"
@@ -2044,12 +2048,9 @@ msgid "Finishing the previous recording"
 msgstr "Fullfører forrige opptak"
 
 #: src/components/RecordingBar.tsx
-msgid "Finishing transcript"
-msgstr "Fullfører transkripsjonen"
-
 #: src/lib/noteActivity.ts
 msgid "Finishing transcript…"
-msgstr "Fullfører transkripsjonen…"
+msgstr "Fullfører transkripsjon…"
 
 #: src/lib/billing.ts
 #: src/pages/onboarding/steps/Cloud.tsx
@@ -2282,7 +2283,6 @@ msgstr "Humlas eget: kremfarget papir, Hanken Grotesk, gull som aksentfarge."
 msgid "I already have an account"
 msgstr "Jeg har allerede en konto"
 
-#: src/components/RecordingBar.tsx
 #: src/lib/recordingSteps.ts
 #: src/pages/Note.tsx
 msgid "Identifying speakers"
@@ -2308,10 +2308,6 @@ msgstr "Importer lyd"
 #: src/components/ImportDialog.tsx
 msgid "Importing…"
 msgstr "Importerer…"
-
-#: src/components/RecordingBar.tsx
-msgid "in take {current} of {takes}"
-msgstr "i opptak {current} av {takes}"
 
 #: src/components/ReleaseNotes.tsx
 msgid "In this release"
@@ -2397,9 +2393,17 @@ msgid "Invited"
 msgstr "Invitert"
 
 #: src/lib/orgInvites.ts
+msgid "Invited as admin"
+msgstr "Invitert som administrator"
+
+#: src/lib/orgInvites.ts
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Invited by {inviter}"
 msgstr "Invitert av {inviter}"
+
+#: src/lib/orgInvites.ts
+msgid "Invited by {inviter} as admin"
+msgstr "Invitert av {inviter} som administrator"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "invited by email"
@@ -2554,9 +2558,8 @@ msgstr "Laster inn webhook…"
 msgid "Loading…"
 msgstr "Laster inn…"
 
-#. Where a summary runs: on this Mac
+#. A provider: a model on this Mac or on a server you run
 #: src/lib/providers.ts
-#: src/pages/Note.tsx
 msgid "Local"
 msgstr "Lokalt"
 
@@ -3153,9 +3156,6 @@ msgid "Numbered list"
 msgstr "Nummerert liste"
 
 #. A policy's enforced value: the setting is turned off
-#. A policy's enforced value: the setting is turned off
-#. A policy's enforced value: the setting is turned off
-#: src/lib/orgInvites.ts
 #: src/lib/orgPolicy.ts
 msgid "Off"
 msgstr "Av"
@@ -3689,6 +3689,14 @@ msgid "Reasoning"
 msgstr "Resonnering"
 
 #: src/pages/Note.tsx
+msgid "Reasoning · {reasoningChars, plural, one {# char} other {# chars}}"
+msgstr "Resonnering · {reasoningChars, plural, one {# tegn} other {# tegn}}"
+
+#: src/pages/Note.tsx
+msgid "Reasoning · waiting for the model…"
+msgstr "Resonnering · venter på modellen…"
+
+#: src/pages/Note.tsx
 msgid "Reassign {speaker}"
 msgstr "Bytt taler for {speaker}"
 
@@ -4211,11 +4219,6 @@ msgstr "Sett opp tofaktorautentisering"
 msgid "Settings"
 msgstr "Innstillinger"
 
-#. Written as in the other chat set-up messages
-#: src/components/ChatPanel.tsx
-msgid "Settings → Chat"
-msgstr "Innstillinger → Chat"
-
 #: src/pages/settings/sections.ts
 #: src/pages/settings/tabs/About.tsx
 msgid "Setup"
@@ -4455,7 +4458,6 @@ msgstr "Start eller installer Ollama – det oppdages automatisk."
 msgid "Start your free trial"
 msgstr "Start den gratis prøveperioden"
 
-#: src/components/RecordingBar.tsx
 #: src/pages/Note.tsx
 msgid "Starting"
 msgstr "Starter"
@@ -4652,10 +4654,6 @@ msgstr "Systemlyd virker ikke før du avslutter og åpner Humla igjen."
 msgid "Table"
 msgstr "Tabell"
 
-#: src/components/RecordingBar.tsx
-msgid "take {current} of {takes}"
-msgstr "opptak {current} av {takes}"
-
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Team standup"
 msgstr "Daglig standup"
@@ -4785,6 +4783,10 @@ msgstr "Dette er din egen server, så det er ingen fakturering – arbeidsområd
 msgid "This Mac's configuration"
 msgstr "Konfigurasjonen på denne Macen"
 
+#: src/pages/settings/tabs/General.tsx
+msgid "This Mac's configuration sets the default."
+msgstr "Denne Macens konfigurasjon bestemmer standarden."
+
 #: src/components/ChatPanel.tsx
 msgid "This note"
 msgstr "Dette notatet"
@@ -4889,13 +4891,13 @@ msgid "Transcribing"
 msgstr "Transkriberer"
 
 #: src/components/RecordingBar.tsx
-msgid "Transcribing audio"
-msgstr "Transkriberer lyd"
-
-#: src/components/RecordingBar.tsx
 #: src/lib/noteActivity.ts
 msgid "Transcribing audio…"
 msgstr "Transkriberer lyd…"
+
+#: src/components/RecordingBar.tsx
+msgid "Transcribing take {current} of {takes}…"
+msgstr "Transkriberer opptak {current} av {takes}…"
 
 #: src/pages/Note.tsx
 msgid "Transcribing…"
@@ -5280,10 +5282,6 @@ msgstr "Venter på betalingen – fullfør den i nettleseren."
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Waiting for payment… complete it in your browser."
 msgstr "Venter på betalingen… fullfør den i nettleseren."
-
-#: src/pages/Note.tsx
-msgid "waiting for the model…"
-msgstr "venter på modellen…"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Waiting for the model…"

@@ -22,6 +22,8 @@ export function GeneralTab() {
   const setPalettePref = usePaletteStore((p) => p.setPalette);
   const choice = useLocaleStore((s) => s.choice);
   const setChoice = useLocaleStore((s) => s.setChoice);
+  const managed = useLocaleStore((s) => s.managed);
+  const managedName = managed && INTERFACE_LANGUAGE_NAMES[managed];
 
   // The description is the selected design's own, so the row explains what is
   // actually on screen instead of describing the picker.
@@ -32,13 +34,14 @@ export function GeneralTab() {
       <Section title={t`Language`}>
         <Row
           label={t`Interface language`}
+          description={managedName ? t`This Mac's configuration sets the default.` : undefined}
           control={
             <Select
               ariaLabel={t`Interface language`}
               value={isInterfaceLocale(choice) ? choice : ""}
               onChange={(v) => setChoice(isInterfaceLocale(v) ? v : null)}
               options={[
-                { value: "", label: t`Match macOS` },
+                { value: "", label: managedName ? t`Default (${managedName})` : t`Match macOS` },
                 ...INTERFACE_LOCALES.map((l) => ({ value: l, label: INTERFACE_LANGUAGE_NAMES[l] })),
               ]}
             />

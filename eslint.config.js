@@ -47,7 +47,7 @@ export default tseslint.config(
     },
   },
   {
-    // Interface text goes through Lingui (#274), so every language has it. A
+    // Interface text goes through Lingui, so every language has it. A
     // string the rule flags that no person reads (a key, a CSS value, a
     // command) gets its name or pattern added below, not a translation.
     files: ["src/**/*.{ts,tsx}"],
@@ -67,12 +67,12 @@ export default tseslint.config(
             "^\\s*Component stack:$",
             // No letters at all: separators, symbols, numbers.
             "^[^A-Za-z]*$",
-            // Markdown shown as syntax.
-            "^[|a-z ]+$",
+            // Markdown table syntax shown as is.
+            "^\\|( [a-z]+ \\|)+$",
             // Product and provider names.
             "^(Humla|Humla Cloud|Claude Code|Codex|Claude|Nemotron 3|Community-1|OpenAI|Anthropic|Deepgram|Groq|Ollama|LM Studio|GitHub Copilot|Copilot|Whisper|Nemotron|FluidAudio)( \\(.*\\))?$",
             // Tailwind/CSS class lists and values.
-            "^[a-z0-9:/\\[\\]().%#,_ -]+$",
+            "^(?=.*[-:/\\[#@%])[a-z0-9:/\\[\\]().%#@,_ -]+$",
           ],
           ignoreNames: [
             { regex: { pattern: "className|class$|style|color|variant|key$|id$|Id$|href|src|type|role|tone|kind|mode|icon|cmd|command|path|url|Url|mime|accept", flags: "i" } },
@@ -88,8 +88,6 @@ export default tseslint.config(
             "MONTHS",
             // Config snippets to copy.
             { regex: { pattern: "claudeCode|codex", flags: "i" } },
-            "value",
-            "name",
             "fill",
             "d",
             "viewBox",
@@ -102,7 +100,8 @@ export default tseslint.config(
             "console.*",
             // Accelerator tokens for the backend.
             "mods.push",
-            "Error",
+            // What a failed follow-up write is logged as.
+            "settle",
             "invoke",
             "listen",
             "emit",
@@ -127,7 +126,6 @@ export default tseslint.config(
             "*.setSetting",
             "writeSetting",
             "useLiveSetting",
-            "update",
             "navigate",
             "matchMedia",
             "new URL",

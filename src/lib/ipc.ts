@@ -165,7 +165,8 @@ export type WebhookEndpointInput = {
   headers: { name: string; value: string | null }[];
 };
 
-export type InterfaceLanguage = { choice: string | null; locale: string };
+/** `managed`: the locale a configuration profile sets as the default, or null. */
+export type InterfaceLanguage = { choice: string | null; locale: string; managed: string | null };
 
 export type SettingsKey =
   | "language"

@@ -123,6 +123,18 @@ export type Flash = { id: number; message: string };
  *  Omitted means "recording" — the channel the backend's own errors arrive on. */
 export type ErrorKind = "recording" | "summary" | "title" | "export" | "webhook";
 
+/** An error toast. `sticky` skips the auto-dismiss timer, for failures that
+ *  block the user's next action (e.g. Record refused because setup is
+ *  incomplete), where vanishing after a few seconds reads as "the button did
+ *  nothing". `settings` offers a way into Settings, for an error fixed there. */
+export type AppError = {
+  noteId: string | null;
+  message: string;
+  kind?: ErrorKind;
+  sticky?: boolean;
+  settings?: boolean;
+};
+
 /**
  * How far a deferred transcription's replay has got (#146), as `transcribe_status`
  * reports it: which step of the take is running and its discrete position,
@@ -181,12 +193,8 @@ export type RecordingState = {
   // capture alone.
   diarizing: Record<string, boolean>;
   setDiarizing: (noteId: string, active: boolean) => void;
-  // `sticky` errors skip the auto-dismiss timer — for failures that block the
-  // user's next action (e.g. Record refused because setup is incomplete),
-  // where vanishing after a few seconds reads as "the button did nothing".
-  errors: { id: number; noteId: string | null; message: string; kind?: ErrorKind; sticky?: boolean; settings?: boolean }[];
-  /** `settings` offers a way into Settings, for an error fixed there. */
-  pushError: (e: { noteId: string | null; message: string; kind?: ErrorKind; sticky?: boolean; settings?: boolean }) => void;
+  errors: (AppError & { id: number })[];
+  pushError: (e: AppError) => void;
   dismissError: (id: number) => void;
   flashes: Flash[];
   pushFlash: (message: string) => void;

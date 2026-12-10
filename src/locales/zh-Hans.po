@@ -75,17 +75,12 @@ msgstr "{0, plural, other {{lockedNames} 要求开启双重验证。开启后即
 msgid "{0, plural, one {{requiredNames} requires it, so it stays on while you're a member.} other {{requiredNames} require it, so it stays on while you're a member.}}"
 msgstr "{0, plural, other {{requiredNames} 要求开启，因此在你作为成员期间它将保持开启。}}"
 
-#. placeholder {0}: thinkingStream.length
-#: src/pages/Note.tsx
-msgid "{0, plural, one {# char} other {# chars}}"
-msgstr "{0, plural, other {# 个字符}}"
-
 #. placeholder {0}: d.chunks
 #. placeholder {0}: diag.chunks
 #: src/components/RecordingBar.tsx
 #: src/pages/Note.tsx
 msgid "{0, plural, one {# chunk} other {# chunks}}"
-msgstr "{0, plural, other {# 个分段}}"
+msgstr "{0, plural, other {# 段}}"
 
 #. placeholder {0}: invites.length
 #: src/components/WorkspaceSwitcher.tsx
@@ -219,6 +214,11 @@ msgstr "{label} 已下载"
 msgid "{label} downloaded."
 msgstr "{label} 已下载。"
 
+#. A step that is running, e.g. Transcribing…
+#: src/lib/recordingSteps.ts
+msgid "{label}…"
+msgstr "{label}…"
+
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "{left, plural, one {# left. Each works once.} other {# left. Each works once.}}"
 msgstr "{left, plural, other {剩余 # 个。每个仅可使用一次。}}"
@@ -263,6 +263,16 @@ msgstr "{n, plural, other {# 位说话人}}"
 #: src/pages/settings/tabs/Templates.tsx
 msgid "{name} (copy)"
 msgstr "{name}（副本）"
+
+#. A running step and which unit of how many it is on, e.g. Identifying speakers 1/2…
+#: src/components/RecordingBar.tsx
+msgid "{name} {position}/{count}…"
+msgstr "{name} {position}/{count}…"
+
+#. A running step, e.g. Identifying speakers in take 2 of 3…
+#: src/components/RecordingBar.tsx
+msgid "{name} in take {current} of {takes}…"
+msgstr "{name}（片段 {current}/{takes}）…"
 
 #: src/lib/orgInvites.ts
 msgid "{name} sets no policies on this Mac."
@@ -311,11 +321,6 @@ msgstr "{pendingTakes, plural, other {有 # 个录音片段尚未转录。}}"
 #: src/components/FindBar.tsx
 msgid "{position} of {total}"
 msgstr "第 {position} 个，共 {total} 个"
-
-#. Which unit of how many a step is on
-#: src/components/RecordingBar.tsx
-msgid "{position}/{count}"
-msgstr "{position}/{count}"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "{price}/mo"
@@ -683,10 +688,6 @@ msgstr "外观"
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Applies from the next recording or re-diarize."
 msgstr "从下一次录音或重新识别说话人时生效。"
-
-#: src/lib/orgInvites.ts
-msgid "as admin"
-msgstr "作为管理员"
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Ask {ownerName} to re-enter it."
@@ -1448,9 +1449,8 @@ msgstr "他人创建的"
 msgid "Creating…"
 msgstr "正在创建…"
 
-#. Where a summary runs: a custom endpoint
+#. A provider: a custom OpenAI-compatible endpoint
 #: src/lib/providers.ts
-#: src/pages/Note.tsx
 msgid "Custom"
 msgstr "自定义"
 
@@ -1514,6 +1514,10 @@ msgstr "Deepgram API 密钥"
 #: src/pages/settings/components/CleanModelRow.tsx
 msgid "Default ({CLEAN_OPENAI_MODEL})"
 msgstr "默认（{CLEAN_OPENAI_MODEL}）"
+
+#: src/pages/settings/tabs/General.tsx
+msgid "Default ({managedName})"
+msgstr "默认（{managedName}）"
 
 #: src/pages/settings/components/CleanModelRow.tsx
 msgid "Default (cheapest)"
@@ -2044,9 +2048,6 @@ msgid "Finishing the previous recording"
 msgstr "正在完成上一段录音"
 
 #: src/components/RecordingBar.tsx
-msgid "Finishing transcript"
-msgstr "正在完成转录"
-
 #: src/lib/noteActivity.ts
 msgid "Finishing transcript…"
 msgstr "正在完成转录…"
@@ -2282,7 +2283,6 @@ msgstr "Humla 自有风格：奶油色纸张、Hanken Grotesk、金色强调色�
 msgid "I already have an account"
 msgstr "我已有账户"
 
-#: src/components/RecordingBar.tsx
 #: src/lib/recordingSteps.ts
 #: src/pages/Note.tsx
 msgid "Identifying speakers"
@@ -2308,10 +2308,6 @@ msgstr "导入音频"
 #: src/components/ImportDialog.tsx
 msgid "Importing…"
 msgstr "正在导入…"
-
-#: src/components/RecordingBar.tsx
-msgid "in take {current} of {takes}"
-msgstr "在第 {current} 个录音片段中，共 {takes} 个"
 
 #: src/components/ReleaseNotes.tsx
 msgid "In this release"
@@ -2397,9 +2393,17 @@ msgid "Invited"
 msgstr "已邀请"
 
 #: src/lib/orgInvites.ts
+msgid "Invited as admin"
+msgstr "受邀成为管理员"
+
+#: src/lib/orgInvites.ts
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Invited by {inviter}"
 msgstr "由 {inviter} 邀请"
+
+#: src/lib/orgInvites.ts
+msgid "Invited by {inviter} as admin"
+msgstr "由 {inviter} 邀请成为管理员"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "invited by email"
@@ -2554,9 +2558,8 @@ msgstr "正在载入 Webhook…"
 msgid "Loading…"
 msgstr "正在载入…"
 
-#. Where a summary runs: on this Mac
+#. A provider: a model on this Mac or on a server you run
 #: src/lib/providers.ts
-#: src/pages/Note.tsx
 msgid "Local"
 msgstr "本地"
 
@@ -3153,9 +3156,6 @@ msgid "Numbered list"
 msgstr "编号列表"
 
 #. A policy's enforced value: the setting is turned off
-#. A policy's enforced value: the setting is turned off
-#. A policy's enforced value: the setting is turned off
-#: src/lib/orgInvites.ts
 #: src/lib/orgPolicy.ts
 msgid "Off"
 msgstr "关"
@@ -3689,6 +3689,14 @@ msgid "Reasoning"
 msgstr "推理"
 
 #: src/pages/Note.tsx
+msgid "Reasoning · {reasoningChars, plural, one {# char} other {# chars}}"
+msgstr "推理 · {reasoningChars, plural, other {# 个字符}}"
+
+#: src/pages/Note.tsx
+msgid "Reasoning · waiting for the model…"
+msgstr "推理 · 正在等待模型…"
+
+#: src/pages/Note.tsx
 msgid "Reassign {speaker}"
 msgstr "重新分配 {speaker}"
 
@@ -4211,11 +4219,6 @@ msgstr "设置双重验证"
 msgid "Settings"
 msgstr "设置"
 
-#. Written as in the other chat set-up messages
-#: src/components/ChatPanel.tsx
-msgid "Settings → Chat"
-msgstr "“设置”→“聊天”"
-
 #: src/pages/settings/sections.ts
 #: src/pages/settings/tabs/About.tsx
 msgid "Setup"
@@ -4455,7 +4458,6 @@ msgstr "启动或安装 Ollama，会自动检测到。"
 msgid "Start your free trial"
 msgstr "开始免费试用"
 
-#: src/components/RecordingBar.tsx
 #: src/pages/Note.tsx
 msgid "Starting"
 msgstr "正在开始"
@@ -4652,10 +4654,6 @@ msgstr "退出并重新打开 Humla 之前，系统音频无法工作。"
 msgid "Table"
 msgstr "表格"
 
-#: src/components/RecordingBar.tsx
-msgid "take {current} of {takes}"
-msgstr "第 {current} 个录音片段，共 {takes} 个"
-
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Team standup"
 msgstr "团队站会"
@@ -4785,6 +4783,10 @@ msgstr "这是你自己的服务器，因此无需付费，工作区创建后即
 msgid "This Mac's configuration"
 msgstr "这台 Mac 的配置"
 
+#: src/pages/settings/tabs/General.tsx
+msgid "This Mac's configuration sets the default."
+msgstr "默认值由这台 Mac 的配置设定。"
+
 #: src/components/ChatPanel.tsx
 msgid "This note"
 msgstr "这条笔记"
@@ -4889,13 +4891,13 @@ msgid "Transcribing"
 msgstr "正在转录"
 
 #: src/components/RecordingBar.tsx
-msgid "Transcribing audio"
-msgstr "正在转录音频"
-
-#: src/components/RecordingBar.tsx
 #: src/lib/noteActivity.ts
 msgid "Transcribing audio…"
 msgstr "正在转录音频…"
+
+#: src/components/RecordingBar.tsx
+msgid "Transcribing take {current} of {takes}…"
+msgstr "正在转录片段 {current}/{takes}…"
 
 #: src/pages/Note.tsx
 msgid "Transcribing…"
@@ -5280,10 +5282,6 @@ msgstr "正在等待付款，请在浏览器中完成。"
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Waiting for payment… complete it in your browser."
 msgstr "正在等待付款…请在浏览器中完成。"
-
-#: src/pages/Note.tsx
-msgid "waiting for the model…"
-msgstr "正在等待模型…"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Waiting for the model…"

@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { msg } from "@lingui/core/macro";
 import type { MessageDescriptor } from "@lingui/core";
 import { type Note } from "./ipc";
+import { intlLocale } from "./locale";
 
 /** How the note grids are ordered: one choice for All notes and every folder,
  *  device-local like the panel's width. A search keeps it, behind the notes
@@ -23,8 +24,6 @@ export function resolveStoredSort(raw: string | null): NoteSort {
   return NOTE_SORTS.includes(raw as NoteSort) ? (raw as NoteSort) : "newest";
 }
 
-const collator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
-
 /** A sorted copy. Untitled notes go last in title order; ties fall back to newest first. */
 export function sortNotes(notes: Note[], sort: NoteSort): Note[] {
   const newest = (a: Note, b: Note) => b.created_at - a.created_at;
@@ -34,13 +33,15 @@ export function sortNotes(notes: Note[], sort: NoteSort): Note[] {
       return out.sort((a, b) => a.created_at - b.created_at);
     case "edited":
       return out.sort((a, b) => b.updated_at - a.updated_at || newest(a, b));
-    case "title":
+    case "title": {
+      const collator = new Intl.Collator(intlLocale(), { sensitivity: "base", numeric: true });
       return out.sort((a, b) => {
         const ta = a.title.trim();
         const tb = b.title.trim();
         if (!ta || !tb) return ta ? -1 : tb ? 1 : newest(a, b);
         return collator.compare(ta, tb) || newest(a, b);
       });
+    }
     default:
       return out.sort(newest);
   }

@@ -1,14 +1,5 @@
-// Canned chat prompts, surfaced from the composer by typing "/" (issue #80).
-//
-// Their job is discovery, not power: a blank input tells a first-time user
-// nothing about what chat can do, and these four show it in one glance. Static
-// on purpose — editable prompts would need a settings section, CRUD and sync for
-// a feature whose whole value is the hint, and anyone wanting something bespoke
-// just types it.
-//
-// Deliberately called "Prompts": "Skills" oversells a canned string, and
-// "Presets" already means summary styles (`summary_preset` — Meeting / 1:1 /
-// Lecture), so reusing it would be ambiguous in Settings and in conversation.
+// Canned chat prompts, surfaced from the composer by typing "/" (issue #80), to
+// show a first-time user what chat can do.
 
 import { t } from "@lingui/core/macro";
 import type { ChatTarget } from "./chatTarget";
@@ -23,9 +14,8 @@ export type ChatPrompt = {
   prompt: string;
 };
 
-// Note-scoped prompts, for the Chat tab of a Note. Answerable from the anchor
-// note's own grounding, so they work without any retrieval luck. Getters, so
-// each read is in the language in force.
+// Note-scoped prompts, for the Chat tab of a Note: answerable from the anchor
+// note's own grounding.
 export const NOTE_PROMPTS: ChatPrompt[] = [
   {
     get label() {
@@ -73,27 +63,13 @@ export const NOTE_PROMPTS: ChatPrompt[] = [
   },
 ];
 
-// Library-scoped prompts, for the `/chat` surface (issue #95). Deliberately
-// cross-note: that is what a library-wide destination is FOR, and none of these
-// can be answered from a single note's grounding — so they double as a statement
-// of what this surface does that the Note's Chat tab cannot.
-//
-// "Client status" earns its place twice: it is the only hint that narrowing by
-// client works at all, which is otherwise undiscoverable now that `/chat` has no
-// scope picker (a dropdown whose only option is "All notes" would be noise, so
-// narrowing stays a tool argument the model chooses — the tools-not-stuffing
-// decision from #81). Its wording drops #82's original "…for a given client?":
-// that carried a placeholder the user had to edit before sending, unlike the
-// other three, which are one-click.
+// Library-scoped prompts, for the `/chat` surface (issue #95): each spans notes,
+// which a single note's grounding can't answer. "Client status" is the only
+// hint that chat can narrow by client.
 export const LIBRARY_PROMPTS: ChatPrompt[] = [
   {
-    // Deliberately "what needs attention" rather than "list the open actions".
-    // An enumerating prompt gets an enumeration back — every item, evenly
-    // weighted; asking what needs attention makes the model filter, which is the
-    // only useful behaviour once a library has months in it. The citation clause
-    // rides on the prompt rather than the system message on purpose: terse system
-    // prompts beat constraint-heavy ones on the small local models, which turn a
-    // list of rules into a checklist they re-litigate while thinking.
+    // Asks what needs attention, so the model filters rather than lists
+    // everything.
     get label() {
       return t`Needs my attention`;
     },

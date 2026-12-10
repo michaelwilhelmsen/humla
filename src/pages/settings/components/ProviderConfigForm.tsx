@@ -9,9 +9,9 @@ import {
   PROVIDERS_BASE,
   TRANSCRIBE_MODELS,
   WHISPER_PRESETS,
-  optionLabel,
   type Provider,
 } from "../types";
+import { optionLabel } from "../../../lib/locale";
 import type { TranscribeProvider } from "../../../lib/providers";
 import { Row } from "./Section";
 import { Select } from "../../../components/ui/Select";

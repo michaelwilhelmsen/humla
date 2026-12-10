@@ -6,7 +6,8 @@
 // would create a layer of indirection without buying us reuse.
 
 import { msg } from "@lingui/core/macro";
-import { i18n as globalI18n, type I18n, type MessageDescriptor } from "@lingui/core";
+import { i18n as globalI18n, type MessageDescriptor } from "@lingui/core";
+import type { OptionLabel } from "../../lib/locale";
 import type { DiarizeDownloadProgress, DiarizeModelStatus, LocalWhisperModelStatus, SettingsKey } from "../../lib/ipc";
 import { DEFAULT_DIARIZE_ENGINE } from "../../lib/diarizeEngine";
 import { SUMMARY_PRESETS, presetPromptForLang } from "../../lib/presets";
@@ -84,14 +85,6 @@ export const DEFAULTS: Record<EditableKey, string> = {
   webhook_enabled: "false",
 };
 
-/** An option's label: a product name as written, other text as a descriptor
- *  translated where it is rendered (`optionLabel`). */
-export type OptionLabel = string | MessageDescriptor;
-
-export function optionLabel(i18n: I18n, label: OptionLabel): string {
-  return typeof label === "string" ? label : i18n._(label);
-}
-
 export const PROVIDERS_BASE: { value: string; label: OptionLabel }[] = [
   { value: "openai", label: "OpenAI" },
   { value: "deepgram", label: "Deepgram" },
@@ -118,9 +111,8 @@ export const SUMMARY_PROVIDERS: { value: SummaryProvider; label: MessageDescript
   (id) => ({ value: id, label: PROVIDER_PICKER_LABEL[id] }),
 );
 
-// Chat stores the local provider as `ollama` from before the vocabularies were
-// unified; the stored rows are never rewritten, so the value stays. `label` is
-// read in the interface language each time it is accessed.
+// Chat stores the local provider as `ollama`; the stored rows are never
+// rewritten, so the value stays.
 export const CHAT_PROVIDERS: { value: string; label: string }[] = CHAT_CAPABLE.map((id) => ({
   value: id === "local" ? "ollama" : id,
   get label() {

@@ -18,13 +18,13 @@ describe("localChatHint", () => {
         model: "qwen3.5:4b",
         baseUrl: OLLAMA,
         where: "above",
-      }),
+      }).text,
     ).toBe("");
   });
 
   it("names Ollama for an unreachable Ollama, and the URL for anything else", () => {
     const down = (baseUrl: string) =>
-      localChatHint({ reachable: false, installed: null, model: "m", baseUrl, where: "above" });
+      localChatHint({ reachable: false, installed: null, model: "m", baseUrl, where: "above" }).text;
     expect(down(OLLAMA)).toMatch(/install Ollama/);
     expect(down(COMPAT)).toContain(COMPAT);
     expect(down(COMPAT)).not.toMatch(/Ollama/);
@@ -38,7 +38,7 @@ describe("localChatHint", () => {
         model: "qwen3.5:4b",
         baseUrl,
         where: "above",
-      });
+      }).text;
     expect(missing(OLLAMA)).toMatch(/ollama pull qwen3\.5:4b/);
     expect(missing(COMPAT)).not.toMatch(/ollama pull/);
     expect(missing(COMPAT)).toMatch(/isn't one of the models the local server lists/);
@@ -47,8 +47,8 @@ describe("localChatHint", () => {
   it("points the reader at the controls they can actually see", () => {
     const noModel = (where: "above" | "settings") =>
       localChatHint({ reachable: true, installed: [], model: "", baseUrl: OLLAMA, where });
-    expect(noModel("above")).toBe("Choose a chat model above.");
-    expect(noModel("settings")).toBe("Choose a chat model in Settings → Chat.");
+    expect(noModel("above")).toEqual({ text: "Choose a chat model above.", saysWhere: true });
+    expect(noModel("settings")).toEqual({ text: "Choose a chat model in Settings → Chat.", saysWhere: true });
   });
 
   it("says it is still checking rather than claiming ready on the first probe", () => {
@@ -60,7 +60,7 @@ describe("localChatHint", () => {
         baseUrl: OLLAMA,
         where: "settings",
       }),
-    ).toMatch(/Checking/);
+    ).toEqual({ text: expect.stringMatching(/Checking/), saysWhere: false });
   });
 
   it("rejects an embedding model set as the chat model", () => {
@@ -71,7 +71,7 @@ describe("localChatHint", () => {
         model: "embeddinggemma",
         baseUrl: OLLAMA,
         where: "above",
-      }),
+      }).text,
     ).toMatch(/is an embedding model/);
   });
 });

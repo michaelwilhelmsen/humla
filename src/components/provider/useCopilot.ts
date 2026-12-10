@@ -4,23 +4,34 @@ import { useLingui } from "@lingui/react";
 
 import { ipc, type CopilotStatus } from "../../lib/ipc";
 import { copilotReady } from "../../lib/copilot";
+import type { ChatHint } from "./useChatReadiness";
 
 export { copilotReady };
 
-/** What still stands between Copilot and a working call, or `""` when nothing
- *  does. `where` says where the controls are: just above, or in Settings → Chat. */
+/** What still stands between Copilot and a working call. `where` says where
+ *  the controls are: just above, or in Settings → Chat. */
 export function copilotHint(
   { status, error }: { status: CopilotStatus | null; error: string | null },
   where: "above" | "settings",
-): string {
+): ChatHint {
   const above = where === "above";
-  if (!status) return error ? t`Couldn't check GitHub Copilot: ${error}` : t`Checking GitHub Copilot…`;
+  if (!status) {
+    const text = error ? t`Couldn't check GitHub Copilot: ${error}` : t`Checking GitHub Copilot…`;
+    return { text, saysWhere: false };
+  }
   if (!status.cliPath)
-    return above
-      ? t`Download the Copilot CLI above to use GitHub Copilot.`
-      : t`Download the Copilot CLI in Settings → Chat to use GitHub Copilot.`;
-  if (!status.login) return above ? t`Sign in to GitHub Copilot above.` : t`Sign in to GitHub Copilot in Settings → Chat.`;
-  return "";
+    return {
+      text: above
+        ? t`Download the Copilot CLI above to use GitHub Copilot.`
+        : t`Download the Copilot CLI in Settings → Chat to use GitHub Copilot.`,
+      saysWhere: true,
+    };
+  if (!status.login)
+    return {
+      text: above ? t`Sign in to GitHub Copilot above.` : t`Sign in to GitHub Copilot in Settings → Chat.`,
+      saysWhere: true,
+    };
+  return { text: "", saysWhere: false };
 }
 
 export type CopilotHook = ReturnType<typeof useCopilotStatus>;

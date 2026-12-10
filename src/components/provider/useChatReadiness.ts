@@ -9,11 +9,19 @@ import { useOllamaProbe } from "./useOllamaProbe";
 import { useProviderKey } from "./useProviderKey";
 import { copilotHint, useCopilotStatus } from "./useCopilot";
 
-/** What still stands between a local chat provider and a working chat, or `""`
- *  when nothing does. Shared by the Settings tab and the Note pane so the two
- *  can't answer the same question differently; `where` is the only thing that
- *  varies, since one reader has the controls in front of them and the other
- *  does not.
+/** What still stands in the way of chat, `text` empty when nothing does.
+ *  `saysWhere`: the text names where to fix it (above, or Settings → Chat). */
+export type ChatHint = { text: string; saysWhere: boolean };
+
+export const NO_HINT: ChatHint = { text: "", saysWhere: false };
+
+const plain = (text: string): ChatHint => ({ text, saysWhere: false });
+const located = (text: string): ChatHint => ({ text, saysWhere: true });
+
+/** What still stands between a local chat provider and a working chat. Shared
+ *  by the Settings tab and the Note pane so the two can't answer the same
+ *  question differently; `where` is the only thing that varies, since one
+ *  reader has the controls in front of them and the other does not.
  *
  *  Off Ollama's port the runtime is LM Studio, llama-server, vLLM or mlx, so
  *  the advice names the server the user actually runs (#179) — `ollama pull` is
@@ -30,27 +38,33 @@ export function localChatHint({
   model: string;
   baseUrl: string;
   where: "above" | "settings";
-}): string {
+}): ChatHint {
   const above = where === "above";
   if (reachable === false) {
-    if (isOllamaUrl(baseUrl)) return t`Start or install Ollama — it's detected automatically.`;
-    return above
-      ? t`Couldn't reach the local server at ${baseUrl} — start it, or check the URL above.`
-      : t`Couldn't reach the local server at ${baseUrl} — start it, or check the URL in Settings → Chat.`;
+    if (isOllamaUrl(baseUrl)) return plain(t`Start or install Ollama — it's detected automatically.`);
+    return located(
+      above
+        ? t`Couldn't reach the local server at ${baseUrl} — start it, or check the URL above.`
+        : t`Couldn't reach the local server at ${baseUrl} — start it, or check the URL in Settings → Chat.`,
+    );
   }
-  if (!model) return above ? t`Choose a chat model above.` : t`Choose a chat model in Settings → Chat.`;
+  if (!model) return located(above ? t`Choose a chat model above.` : t`Choose a chat model in Settings → Chat.`);
   if (isEmbeddingModel(model))
-    return above
-      ? t`“${model}” is an embedding model — pick a chat model above.`
-      : t`“${model}” is an embedding model — pick a chat model in Settings → Chat.`;
+    return located(
+      above
+        ? t`“${model}” is an embedding model — pick a chat model above.`
+        : t`“${model}” is an embedding model — pick a chat model in Settings → Chat.`,
+    );
   if (installed && !installed.includes(model)) {
-    if (isOllamaUrl(baseUrl)) return t`“${model}” isn't installed on the server — run ollama pull ${model}.`;
-    return above
-      ? t`“${model}” isn't one of the models the local server lists — pick another above.`
-      : t`“${model}” isn't one of the models the local server lists — pick another in Settings → Chat.`;
+    if (isOllamaUrl(baseUrl)) return plain(t`“${model}” isn't installed on the server — run ollama pull ${model}.`);
+    return located(
+      above
+        ? t`“${model}” isn't one of the models the local server lists — pick another above.`
+        : t`“${model}” isn't one of the models the local server lists — pick another in Settings → Chat.`,
+    );
   }
-  if (reachable === null) return t`Checking the local server…`;
-  return "";
+  if (reachable === null) return plain(t`Checking the local server…`);
+  return NO_HINT;
 }
 
 /** The same ladder for a cloud provider: a key, then a model. One copy, so the
@@ -71,14 +85,17 @@ export function cloudChatHint({
   providerLabel: string;
   where: "above" | "settings";
   requireModel?: boolean;
-}): string {
+}): ChatHint {
   const above = where === "above";
   if (!hasKey)
-    return above
-      ? t`Add your ${providerLabel} key above to use chat.`
-      : t`Add your ${providerLabel} key in Settings → Chat to use chat.`;
-  if (requireModel && !model) return above ? t`Choose a chat model above.` : t`Choose a chat model in Settings → Chat.`;
-  return "";
+    return located(
+      above
+        ? t`Add your ${providerLabel} key above to use chat.`
+        : t`Add your ${providerLabel} key in Settings → Chat to use chat.`,
+    );
+  if (requireModel && !model)
+    return located(above ? t`Choose a chat model above.` : t`Choose a chat model in Settings → Chat.`);
+  return NO_HINT;
 }
 
 /** The ladder for the custom endpoint (#173): a base URL, then a model. Its key
@@ -91,17 +108,21 @@ export function customChatHint({
   baseUrl: string;
   model: string;
   where: "above" | "settings";
-}): string {
+}): ChatHint {
   const above = where === "above";
   if (!baseUrl.trim())
-    return above
-      ? t`Add the custom endpoint's base URL above.`
-      : t`Add the custom endpoint's base URL in Settings → Chat.`;
+    return located(
+      above
+        ? t`Add the custom endpoint's base URL above.`
+        : t`Add the custom endpoint's base URL in Settings → Chat.`,
+    );
   if (!model.trim())
-    return above
-      ? t`Type a chat model for the custom endpoint above.`
-      : t`Type a chat model for the custom endpoint in Settings → Chat.`;
-  return "";
+    return located(
+      above
+        ? t`Type a chat model for the custom endpoint above.`
+        : t`Type a chat model for the custom endpoint in Settings → Chat.`,
+    );
+  return NO_HINT;
 }
 
 // Chat readiness for the Note's Chat tab (issue #44): what's still missing
@@ -162,20 +183,15 @@ export function useChatReadiness() {
   const copilot = useCopilotStatus({ enabled: !loading && isCopilot });
   const { reachable, installed } = useOllamaProbe(baseUrl, { enabled: isOllama });
 
-  let ready = false;
-  let hint = "";
+  let hint = NO_HINT;
   if (loading) {
-    hint = "";
+    hint = NO_HINT;
   } else if (isOllama) {
     hint = localChatHint({ reachable, installed, model, baseUrl, where: "settings" });
-    ready = hint === "";
   } else if (isCopilot) {
     hint = copilotHint(copilot, "settings");
-
-    ready = hint === "";
   } else if (isCustom) {
     hint = customChatHint({ baseUrl: customBaseUrl, model, where: "settings" });
-    ready = hint === "";
   } else {
     hint = cloudChatHint({
       hasKey: isAnthropic ? anthropicKey.hasKey : key.hasKey,
@@ -184,8 +200,8 @@ export function useChatReadiness() {
       where: "settings",
       requireModel: false,
     });
-    ready = hint === "";
   }
+  const ready = !loading && hint.text === "";
 
-  return { loading, ready, hint, provider, model, baseUrl };
+  return { loading, ready, hint: hint.text, hintSaysWhere: hint.saysWhere, provider, model, baseUrl };
 }

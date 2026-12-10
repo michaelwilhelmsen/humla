@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { plural, t } from "@lingui/core/macro";
+import { i18n } from "@lingui/core";
+import { msg, plural, t } from "@lingui/core/macro";
 import { listen } from "@tauri-apps/api/event";
 import { ipc, type ProviderConfig } from "./ipc";
 import { useCloudStore } from "./cloud";
@@ -164,8 +165,7 @@ export type PolicyRow = { key: string; label: string; value: string; source: str
 
 export const POLICY_ORDER: PolicyKind[] = ["local_only", "retention_days", "audio_forbidden", "telemetry_off"];
 
-/** The setting each policy fixes, as the Policies list names it. Getters, so
- *  each read is in the language in force. */
+/** The setting each policy fixes, as the Policies list names it. */
 export const POLICY_LABEL: Record<PolicyKind, string> = {
   get local_only() {
     return t`AI processing`;
@@ -181,6 +181,9 @@ export const POLICY_LABEL: Record<PolicyKind, string> = {
   },
 };
 
+/** The enforced value of a policy that turns a setting off. */
+export const POLICY_OFF = msg({ message: "Off", comment: "A policy's enforced value: the setting is turned off" });
+
 /** One row per policy in force: the setting it fixes and its enforced value.
  *  Then one per organisation in `orgs` that records opening its notes. */
 export function policyRows(policy: EffectivePolicy, orgs: OrgSummary[] = []): PolicyRow[] {
@@ -193,7 +196,7 @@ export function policyRows(policy: EffectivePolicy, orgs: OrgSummary[] = []): Po
         return { label, value: deletedAfter(policy.retention_days) };
       case "audio_forbidden":
       case "telemetry_off":
-        return { label, value: t({ message: "Off", comment: "A policy's enforced value: the setting is turned off" }) };
+        return { label, value: i18n._(POLICY_OFF) };
     }
   };
   const enforced = POLICY_ORDER.flatMap((kind) => {

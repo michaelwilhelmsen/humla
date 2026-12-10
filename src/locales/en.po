@@ -75,11 +75,6 @@ msgstr "{0, plural, one {{lockedNames} requires two-factor authentication. Turn 
 msgid "{0, plural, one {{requiredNames} requires it, so it stays on while you're a member.} other {{requiredNames} require it, so it stays on while you're a member.}}"
 msgstr "{0, plural, one {{requiredNames} requires it, so it stays on while you're a member.} other {{requiredNames} require it, so it stays on while you're a member.}}"
 
-#. placeholder {0}: thinkingStream.length
-#: src/pages/Note.tsx
-msgid "{0, plural, one {# char} other {# chars}}"
-msgstr "{0, plural, one {# char} other {# chars}}"
-
 #. placeholder {0}: d.chunks
 #. placeholder {0}: diag.chunks
 #: src/components/RecordingBar.tsx
@@ -219,6 +214,11 @@ msgstr "{label} downloaded"
 msgid "{label} downloaded."
 msgstr "{label} downloaded."
 
+#. A step that is running, e.g. Transcribing…
+#: src/lib/recordingSteps.ts
+msgid "{label}…"
+msgstr "{label}…"
+
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "{left, plural, one {# left. Each works once.} other {# left. Each works once.}}"
 msgstr "{left, plural, one {# left. Each works once.} other {# left. Each works once.}}"
@@ -263,6 +263,16 @@ msgstr "{n, plural, one {# speaker} other {# speakers}}"
 #: src/pages/settings/tabs/Templates.tsx
 msgid "{name} (copy)"
 msgstr "{name} (copy)"
+
+#. A running step and which unit of how many it is on, e.g. Identifying speakers 1/2…
+#: src/components/RecordingBar.tsx
+msgid "{name} {position}/{count}…"
+msgstr "{name} {position}/{count}…"
+
+#. A running step, e.g. Identifying speakers in take 2 of 3…
+#: src/components/RecordingBar.tsx
+msgid "{name} in take {current} of {takes}…"
+msgstr "{name} in take {current} of {takes}…"
 
 #: src/lib/orgInvites.ts
 msgid "{name} sets no policies on this Mac."
@@ -311,11 +321,6 @@ msgstr "{pendingTakes, plural, one {One recording hasn't been transcribed yet.} 
 #: src/components/FindBar.tsx
 msgid "{position} of {total}"
 msgstr "{position} of {total}"
-
-#. Which unit of how many a step is on
-#: src/components/RecordingBar.tsx
-msgid "{position}/{count}"
-msgstr "{position}/{count}"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "{price}/mo"
@@ -683,10 +688,6 @@ msgstr "Appearance"
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Applies from the next recording or re-diarize."
 msgstr "Applies from the next recording or re-diarize."
-
-#: src/lib/orgInvites.ts
-msgid "as admin"
-msgstr "as admin"
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Ask {ownerName} to re-enter it."
@@ -1448,9 +1449,8 @@ msgstr "Created by someone else"
 msgid "Creating…"
 msgstr "Creating…"
 
-#. Where a summary runs: a custom endpoint
+#. A provider: a custom OpenAI-compatible endpoint
 #: src/lib/providers.ts
-#: src/pages/Note.tsx
 msgid "Custom"
 msgstr "Custom"
 
@@ -1514,6 +1514,10 @@ msgstr "Deepgram API key"
 #: src/pages/settings/components/CleanModelRow.tsx
 msgid "Default ({CLEAN_OPENAI_MODEL})"
 msgstr "Default ({CLEAN_OPENAI_MODEL})"
+
+#: src/pages/settings/tabs/General.tsx
+msgid "Default ({managedName})"
+msgstr "Default ({managedName})"
 
 #: src/pages/settings/components/CleanModelRow.tsx
 msgid "Default (cheapest)"
@@ -2044,9 +2048,6 @@ msgid "Finishing the previous recording"
 msgstr "Finishing the previous recording"
 
 #: src/components/RecordingBar.tsx
-msgid "Finishing transcript"
-msgstr "Finishing transcript"
-
 #: src/lib/noteActivity.ts
 msgid "Finishing transcript…"
 msgstr "Finishing transcript…"
@@ -2282,7 +2283,6 @@ msgstr "Humla's own: cream paper, Hanken Grotesk, gold accent."
 msgid "I already have an account"
 msgstr "I already have an account"
 
-#: src/components/RecordingBar.tsx
 #: src/lib/recordingSteps.ts
 #: src/pages/Note.tsx
 msgid "Identifying speakers"
@@ -2308,10 +2308,6 @@ msgstr "Import audio"
 #: src/components/ImportDialog.tsx
 msgid "Importing…"
 msgstr "Importing…"
-
-#: src/components/RecordingBar.tsx
-msgid "in take {current} of {takes}"
-msgstr "in take {current} of {takes}"
 
 #: src/components/ReleaseNotes.tsx
 msgid "In this release"
@@ -2397,9 +2393,17 @@ msgid "Invited"
 msgstr "Invited"
 
 #: src/lib/orgInvites.ts
+msgid "Invited as admin"
+msgstr "Invited as admin"
+
+#: src/lib/orgInvites.ts
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Invited by {inviter}"
 msgstr "Invited by {inviter}"
+
+#: src/lib/orgInvites.ts
+msgid "Invited by {inviter} as admin"
+msgstr "Invited by {inviter} as admin"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "invited by email"
@@ -2554,9 +2558,8 @@ msgstr "Loading webhook…"
 msgid "Loading…"
 msgstr "Loading…"
 
-#. Where a summary runs: on this Mac
+#. A provider: a model on this Mac or on a server you run
 #: src/lib/providers.ts
-#: src/pages/Note.tsx
 msgid "Local"
 msgstr "Local"
 
@@ -3153,9 +3156,6 @@ msgid "Numbered list"
 msgstr "Numbered list"
 
 #. A policy's enforced value: the setting is turned off
-#. A policy's enforced value: the setting is turned off
-#. A policy's enforced value: the setting is turned off
-#: src/lib/orgInvites.ts
 #: src/lib/orgPolicy.ts
 msgid "Off"
 msgstr "Off"
@@ -3689,6 +3689,14 @@ msgid "Reasoning"
 msgstr "Reasoning"
 
 #: src/pages/Note.tsx
+msgid "Reasoning · {reasoningChars, plural, one {# char} other {# chars}}"
+msgstr "Reasoning · {reasoningChars, plural, one {# char} other {# chars}}"
+
+#: src/pages/Note.tsx
+msgid "Reasoning · waiting for the model…"
+msgstr "Reasoning · waiting for the model…"
+
+#: src/pages/Note.tsx
 msgid "Reassign {speaker}"
 msgstr "Reassign {speaker}"
 
@@ -4211,11 +4219,6 @@ msgstr "Set up two-factor authentication"
 msgid "Settings"
 msgstr "Settings"
 
-#. Written as in the other chat set-up messages
-#: src/components/ChatPanel.tsx
-msgid "Settings → Chat"
-msgstr "Settings → Chat"
-
 #: src/pages/settings/sections.ts
 #: src/pages/settings/tabs/About.tsx
 msgid "Setup"
@@ -4455,7 +4458,6 @@ msgstr "Start or install Ollama — it's detected automatically."
 msgid "Start your free trial"
 msgstr "Start your free trial"
 
-#: src/components/RecordingBar.tsx
 #: src/pages/Note.tsx
 msgid "Starting"
 msgstr "Starting"
@@ -4652,10 +4654,6 @@ msgstr "System audio won't work until you quit and reopen Humla."
 msgid "Table"
 msgstr "Table"
 
-#: src/components/RecordingBar.tsx
-msgid "take {current} of {takes}"
-msgstr "take {current} of {takes}"
-
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Team standup"
 msgstr "Team standup"
@@ -4785,6 +4783,10 @@ msgstr "This is your own server, so there's no billing — the workspace is usab
 msgid "This Mac's configuration"
 msgstr "This Mac's configuration"
 
+#: src/pages/settings/tabs/General.tsx
+msgid "This Mac's configuration sets the default."
+msgstr "This Mac's configuration sets the default."
+
 #: src/components/ChatPanel.tsx
 msgid "This note"
 msgstr "This note"
@@ -4889,13 +4891,13 @@ msgid "Transcribing"
 msgstr "Transcribing"
 
 #: src/components/RecordingBar.tsx
-msgid "Transcribing audio"
-msgstr "Transcribing audio"
-
-#: src/components/RecordingBar.tsx
 #: src/lib/noteActivity.ts
 msgid "Transcribing audio…"
 msgstr "Transcribing audio…"
+
+#: src/components/RecordingBar.tsx
+msgid "Transcribing take {current} of {takes}…"
+msgstr "Transcribing take {current} of {takes}…"
 
 #: src/pages/Note.tsx
 msgid "Transcribing…"
@@ -5280,10 +5282,6 @@ msgstr "Waiting for payment — finish it in your browser."
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Waiting for payment… complete it in your browser."
 msgstr "Waiting for payment… complete it in your browser."
-
-#: src/pages/Note.tsx
-msgid "waiting for the model…"
-msgstr "waiting for the model…"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Waiting for the model…"

@@ -1,5 +1,5 @@
 import { t } from "@lingui/core/macro";
-import { STEP_LABELS } from "./recordingSteps";
+import { STEP_LABELS, inProgress } from "./recordingSteps";
 import type { RecordingState } from "./store";
 
 /** What a note card's state line says instead of its static state, while
@@ -41,7 +41,7 @@ export function noteActivity(noteId: string, s: ActivitySlices): NoteActivity | 
         return { label: t`Finishing transcript…`, color: INTERACTIVE, animated: true, timed: true };
       case "diarizing":
         return {
-          label: s.status.step ? `${STEP_LABELS[s.status.step]}…` : t`Identifying speakers…`,
+          label: inProgress(STEP_LABELS[s.status.step ?? "diarizing"]),
           color: INTERACTIVE,
           animated: true,
           timed: true,
@@ -53,7 +53,7 @@ export function noteActivity(noteId: string, s: ActivitySlices): NoteActivity | 
   const run = s.transcribing[noteId];
   if (run) {
     return {
-      label: `${STEP_LABELS[run.step ?? "transcribing"]}…`,
+      label: inProgress(STEP_LABELS[run.step ?? "transcribing"]),
       color: INTERACTIVE,
       animated: true,
       timed: false,

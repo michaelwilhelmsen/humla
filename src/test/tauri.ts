@@ -46,7 +46,7 @@ export function mockTauri(
       case "recording_state":
         return "idle";
       case "interface_language_get":
-        return { choice: null, locale: "en" };
+        return { choice: null, locale: "en", managed: null };
       case "record_hotkey_get":
         return "Command+Control+KeyR";
       case "launch_at_login_get":

@@ -5,7 +5,7 @@ import { plural, t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { ipc, type RecordingPhase, type RecordingStatus, type Step } from "../lib/ipc";
 import { useRecordingStore, type ReplayRun } from "../lib/store";
-import { STEP_LABELS } from "../lib/recordingSteps";
+import { STEP_LABELS, inProgress } from "../lib/recordingSteps";
 import { cn } from "../lib/cn";
 import { ProgressTrack } from "./ui/ProgressTrack";
 
@@ -94,6 +94,7 @@ export const ROW_STEPS = {
     busyLabel: "",
     stopTimer: "",
     counter: "",
+    counterFallback: "hidden",
   },
   // The same, with the busy pill a running summary adds.
   tight: {
@@ -109,6 +110,9 @@ export const ROW_STEPS = {
     // `busyLabel` because the pill carries the counter in a `title` a sighted
     // user can still reach, which a `role="status"` live region cannot.
     counter: "@max-[490px]:sr-only",
+    // The line without its counter, shown where `counter` hides the whole
+    // line. Same threshold as `counter`.
+    counterFallback: "hidden @max-[490px]:inline",
   },
 } as const;
 
@@ -123,19 +127,30 @@ export const ROW_STEPS = {
  * not started and retreats to 50% at the next step. `(index - 1) / count`
  * leaves the track at zero for the whole first unit, which reads as stuck.
  *
- * Returning both fields together is what keeps that from being re-decided per
- * call site: a caller cannot pair a counter with a fraction.
+ * Returning the lines and the value together is what keeps that from being
+ * re-decided per call site: a caller cannot pair a counter with a fraction.
  *
  * Compact — `1/2`, not "stream 1 of 2" — because what the step IS is the point
  * of the pill. The backend omits `index` / `count` below two units, so the
  * guard is only ever hiding a malformed pair.
  */
-function discreteCounter(index?: number, count?: number): { counter: string; value: null } {
-  if (!index || !count || count < 2) return { counter: "", value: null };
+function discreteCounter(name: string, index?: number, count?: number): Progress & { value: null } {
+  const short = inProgress(name);
+  if (!index || !count || count < 2) return { label: short, short, value: null };
   const position = Math.min(index, count);
-  const shown = t({ message: `${position}/${count}`, comment: "Which unit of how many a step is on" });
-  return { counter: ` ${shown}`, value: null };
+  return {
+    label: t({
+      message: `${name} ${position}/${count}…`,
+      comment: "A running step and which unit of how many it is on, e.g. Identifying speakers 1/2…",
+    }),
+    short,
+    value: null,
+  };
 }
+
+/** A progress pill's whole line, the same line without its counter (equal to
+    it when there is nothing to count), and the track's fraction. */
+type Progress = { label: string; short: string; value: number | null };
 
 /** What drawing a stop's progress reads off a `recording_status`. Its own type
     rather than a wide `Pick`: the flat optional fields are the wire format's
@@ -174,24 +189,16 @@ type StopProgress = {
  * in a few hundred milliseconds, so a bar drawn for it appears and vanishes
  * without ever having measured anything.
  */
-function captureProgress(
-  status: StopProgress,
-): { label: string; counter: string; value: number | null } | null {
+function captureProgress(status: StopProgress): Progress | null {
   if (status.deferred) return null;
   if (status.phase === "stopping") {
     const pending = status.pending ?? 0;
     const done = status.done ?? 0;
-    return {
-      label: t`Finishing transcript`,
-      counter: "",
-      value: pending > 0 ? Math.min(1, done / pending) : 1,
-    };
+    const label = t`Finishing transcript…`;
+    return { label, short: label, value: pending > 0 ? Math.min(1, done / pending) : 1 };
   }
   if (status.phase === "diarizing") {
-    return {
-      label: status.step ? STEP_LABELS[status.step] : t`Identifying speakers`,
-      ...discreteCounter(status.index, status.count),
-    };
+    return discreteCounter(STEP_LABELS[status.step ?? "diarizing"], status.index, status.count);
   }
   return null;
 }
@@ -217,23 +224,27 @@ function captureProgress(
  * Transcribe on. A single-take run has no take clause, so its steps show their
  * stream counter instead.
  */
-function replayProgress(run: ReplayRun): { label: string; counter: string; value: number | null } {
+function replayProgress(run: ReplayRun): Progress {
   const takes = run.takes ?? 1;
   const current = run.take ?? 1;
-  const take = takes > 1 ? ` ${t`take ${current} of ${takes}`}` : "";
   const step = run.step ?? "transcribing";
+  const name = STEP_LABELS[step];
   if (step !== "transcribing") {
-    const stream = discreteCounter(run.index, run.count);
+    if (takes < 2) return discreteCounter(name, run.index, run.count);
     return {
-      label: STEP_LABELS[step],
-      counter: takes > 1 ? ` ${t`in take ${current} of ${takes}`}` : stream.counter,
-      value: stream.value,
+      label: t({
+        message: `${name} in take ${current} of ${takes}…`,
+        comment: "A running step, e.g. Identifying speakers in take 2 of 3…",
+      }),
+      short: inProgress(name),
+      value: null,
     };
   }
   const total = run.totalMs ?? 0;
+  const short = inProgress(name);
   return {
-    label: STEP_LABELS.transcribing,
-    counter: take,
+    label: takes > 1 ? t`Transcribing take ${current} of ${takes}…` : short,
+    short,
     value: total > 0 ? Math.min(1, (run.doneMs ?? 0) / total) : 1,
   };
 }
@@ -259,14 +270,12 @@ export type IndicatorState = {
   /** `progress` draws a labelled track, `live` the elapsed timer, `spinner` a
       phase with no measure of its own. */
   kind: "progress" | "live" | "spinner";
-  /** What the pill says, without the trailing ellipsis every one of these
-      labels carries — the pill owns that, so the counter can sit between the
-      words and it. */
+  /** What the pill says, whole: a replay's take clause or a step's stream
+      counter included. Empty for `live`. */
   label: string;
-  /** Which unit of how many the step is on — a replay's take clause, or a
-      step's stream counter. Split off because the row's narrowest step drops it
-      from view. Empty where there is nothing to count. */
-  counter: string;
+  /** `label` without its counter, for the row's narrowest step; equal to
+      `label` where there is nothing to count. */
+  short: string;
   value: number | null;
   /** `live` only: a paused capture takes the pause glyph over the record dot. */
   paused: boolean;
@@ -299,17 +308,18 @@ export function indicatorState(
         noteId: capture.noteId,
         kind: "live",
         label: "",
-        counter: "",
+        short: "",
         value: null,
         paused: capture.phase === "paused",
       };
     }
     if (capture.phase === "starting" || capture.phase === "importing") {
+      const label = capture.phase === "starting" ? t`Starting…` : t`Transcribing audio…`;
       return {
         noteId: capture.noteId,
         kind: "spinner",
-        label: capture.phase === "starting" ? t`Starting` : t`Transcribing audio`,
-        counter: "",
+        label,
+        short: label,
         value: null,
         paused: false,
       };
@@ -344,6 +354,7 @@ export function CaptureIndicator({
   noteId,
   elapsed = 0,
   counterStep = "",
+  counterFallback = "hidden",
   onOpen,
 }: {
   variant: "bar" | "compact";
@@ -356,6 +367,8 @@ export function CaptureIndicator({
       knowledge, not this pill's. The compact variant has a screen edge to
       itself and passes nothing. */
   counterStep?: string;
+  /** `ROW_STEPS.counterFallback`, paired with `counterStep`. */
+  counterFallback?: string;
   onOpen?: () => void;
 }) {
   useLingui();
@@ -363,9 +376,10 @@ export function CaptureIndicator({
   const transcribing = useRecordingStore((s) => s.transcribing);
   const state = indicatorState(global, transcribing, noteId);
   const progress = state?.kind === "progress" ? state : null;
-  // Named from the whole label, not from the visible text: a step hides the
+  // Named from the whole line, not from the visible text: a step hides the
   // counter at the narrowest widths and it must stay in the name.
-  const name = progress ? `${progress.label}${progress.counter}…` : "";
+  const name = progress?.label ?? "";
+  const counted = !!progress && progress.short !== progress.label;
   const live = state?.kind === "live";
   if (variant === "bar") {
     if (!progress) return null;
@@ -374,13 +388,20 @@ export function CaptureIndicator({
         // Only where a step can hide part of it: the counter survives in the
         // tooltip the way the diagnostics pill's numbers do. A tooltip
         // repeating text that is fully visible is noise.
-        title={progress.counter ? name : undefined}
+        title={counted ? name : undefined}
         className="nd-recpill no-drag shrink-0 whitespace-nowrap flex items-center gap-2.5 h-[38px] px-4 rounded-full border border-[var(--color-line-visible)]"
       >
         <span className="shrink-0 whitespace-nowrap text-[13px] font-medium text-[var(--color-text-muted)]">
-          {progress.label}
-          {progress.counter && <span className={counterStep}>{progress.counter}</span>}
-          …
+          {counted ? (
+            <>
+              <span className={counterStep}>{progress.label}</span>
+              <span aria-hidden className={counterFallback}>
+                {progress.short}
+              </span>
+            </>
+          ) : (
+            progress.label
+          )}
         </span>
         {/* Narrow: the row has to clear a body column allowed down to
             `BODY_MIN`, and every pill in it is `shrink-0`. */}
@@ -419,7 +440,7 @@ export function CaptureIndicator({
       ) : (
         <>
           <span className="w-3 h-3 rounded-full border-2 border-current border-t-transparent animate-spin" />
-          <span className="whitespace-nowrap">{state.label}…</span>
+          <span className="whitespace-nowrap">{state.label}</span>
         </>
       )}
     </button>
@@ -692,7 +713,12 @@ export function RecordingBar({ noteId }: { noteId: string }) {
       {/* Where the pause and stop buttons were. The transcript's tail is
           landing into the panel beside this, so the row's remaining job is to
           say how much of it is still coming. */}
-      <CaptureIndicator variant="bar" noteId={noteId} counterStep={steps.counter} />
+      <CaptureIndicator
+        variant="bar"
+        noteId={noteId}
+        counterStep={steps.counter}
+        counterFallback={steps.counterFallback}
+      />
       </div>
     </div>
   );
