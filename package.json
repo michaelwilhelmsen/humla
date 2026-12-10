@@ -38,14 +38,18 @@
     "@tiptap/starter-kit": "^3.35.2",
     "@tiptap/suggestion": "^3.35.2",
     "clsx": "^2.1.1",
+    "hast-util-to-html": "^9.0.7",
     "lucide-react": "^1.89.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
     "react-router-dom": "^7.18.7",
     "remark-gfm": "^4.0.1",
+    "remark-parse": "^11.0.0",
+    "remark-rehype": "^11.1.2",
     "tailwind-merge": "^3.7.3",
     "tippy.js": "^6.3.7",
+    "unified": "^11.0.5",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
