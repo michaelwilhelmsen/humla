@@ -1,5 +1,5 @@
 import { useCallback, useState, type ReactNode } from "react";
-import { ArrowDownUp, ArrowUpRight, Calendar, Check, ChevronDown, CircleCheck, CircleDot, Building2, FileAudio, FileText, Folder, Languages, Lock, MoreHorizontal, Pause, Search, ShieldCheck, Tag, Users, Video, X } from "lucide-react";
+import { ArrowDownUp, ArrowUpRight, Calendar, Check, ChevronDown, CircleCheck, CircleDot, Building2, FileAudio, FileText, Folder, Languages, Lock, MoreHorizontal, Pause, Search, ShieldCheck, Table2, Tag, Users, Video, X } from "lucide-react";
 import { isTauri } from "@tauri-apps/api/core";
 import { open as openExternal } from "@tauri-apps/plugin-shell";
 import { latestReleases, type Release } from "../content/releases";
@@ -57,6 +57,7 @@ const VISUAL_CAPTION: Record<NonNullable<Release["visual"]>, string> = {
   clean: "Read what was said, cleaned up.",
   meetings: "Take notes when a meeting starts.",
   search: "Search the grid, find in the note.",
+  tables: "Paste a table, keep the table.",
 };
 
 function ReleaseVisual({ kind }: { kind: NonNullable<Release["visual"]> }) {
@@ -111,6 +112,17 @@ function ReleaseVisual({ kind }: { kind: NonNullable<Release["visual"]> }) {
         {kind === "activity" && <>
           <div className="release-demo-heading"><span>All notes</span><small>8 notes</small></div>
           <PreviewNote recording />
+        </>}
+        {kind === "tables" && <>
+          <div className="release-demo-heading"><span>Product catch-up</span></div>
+          <table className="release-preview-table">
+            <thead><tr><th>Action</th><th>Owner</th><th>Due</th></tr></thead>
+            <tbody>
+              <tr><td>Send the <strong>updated</strong> quote</td><td>Alex</td><td>Friday</td></tr>
+              <tr><td>Book a site visit</td><td>Sam</td><td>Next week</td></tr>
+            </tbody>
+          </table>
+          <div className="release-preview-sent"><Table2 size={14} strokeWidth={1.8} />Pasted as a table</div>
         </>}
         {kind === "search" && <>
           <div className="release-demo-heading"><span>All notes</span><small>1 of 8 notes</small></div>

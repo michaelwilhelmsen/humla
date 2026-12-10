@@ -3,13 +3,36 @@ export type Release = {
   date: string;
   title: string;
   summary: string;
-  visual?: "filters" | "privacy" | "activity" | "updates" | "speakers" | "webhook" | "export" | "two-factor" | "date" | "audio" | "copilot" | "custom" | "share" | "system-audio" | "clean" | "meetings" | "search";
+  visual?: "filters" | "privacy" | "activity" | "updates" | "speakers" | "webhook" | "export" | "two-factor" | "date" | "audio" | "copilot" | "custom" | "share" | "system-audio" | "clean" | "meetings" | "search" | "tables";
   paragraphs: string[];
   highlights: string[];
   issues: { title: string; reference: string; status: "Open" | "Closed"; url: string }[];
 };
 
 export const releases: Release[] = [
+  {
+    version: "0.87.0",
+    date: "2026-12-10",
+    title: "Tables in your notes",
+    summary: "Paste a table into a note and it stays a table, whether it comes from a web page or as Markdown from a chat's Copy button. Type /table to make one yourself.",
+    visual: "tables",
+    paragraphs: [
+      "A table pasted into a note used to arrive as one run of text. Now it keeps its rows and columns, and the bold or italic in its cells. That goes for a table copied from a web page or a document, and for one that arrives as Markdown, which is what the Copy button in Claude and other chats puts on the clipboard. The text around the table pastes as before.",
+      "To make a table yourself, type /table in a note. You get three columns and three rows under a header row. Tab moves to the next cell, and from the last cell it adds a row.",
+      "Summaries, chat, MCP and webhooks now read a table as a table, so a summary knows who owns which action item. Exports keep it too: a Markdown export writes a Markdown table, and PDF and plain text draw the columns.",
+      "Update Humla on every Mac you sync with. An older version shows a note's table as plain text, and if you edit that note there, the table is lost.",
+    ],
+    highlights: [
+      "Pasted tables keep their rows, columns and formatting.",
+      "Markdown tables from a chat's Copy button paste as tables.",
+      "Type /table to make a table.",
+      "Summaries and chat read a table's columns.",
+      "Markdown, PDF and plain-text exports keep tables.",
+    ],
+    issues: [
+      { title: "Feature request: Support for Markdown tables", reference: "#272", status: "Closed", url: "https://github.com/michaelwilhelmsen/humla/issues/272" },
+    ],
+  },
   {
     version: "0.86.0",
     date: "2026-12-06",
