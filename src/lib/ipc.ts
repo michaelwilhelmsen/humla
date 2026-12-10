@@ -1068,6 +1068,8 @@ export type ChatErrorEvent = {
   // Machine reason code (issue #76) so the pane can render role-aware BYOK
   // error copy. Empty/absent for the personal loop and unknown errors.
   reason?: string;
+  /** The fix is in Settings. */
+  settings: boolean;
 };
 export type ChatToolActivityEvent = {
   conversationId: string;
@@ -1099,9 +1101,10 @@ export function onChatDone(cb: (e: ChatDoneEvent) => void): Promise<UnlistenFn> 
   return listen<ChatDoneEvent>("chat_done", (e) => cb(e.payload));
 }
 export function onChatError(cb: (e: ChatErrorEvent) => void): Promise<UnlistenFn> {
-  return listen<ChatErrorEvent>("chat_error", (e) =>
-    cb({ ...e.payload, message: readFailure(e.payload.message).message }),
-  );
+  return listen<ChatErrorEvent>("chat_error", (e) => {
+    const { message, settings } = readFailure(e.payload.message);
+    cb({ ...e.payload, message, settings: e.payload.settings || settings });
+  });
 }
 
 export type TranscriptEvent = { noteId: string; text: string };

@@ -3288,6 +3288,8 @@ msgstr "Open questions"
 msgid "Open retained audio folder in Finder"
 msgstr "Open retained audio folder in Finder"
 
+#: src/components/ChatPanel.tsx
+#: src/components/OrgInviteCard.tsx
 #: src/components/Toaster.tsx
 #: src/pages/SendToWebhookModal.tsx
 msgid "Open Settings"

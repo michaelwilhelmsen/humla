@@ -65,6 +65,7 @@ import { opensPromptPicker, promptsFor, type ChatPrompt } from "../lib/chatPromp
 import { RECOMMENDED_OLLAMA_MODEL, isOllamaUrl } from "../lib/localModels";
 import { CommandSnippet } from "./CommandSnippet";
 import { cn } from "../lib/cn";
+import { failure } from "../lib/commandError";
 import { htmlToText } from "../lib/noteList";
 import { intlLocale } from "../lib/locale";
 
@@ -281,6 +282,13 @@ export function ChatPanel({
   // report an empty reason, which liveChatErrorCopy treats the same (falls back
   // to the server message).
   const [errorReason, setErrorReason] = useState<string | null>(null);
+  // Whether the error's fix is in Settings, so the banner offers a way there.
+  const [errorSettings, setErrorSettings] = useState(false);
+  const fail = useCallback((e: unknown) => {
+    const f = failure(e);
+    setError(f.message);
+    setErrorSettings(f.settings);
+  }, []);
   const [truncated, setTruncated] = useState(false);
   // Scope chip breadth. Display state only — the backend conversation row is the
   // source of truth (issue #58); this mirrors it and is (re)initialised from it.
@@ -428,6 +436,7 @@ export function ChatPanel({
     setActivity(null);
     setLiveCitations([]);
     setError(null);
+    setErrorSettings(false);
     setErrorReason(null);
     setTruncated(false);
   }, []);
@@ -473,14 +482,14 @@ export function ChatPanel({
       setConversations((prev) => [meta, ...prev.filter((c) => c.id !== meta.id)]);
       void reloadConversationList(gen);
     } catch (e) {
-      if (gen === switchGenRef.current) setError(String(e));
+      if (gen === switchGenRef.current) fail(e);
     } finally {
       if (gen === switchGenRef.current) setBulkLoading(false);
       // Return focus to the composer after the switch so keyboard users aren't
       // dropped into the void (#64).
       inputRef.current?.focus();
     }
-  }, [target, beginSwitch, reloadConversationList]);
+  }, [target, beginSwitch, reloadConversationList, fail]);
 
   // Delete a conversation (issue #109). Hard: there is no Trash for chat, which
   // is why the callers confirm first.
@@ -498,13 +507,13 @@ export function ChatPanel({
       } catch (e) {
         // Surface it and keep the row: a failed delete that removed the row anyway
         // would read as success and leave the list disagreeing with the backend.
-        setError(String(e));
+        fail(e);
         return;
       }
       setConversations((prev) => prev.filter((c) => c.id !== id));
       if (wasOpen) await newChat();
     },
-    [target, conversationId, newChat],
+    [target, conversationId, newChat, fail],
   );
 
   // Rename a conversation (issue #109) — the user's override of the model-derived
@@ -531,13 +540,13 @@ export function ChatPanel({
         // may be capped) and the bumped `updatedAt` the list orders by.
         if (updated) setConversations((prev) => prev.map((c) => (c.id === id ? updated : c)));
       } catch (e) {
-        setError(String(e));
+        fail(e);
         if (previous) {
           setConversations((prev) => prev.map((c) => (c.id === id ? previous : c)));
         }
       }
     },
-    [target],
+    [target, fail],
   );
 
   // Load a conversation chosen from the history popover: its messages and its
@@ -876,7 +885,7 @@ export function ChatPanel({
   function selectBreadth(next: ChatScope) {
     setScope(next);
     if (!conversationId && !targetResumesOnOpen(target)) return;
-    void ipc.chatSetBreadth(target, conversationId, next).catch((e) => setError(String(e)));
+    void ipc.chatSetBreadth(target, conversationId, next).catch(fail);
   }
 
   // Pin the conversation to the caller's own notes, or clear the pin (#103).
@@ -892,7 +901,7 @@ export function ChatPanel({
     if (!conversationId && !targetResumesOnOpen(target)) return;
     void ipc
       .chatSetOwnerFilter(target, conversationId, next === "" ? null : next)
-      .catch((e) => setError(String(e)));
+      .catch(fail);
   }
 
   // Optimistic and draft-aware like the breadth write above: a drafting pane has
@@ -900,7 +909,7 @@ export function ChatPanel({
   function setPin(kind: ChatPinKind, next: string | null) {
     (kind === "client" ? setClientFilter : setSpeakerFilter)(next ?? "");
     if (!conversationId && !targetResumesOnOpen(target)) return;
-    void ipc.chatSetPin(target, conversationId, kind, next).catch((e) => setError(String(e)));
+    void ipc.chatSetPin(target, conversationId, kind, next).catch(fail);
   }
 
   // Owner activated chat from the pane (#76): the entry reports fresh metadata →
@@ -910,6 +919,7 @@ export function ChatPanel({
     setKeyMeta(m);
     setUsage(null);
     setError(null);
+    setErrorSettings(false);
     setErrorReason(null);
   }
 
@@ -942,6 +952,7 @@ export function ChatPanel({
     onChatError((e) => {
       if (sendingRef.current) {
         setError(e.message);
+        setErrorSettings(e.settings);
         setErrorReason(e.reason ?? null);
       }
     }).then(claim);
@@ -1048,6 +1059,7 @@ export function ChatPanel({
     if (!text || sending || !paneUsable) return;
     setInput("");
     setError(null);
+    setErrorSettings(false);
     setStreaming("");
     setActivity(null);
     setLiveCitations([]);
@@ -1333,6 +1345,7 @@ export function ChatPanel({
         >
           <AlertTriangle size={13} strokeWidth={1.7} className="mt-px shrink-0" />
           <span>{errorView}</span>
+          {errorSettings && <OpenSettingsLink />}
         </div>
       )}
       {/* Authoritative post-turn truncation report. Kept even when the
@@ -2114,6 +2127,15 @@ function Bubble({
         </div>
       )}
     </div>
+  );
+}
+
+function OpenSettingsLink() {
+  const navigate = useNavigate();
+  return (
+    <button type="button" className="ml-auto shrink-0 hover:underline" onClick={() => navigate("/settings")}>
+      <Trans>Open Settings</Trans>
+    </button>
   );
 }
 
