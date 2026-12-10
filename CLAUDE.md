@@ -127,6 +127,12 @@ Feature detail lives in `docs/features/` and `docs/architecture/`; read the link
 - `tsc` is TypeScript 7 (the Go compiler, installed as `@typescript/native`). The `typescript` package is TypeScript 6 (`@typescript/typescript6`, binary `tsc6`), because typescript-eslint and `scripts/check-release-notes.mjs` need the JavaScript compiler API, which 7 doesn't have. Don't point `typescript` at 7.
 - `clamp_device_name` (Rust) ↔ `noAudioWarning` (TS) share pinned test vectors — change both.
 
+### Interface language
+
+- **Every string the user reads goes through Lingui** (`t`, `<Trans>`, `msg`, `plural`); `pnpm lint` fails on an unmarked one and on a catalogue that's out of sync or missing a translation. Never call `t` at module level: use a `msg` descriptor and translate it at render. → [i18n](docs/architecture/i18n.md), terms in [the glossary](docs/architecture/i18n-glossary.md)
+- **Stored content and what a model reads stay English**: generated titles (`is_replaceable_title` parses them), prompts, release notes and the docs. The backend's own text (menu bar, notifications) goes through `interface_language::Text`, one `[en, nb, zh]` row each.
+- `interface_language::Locale::tag` ↔ `INTERFACE_LOCALES` (`src/lib/locale.ts`), pinned by `locale.test.ts` — change both. Resolution: the user's choice, then the managed profile's `interface_language`, then macOS's preferred languages, then English.
+
 ## Architecture overview
 
 ```
