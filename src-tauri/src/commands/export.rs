@@ -657,6 +657,10 @@ mod tests {
         let txt = build_export_document("T", "", "", body, &s);
         assert!(!txt.contains('|'), "the text export pads columns: {txt:?}");
         assert!(txt.contains("Send quote") && txt.contains("Alice"), "{txt:?}");
+
+        // The PDF draws from the same blocks.
+        let blocks: Vec<_> = sections("", "", body, &s).iter().flat_map(|(_, c)| c.blocks(true)).collect();
+        assert!(matches!(blocks.as_slice(), [Block::Table { rows, .. }] if rows.len() == 1), "{blocks:?}");
     }
 
     #[test]
