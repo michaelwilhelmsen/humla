@@ -10,762 +10,762 @@ msgstr ""
 #. Markdown example for a bullet list
 #: src/lib/slash.tsx
 msgid "- item"
-msgstr ""
+msgstr "- 项目"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "— pick a model —"
-msgstr ""
+msgstr "— 选择模型 —"
 
 #: src/components/provider/ModelDownloadCard.tsx
 msgid "· active"
-msgstr ""
+msgstr "· 使用中"
 
 #: src/components/ChatPanel.tsx
 msgid "· may omit part of this note"
-msgstr ""
+msgstr "· 可能遗漏这条笔记的部分内容"
 
 #: src/components/provider/useChatReadiness.ts
 msgid "“{model}” is an embedding model — pick a chat model above."
-msgstr ""
+msgstr "“{model}”是嵌入模型。请在上方选择聊天模型。"
 
 #: src/components/provider/useChatReadiness.ts
 msgid "“{model}” is an embedding model — pick a chat model in Settings → Chat."
-msgstr ""
+msgstr "“{model}”是嵌入模型。请在“设置”→“聊天”中选择聊天模型。"
 
 #: src/components/provider/useChatReadiness.ts
 msgid "“{model}” isn't installed on the server — run ollama pull {model}."
-msgstr ""
+msgstr "服务器上未安装“{model}”。请运行 ollama pull {model}。"
 
 #: src/components/provider/OllamaConnect.tsx
 msgid "\"{model}\" isn't on this server anymore — pick another model or <0>ollama pull {model}</0>."
-msgstr ""
+msgstr "“{model}”已不在此服务器上。请选择其他模型，或运行 <0>ollama pull {model}</0>。"
 
 #: src/components/provider/OllamaConnect.tsx
 msgid "\"{model}\" isn't on this server anymore — pick another model."
-msgstr ""
+msgstr "“{model}”已不在此服务器上。请选择其他模型。"
 
 #: src/components/provider/useChatReadiness.ts
 msgid "“{model}” isn't one of the models the local server lists — pick another above."
-msgstr ""
+msgstr "“{model}”不在本地服务器列出的模型中。请在上方另选一个。"
 
 #: src/components/provider/useChatReadiness.ts
 msgid "“{model}” isn't one of the models the local server lists — pick another in Settings → Chat."
-msgstr ""
+msgstr "“{model}”不在本地服务器列出的模型中。请在“设置”→“聊天”中另选一个。"
 
 #. "(conflict copy)" is the suffix on the copy's title, which stays in English
 #: src/lib/store.ts
 msgid "\"{title}\" changed on the server — your unsynced edits were saved as a \"(conflict copy)\" note."
-msgstr ""
+msgstr "“{title}”已在服务器上更改，你未同步的编辑已另存为“(conflict copy)”笔记。"
 
 #: src/pages/Note.tsx
 msgid "(deleted prompt)"
-msgstr ""
+msgstr "（已删除的提示词）"
 
 #: src/components/NoteAccess.tsx
 msgid "(you)"
-msgstr ""
+msgstr "（你）"
 
 #. placeholder {0}: locked.length
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "{0, plural, one {{lockedNames} requires two-factor authentication. Turn it on to open it.} other {{lockedNames} require two-factor authentication. Turn it on to open them.}}"
-msgstr ""
+msgstr "{0, plural, other {{lockedNames} 要求开启双重验证。开启后即可打开。}}"
 
 #. placeholder {0}: requiredBy.length
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "{0, plural, one {{requiredNames} requires it, so it stays on while you're a member.} other {{requiredNames} require it, so it stays on while you're a member.}}"
-msgstr ""
+msgstr "{0, plural, other {{requiredNames} 要求开启，因此在你作为成员期间它将保持开启。}}"
 
 #. placeholder {0}: thinkingStream.length
 #: src/pages/Note.tsx
 msgid "{0, plural, one {# char} other {# chars}}"
-msgstr ""
+msgstr "{0, plural, other {# 个字符}}"
 
 #. placeholder {0}: d.chunks
 #. placeholder {0}: diag.chunks
 #: src/components/RecordingBar.tsx
 #: src/pages/Note.tsx
 msgid "{0, plural, one {# chunk} other {# chunks}}"
-msgstr ""
+msgstr "{0, plural, other {# 个分段}}"
 
 #. placeholder {0}: invites.length
 #: src/components/WorkspaceSwitcher.tsx
 msgid "{0, plural, one {# invitation} other {# invitations}}"
-msgstr ""
+msgstr "{0, plural, other {# 个邀请}}"
 
 #. placeholder {0}: stats.notes
 #. placeholder {1}: formatBytes(stats.bytes)
 #: src/pages/settings/tabs/Recording.tsx
 msgid "{0, plural, one {# note} other {# notes}} · {1}. Transcripts stay."
-msgstr ""
+msgstr "{0, plural, other {# 条笔记}} · {1}。转录会保留。"
 
 #. placeholder {0}: note.shared_with.length + 1
 #. placeholder {0}: people.length
 #: src/components/NoteCard.tsx
 #: src/lib/noteAccess.ts
 msgid "{0, plural, one {# person} other {# people}}"
-msgstr ""
+msgstr "{0, plural, other {# 人}}"
 
 #. placeholder {0}: stale.count
 #: src/pages/settings/tabs/Chat.tsx
 msgid "{0, plural, one {# recording uses an older index. Chat can't tell who spoke in it.} other {# recordings use an older index. Chat can't tell who spoke in them.}}"
-msgstr ""
+msgstr "{0, plural, other {# 个录音使用的是旧版索引。聊天无法分辨其中谁在说话。}}"
 
 #. placeholder {0}: draft.hidden
 #: src/pages/settings/tabs/Templates.tsx
 msgid "{0, plural, one {Also offered in # department you're not in.} other {Also offered in # departments you're not in.}}"
-msgstr ""
+msgstr "{0, plural, other {同时适用于你不在其中的 # 个部门。}}"
 
 #. placeholder {0}: cleanAgain.edited
 #: src/pages/Note.tsx
 msgid "{0, plural, one {Clean again replaces the paragraph you edited.} other {Clean again replaces the # paragraphs you edited.}}"
-msgstr ""
+msgstr "{0, plural, other {重新整理会替换你编辑过的 # 个段落。}}"
 
 #. placeholder {0}: confirmDelete?.length ?? 0
 #. placeholder {1}: folder.name
 #. placeholder {2}: folder.name
 #: src/components/Sidebar.tsx
 msgid "{0, plural, one {Delete “{1}”? Its notes move out of the folder, but its chat conversation is deleted for good.} other {Delete “{2}”? Its notes move out of the folder, but its # chat conversations are deleted for good.}}"
-msgstr ""
+msgstr "{0, plural, =1 {要删除“{1}”吗？其中的笔记会移出文件夹，但它的聊天对话将被永久删除。} other {要删除“{2}”吗？其中的笔记会移出文件夹，但它的 # 个聊天对话将被永久删除。}}"
 
 #. placeholder {0}: stats.files
 #: src/pages/settings/tabs/Recording.tsx
 msgid "{0, plural, one {Delete # file} other {Delete # files}}"
-msgstr ""
+msgstr "{0, plural, other {删除 # 个文件}}"
 
 #. placeholder {0}: state.count
 #: src/pages/settings/tabs/Chat.tsx
 msgid "{0, plural, one {Index rebuilt across # note ✓} other {Index rebuilt across # notes ✓}}"
-msgstr ""
+msgstr "{0, plural, other {已为 # 条笔记重建索引 ✓}}"
 
 #. placeholder {0}: selected.size
 #: src/components/NoteSelection.tsx
 msgid "{0, plural, one {Move # note to Trash? You can restore it later.} other {Move # notes to Trash? You can restore them later.}}"
-msgstr ""
+msgstr "{0, plural, other {要将 # 条笔记移到废纸篓吗？你之后可以恢复。}}"
 
 #. placeholder {0}: o.name
 #: src/pages/settings/tabs/Vocabulary.tsx
 msgid "{0} requires two-factor authentication to edit its terms. Set it up in Settings → Account."
-msgstr ""
+msgstr "{0} 要求开启双重验证才能编辑其术语。请在“设置”→“账户”中设置。"
 
 #. placeholder {0}: usage.used
 #. placeholder {1}: usage.cap
 #: src/components/ChatPanel.tsx
 msgid "{0}/{1} turns"
-msgstr ""
+msgstr "{0}/{1} 轮"
 
 #. placeholder {0}: usage.used
 #. placeholder {1}: usage.cap
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "{0}/{1} turns this period."
-msgstr ""
+msgstr "本周期已用 {0}/{1} 轮。"
 
 #: src/pages/settings/components/RenameYouRow.tsx
 msgid "{count, plural, one {# recording labels your side of the call \"{YOU_LABEL}\".} other {# recordings label your side of the call \"{YOU_LABEL}\".}}"
-msgstr ""
+msgstr "{count, plural, other {# 个录音将你这一方标为“{YOU_LABEL}”。}}"
 
 #: src/components/ChatPanel.tsx
 msgid "{count, plural, one {Read a note} other {Read # notes}}"
-msgstr ""
+msgstr "{count, plural, other {阅读了 # 条笔记}}"
 
 #: src/components/BulkActionBar.tsx
 msgid "{count} selected"
-msgstr ""
+msgstr "已选择 {count} 项"
 
 #: src/components/Sidebar.tsx
 msgid "{deleteError} — the folder was left alone."
-msgstr ""
+msgstr "{deleteError}。文件夹未作改动。"
 
 #: src/lib/crossNoteRename.ts
 msgid "{done, plural, one {Renamed in # note} other {Renamed in # notes}}"
-msgstr ""
+msgstr "{done, plural, other {已在 # 条笔记中重命名}}"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "{embedModel} didn't answer at {embedUrl} — chat searches by keyword only."
-msgstr ""
+msgstr "{embedModel} 在 {embedUrl} 没有响应，聊天仅按关键词搜索。"
 
 #: src/pages/settings/useSettings.ts
 msgid "{engineLabel} model deleted"
-msgstr ""
+msgstr "{engineLabel} 模型已删除"
 
 #: src/pages/settings/useSettings.ts
 msgid "{engineLabel} model downloaded"
-msgstr ""
+msgstr "{engineLabel} 模型已下载"
 
 #: src/lib/noteAccess.ts
 msgid "{first}, {second}"
-msgstr ""
+msgstr "{first}、{second}"
 
 #: src/lib/sessions.ts
 msgid "{h} h"
-msgstr ""
+msgstr "{h} 小时"
 
 #: src/lib/sessions.ts
 msgid "{h} h {m} min"
-msgstr ""
+msgstr "{h} 小时 {m} 分钟"
 
 #: src/pages/Note.tsx
 msgid "{holderName} is recording this note"
-msgstr ""
+msgstr "{holderName} 正在为这条笔记录音"
 
 #: src/components/provider/ProviderKeyCard.tsx
 msgid "{label} API key"
-msgstr ""
+msgstr "{label} API 密钥"
 
 #: src/pages/settings/useSettings.ts
 msgid "{label} downloaded"
-msgstr ""
+msgstr "{label} 已下载"
 
 #: src/pages/settings/useSettings.ts
 msgid "{label} downloaded."
-msgstr ""
+msgstr "{label} 已下载。"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "{left, plural, one {# left. Each works once.} other {# left. Each works once.}}"
-msgstr ""
+msgstr "{left, plural, other {剩余 # 个。每个仅可使用一次。}}"
 
 #: src/pages/settings/components/ProviderConfigForm.tsx
 msgid "{localModelId} (not downloaded)"
-msgstr ""
+msgstr "{localModelId}（未下载）"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "{lockedName} requires two-factor authentication before you can open it. Turn it on under Two-factor authentication, above."
-msgstr ""
+msgstr "{lockedName} 要求开启双重验证后才能打开。请在上方的“双重验证”中开启。"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "{m} (16 GB Macs)"
-msgstr ""
+msgstr "{m}（16 GB 的 Mac）"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "{m} (recommended)"
-msgstr ""
+msgstr "{m}（推荐）"
 
 #: src/lib/sessions.ts
 msgid "{m} min"
-msgstr ""
+msgstr "{m} 分钟"
 
 #: src/lib/sessions.ts
 msgid "{m} min {s} s"
-msgstr ""
+msgstr "{m} 分钟 {s} 秒"
 
 #: src/components/NoteAccess.tsx
 msgid "{memberCount, plural, one {# person} other {# people}}"
-msgstr ""
+msgstr "{memberCount, plural, other {# 人}}"
 
 #: src/components/RecordingBar.tsx
 #: src/pages/Note.tsx
 msgid "{micWord} {micSeconds}s · {sysWord} {sysSeconds}s · {chunkCount}"
-msgstr ""
+msgstr "{micWord} {micSeconds} 秒 · {sysWord} {sysSeconds} 秒 · {chunkCount}"
 
 #: src/lib/speakerCount.ts
 msgid "{n, plural, one {# speaker} other {# speakers}}"
-msgstr ""
+msgstr "{n, plural, other {# 位说话人}}"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "{name} (copy)"
-msgstr ""
+msgstr "{name}（副本）"
 
 #: src/lib/orgInvites.ts
 msgid "{name} sets no policies on this Mac."
-msgstr ""
+msgstr "{name} 未在这台 Mac 上设置任何策略。"
 
 #: src/lib/orgInvites.ts
 msgid "{name}'s policies will apply to Humla on this Mac:"
-msgstr ""
+msgstr "{name} 的策略将适用于这台 Mac 上的 Humla："
 
 #: src/lib/orgInvites.ts
 msgid "{name}'s policies will apply to Humla on this Mac. They can keep AI processing on this Mac, turn off keeping recorded audio, and delete notes after a set time."
-msgstr ""
+msgstr "{name} 的策略将适用于这台 Mac 上的 Humla。这些策略可以让 AI 处理留在这台 Mac 上、关闭“保留录音”，以及在设定时间后删除笔记。"
 
 #: src/components/OrgAudioNotice.tsx
 msgid "{org} doesn't allow stored audio. Audio of its notes on this Mac will be deleted."
-msgstr ""
+msgstr "{org} 不允许存储音频。这台 Mac 上其笔记的音频将被删除。"
 
 #: src/components/OrgAudioNotice.tsx
 msgid "{org} doesn't allow stored audio. Audio on this Mac will be deleted."
-msgstr ""
+msgstr "{org} 不允许存储音频。这台 Mac 上的音频将被删除。"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "{orgName} requires two-factor authentication to edit its templates. Set it up in Settings → Account."
-msgstr ""
+msgstr "{orgName} 要求开启双重验证才能编辑其模板。请在“设置”→“账户”中设置。"
 
 #: src/pages/settings/tabs/Vocabulary.tsx
 msgid "{orgName} terms"
-msgstr ""
+msgstr "{orgName} 的术语"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "{others, plural, one {# department} other {# departments}}"
-msgstr ""
+msgstr "{others, plural, other {# 个部门}}"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "{others, plural, one {# other department} other {# other departments}}"
-msgstr ""
+msgstr "{others, plural, other {其他 # 个部门}}"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "{pending, plural, one {# note isn’t embedded with {model} yet. Chat finds it by keyword only until then.} other {# notes aren’t embedded with {model} yet. Chat finds them by keyword only until then.}}"
-msgstr ""
+msgstr "{pending, plural, other {# 条笔记尚未用 {model} 嵌入。在此之前，聊天只能按关键词找到它们。}}"
 
 #: src/pages/Note.tsx
 msgid "{pendingTakes, plural, one {One recording hasn't been transcribed yet.} other {# recordings haven't been transcribed yet.}}"
-msgstr ""
+msgstr "{pendingTakes, plural, other {有 # 个录音片段尚未转录。}}"
 
 #: src/components/FindBar.tsx
 msgid "{position} of {total}"
-msgstr ""
+msgstr "第 {position} 个，共 {total} 个"
 
 #. Which unit of how many a step is on
 #: src/components/RecordingBar.tsx
 msgid "{position}/{count}"
-msgstr ""
+msgstr "{position}/{count}"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "{price}/mo"
-msgstr ""
+msgstr "{price}/月"
 
 #: src/lib/sessions.ts
 msgid "{s} s"
-msgstr ""
+msgstr "{s} 秒"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "{seatPrice} per seat/mo after a 14-day free trial · cancel anytime"
-msgstr ""
+msgstr "14 天免费试用后每个席位 {seatPrice}/月 · 可随时取消"
 
 #: src/components/NoteGrid.tsx
 msgid "{shown} of {total}"
-msgstr ""
+msgstr "{shown}/{total}"
 
 #: src/pages/Note.tsx
 msgid "{speaker} — click to reassign"
-msgstr ""
+msgstr "{speaker}：点击重新分配"
 
 #: src/components/provider/useProviderKey.ts
 msgid "{status}: unknown error"
-msgstr ""
+msgstr "{status}：未知错误"
 
 #: src/pages/settings/tabs/About.tsx
 msgid "{tapsLeft, plural, one {# more tap to enable developer mode} other {# more taps to enable developer mode}}"
-msgstr ""
+msgstr "{tapsLeft, plural, other {再点按 # 次即可启用开发者模式}}"
 
 #: src/pages/Home.tsx
 msgid "{total, plural, one {# note} other {# notes}}, {summarized} summarized"
-msgstr ""
+msgstr "{total, plural, other {# 条笔记}}，{summarized} 条已生成摘要"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "{without, plural, one {Only members with two-factor authentication can open this workspace. # member doesn't have it yet and would lose access until they set it up.} other {Only members with two-factor authentication can open this workspace. # members don't have it yet and would lose access until they set it up.}}"
-msgstr ""
+msgstr "{without, plural, other {只有开启双重验证的成员才能打开这个工作区。有 # 位成员尚未开启，在设置之前将无法访问。}}"
 
 #: src/components/provider/CustomEndpoint.tsx
 #: src/components/provider/ProviderKeyCard.tsx
 #: src/pages/onboarding/steps/Summary.tsx
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "•••••••• stored"
-msgstr ""
+msgstr "•••••••• 已存储"
 
 #: src/pages/settings/components/PerLanguageOverrides.tsx
 msgid "+ Add language override"
-msgstr ""
+msgstr "+ 添加语言覆盖设置"
 
 #: src/pages/Note.tsx
 msgid "<0>{holderName}</0> is recording this note. Only one person can record a shared note at a time — the transcript will sync here when they stop."
-msgstr ""
+msgstr "<0>{holderName}</0> 正在为这条笔记录音。共享笔记同一时间只能由一人录音，对方停止后，转录会同步到这里。"
 
 #: src/components/NemotronOffer.tsx
 msgid "<0>Nemotron 3</0> is better at telling voices apart, especially when several people share a microphone."
-msgstr ""
+msgstr "<0>Nemotron 3</0> 更擅长区分不同的声音，尤其是多人共用一个麦克风时。"
 
 #. Markdown example for a quote
 #: src/lib/slash.tsx
 msgid "> quote"
-msgstr ""
+msgstr "> 引用"
 
 #: src/lib/presets.ts
 msgid "1:1 conversation"
-msgstr ""
+msgstr "一对一对话"
 
 #. Markdown example for a numbered list
 #: src/lib/slash.tsx
 msgid "1. item"
-msgstr ""
+msgstr "1. 项目"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/settings/tabs/Account.tsx
 msgid "14-day free trial · cancel anytime"
-msgstr ""
+msgstr "14 天免费试用 · 可随时取消"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "193 MB. Setup takes about 2 minutes, once."
-msgstr ""
+msgstr "193 MB。只需配置一次，约 2 分钟。"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "22 MB. Setup takes 20–30 s."
-msgstr ""
+msgstr "22 MB。配置需要 20–30 秒。"
 
 #. Badge: this member uses two-factor authentication
 #: src/pages/settings/tabs/Organization.tsx
 msgid "2FA"
-msgstr ""
+msgstr "双重验证"
 
 #: src/pages/settings/components/HotkeyField.tsx
 msgid "A global shortcut needs ⌘, ⌃ or ⌥ — otherwise it would swallow that key in every app."
-msgstr ""
+msgstr "全局快捷键需要包含 ⌘、⌃ 或 ⌥，否则它会在所有 App 中吞掉该按键。"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "A payment for this workspace didn't go through, so it's read-only for everyone in it until the payment method is updated."
-msgstr ""
+msgstr "这个工作区的一笔付款未成功，因此在更新付款方式之前，工作区对所有成员只读。"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "A payment for this workspace didn't go through."
-msgstr ""
+msgstr "这个工作区的一笔付款未能完成。"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "A payment for this workspace didn't go through. Update your payment method to keep syncing and editing active for everyone in it."
-msgstr ""
+msgstr "此工作区的一笔付款未成功。请更新付款方式，以便工作区中的每个人都能继续同步和编辑。"
 
 #: src/pages/Note.tsx
 msgid "a workspace"
-msgstr ""
+msgstr "某个工作区"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "A workspace is read-only until its plan is live — nothing syncs and nobody can edit. This unlocks it for everyone in it."
-msgstr ""
+msgstr "工作区在方案生效前为只读：不会同步，任何人都无法编辑。这会为其中的所有人解锁。"
 
 #: src/components/OrgInviteCard.tsx
 msgid "Accept"
-msgstr ""
+msgstr "接受"
 
 #: src/components/Sidebar.tsx
 #: src/pages/settings/sections.ts
 #: src/pages/settings/tabs/Account.tsx
 msgid "Account"
-msgstr ""
+msgstr "账户"
 
 #. Example company name
 #. Placeholder: an example workspace name
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Acme Inc"
-msgstr ""
+msgstr "示例公司"
 
 #: src/lib/chatPrompts.ts
 msgid "Action items"
-msgstr ""
+msgstr "行动项"
 
 #. Beside a workspace's name
 #: src/components/NewWorkspaceModal.tsx
 msgid "active"
-msgstr ""
+msgstr "已生效"
 
 #. A workspace's plan status
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Active"
-msgstr ""
+msgstr "已生效"
 
 #: src/pages/settings/components/PerLanguageOverrides.tsx
 #: src/pages/settings/tabs/Vocabulary.tsx
 msgid "Add"
-msgstr ""
+msgstr "添加"
 
 #: src/pages/settings/tabs/Vocabulary.tsx
 msgid "Add a term"
-msgstr ""
+msgstr "添加术语"
 
 #: src/pages/settings/tabs/Vocabulary.tsx
 msgid "Add a term for {orgName}"
-msgstr ""
+msgstr "为 {orgName} 添加术语"
 
 #: src/pages/settings/components/LocalModelManager.tsx
 msgid "Add as {overrideLanguage} override"
-msgstr ""
+msgstr "添加为{overrideLanguage}覆盖设置"
 
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "Add header"
-msgstr ""
+msgstr "添加标头"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Add member by email"
-msgstr ""
+msgstr "通过电子邮件添加成员"
 
 #: src/components/NoteAccess.tsx
 msgid "Add people"
-msgstr ""
+msgstr "添加人员"
 
 #: src/components/NoteAccess.tsx
 msgid "Add people from {workspace}"
-msgstr ""
+msgstr "从 {workspace} 添加人员"
 
 #: src/components/WorkspaceSwitcher.tsx
 msgid "Add team"
-msgstr ""
+msgstr "添加团队"
 
 #: src/components/provider/useChatReadiness.ts
 msgid "Add the custom endpoint's base URL above."
-msgstr ""
+msgstr "请在上方添加自定义端点的基础 URL。"
 
 #: src/components/provider/useChatReadiness.ts
 msgid "Add the custom endpoint's base URL in Settings → Chat."
-msgstr ""
+msgstr "请在“设置”→“聊天”中添加自定义端点的基础 URL。"
 
 #: src/pages/settings/tabs/Integrations.tsx
 msgid "Add this to <0>~/.codex/config.toml</0>."
-msgstr ""
+msgstr "将以下内容添加到 <0>~/.codex/config.toml</0>。"
 
 #: src/components/provider/useChatReadiness.ts
 msgid "Add your {providerLabel} key above to use chat."
-msgstr ""
+msgstr "在上方添加你的 {providerLabel} 密钥即可使用聊天。"
 
 #: src/components/provider/useChatReadiness.ts
 msgid "Add your {providerLabel} key in Settings → Chat to use chat."
-msgstr ""
+msgstr "在“设置”→“聊天”中添加你的 {providerLabel} 密钥即可使用聊天。"
 
 #. Beside an email: they are now in the workspace
 #: src/components/NewWorkspaceModal.tsx
 msgid "added"
-msgstr ""
+msgstr "已添加"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Added {email} to the workspace — they've been notified by email."
-msgstr ""
+msgstr "已将 {email} 添加到工作区，并已通过邮件通知对方。"
 
 #. placeholder {0}: w.name
 #: src/lib/store.ts
 msgid "Added to \"{0}\""
-msgstr ""
+msgstr "已添加到“{0}”"
 
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "Adds Send to webhook… to each note’s ⋯ menu. A note is sent only when you send it."
-msgstr ""
+msgstr "在每条笔记的 ⋯ 菜单中添加“发送到 Webhook…”。笔记只会在你发送时才发送。"
 
 #. A workspace role
 #: src/lib/cloud.ts
 msgid "Admin"
-msgstr ""
+msgstr "管理员"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Advanced"
-msgstr ""
+msgstr "高级"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "After a recording, a model from your summary provider writes a clean read of the transcript: filler words, stutters and false starts gone, broken grammar mended. The Transcript tab shows it as Clean; Verbatim keeps every word as it was said."
-msgstr ""
+msgstr "录音结束后，来自你的摘要服务提供商的模型会写出一份整理过的转录：去掉填充词、口吃和说错重来的部分，并修正不通顺的语法。“转录”标签页将其显示为“整理版”；“逐字稿”保留说出的每一个字。"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "AI Chat"
-msgstr ""
+msgstr "AI 聊天"
 
 #: src/lib/orgPolicy.ts
 msgid "AI processing"
-msgstr ""
+msgstr "AI 处理"
 
 #: src/pages/onboarding/steps/Done.tsx
 msgid "AI Summary"
-msgstr ""
+msgstr "AI 摘要"
 
 #: src/pages/Chat.tsx
 msgid "All members"
-msgstr ""
+msgstr "所有成员"
 
 #: src/components/NoteAccess.tsx
 msgid "All members can find and open it"
-msgstr ""
+msgstr "所有成员都可以找到并打开"
 
 #: src/components/ChatPanel.tsx
 #: src/components/Sidebar.tsx
 #: src/lib/noteListParams.ts
 #: src/pages/AllNotes.tsx
 msgid "All notes"
-msgstr ""
+msgstr "所有笔记"
 
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Allow microphone"
-msgstr ""
+msgstr "允许使用麦克风"
 
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Allow microphone access to continue — Humla can't record without it."
-msgstr ""
+msgstr "请允许麦克风访问以继续，没有它 Humla 无法录音。"
 
 #: src/components/MeetingNotice.tsx
 #: src/pages/onboarding/steps/Meetings.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Allow notifications"
-msgstr ""
+msgstr "允许通知"
 
 #: src/components/SystemAudioOffer.tsx
 msgid "Allow system audio"
-msgstr ""
+msgstr "允许系统音频"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 #: src/pages/settings/tabs/Account.tsx
 msgid "Already have an account? Sign in"
-msgstr ""
+msgstr "已有账户？登录"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Also used for chat."
-msgstr ""
+msgstr "也用于聊天。"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Also used for chat. Optional."
-msgstr ""
+msgstr "也用于聊天。可选。"
 
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Also used for titles."
-msgstr ""
+msgstr "也用于生成标题。"
 
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Also used for titles. The endpoint's own defaults apply."
-msgstr ""
+msgstr "也用于生成标题。使用端点自身的默认设置。"
 
 #: src/pages/onboarding/TelemetryNotice.tsx
 msgid "Anonymous setup counters are off"
-msgstr ""
+msgstr "匿名配置计数已关闭"
 
 #: src/pages/onboarding/TelemetryNotice.tsx
 msgid "Anonymous setup counters are on"
-msgstr ""
+msgstr "匿名配置计数已开启"
 
 #: src/pages/Note.tsx
 msgid "Another note is recording"
-msgstr ""
+msgstr "另一条笔记正在录音"
 
 #: src/pages/Note.tsx
 msgid "another workspace"
-msgstr ""
+msgstr "另一个工作区"
 
 #: src/components/ChatPanel.tsx
 #: src/pages/Chat.tsx
 msgid "Answering with {model} ({provider}) — change it in Settings → Chat"
-msgstr ""
+msgstr "正在使用 {model}（{provider}）回答，可在“设置”→“聊天”中更改"
 
 #: src/components/ChatPanel.tsx
 #: src/components/NoteFilters.tsx
 msgid "Any client"
-msgstr ""
+msgstr "任何客户"
 
 #: src/components/NoteFilters.tsx
 msgid "Any status"
-msgstr ""
+msgstr "任何状态"
 
 #: src/pages/settings/tabs/Integrations.tsx
 msgid "Any stdio MCP client can run the same command. It reads your current workspace, whether or not Humla is open."
-msgstr ""
+msgstr "任何 stdio MCP 客户端都可以运行同一命令。无论 Humla 是否打开，它都会读取你当前的工作区。"
 
 #: src/components/ChatPanel.tsx
 #: src/components/NoteFilters.tsx
 msgid "Anyone"
-msgstr ""
+msgstr "任何人"
 
 #: src/components/ChatPanel.tsx
 msgid "Anyone speaking"
-msgstr ""
+msgstr "任何说话人"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Anyone you add can read and write the workspace's notes."
-msgstr ""
+msgstr "你添加的任何人都可以读写这个工作区的笔记。"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Anyone you add can read and write the workspace's notes. Each member is a seat on the next invoice, prorated."
-msgstr ""
+msgstr "你添加的任何人都可以读写这个工作区的笔记。每位成员在下一张账单中计为一个席位，按比例计费。"
 
 #: src/components/NoteAccess.tsx
 msgid "Anyone you remove loses their copy on their next sync."
-msgstr ""
+msgstr "你移除的任何人会在下次同步时失去其副本。"
 
 #: src/pages/settings/tabs/Integrations.tsx
 msgid "Anything else"
-msgstr ""
+msgstr "其他"
 
 #: src/components/provider/CustomEndpoint.tsx
 msgid "API key"
-msgstr ""
+msgstr "API 密钥"
 
 #: src/pages/settings/tabs/General.tsx
 msgid "Appearance"
-msgstr ""
+msgstr "外观"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Applies from the next recording or re-diarize."
-msgstr ""
+msgstr "从下一次录音或重新识别说话人时生效。"
 
 #: src/lib/orgInvites.ts
 msgid "as admin"
-msgstr ""
+msgstr "作为管理员"
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Ask {ownerName} to re-enter it."
-msgstr ""
+msgstr "请 {ownerName} 重新输入。"
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Ask {ownerName} to turn it on."
-msgstr ""
+msgstr "请 {ownerName} 开启。"
 
 #: src/components/ChatPanel.tsx
 msgid "Ask about your notes"
-msgstr ""
+msgstr "询问你的笔记"
 
 #: src/components/ChatPanel.tsx
 msgid "Ask about your notes…"
-msgstr ""
+msgstr "询问你的笔记…"
 
 #: src/components/ChatPanel.tsx
 msgid "Ask anything about your notes."
-msgstr ""
+msgstr "关于你的笔记，尽管问。"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Ask the workspace owner to subscribe."
-msgstr ""
+msgstr "请工作区所有者订阅。"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Ask the workspace owner to update the payment method."
-msgstr ""
+msgstr "请工作区所有者更新付款方式。"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Ask your workspace admin to add {email} — workspaces you're added to appear automatically. You can finish setup now."
-msgstr ""
+msgstr "请让工作区管理员添加 {email}，你被添加到的工作区会自动显示。你现在可以先完成配置。"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Ask your workspace admin to add your email — workspaces you're added to appear automatically. You can finish setup now."
-msgstr ""
+msgstr "请让工作区管理员添加你的电子邮件地址，你被添加到的工作区会自动显示。你现在可以先完成配置。"
 
 #: src/components/ChatPanel.tsx
 msgid "Assistant:"
-msgstr ""
+msgstr "助手："
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/onboarding/steps/Cloud.tsx
 #: src/pages/settings/tabs/Account.tsx
 msgid "At least 8 characters"
-msgstr ""
+msgstr "至少 8 个字符"
 
 #. File type filter in the import dialog
 #: src/components/Sidebar.tsx
 msgid "Audio"
-msgstr ""
+msgstr "音频"
 
 #: src/pages/Note.tsx
 msgid "Audio ({audioCount})"
-msgstr ""
+msgstr "音频（{audioCount}）"
 
 #: src/pages/SaveAudioModal.tsx
 msgid "Audio format"
-msgstr ""
+msgstr "音频格式"
 
 #: src/pages/Note.tsx
 msgid "Audio not stored on this device."
-msgstr ""
+msgstr "音频未存储在此设备上。"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Audio retention"
-msgstr ""
+msgstr "音频保留期限"
 
 #: src/components/TwoFactorCodeForm.tsx
 msgid "Authentication code"
-msgstr ""
+msgstr "验证码"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Authenticator app"
-msgstr ""
+msgstr "验证器 App"
 
 #: src/components/ChatPanel.tsx
 msgid "Author"
-msgstr ""
+msgstr "作者"
 
 #. Copilot model: let Copilot choose
 #. Speaker count: let diarization decide
@@ -775,97 +775,97 @@ msgstr ""
 #: src/lib/speakerCount.ts
 #: src/pages/Note.tsx
 msgid "Auto"
-msgstr ""
+msgstr "自动"
 
 #: src/lib/languages.ts
 #: src/pages/onboarding/steps/Done.tsx
 msgid "Auto-detect"
-msgstr ""
+msgstr "自动检测"
 
 #: src/components/TwoFactorCodeForm.tsx
 #: src/pages/onboarding/Onboarding.tsx
 msgid "Back"
-msgstr ""
+msgstr "返回"
 
 #: src/components/PlayerBar.tsx
 msgid "Back {SKIP_SECONDS} seconds"
-msgstr ""
+msgstr "后退 {SKIP_SECONDS} 秒"
 
 #: src/components/ReleaseNotes.tsx
 msgid "Back to Humla"
-msgstr ""
+msgstr "返回 Humla"
 
 #: src/pages/settings/tabs/About.tsx
 msgid "Back up <0>notes.sqlite</0> to move your library to another Mac."
-msgstr ""
+msgstr "备份 <0>notes.sqlite</0> 即可将你的资料库移到另一台 Mac。"
 
 #: src/pages/settings/types.ts
 msgid "Balanced — good speed and accuracy"
-msgstr ""
+msgstr "均衡：速度和准确度兼顾"
 
 #: src/components/provider/CustomEndpoint.tsx
 msgid "Base URL"
-msgstr ""
+msgstr "基础 URL"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Better summaries. Sends the transcript to OpenAI."
-msgstr ""
+msgstr "摘要更好。会将转录发送给 OpenAI。"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Billing"
-msgstr ""
+msgstr "账单"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Billing opens Stripe in your browser. This updates itself when you're done."
-msgstr ""
+msgstr "账单会在浏览器中打开 Stripe。完成后这里会自动更新。"
 
 #: src/lib/presets.ts
 msgid "Brainstorm"
-msgstr ""
+msgstr "头脑风暴"
 
 #: src/components/ChatPanel.tsx
 msgid "Browsed your notes"
-msgstr ""
+msgstr "已浏览你的笔记"
 
 #: src/components/ChatPanel.tsx
 msgid "Browsing your notes…"
-msgstr ""
+msgstr "正在浏览你的笔记…"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Built-in"
-msgstr ""
+msgstr "内置"
 
 #: src/lib/slash.tsx
 msgid "Bullet list"
-msgstr ""
+msgstr "项目符号列表"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Can create and edit notes."
-msgstr ""
+msgstr "可以创建和编辑笔记。"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Can manage members and settings."
-msgstr ""
+msgstr "可以管理成员和设置。"
 
 #: src/pages/Note.tsx
 msgid "Can't record — microphone permission isn't granted yet. Grant it in Settings."
-msgstr ""
+msgstr "无法录音：尚未授予麦克风权限。请在设置中授予。"
 
 #: src/pages/Note.tsx
 msgid "Can't record — no API key stored for {provider}. Add one in Settings → Transcription."
-msgstr ""
+msgstr "无法录音：没有为 {provider} 存储 API 密钥。请在“设置”→“转录”中添加。"
 
 #: src/pages/Note.tsx
 msgid "Can't record — the selected transcription model ({model}) isn't downloaded. Download it in Settings → Transcription."
-msgstr ""
+msgstr "无法录音：所选转录模型（{model}）尚未下载。请在“设置”→“转录”中下载。"
 
 #: src/pages/Note.tsx
 msgid "Can't record yet — the transcription model ({model}) is still downloading. Try again when it finishes."
-msgstr ""
+msgstr "暂时无法录音：转录模型（{model}）仍在下载。下载完成后再试。"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Can't scan it? Enter this key instead:"
-msgstr ""
+msgstr "无法扫描？改为输入此密钥："
 
 #: src/components/BulkActionBar.tsx
 #: src/components/ChatConversations.tsx
@@ -888,20 +888,20 @@ msgstr ""
 #: src/pages/settings/tabs/Recording.tsx
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Cancel"
-msgstr ""
+msgstr "取消"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Cancel anytime"
-msgstr ""
+msgstr "可随时取消"
 
 #. A workspace's plan status
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Canceled"
-msgstr ""
+msgstr "已取消"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Change server"
-msgstr ""
+msgstr "更改服务器"
 
 #. Navigation: chat with your notes
 #: src/components/Sidebar.tsx
@@ -909,311 +909,311 @@ msgstr ""
 #: src/pages/Note.tsx
 #: src/pages/settings/sections.ts
 msgid "Chat"
-msgstr ""
+msgstr "聊天"
 
 #: src/components/Sidebar.tsx
 msgid "Chat about this folder"
-msgstr ""
+msgstr "就这个文件夹聊天"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Chat across everyone's notes, not just your own"
-msgstr ""
+msgstr "在所有人的笔记中聊天，而不仅是你自己的"
 
 #: src/components/ChatHistoryControls.tsx
 msgid "Chat history"
-msgstr ""
+msgstr "聊天记录"
 
 #: src/components/ChatPanel.tsx
 msgid "Chat isn't activated for this workspace yet — ask {ownerName}."
-msgstr ""
+msgstr "这个工作区尚未启用聊天，请联系 {ownerName}。"
 
 #: src/components/ChatPanel.tsx
 msgid "Chat isn't activated for this workspace yet — ask the workspace owner."
-msgstr ""
+msgstr "这个工作区尚未启用聊天，请联系工作区所有者。"
 
 #: src/components/ChatPanel.tsx
 msgid "Chat messages"
-msgstr ""
+msgstr "聊天消息"
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Chat over this workspace's shared meeting history."
-msgstr ""
+msgstr "基于这个工作区共享的会议记录聊天。"
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Chat runs on {setByName}'s workspace key."
-msgstr ""
+msgstr "聊天使用 {setByName} 设置的工作区密钥运行。"
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Chat runs on Humla's managed key."
-msgstr ""
+msgstr "聊天使用 Humla 的托管密钥运行。"
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Chat runs on this workspace's OpenAI key."
-msgstr ""
+msgstr "聊天使用这个工作区的 OpenAI 密钥运行。"
 
 #: src/components/ChatPanel.tsx
 msgid "Chat scope"
-msgstr ""
+msgstr "聊天范围"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Chat search index"
-msgstr ""
+msgstr "聊天搜索索引"
 
 #: src/components/ChatPanel.tsx
 msgid "Chatting in {workspaceName} · visible to members"
-msgstr ""
+msgstr "正在 {workspaceName} 中聊天 · 成员可见"
 
 #: src/pages/settings/tabs/About.tsx
 msgid "Checked on launch, or from <0>Humla → Check for Updates…</0>."
-msgstr ""
+msgstr "启动时检查，或通过 <0>Humla → 检查更新…</0> 检查。"
 
 #: src/components/ChatPanel.tsx
 msgid "Checking chat activation…"
-msgstr ""
+msgstr "正在检查聊天是否已启用…"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Checking for Ollama…"
-msgstr ""
+msgstr "正在检查 Ollama…"
 
 #: src/components/Updater.tsx
 msgid "Checking for updates…"
-msgstr ""
+msgstr "正在检查更新…"
 
 #: src/components/provider/CopilotCard.tsx
 #: src/components/provider/useCopilot.ts
 msgid "Checking GitHub Copilot…"
-msgstr ""
+msgstr "正在检查 GitHub Copilot…"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Checking the embedder…"
-msgstr ""
+msgstr "正在检查嵌入模型…"
 
 #: src/components/provider/useChatReadiness.ts
 msgid "Checking the local server…"
-msgstr ""
+msgstr "正在检查本地服务器…"
 
 #: src/pages/onboarding/steps/Done.tsx
 #: src/pages/settings/tabs/Chat.tsx
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Checking…"
-msgstr ""
+msgstr "正在检查…"
 
 #: src/components/provider/useChatReadiness.ts
 msgid "Choose a chat model above."
-msgstr ""
+msgstr "请在上方选择聊天模型。"
 
 #: src/components/provider/useChatReadiness.ts
 msgid "Choose a chat model in Settings → Chat."
-msgstr ""
+msgstr "请在“设置”→“聊天”中选择聊天模型。"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Choose a member…"
-msgstr ""
+msgstr "选择成员…"
 
 #: src/components/provider/OllamaConnect.tsx
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Choose a model…"
-msgstr ""
+msgstr "选择模型…"
 
 #: src/components/provider/ProviderKeyCard.tsx
 msgid "Claude summaries and chat."
-msgstr ""
+msgstr "Claude 摘要和聊天。"
 
 #. Transcript version: cleaned up
 #. Transcript version: cleaned up
 #: src/pages/ExportModal.tsx
 #: src/pages/Note.tsx
 msgid "Clean"
-msgstr ""
+msgstr "整理版"
 
 #: src/pages/Note.tsx
 msgid "Clean again"
-msgstr ""
+msgstr "重新整理"
 
 #: src/pages/Note.tsx
 msgid "Clean now"
-msgstr ""
+msgstr "立即整理"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Clean transcripts"
-msgstr ""
+msgstr "整理转录"
 
 #: src/pages/settings/components/CleanModelRow.tsx
 msgid "Cleaning model"
-msgstr ""
+msgstr "整理模型"
 
 #: src/pages/Note.tsx
 msgid "Cleaning…"
-msgstr ""
+msgstr "正在整理…"
 
 #: src/pages/Note.tsx
 msgid "Cleaning… {percent}%"
-msgstr ""
+msgstr "正在整理…{percent}%"
 
 #. Button: clears every filter
 #: src/components/ChatPanel.tsx
 #: src/components/NoteFilters.tsx
 msgid "Clear"
-msgstr ""
+msgstr "清除"
 
 #: src/components/NoMatches.tsx
 msgid "Clear filters"
-msgstr ""
+msgstr "清除筛选条件"
 
 #: src/components/NoMatches.tsx
 #: src/components/NoteFilters.tsx
 #: src/components/Sidebar.tsx
 msgid "Clear search"
-msgstr ""
+msgstr "清除搜索"
 
 #: src/components/NoteFilters.tsx
 msgid "Clear search “{query}”"
-msgstr ""
+msgstr "清除搜索“{query}”"
 
 #: src/components/Sidebar.tsx
 msgid "Clear search (Esc)"
-msgstr ""
+msgstr "清除搜索（Esc）"
 
 #: src/pages/onboarding/steps/Done.tsx
 msgid "Click a row to change it."
-msgstr ""
+msgstr "点击某一行即可更改。"
 
 #: src/pages/Note.tsx
 msgid "Click to edit"
-msgstr ""
+msgstr "点击编辑"
 
 #: src/pages/Note.tsx
 msgid "Click to play from here"
-msgstr ""
+msgstr "点击从此处播放"
 
 #: src/components/ChatPanel.tsx
 #: src/components/NoteFilters.tsx
 #: src/pages/Note.tsx
 msgid "Client"
-msgstr ""
+msgstr "客户"
 
 #: src/pages/Note.tsx
 msgid "Client name"
-msgstr ""
+msgstr "客户名称"
 
 #: src/lib/chatPrompts.ts
 msgid "Client status"
-msgstr ""
+msgstr "客户状态"
 
 #: src/components/NemotronOffer.tsx
 #: src/pages/SaveAudioModal.tsx
 msgid "Close"
-msgstr ""
+msgstr "关闭"
 
 #: src/components/FindBar.tsx
 #: src/pages/settings/SettingsDialog.tsx
 msgid "Close (Esc)"
-msgstr ""
+msgstr "关闭（Esc）"
 
 #: src/components/FindBar.tsx
 msgid "Close find"
-msgstr ""
+msgstr "关闭查找"
 
 #: src/pages/Note.tsx
 msgid "Close panel"
-msgstr ""
+msgstr "关闭面板"
 
 #: src/components/ReleaseNotes.tsx
 msgid "Close release notes"
-msgstr ""
+msgstr "关闭发布说明"
 
 #: src/pages/settings/SettingsDialog.tsx
 msgid "Close settings"
-msgstr ""
+msgstr "关闭设置"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Closing the window keeps Humla in the menu bar."
-msgstr ""
+msgstr "关闭窗口后，Humla 会保留在菜单栏中。"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Closing the window quits Humla."
-msgstr ""
+msgstr "关闭窗口即退出 Humla。"
 
 #. Where a summary runs: a cloud provider
 #: src/pages/Note.tsx
 msgid "Cloud"
-msgstr ""
+msgstr "云端"
 
 #: src/pages/settings/types.ts
 msgid "Cloud (Anthropic)"
-msgstr ""
+msgstr "云端（Anthropic）"
 
 #: src/pages/settings/types.ts
 msgid "Cloud (GitHub Copilot)"
-msgstr ""
+msgstr "云端（GitHub Copilot）"
 
 #: src/pages/settings/types.ts
 msgid "Cloud (OpenAI)"
-msgstr ""
+msgstr "云端（OpenAI）"
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Cloud API"
-msgstr ""
+msgstr "云端 API"
 
 #: src/components/provider/ProviderKeyCard.tsx
 msgid "Cloud transcription (whisper-1, gpt-4o-transcribe) and cloud summaries."
-msgstr ""
+msgstr "云端转录（whisper-1、gpt-4o-transcribe）和云端摘要。"
 
 #: src/components/Sidebar.tsx
 msgid "Collapse sidebar"
-msgstr ""
+msgstr "收起边栏"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Community-1 (clustering)"
-msgstr ""
+msgstr "Community-1（聚类）"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Community-1 clustering threshold"
-msgstr ""
+msgstr "Community-1 聚类阈值"
 
 #: src/lib/diarizeEngine.ts
 msgid "Compiling for the Neural Engine…"
-msgstr ""
+msgstr "正在为神经网络引擎编译…"
 
 #: src/components/provider/CustomEndpoint.tsx
 msgid "Completion"
-msgstr ""
+msgstr "补全"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Confirm transfer"
-msgstr ""
+msgstr "确认转让"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 #: src/pages/settings/tabs/Account.tsx
 msgid "Connect"
-msgstr ""
+msgstr "连接"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Connect to sync"
-msgstr ""
+msgstr "连接以同步"
 
 #: src/components/provider/OllamaConnect.tsx
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Connected"
-msgstr ""
+msgstr "已连接"
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Connected — {providerName}"
-msgstr ""
+msgstr "已连接：{providerName}"
 
 #: src/components/provider/ProviderKeyCard.tsx
 msgid "Connected ✓"
-msgstr ""
+msgstr "已连接 ✓"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/onboarding/steps/Cloud.tsx
 #: src/pages/settings/tabs/Account.tsx
 msgid "Connecting…"
-msgstr ""
+msgstr "正在连接…"
 
 #: src/pages/settings/sections.ts
 msgid "Content"
-msgstr ""
+msgstr "内容"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 #: src/pages/onboarding/steps/Language.tsx
@@ -1223,45 +1223,45 @@ msgstr ""
 #: src/pages/onboarding/steps/Transcription.tsx
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Continue"
-msgstr ""
+msgstr "继续"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Continue for now"
-msgstr ""
+msgstr "暂时继续"
 
 #: src/components/MicrosoftSignIn.tsx
 msgid "Continue in your browser…"
-msgstr ""
+msgstr "在浏览器中继续…"
 
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Continue without restarting"
-msgstr ""
+msgstr "继续，不重新启动"
 
 #: src/components/ChatConversations.tsx
 msgid "Conversation name"
-msgstr ""
+msgstr "对话名称"
 
 #: src/components/ChatConversations.tsx
 msgid "Conversations"
-msgstr ""
+msgstr "对话"
 
 #: src/components/CommandSnippet.tsx
 #: src/components/provider/CopilotCard.tsx
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Copied"
-msgstr ""
+msgstr "已拷贝"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Copied."
-msgstr ""
+msgstr "已拷贝。"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "Copilot CLI"
-msgstr ""
+msgstr "Copilot CLI"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "Copilot CLI download"
-msgstr ""
+msgstr "Copilot CLI 下载"
 
 #. Button: copies the command
 #: src/components/CommandSnippet.tsx
@@ -1269,263 +1269,263 @@ msgstr ""
 #: src/pages/onboarding/steps/Summary.tsx
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Copy"
-msgstr ""
+msgstr "拷贝"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "Copy code"
-msgstr ""
+msgstr "拷贝代码"
 
 #: src/components/CommandSnippet.tsx
 msgid "Copy command"
-msgstr ""
+msgstr "拷贝命令"
 
 #: src/pages/onboarding/steps/Summary.tsx
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Copy embedding-model pull command"
-msgstr ""
+msgstr "拷贝嵌入模型的 pull 命令"
 
 #: src/pages/settings/tabs/Chat.tsx
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Copy Ollama pull command"
-msgstr ""
+msgstr "拷贝 Ollama pull 命令"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Copy pull command"
-msgstr ""
+msgstr "拷贝 pull 命令"
 
 #: src/pages/Note.tsx
 msgid "Copy Summary"
-msgstr ""
+msgstr "拷贝摘要"
 
 #: src/pages/settings/tabs/Integrations.tsx
 msgid "Copy the Claude Code command"
-msgstr ""
+msgstr "拷贝 Claude Code 命令"
 
 #: src/pages/settings/tabs/Integrations.tsx
 msgid "Copy the Codex configuration"
-msgstr ""
+msgstr "拷贝 Codex 配置"
 
 #: src/pages/Note.tsx
 msgid "Copy Transcript"
-msgstr ""
+msgstr "拷贝转录"
 
 #: src/pages/settings/components/DiarizeModelManager.tsx
 msgid "Couldn’t be prepared for this version of macOS: {failed}"
-msgstr ""
+msgstr "无法针对此 macOS 版本完成准备：{failed}"
 
 #: src/pages/settings/components/DiarizeModelManager.tsx
 msgid "Couldn’t be prepared for this version of macOS."
-msgstr ""
+msgstr "无法针对此 macOS 版本完成准备。"
 
 #: src/pages/Note.tsx
 msgid "Couldn't change the date: {error}"
-msgstr ""
+msgstr "无法更改日期：{error}"
 
 #: src/components/provider/CopilotCard.tsx
 #: src/components/provider/useCopilot.ts
 msgid "Couldn't check GitHub Copilot: {error}"
-msgstr ""
+msgstr "无法检查 GitHub Copilot：{error}"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Couldn't check the index."
-msgstr ""
+msgstr "无法检查索引。"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Couldn't copy. Select the codes and copy them yourself."
-msgstr ""
+msgstr "无法拷贝。请自行选择代码并拷贝。"
 
 #: src/components/NoteSelection.tsx
 msgid "Couldn't delete \"{title}\": {error}"
-msgstr ""
+msgstr "无法删除“{title}”：{error}"
 
 #: src/components/NoteSelection.tsx
 msgid "Couldn't move \"{title}\": {error}"
-msgstr ""
+msgstr "无法移动“{title}”：{error}"
 
 #: src/components/ReleaseNotes.tsx
 msgid "Couldn’t open GitHub. Please try again."
-msgstr ""
+msgstr "无法打开 GitHub。请重试。"
 
 #: src/components/provider/useChatReadiness.ts
 msgid "Couldn't reach the local server at {baseUrl} — start it, or check the URL above."
-msgstr ""
+msgstr "无法连接 {baseUrl} 上的本地服务器。请启动它，或检查上方的 URL。"
 
 #: src/components/provider/useChatReadiness.ts
 msgid "Couldn't reach the local server at {baseUrl} — start it, or check the URL in Settings → Chat."
-msgstr ""
+msgstr "无法连接 {baseUrl} 上的本地服务器。请启动它，或检查“设置”→“聊天”中的 URL。"
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Couldn't save this choice: {configError}. Select the card again to retry, or set the model in Settings → Transcription."
-msgstr ""
+msgstr "无法保存此选项：{configError}。再次选择该卡片以重试，或在“设置”→“转录”中设定模型。"
 
 #: src/components/Toaster.tsx
 msgid "Couldn’t send to webhook"
-msgstr ""
+msgstr "无法发送到 Webhook"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "Couldn't sign in to GitHub. Try again."
-msgstr ""
+msgstr "无法登录 GitHub。请重试。"
 
 #: src/components/Toaster.tsx
 msgid "Couldn’t write a title"
-msgstr ""
+msgstr "无法生成标题"
 
 #: src/pages/settings/tabs/About.tsx
 msgid "Counts first launch and whether you finished setup. No identifier, no account, nothing about your notes or recordings — they are stored as plain daily tallies."
-msgstr ""
+msgstr "统计首次启动以及你是否完成了配置。没有标识符，没有账户，不涉及你的笔记或录音，仅以简单的每日计数存储。"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Create"
-msgstr ""
+msgstr "创建"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Create a different one"
-msgstr ""
+msgstr "创建另一个"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Create a team workspace"
-msgstr ""
+msgstr "创建团队工作区"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/onboarding/steps/Cloud.tsx
 #: src/pages/settings/tabs/Account.tsx
 msgid "Create account"
-msgstr ""
+msgstr "创建账户"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Create an account instead"
-msgstr ""
+msgstr "改为创建账户"
 
 #: src/pages/ExportModal.tsx
 msgid "Create one"
-msgstr ""
+msgstr "创建一个"
 
 #: src/components/WorkspaceSwitcher.tsx
 msgid "Create team workspace"
-msgstr ""
+msgstr "创建团队工作区"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Create team workspace…"
-msgstr ""
+msgstr "创建团队工作区…"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Create workspace"
-msgstr ""
+msgstr "创建工作区"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Create your account"
-msgstr ""
+msgstr "创建你的账户"
 
 #: src/pages/onboarding/steps/Done.tsx
 msgid "Create your first note"
-msgstr ""
+msgstr "创建你的第一条笔记"
 
 #. Beside a workspace's name
 #: src/components/NewWorkspaceModal.tsx
 msgid "created"
-msgstr ""
+msgstr "已创建"
 
 #: src/components/NoteFilters.tsx
 msgid "Created by"
-msgstr ""
+msgstr "创建者"
 
 #: src/components/ChatPanel.tsx
 msgid "Created by {pinnedAuthorName}"
-msgstr ""
+msgstr "{pinnedAuthorName} 创建的"
 
 #: src/components/ChatPanel.tsx
 msgid "Created by me"
-msgstr ""
+msgstr "我创建的"
 
 #: src/components/ChatPanel.tsx
 msgid "Created by someone else"
-msgstr ""
+msgstr "他人创建的"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/onboarding/steps/Cloud.tsx
 #: src/pages/onboarding/steps/Done.tsx
 #: src/pages/settings/tabs/Account.tsx
 msgid "Creating…"
-msgstr ""
+msgstr "正在创建…"
 
 #. Where a summary runs: a custom endpoint
 #: src/lib/providers.ts
 #: src/pages/Note.tsx
 msgid "Custom"
-msgstr ""
+msgstr "自定义"
 
 #: src/pages/settings/components/PerLanguageOverrides.tsx
 msgid "Custom · {model}"
-msgstr ""
+msgstr "自定义 · {model}"
 
 #: src/pages/Note.tsx
 msgid "Custom (legacy)"
-msgstr ""
+msgstr "自定义（旧版）"
 
 #: src/pages/settings/types.ts
 msgid "Custom (OpenAI-compatible API)"
-msgstr ""
+msgstr "自定义（OpenAI 兼容 API）"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Custom endpoint"
-msgstr ""
+msgstr "自定义端点"
 
 #: src/components/provider/CustomEndpoint.tsx
 msgid "Custom endpoint API key"
-msgstr ""
+msgstr "自定义端点 API 密钥"
 
 #: src/components/provider/CustomEndpoint.tsx
 msgid "Custom endpoint base URL"
-msgstr ""
+msgstr "自定义端点基础 URL"
 
 #: src/components/provider/CustomEndpoint.tsx
 msgid "Custom endpoint model"
-msgstr ""
+msgstr "自定义端点模型"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Danger zone"
-msgstr ""
+msgstr "危险操作"
 
 #: src/pages/settings/types.ts
 msgid "Dark"
-msgstr ""
+msgstr "深色"
 
 #: src/pages/settings/tabs/About.tsx
 msgid "Data directory"
-msgstr ""
+msgstr "数据目录"
 
 #: src/pages/Note.tsx
 msgid "Date"
-msgstr ""
+msgstr "日期"
 
 #: src/lib/chatPrompts.ts
 msgid "Decisions log"
-msgstr ""
+msgstr "决策记录"
 
 #: src/components/OrgInviteCard.tsx
 msgid "Decline"
-msgstr ""
+msgstr "拒绝"
 
 #: src/components/provider/ProviderKeyCard.tsx
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Deepgram API key"
-msgstr ""
+msgstr "Deepgram API 密钥"
 
 #: src/pages/settings/components/CleanModelRow.tsx
 msgid "Default ({CLEAN_OPENAI_MODEL})"
-msgstr ""
+msgstr "默认（{CLEAN_OPENAI_MODEL}）"
 
 #: src/pages/settings/components/CleanModelRow.tsx
 msgid "Default (cheapest)"
-msgstr ""
+msgstr "默认（最便宜）"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Default for new notes."
-msgstr ""
+msgstr "新笔记的默认设置。"
 
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Default template"
-msgstr ""
+msgstr "默认模板"
 
 #: src/components/BulkActionBar.tsx
 #: src/components/ChatConversations.tsx
@@ -1537,649 +1537,649 @@ msgstr ""
 #: src/pages/Chat.tsx
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Delete"
-msgstr ""
+msgstr "删除"
 
 #. placeholder {0}: folder.name
 #: src/components/Sidebar.tsx
 msgid "Delete “{0}”? Its notes move out of the folder, but any chat conversations about it are deleted for good."
-msgstr ""
+msgstr "要删除“{0}”吗？其中的笔记会移出文件夹，但与它相关的聊天对话将被永久删除。"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Delete “{name}” for everyone?"
-msgstr ""
+msgstr "要为所有人删除“{name}”吗？"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Delete “{name}”?"
-msgstr ""
+msgstr "要删除“{name}”吗？"
 
 #: src/components/ChatConversations.tsx
 #: src/components/ChatHistoryControls.tsx
 #: src/pages/Chat.tsx
 msgid "Delete “{title}”? Its messages go with it, and this can’t be undone."
-msgstr ""
+msgstr "要删除“{title}”吗？其中的消息会一并删除，且无法撤销。"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Delete “{wsName}” for everyone?"
-msgstr ""
+msgstr "要为所有人删除“{wsName}”吗？"
 
 #. placeholder {0}: item.label
 #: src/components/SelectablePopover.tsx
 msgid "Delete {0}"
-msgstr ""
+msgstr "删除 {0}"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Delete {name}"
-msgstr ""
+msgstr "删除 {name}"
 
 #: src/components/OrgAudioNotice.tsx
 msgid "Delete audio"
-msgstr ""
+msgstr "删除音频"
 
 #: src/components/ChatConversations.tsx
 #: src/components/ChatHistoryControls.tsx
 #: src/pages/Chat.tsx
 msgid "Delete conversation"
-msgstr ""
+msgstr "删除对话"
 
 #: src/components/Sidebar.tsx
 msgid "Delete folder"
-msgstr ""
+msgstr "删除文件夹"
 
 #: src/pages/settings/components/DiarizeModelManager.tsx
 msgid "Delete model"
-msgstr ""
+msgstr "删除模型"
 
 #: src/pages/Note.tsx
 msgid "Delete note"
-msgstr ""
+msgstr "删除笔记"
 
 #: src/components/NoteSelection.tsx
 msgid "Delete notes"
-msgstr ""
+msgstr "删除笔记"
 
 #: src/pages/settings/tabs/Organization.tsx
 #: src/pages/Trash.tsx
 msgid "Delete permanently"
-msgstr ""
+msgstr "永久删除"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Delete stored audio…"
-msgstr ""
+msgstr "删除已存储的音频…"
 
 #: src/pages/Note.tsx
 msgid "Delete this line"
-msgstr ""
+msgstr "删除这一行"
 
 #: src/pages/Note.tsx
 msgid "Delete this turn"
-msgstr ""
+msgstr "删除这段发言"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Delete workspace"
-msgstr ""
+msgstr "删除工作区"
 
 #. placeholder {0}: before.label
 #: src/pages/settings/useSettings.ts
 msgid "Deleted {0}"
-msgstr ""
+msgstr "已删除 {0}"
 
 #: src/pages/settings/useSettings.ts
 msgid "Deleted {beforePath}"
-msgstr ""
+msgstr "已删除 {beforePath}"
 
 #: src/lib/orgPolicy.ts
 msgid "Deleted after {days, plural, one {# day} other {# days}}"
-msgstr ""
+msgstr "{days, plural, other {# 天后删除}}"
 
 #: src/components/ChatPanel.tsx
 msgid "Deleted client"
-msgstr ""
+msgstr "已删除的客户"
 
 #: src/components/OrgAudioNotice.tsx
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Deleting…"
-msgstr ""
+msgstr "正在删除…"
 
 #. Permission status
 #. Permission status
 #: src/components/Permissions.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Denied"
-msgstr ""
+msgstr "已拒绝"
 
 #: src/pages/settings/tabs/General.tsx
 msgid "Design"
-msgstr ""
+msgstr "设计"
 
 #: src/pages/onboarding/steps/Meetings.tsx
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Detect meetings"
-msgstr ""
+msgstr "检测会议"
 
 #: src/pages/Note.tsx
 msgid "Detect speakers again"
-msgstr ""
+msgstr "重新识别说话人"
 
 #: src/pages/Note.tsx
 msgid "Detecting speakers…"
-msgstr ""
+msgstr "正在识别说话人…"
 
 #: src/pages/settings/tabs/About.tsx
 msgid "Developer mode is on."
-msgstr ""
+msgstr "开发者模式已开启。"
 
 #: src/pages/Note.tsx
 msgid "Diagnostics ({diagCount})"
-msgstr ""
+msgstr "诊断信息（{diagCount}）"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Disconnect"
-msgstr ""
+msgstr "断开连接"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Disconnect server"
-msgstr ""
+msgstr "断开服务器连接"
 
 #: src/lib/chatPrompts.ts
 msgid "Discussed out loud but not in your notes"
-msgstr ""
+msgstr "口头讨论过但不在你笔记里的内容"
 
 #: src/components/Toaster.tsx
 #: src/components/Updater.tsx
 msgid "Dismiss"
-msgstr ""
+msgstr "忽略"
 
 #: src/pages/ExportModal.tsx
 msgid "Dismiss team workspace hint"
-msgstr ""
+msgstr "关闭团队工作区提示"
 
 #: src/lib/slash.tsx
 msgid "Divider"
-msgstr ""
+msgstr "分隔线"
 
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Don't have a server? <0>Install Ollama</0>, then pull the recommended model:"
-msgstr ""
+msgstr "还没有服务器？<0>安装 Ollama</0>，然后拉取推荐的模型："
 
 #: src/components/ChatPanel.tsx
 msgid "Don't have Ollama yet? <0>Install Ollama</0>, then pull a chat model:"
-msgstr ""
+msgstr "还没有 Ollama？<0>安装 Ollama</0>，然后拉取一个聊天模型："
 
 #: src/pages/ExportModal.tsx
 msgid "Don't show this again"
-msgstr ""
+msgstr "不再显示"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/Note.tsx
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Done"
-msgstr ""
+msgstr "完成"
 
 #: src/components/provider/ModelDownloadCard.tsx
 msgid "Download"
-msgstr ""
+msgstr "下载"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "Download Copilot CLI"
-msgstr ""
+msgstr "下载 Copilot CLI"
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Download failed: {myError}"
-msgstr ""
+msgstr "下载失败：{myError}"
 
 #: src/pages/settings/components/DiarizeModelManager.tsx
 msgid "Download model"
-msgstr ""
+msgstr "下载模型"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Download Ollama"
-msgstr ""
+msgstr "下载 Ollama"
 
 #: src/components/provider/useCopilot.ts
 msgid "Download the Copilot CLI above to use GitHub Copilot."
-msgstr ""
+msgstr "请在上方下载 Copilot CLI 以使用 GitHub Copilot。"
 
 #: src/components/provider/useCopilot.ts
 msgid "Download the Copilot CLI in Settings → Chat to use GitHub Copilot."
-msgstr ""
+msgstr "请在“设置”→“聊天”中下载 Copilot CLI 以使用 GitHub Copilot。"
 
 #: src/pages/settings/components/DiarizeModelManager.tsx
 msgid "Downloaded"
-msgstr ""
+msgstr "已下载"
 
 #: src/components/provider/ModelDownloadCard.tsx
 msgid "Downloaded · {size}"
-msgstr ""
+msgstr "已下载 · {size}"
 
 #: src/pages/settings/components/DiarizeModelManager.tsx
 msgid "Downloaded ({size})"
-msgstr ""
+msgstr "已下载（{size}）"
 
 #: src/pages/settings/components/ProviderConfigForm.tsx
 msgid "Downloaded models only."
-msgstr ""
+msgstr "仅限已下载的模型。"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "Downloading — {pct}%"
-msgstr ""
+msgstr "正在下载：{pct}%"
 
 #: src/components/provider/ModelDownloadCard.tsx
 msgid "Downloading — {progress}"
-msgstr ""
+msgstr "正在下载：{progress}"
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Downloading {received} / {total}… you can continue while it finishes."
-msgstr ""
+msgstr "正在下载 {received} / {total}…下载期间你可以继续。"
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Downloading {received}… you can continue while it finishes."
-msgstr ""
+msgstr "正在下载 {received}…下载期间你可以继续。"
 
 #: src/components/SetupNag.tsx
 msgid "Downloading model — {pct}%"
-msgstr ""
+msgstr "正在下载模型：{pct}%"
 
 #: src/components/SetupNag.tsx
 #: src/pages/onboarding/steps/Done.tsx
 msgid "Downloading model…"
-msgstr ""
+msgstr "正在下载模型…"
 
 #: src/components/Updater.tsx
 msgid "Downloading update…"
-msgstr ""
+msgstr "正在下载更新…"
 
 #: src/components/provider/CopilotCard.tsx
 #: src/components/provider/ModelDownloadCard.tsx
 msgid "Downloading…"
-msgstr ""
+msgstr "正在下载…"
 
 #: src/lib/diarizeEngine.ts
 msgid "Downloading… {percent}%"
-msgstr ""
+msgstr "正在下载…{percent}%"
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Downloading… you can continue while it finishes."
-msgstr ""
+msgstr "正在下载…下载期间你可以继续。"
 
 #: src/pages/Note.tsx
 msgid "Drag to resize"
-msgstr ""
+msgstr "拖移以调整大小"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Duplicate"
-msgstr ""
+msgstr "复制"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Duplicate {name}"
-msgstr ""
+msgstr "复制 {name}"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Each member is a seat. Changes are prorated."
-msgstr ""
+msgstr "每位成员占一个席位。变更按比例计费。"
 
 #: src/lib/sessions.ts
 msgid "Earlier transcript"
-msgstr ""
+msgstr "较早的转录"
 
 #: src/pages/Note.tsx
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Edit"
-msgstr ""
+msgstr "编辑"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Edit {name}"
-msgstr ""
+msgstr "编辑 {name}"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Edit organisation template"
-msgstr ""
+msgstr "编辑组织模板"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Edit template"
-msgstr ""
+msgstr "编辑模板"
 
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Edit templates"
-msgstr ""
+msgstr "编辑模板"
 
 #: src/pages/Note.tsx
 msgid "Edit this paragraph"
-msgstr ""
+msgstr "编辑此段落"
 
 #: src/pages/Note.tsx
 msgid "Edit this turn"
-msgstr ""
+msgstr "编辑这段发言"
 
 #: src/pages/Note.tsx
 msgid "Editing"
-msgstr ""
+msgstr "编辑中"
 
 #: src/pages/Note.tsx
 msgid "Editing is paused while recording"
-msgstr ""
+msgstr "录音期间暂停编辑"
 
 #: src/pages/Note.tsx
 msgid "Editing is paused while speakers are identified"
-msgstr ""
+msgstr "识别说话人期间暂停编辑"
 
 #: src/pages/Note.tsx
 msgid "Editing is paused while the audio is transcribed"
-msgstr ""
+msgstr "转录音频期间暂停编辑"
 
 #: src/pages/Note.tsx
 msgid "Editing is paused while the transcript finishes"
-msgstr ""
+msgstr "转录完成前暂停编辑"
 
 #: src/pages/Note.tsx
 msgid "Editing transcript"
-msgstr ""
+msgstr "正在编辑转录"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/settings/tabs/Account.tsx
 msgid "Email"
-msgstr ""
+msgstr "电子邮件"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Email not verified. Team invites wait until it is."
-msgstr ""
+msgstr "电子邮件地址尚未验证。验证之前，团队邀请将暂缓。"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Embed now"
-msgstr ""
+msgstr "立即嵌入"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Embedding model"
-msgstr ""
+msgstr "嵌入模型"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Embedding server"
-msgstr ""
+msgstr "嵌入服务器"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Embedding server URL"
-msgstr ""
+msgstr "嵌入服务器 URL"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Embedding…"
-msgstr ""
+msgstr "正在嵌入…"
 
 #. Export: this part of the note has no content
 #: src/pages/ExportModal.tsx
 msgid "empty"
-msgstr ""
+msgstr "空"
 
 #. Note status: nothing in the note
 #. Note status: nothing in the note
 #: src/lib/noteList.ts
 msgid "Empty"
-msgstr ""
+msgstr "空"
 
 #: src/pages/settings/components/CleanModelRow.tsx
 msgid "Empty uses the summary model."
-msgstr ""
+msgstr "留空则使用摘要模型。"
 
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "Enable sending to a webhook"
-msgstr ""
+msgstr "启用发送到 Webhook"
 
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Enable system audio"
-msgstr ""
+msgstr "启用系统音频"
 
 #: src/pages/settings/tabs/Integrations.tsx
 msgid "Enable the MCP server"
-msgstr ""
+msgstr "启用 MCP 服务器"
 
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Enable thinking mode"
-msgstr ""
+msgstr "启用思考模式"
 
 #: src/pages/settings/components/ProviderConfigForm.tsx
 msgid "Enter exactly as the endpoint names it, e.g. elevenlabs/scribe-v2."
-msgstr ""
+msgstr "按端点的命名准确输入，例如 elevenlabs/scribe-v2。"
 
 #: src/components/TwoFactorCodeForm.tsx
 msgid "Enter one of the recovery codes you saved when you set up two-factor authentication."
-msgstr ""
+msgstr "输入你设置双重验证时保存的一个恢复代码。"
 
 #: src/components/TwoFactorCodeForm.tsx
 msgid "Enter the 6-digit code from your authenticator app."
-msgstr ""
+msgstr "输入验证器 App 中的 6 位验证码。"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "Enter this code on GitHub to let Humla use your Copilot subscription:"
-msgstr ""
+msgstr "在 GitHub 上输入此代码，让 Humla 使用你的 Copilot 订阅："
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Enter your email above first, then try again."
-msgstr ""
+msgstr "请先在上方输入你的电子邮件地址，然后重试。"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Enter your password to start. You'll need an authenticator app on your phone, like 1Password, Google Authenticator, Apple Passwords or Authy."
-msgstr ""
+msgstr "输入密码以开始。你需要在手机上安装一个验证器 App，例如 1Password、Google Authenticator、Apple 密码或 Authy。"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Enter your password, and a code from your authenticator app or one of your recovery codes."
-msgstr ""
+msgstr "输入你的密码，以及验证器 App 中的代码或你的一个恢复代码。"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Every department"
-msgstr ""
+msgstr "所有部门"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Every workspace"
-msgstr ""
+msgstr "所有工作区"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Everyone gets an email. New people join when they sign up with this address."
-msgstr ""
+msgstr "每个人都会收到一封邮件。新用户用此地址注册后即可加入。"
 
 #: src/components/NoteAccess.tsx
 msgid "Everyone in {workspace}"
-msgstr ""
+msgstr "{workspace} 中的所有人"
 
 #: src/components/NoteAccess.tsx
 msgid "Everyone in the workspace"
-msgstr ""
+msgstr "工作区中的所有人"
 
 #: src/pages/Note.tsx
 msgid "Expected speakers. Community-1 uses this count; Nemotron 3 counts up to {max} by itself, and a note set above {max} always uses Community-1."
-msgstr ""
+msgstr "预期说话人数。Community-1 使用这个数量；Nemotron 3 最多可自行识别 {max} 位，设置超过 {max} 位的笔记始终使用 Community-1。"
 
 #: src/components/Toaster.tsx
 msgid "Export failed"
-msgstr ""
+msgstr "导出失败"
 
 #: src/pages/ExportModal.tsx
 msgid "Export format"
-msgstr ""
+msgstr "导出格式"
 
 #: src/pages/ExportModal.tsx
 msgid "Export note"
-msgstr ""
+msgstr "导出笔记"
 
 #: src/pages/ExportModal.tsx
 #: src/pages/Note.tsx
 msgid "Export…"
-msgstr ""
+msgstr "导出…"
 
 #: src/pages/ExportModal.tsx
 msgid "Exporting to share it? A team workspace syncs notes to teammates automatically."
-msgstr ""
+msgstr "导出是为了分享吗？团队工作区会自动将笔记同步给队友。"
 
 #: src/pages/ExportModal.tsx
 msgid "Exporting…"
-msgstr ""
+msgstr "正在导出…"
 
 #: src/pages/settings/types.ts
 msgid "Fast — lower latency, may drop borderline words"
-msgstr ""
+msgstr "快速：延迟更低，可能漏掉边缘词语"
 
 #: src/components/provider/ProviderKeyCard.tsx
 msgid "Fast cloud Whisper (whisper-large-v3-turbo)."
-msgstr ""
+msgstr "快速的云端 Whisper（whisper-large-v3-turbo）。"
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Faster setup, no download. Needs an API key."
-msgstr ""
+msgstr "配置更快，无需下载。需要 API 密钥。"
 
 #: src/components/ChatPanel.tsx
 msgid "Filter"
-msgstr ""
+msgstr "筛选"
 
 #: src/components/FindBar.tsx
 msgid "Find in note"
-msgstr ""
+msgstr "在笔记中查找"
 
 #: src/components/SetupNag.tsx
 msgid "Finish setting up Humla"
-msgstr ""
+msgstr "完成 Humla 配置"
 
 #: src/components/SetupNag.tsx
 msgid "Finish setup"
-msgstr ""
+msgstr "完成配置"
 
 #: src/pages/Note.tsx
 msgid "Finishing the previous recording"
-msgstr ""
+msgstr "正在完成上一段录音"
 
 #: src/components/RecordingBar.tsx
 msgid "Finishing transcript"
-msgstr ""
+msgstr "正在完成转录"
 
 #: src/lib/noteActivity.ts
 msgid "Finishing transcript…"
-msgstr ""
+msgstr "正在完成转录…"
 
 #: src/lib/billing.ts
 #: src/pages/onboarding/steps/Cloud.tsx
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Fix payment"
-msgstr ""
+msgstr "处理付款问题"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Fix payment for {name}"
-msgstr ""
+msgstr "处理 {name} 的付款问题"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Fix speaker changes"
-msgstr ""
+msgstr "修正说话人切换"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Fix the payment"
-msgstr ""
+msgstr "处理付款问题"
 
 #: src/pages/Note.tsx
 msgid "Folder"
-msgstr ""
+msgstr "文件夹"
 
 #: src/components/Sidebar.tsx
 #: src/pages/Note.tsx
 msgid "Folder name"
-msgstr ""
+msgstr "文件夹名称"
 
 #: src/pages/Folder.tsx
 msgid "Folder not found"
-msgstr ""
+msgstr "找不到文件夹"
 
 #: src/components/ChatPanel.tsx
 msgid "Folder: {folderName}"
-msgstr ""
+msgstr "文件夹：{folderName}"
 
 #: src/components/Sidebar.tsx
 msgid "Folders"
-msgstr ""
+msgstr "文件夹"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "For a per-language override."
-msgstr ""
+msgstr "用于单个语言的覆盖设置。"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "For per-language overrides."
-msgstr ""
+msgstr "用于按语言覆盖设置。"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "For playback and speaker re-detection. About 2 MB per minute per source."
-msgstr ""
+msgstr "用于回放和重新识别说话人。每个音源每分钟约 2 MB。"
 
 #: src/components/Permissions.tsx
 msgid "For recordings started from the menu bar or a link."
-msgstr ""
+msgstr "用于从菜单栏或链接开始的录音。"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Forgot password?"
-msgstr ""
+msgstr "忘记密码？"
 
 #: src/pages/ExportModal.tsx
 #: src/pages/SaveAudioModal.tsx
 msgid "Format"
-msgstr ""
+msgstr "格式"
 
 #: src/components/NoteAccess.tsx
 #: src/lib/cloud.ts
 msgid "Former member"
-msgstr ""
+msgstr "前成员"
 
 #: src/components/PlayerBar.tsx
 msgid "Forward {SKIP_SECONDS} seconds"
-msgstr ""
+msgstr "前进 {SKIP_SECONDS} 秒"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Free forever. No account, nothing leaves your Mac."
-msgstr ""
+msgstr "永久免费。无需账户，任何内容都不会离开你的 Mac。"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Free trial"
-msgstr ""
+msgstr "免费试用"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Free trial started — you're all set."
-msgstr ""
+msgstr "免费试用已开始，一切就绪。"
 
 #: src/pages/settings/tabs/Templates.tsx
 #: src/pages/settings/tabs/Vocabulary.tsx
 msgid "From your organisation"
-msgstr ""
+msgstr "来自你的组织"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Full control, including billing and deletion."
-msgstr ""
+msgstr "完全控制，包括账单和删除。"
 
 #: src/pages/settings/sections.ts
 msgid "General"
-msgstr ""
+msgstr "通用"
 
 #: src/components/NoteAccess.tsx
 msgid "General access"
-msgstr ""
+msgstr "一般访问权限"
 
 #: src/pages/onboarding/steps/Welcome.tsx
 msgid "Get started"
-msgstr ""
+msgstr "开始使用"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "GitHub account"
-msgstr ""
+msgstr "GitHub 账户"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "GitHub sign-in code"
-msgstr ""
+msgstr "GitHub 登录代码"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "GitHub sign-in was declined. Sign in again to use Copilot."
-msgstr ""
+msgstr "GitHub 登录被拒绝。请重新登录以使用 Copilot。"
 
 #: src/pages/Folder.tsx
 msgid "Go home"
-msgstr ""
+msgstr "返回首页"
 
 #: src/components/MeetingNotice.tsx
 msgid "Got it"
-msgstr ""
+msgstr "好"
 
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Grant recording permissions"
-msgstr ""
+msgstr "授予录音权限"
 
 #. Permission status
 #. Permission status
@@ -2189,290 +2189,290 @@ msgstr ""
 #: src/pages/onboarding/steps/Done.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Granted"
-msgstr ""
+msgstr "已授权"
 
 #: src/lib/noteList.ts
 msgid "Has notes"
-msgstr ""
+msgstr "有笔记"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Hasn't set up two-factor authentication"
-msgstr ""
+msgstr "尚未设置双重验证"
 
 #. placeholder {0}: index + 1
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "Header {0} name"
-msgstr ""
+msgstr "标头 {0} 名称"
 
 #. placeholder {0}: index + 1
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "Header {0} value"
-msgstr ""
+msgstr "标头 {0} 值"
 
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "Headers"
-msgstr ""
+msgstr "标头"
 
 #: src/lib/slash.tsx
 msgid "Heading 1"
-msgstr ""
+msgstr "标题 1"
 
 #: src/lib/slash.tsx
 msgid "Heading 2"
-msgstr ""
+msgstr "标题 2"
 
 #: src/lib/slash.tsx
 msgid "Heading 3"
-msgstr ""
+msgstr "标题 3"
 
 #: src/lib/slash.tsx
 msgid "Heading 4"
-msgstr ""
+msgstr "标题 4"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Higher means more speakers. Default 0.5."
-msgstr ""
+msgstr "值越高，说话人越多。默认 0.5。"
 
 #: src/components/Sidebar.tsx
 msgid "Home"
-msgstr ""
+msgstr "主页"
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "How should Humla transcribe?"
-msgstr ""
+msgstr "Humla 应该如何转录？"
 
 #. placeholder {0}: phase.update.version
 #: src/components/Updater.tsx
 msgid "Humla {0} is ready to install."
-msgstr ""
+msgstr "Humla {0} 已可安装。"
 
 #: src/pages/onboarding/steps/Meetings.tsx
 msgid "Humla can notice your meetings"
-msgstr ""
+msgstr "Humla 可以察觉你的会议"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Humla is free on your Mac — Cloud is for teams: $5 per seat/mo after a 14-day trial."
-msgstr ""
+msgstr "Humla 在你的 Mac 上免费，Cloud 面向团队：14 天试用后每席位每月 $5。"
 
 #: src/components/MeetingNotice.tsx
 msgid "Humla now notices meetings"
-msgstr ""
+msgstr "Humla 现在能察觉会议"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "Humla reaches Copilot through GitHub's Copilot CLI, which isn't on this Mac yet (version {downloadVersion}, about 140 MB)."
-msgstr ""
+msgstr "Humla 通过 GitHub 的 Copilot CLI 使用 Copilot，但这台 Mac 上还没有安装（版本 {downloadVersion}，约 140 MB）。"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Humla recovery codes.txt"
-msgstr ""
+msgstr "Humla 恢复代码.txt"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Humla works fully offline and your notes live on your Mac. A workspace is how you share them with other people."
-msgstr ""
+msgstr "Humla 可完全离线使用，你的笔记保存在你的 Mac 上。工作区用于与他人共享笔记。"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Humla works fully offline. Your notes always live on your Mac first."
-msgstr ""
+msgstr "Humla 可完全离线使用。你的笔记始终先保存在你的 Mac 上。"
 
 #: src/lib/palette.ts
 msgid "Humla's own: cream paper, Hanken Grotesk, gold accent."
-msgstr ""
+msgstr "Humla 自有风格：奶油色纸张、Hanken Grotesk、金色强调色。"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "I already have an account"
-msgstr ""
+msgstr "我已有账户"
 
 #: src/components/RecordingBar.tsx
 #: src/lib/recordingSteps.ts
 #: src/pages/Note.tsx
 msgid "Identifying speakers"
-msgstr ""
+msgstr "正在识别说话人"
 
 #: src/lib/noteActivity.ts
 msgid "Identifying speakers…"
-msgstr ""
+msgstr "正在识别说话人…"
 
 #: src/components/ImportDialog.tsx
 msgid "Import"
-msgstr ""
+msgstr "导入"
 
 #: src/components/Sidebar.tsx
 msgid "Import an existing audio file as a new note"
-msgstr ""
+msgstr "将现有音频文件导入为新笔记"
 
 #: src/components/ImportDialog.tsx
 #: src/components/Sidebar.tsx
 msgid "Import audio"
-msgstr ""
+msgstr "导入音频"
 
 #: src/components/ImportDialog.tsx
 msgid "Importing…"
-msgstr ""
+msgstr "正在导入…"
 
 #: src/components/RecordingBar.tsx
 msgid "in take {current} of {takes}"
-msgstr ""
+msgstr "在第 {current} 个录音片段中，共 {takes} 个"
 
 #: src/components/ReleaseNotes.tsx
 msgid "In this release"
-msgstr ""
+msgstr "本次发布"
 
 #: src/pages/ExportModal.tsx
 msgid "Include"
-msgstr ""
+msgstr "包含"
 
 #: src/pages/ExportModal.tsx
 msgid "Include speaker labels in transcript"
-msgstr ""
+msgstr "在转录中包含说话人标签"
 
 #: src/components/Updater.tsx
 msgid "Install & Restart"
-msgstr ""
+msgstr "安装并重新启动"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "Installed"
-msgstr ""
+msgstr "已安装"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "Installed · {cliVersion}"
-msgstr ""
+msgstr "已安装 · {cliVersion}"
 
 #: src/components/provider/OllamaConnect.tsx
 msgid "Installed on the server; pull new ones with <0>ollama pull</0> and they appear here."
-msgstr ""
+msgstr "已安装在服务器上；用 <0>ollama pull</0> 拉取新模型后，它们会显示在这里。"
 
 #: src/components/Updater.tsx
 msgid "Installing — restarting Humla…"
-msgstr ""
+msgstr "正在安装，Humla 即将重新启动…"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Instructions"
-msgstr ""
+msgstr "指令"
 
 #: src/pages/settings/tabs/Integrations.tsx
 msgid "Integrations"
-msgstr ""
+msgstr "集成"
 
 #: src/pages/settings/tabs/General.tsx
 msgid "Interface language"
-msgstr ""
+msgstr "界面语言"
 
 #: src/lib/presets.ts
 msgid "Interview"
-msgstr ""
+msgstr "访谈"
 
 #: src/components/WorkspaceSwitcher.tsx
 msgid "Invitation"
-msgstr ""
+msgstr "邀请"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Invitation emailed to {email} — they'll join automatically when they sign up and verify their email."
-msgstr ""
+msgstr "邀请已通过邮件发送至 {email}，对方注册并验证电子邮件地址后会自动加入。"
 
 #: src/components/WorkspaceSwitcher.tsx
 #: src/pages/settings/tabs/Account.tsx
 msgid "Invitations"
-msgstr ""
+msgstr "邀请"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Invite"
-msgstr ""
+msgstr "邀请"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Invite sent. They join when they accept."
-msgstr ""
+msgstr "邀请已发送。对方接受后即会加入。"
 
 #: src/components/OrgInviteCard.tsx
 msgid "Invite to {workspace}"
-msgstr ""
+msgstr "邀请加入 {workspace}"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Invite your team"
-msgstr ""
+msgstr "邀请你的团队"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Invited"
-msgstr ""
+msgstr "已邀请"
 
 #: src/lib/orgInvites.ts
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Invited by {inviter}"
-msgstr ""
+msgstr "由 {inviter} 邀请"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "invited by email"
-msgstr ""
+msgstr "已通过电子邮件邀请"
 
 #: src/components/MeetingNotice.tsx
 msgid "It offers to take notes when you start a meeting, and never records on its own."
-msgstr ""
+msgstr "你开始会议时，它会提示你做笔记，但绝不会自行录音。"
 
 #: src/pages/SendToWebhookModal.tsx
 msgid "It receives the notes, summary and transcript, with who spoke. Audio is never sent."
-msgstr ""
+msgstr "它会收到笔记、摘要和转录，以及谁说了什么。从不发送音频。"
 
 #: src/components/OrgInviteCard.tsx
 msgid "Join {workspace}"
-msgstr ""
+msgstr "加入 {workspace}"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Join an existing team"
-msgstr ""
+msgstr "加入现有团队"
 
 #: src/components/OrgInviteCard.tsx
 msgid "Joining…"
-msgstr ""
+msgstr "正在加入…"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Just me, on this Mac"
-msgstr ""
+msgstr "只有我，在这台 Mac 上"
 
 #: src/lib/chatSessions.ts
 msgid "just now"
-msgstr ""
+msgstr "刚刚"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Keep Mac awake while recording"
-msgstr ""
+msgstr "录音时让 Mac 保持唤醒"
 
 #: src/lib/orgPolicy.ts
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Keep recorded audio"
-msgstr ""
+msgstr "保留录音"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Keep running in the menu bar"
-msgstr ""
+msgstr "在菜单栏中保持运行"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Keep these somewhere safe. Each one signs you in once if you lose your phone, and this is the only time they're shown."
-msgstr ""
+msgstr "请将它们保存在安全的地方。如果手机丢失，每个代码可用于登录一次，且只会在此时显示。"
 
 #: src/lib/chatPrompts.ts
 msgid "Key decisions"
-msgstr ""
+msgstr "关键决策"
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Key ending {last4}"
-msgstr ""
+msgstr "密钥尾号 {last4}"
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Key ending {last4} · Set by {setByName}"
-msgstr ""
+msgstr "密钥尾号 {last4} · 由 {setByName} 设置"
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Key ending {last4} · Set by {setByName} on {setOn}"
-msgstr ""
+msgstr "密钥尾号 {last4} · 由 {setByName} 于 {setOn} 设置"
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Key saved and verified."
-msgstr ""
+msgstr "密钥已保存并验证。"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Keyword search only."
-msgstr ""
+msgstr "仅关键词搜索。"
 
 #: src/components/ImportDialog.tsx
 #: src/pages/Note.tsx
@@ -2480,256 +2480,256 @@ msgstr ""
 #: src/pages/settings/tabs/General.tsx
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Language"
-msgstr ""
+msgstr "语言"
 
 #: src/pages/settings/components/LocalModelManager.tsx
 msgid "Language-specific models are used through per-language overrides."
-msgstr ""
+msgstr "特定语言的模型通过按语言覆盖设置使用。"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/components/Updater.tsx
 msgid "Later"
-msgstr ""
+msgstr "稍后"
 
 #: src/lib/chatPrompts.ts
 msgid "Latest per client you've met"
-msgstr ""
+msgstr "你见过的每位客户的最新情况"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Leave"
-msgstr ""
+msgstr "离开"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Leave “{wsName}”?"
-msgstr ""
+msgstr "要离开“{wsName}”吗？"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Leave workspace"
-msgstr ""
+msgstr "离开工作区"
 
 #: src/lib/presets.ts
 msgid "Lecture"
-msgstr ""
+msgstr "讲座"
 
 #: src/pages/onboarding/steps/Meetings.tsx
 msgid "Let Humla offer to take notes when you start a meeting. It never starts recording on its own."
-msgstr ""
+msgstr "让 Humla 在你开始会议时提议记笔记。它从不会自行开始录音。"
 
 #: src/pages/settings/tabs/About.tsx
 msgid "License"
-msgstr ""
+msgstr "许可证"
 
 #: src/pages/settings/types.ts
 msgid "Light"
-msgstr ""
+msgstr "浅色"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Lighter on your Mac while recording."
-msgstr ""
+msgstr "录音时减轻 Mac 的负担。"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Limit: {NEMOTRON_MAX_SPEAKERS} speakers."
-msgstr ""
+msgstr "上限：{NEMOTRON_MAX_SPEAKERS} 位说话人。"
 
 #: src/pages/settings/tabs/Vocabulary.tsx
 msgid "Limit: {VOCABULARY_LIMIT}"
-msgstr ""
+msgstr "上限：{VOCABULARY_LIMIT}"
 
 #: src/pages/Note.tsx
 msgid "Line deleted"
-msgstr ""
+msgstr "已删除该行"
 
 #: src/lib/diarizeEngine.ts
 msgid "Listing files…"
-msgstr ""
+msgstr "正在列出文件…"
 
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "Loading webhook…"
-msgstr ""
+msgstr "正在载入 Webhook…"
 
 #: src/components/ChatConversations.tsx
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 #: src/pages/settings/tabs/Organization.tsx
 #: src/pages/Trash.tsx
 msgid "Loading…"
-msgstr ""
+msgstr "正在载入…"
 
 #. Where a summary runs: on this Mac
 #: src/lib/providers.ts
 #: src/pages/Note.tsx
 msgid "Local"
-msgstr ""
+msgstr "本地"
 
 #: src/pages/settings/components/PerLanguageOverrides.tsx
 msgid "Local · {modelId} · {preset} preset · GPU off"
-msgstr ""
+msgstr "本地 · {modelId} · {preset} 预设 · GPU 关"
 
 #: src/pages/settings/components/PerLanguageOverrides.tsx
 msgid "Local · {modelId} · {preset} preset · GPU on"
-msgstr ""
+msgstr "本地 · {modelId} · {preset} 预设 · GPU 开"
 
 #: src/pages/settings/types.ts
 msgid "Local (any OpenAI-compatible server)"
-msgstr ""
+msgstr "本地（任何 OpenAI 兼容服务器）"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Local (Ollama)"
-msgstr ""
+msgstr "本地（Ollama）"
 
 #: src/pages/settings/types.ts
 msgid "Local (Whisper turbo, on-device)"
-msgstr ""
+msgstr "本地（Whisper turbo，本机）"
 
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Local keeps the transcript on your Mac. The others send it to the provider."
-msgstr ""
+msgstr "“本地”会将转录保留在你的 Mac 上。其他选项会将其发送给服务提供商。"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Local keeps your notes on your Mac. The others send them to the provider."
-msgstr ""
+msgstr "“本地”会将你的笔记保留在你的 Mac 上。其他选项会将笔记发送给服务提供商。"
 
 #: src/components/provider/OllamaConnect.tsx
 msgid "Local LLM server URL"
-msgstr ""
+msgstr "本地 LLM 服务器 URL"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Local models"
-msgstr ""
+msgstr "本地模型"
 
 #: src/pages/onboarding/steps/Done.tsx
 msgid "Local only"
-msgstr ""
+msgstr "仅本地"
 
 #: src/components/ChatPanel.tsx
 msgid "Long note — the reference block is trimmed to fit the context budget, so detail near the end may be missing."
-msgstr ""
+msgstr "笔记较长，参考内容已截断以适应上下文预算，结尾附近的细节可能缺失。"
 
 #: src/pages/SaveAudioModal.tsx
 msgid "M4A audio"
-msgstr ""
+msgstr "M4A 音频"
 
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "macOS bundles system-audio capture under \"Screen Recording.\" Humla uses it to hear the other side of your calls — it never captures your screen."
-msgstr ""
+msgstr "macOS 将系统音频录制归入“录屏”。Humla 用它来听到通话中对方的声音，从不录制你的屏幕。"
 
 #: src/components/ReleaseNotes.tsx
 msgid "Made for your everyday meetings."
-msgstr ""
+msgstr "为你的日常会议而设计。"
 
 #: src/components/NemotronOffer.tsx
 msgid "Make it clearer who said what"
-msgstr ""
+msgstr "更清楚地分辨谁说了什么"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Make new codes"
-msgstr ""
+msgstr "生成新代码"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Manage billing"
-msgstr ""
+msgstr "管理账单"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Manage billing for {name}"
-msgstr ""
+msgstr "管理 {name} 的账单"
 
 #: src/pages/Note.tsx
 msgid "Managed by {managedBy}"
-msgstr ""
+msgstr "由 {managedBy} 管理"
 
 #: src/pages/settings/ManagedRow.tsx
 msgid "Managed by {source}"
-msgstr ""
+msgstr "由 {source} 管理"
 
 #: src/pages/ExportModal.tsx
 msgid "Markdown"
-msgstr ""
+msgstr "Markdown"
 
 #: src/pages/settings/tabs/General.tsx
 msgid "Match macOS"
-msgstr ""
+msgstr "跟随 macOS"
 
 #: src/components/NoteAccess.tsx
 msgid "Matching members"
-msgstr ""
+msgstr "匹配的成员"
 
 #: src/lib/recordingSteps.ts
 msgid "Matching speakers"
-msgstr ""
+msgstr "正在匹配说话人"
 
 #. Filter: notes created by the signed-in user
 #: src/components/NoteFilters.tsx
 msgid "Me"
-msgstr ""
+msgstr "我"
 
 #: src/lib/presets.ts
 msgid "Meeting"
-msgstr ""
+msgstr "会议"
 
 #: src/pages/onboarding/steps/Language.tsx
 msgid "Meeting language"
-msgstr ""
+msgstr "会议语言"
 
 #: src/pages/onboarding/steps/Welcome.tsx
 msgid "Meeting notes that write themselves — you take notes, Humla records, transcribes, and summarizes alongside you."
-msgstr ""
+msgstr "自动成文的会议笔记：你做笔记，Humla 在旁录音、转录并生成摘要。"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Meetings"
-msgstr ""
+msgstr "会议"
 
 #: src/pages/onboarding/steps/Done.tsx
 msgid "Meetings in several languages? Set per-language transcription in Settings → Transcription."
-msgstr ""
+msgstr "会议使用多种语言？请在“设置”→“转录”中按语言设置转录。"
 
 #. A workspace role
 #: src/lib/cloud.ts
 msgid "Member"
-msgstr ""
+msgstr "成员"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Members"
-msgstr ""
+msgstr "成员"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Members · {memberCount}"
-msgstr ""
+msgstr "成员 · {memberCount}"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Members sign in with an authenticator code to open this workspace. Anyone without it can't until they set it up."
-msgstr ""
+msgstr "成员需使用验证器代码登录才能打开这个工作区。未设置的人在设置之前无法打开。"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Menu bar"
-msgstr ""
+msgstr "菜单栏"
 
 #: src/components/SpeakerLabels.tsx
 msgid "Merge"
-msgstr ""
+msgstr "合并"
 
 #. Short for microphone, beside its level meter
 #. Short for microphone, beside its level meter
 #: src/components/RecordingBar.tsx
 #: src/pages/Note.tsx
 msgid "mic"
-msgstr ""
+msgstr "麦克风"
 
 #: src/pages/onboarding/steps/Welcome.tsx
 msgid "Mic + meeting audio, captured together."
-msgstr ""
+msgstr "麦克风 + 会议音频，同时录制。"
 
 #: src/components/Permissions.tsx
 #: src/pages/onboarding/steps/Done.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Microphone"
-msgstr ""
+msgstr "麦克风"
 
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Microphone access was declined. Enable it in System Settings, then return here."
-msgstr ""
+msgstr "麦克风访问被拒绝。请在系统设置中启用，然后回到这里。"
 
 #: src/pages/SaveAudioModal.tsx
 msgid "Missing"
-msgstr ""
+msgstr "缺失"
 
 #: src/components/provider/CopilotCard.tsx
 #: src/components/provider/CustomEndpoint.tsx
@@ -2739,418 +2739,418 @@ msgstr ""
 #: src/pages/settings/tabs/Chat.tsx
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Model"
-msgstr ""
+msgstr "模型"
 
 #: src/pages/settings/tabs/Integrations.tsx
 msgid "Model Context Protocol server"
-msgstr ""
+msgstr "Model Context Protocol 服务器"
 
 #: src/components/SetupNag.tsx
 msgid "Model downloading — finish setup"
-msgstr ""
+msgstr "模型正在下载，请完成配置"
 
 #: src/components/provider/CustomEndpoint.tsx
 msgid "Model list"
-msgstr ""
+msgstr "模型列表"
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Model ready"
-msgstr ""
+msgstr "模型已就绪"
 
 #: src/components/provider/CustomEndpoint.tsx
 msgid "Models the endpoint lists"
-msgstr ""
+msgstr "端点列出的模型"
 
 #. Button: opens the note's actions menu
 #. Button: opens the note's actions menu
 #: src/pages/Chat.tsx
 #: src/pages/Note.tsx
 msgid "More"
-msgstr ""
+msgstr "更多"
 
 #: src/components/BulkActionBar.tsx
 msgid "Move to folder"
-msgstr ""
+msgstr "移到文件夹"
 
 #: src/pages/Note.tsx
 msgid "Moved “{title}” to {dest}"
-msgstr ""
+msgstr "已将“{title}”移到 {dest}"
 
 #: src/pages/Note.tsx
 msgid "Moved note to {dest}"
-msgstr ""
+msgstr "已将笔记移到 {dest}"
 
 #: src/pages/settings/components/LocalModelManager.tsx
 msgid "Multilingual"
-msgstr ""
+msgstr "多语言"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Must support tool calling."
-msgstr ""
+msgstr "必须支持工具调用。"
 
 #: src/components/SelectablePopover.tsx
 #: src/pages/settings/tabs/Account.tsx
 #: src/pages/settings/tabs/Organization.tsx
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Name"
-msgstr ""
+msgstr "名称"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Name your workspace"
-msgstr ""
+msgstr "为工作区命名"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Name your workspace:"
-msgstr ""
+msgstr "为你的工作区命名："
 
 #: src/components/ChatPanel.tsx
 msgid "Narrow this conversation to one client, or to one person's speech"
-msgstr ""
+msgstr "将这个对话限定为一个客户，或某一个人的发言"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Need an account? Create one"
-msgstr ""
+msgstr "需要账户？创建一个"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Needs macOS 14 or later."
-msgstr ""
+msgstr "需要 macOS 14 或更高版本。"
 
 #: src/lib/chatPrompts.ts
 msgid "Needs my attention"
-msgstr ""
+msgstr "需要我关注"
 
 #: src/pages/Note.tsx
 msgid "Needs stored audio"
-msgstr ""
+msgstr "需要存储的音频"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Nemotron 3 (end-to-end)"
-msgstr ""
+msgstr "Nemotron 3（端到端）"
 
 #: src/components/NemotronOffer.tsx
 msgid "Nemotron 3 is ready. New recordings get their speaker labels from it."
-msgstr ""
+msgstr "Nemotron 3 已就绪。新的录音将由它标记说话人。"
 
 #: src/components/NemotronOffer.tsx
 msgid "Nemotron 3 speaker labels"
-msgstr ""
+msgstr "Nemotron 3 说话人标签"
 
 #. Badge on the newest release
 #: src/components/ReleaseNotes.tsx
 msgid "New"
-msgstr ""
+msgstr "新"
 
 #. Menu row: create a new item
 #: src/components/SelectablePopover.tsx
 msgctxt "create"
 msgid "New"
-msgstr ""
+msgstr "新建"
 
 #: src/components/ChatHistoryControls.tsx
 #: src/lib/chatSessions.ts
 msgid "New chat"
-msgstr ""
+msgstr "新聊天"
 
 #: src/pages/Note.tsx
 msgid "New client"
-msgstr ""
+msgstr "新客户"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "New codes…"
-msgstr ""
+msgstr "新代码…"
 
 #: src/components/Sidebar.tsx
 #: src/pages/Note.tsx
 msgid "New folder"
-msgstr ""
+msgstr "新建文件夹"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "New here? Create an account"
-msgstr ""
+msgstr "第一次使用？创建账户"
 
 #: src/components/TopBar.tsx
 #: src/pages/AllNotes.tsx
 #: src/pages/Home.tsx
 #: src/pages/Note.tsx
 msgid "New note"
-msgstr ""
+msgstr "新建笔记"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "New organisation template"
-msgstr ""
+msgstr "新建组织模板"
 
 #: src/pages/settings/components/PerLanguageOverrides.tsx
 msgid "New override"
-msgstr ""
+msgstr "新覆盖设置"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "New recovery codes"
-msgstr ""
+msgstr "新恢复代码"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "New template"
-msgstr ""
+msgstr "新建模板"
 
 #: src/lib/noteSort.ts
 msgid "Newest first"
-msgstr ""
+msgstr "最新优先"
 
 #: src/components/FindBar.tsx
 msgid "Next match"
-msgstr ""
+msgstr "下一个匹配项"
 
 #: src/components/FindBar.tsx
 msgid "Next match (⌘G)"
-msgstr ""
+msgstr "下一个匹配项（⌘G）"
 
 #: src/pages/Note.tsx
 msgid "Next month"
-msgstr ""
+msgstr "下个月"
 
 #. Badge: this member has no two-factor authentication
 #: src/pages/settings/tabs/Organization.tsx
 msgid "No 2FA"
-msgstr ""
+msgstr "无双重验证"
 
 #: src/components/RecordingBar.tsx
 msgid "No audio detected — check your microphone"
-msgstr ""
+msgstr "未检测到音频，请检查你的麦克风"
 
 #: src/components/RecordingBar.tsx
 msgid "No audio from {shown} — check your input device in System Settings"
-msgstr ""
+msgstr "{shown} 没有音频，请在系统设置中检查你的输入设备"
 
 #: src/pages/Note.tsx
 msgid "No audio saved for this recording."
-msgstr ""
+msgstr "此录音没有保存音频。"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "No audio stored."
-msgstr ""
+msgstr "未存储音频。"
 
 #: src/components/NoteFilters.tsx
 #: src/pages/Note.tsx
 msgid "No client"
-msgstr ""
+msgstr "无客户"
 
 #: src/components/ChatPanel.tsx
 msgid "No clients yet — tag a note with one first."
-msgstr ""
+msgstr "还没有客户。请先为笔记标记一个客户。"
 
 #: src/components/ChatConversations.tsx
 msgid "No conversations yet"
-msgstr ""
+msgstr "还没有对话"
 
 #: src/pages/Note.tsx
 msgid "No earlier versions yet."
-msgstr ""
+msgstr "还没有早期版本。"
 
 #: src/components/BulkActionBar.tsx
 #: src/components/NoteFilters.tsx
 #: src/pages/Note.tsx
 msgid "No folder"
-msgstr ""
+msgstr "无文件夹"
 
 #: src/components/Sidebar.tsx
 msgid "No folders yet"
-msgstr ""
+msgstr "还没有文件夹"
 
 #: src/components/ReleaseNotes.tsx
 msgid "No linked issues for this release."
-msgstr ""
+msgstr "本次发布没有关联的议题。"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "No local model downloaded. Download one under Advanced."
-msgstr ""
+msgstr "未下载本地模型。请在“高级”中下载。"
 
 #: src/components/FindBar.tsx
 #: src/lib/slash.tsx
 msgid "No matches"
-msgstr ""
+msgstr "无匹配项"
 
 #: src/components/NoMatches.tsx
 msgid "No notes in this folder match “{query}” with these filters."
-msgstr ""
+msgstr "这个文件夹中没有符合这些筛选条件且匹配“{query}”的笔记。"
 
 #: src/components/NoMatches.tsx
 msgid "No notes in this folder match “{query}”."
-msgstr ""
+msgstr "这个文件夹中没有匹配“{query}”的笔记。"
 
 #: src/pages/Folder.tsx
 msgid "No notes in this folder yet."
-msgstr ""
+msgstr "此文件夹中还没有笔记。"
 
 #: src/components/NoMatches.tsx
 msgid "No notes match “{query}” with these filters."
-msgstr ""
+msgstr "没有符合这些筛选条件且匹配“{query}”的笔记。"
 
 #: src/components/NoMatches.tsx
 msgid "No notes match “{query}”."
-msgstr ""
+msgstr "没有匹配“{query}”的笔记。"
 
 #: src/components/NoMatches.tsx
 msgid "No notes match these filters."
-msgstr ""
+msgstr "没有符合这些筛选条件的笔记。"
 
 #: src/components/Sidebar.tsx
 msgid "No notes yet"
-msgstr ""
+msgstr "还没有笔记"
 
 #: src/components/ChatPanel.tsx
 msgid "No notes yet. Record or import a meeting, then ask about it here."
-msgstr ""
+msgstr "还没有笔记。录制或导入一场会议后，在这里提问。"
 
 #: src/pages/settings/components/PerLanguageOverrides.tsx
 msgid "No overrides."
-msgstr ""
+msgstr "没有覆盖设置。"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "No recovery codes left. Make new ones in case you lose your phone."
-msgstr ""
+msgstr "恢复代码已用完。请生成新的，以防手机丢失。"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "No rush — <0>{wsName}</0> is saved. You can finish billing any time in Settings → Account."
-msgstr ""
+msgstr "不着急，<0>{wsName}</0> 已保存。你可以随时在“设置”→“账户”中完成账单设置。"
 
 #: src/lib/store.ts
 msgid "No speech detected in the imported file."
-msgstr ""
+msgstr "导入的文件中未检测到语音。"
 
 #: src/pages/Note.tsx
 msgid "No summary yet."
-msgstr ""
+msgstr "还没有摘要。"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "No templates yet."
-msgstr ""
+msgstr "还没有模板。"
 
 #: src/pages/settings/tabs/About.tsx
 msgid "No tracking, no profiles, no third-party analytics."
-msgstr ""
+msgstr "没有跟踪，没有用户画像，没有第三方分析。"
 
 #: src/pages/Note.tsx
 msgid "No transcript yet."
-msgstr ""
+msgstr "还没有转录。"
 
 #. No keyboard shortcut set
 #: src/lib/hotkey.ts
 msgid "None"
-msgstr ""
+msgstr "无"
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Norwegian model — trained by the National Library of Norway."
-msgstr ""
+msgstr "挪威语模型，由挪威国家图书馆训练。"
 
 #: src/pages/Note.tsx
 msgid "Not cleaned yet"
-msgstr ""
+msgstr "尚未整理"
 
 #: src/pages/Note.tsx
 msgid "Not cleaned yet."
-msgstr ""
+msgstr "尚未整理。"
 
 #: src/pages/Note.tsx
 msgid "Not cleaned: {error}"
-msgstr ""
+msgstr "未整理：{error}"
 
 #: src/components/provider/ModelDownloadCard.tsx
 msgid "Not downloaded · ~{size}"
-msgstr ""
+msgstr "未下载 · 约 {size}"
 
 #: src/pages/settings/components/DiarizeModelManager.tsx
 msgid "Not downloaded. {cost}"
-msgstr ""
+msgstr "未下载。{cost}"
 
 #: src/pages/settings/components/LocalModelManager.tsx
 msgid "Not downloaded. Recording won't start until it is."
-msgstr ""
+msgstr "未下载。下载完成前无法开始录音。"
 
 #. Permission status
 #: src/pages/onboarding/steps/Done.tsx
 msgid "Not granted"
-msgstr ""
+msgstr "未授予"
 
 #: src/components/NemotronOffer.tsx
 #: src/components/NewWorkspaceModal.tsx
 #: src/components/SystemAudioOffer.tsx
 msgid "Not now"
-msgstr ""
+msgstr "以后再说"
 
 #. Permission status
 #. Permission status
 #: src/components/Permissions.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Not requested"
-msgstr ""
+msgstr "未请求"
 
 #: src/pages/onboarding/steps/Done.tsx
 msgid "Not set up"
-msgstr ""
+msgstr "未设置"
 
 #: src/pages/onboarding/steps/Done.tsx
 msgid "Not set up — add this later"
-msgstr ""
+msgstr "未设置，可稍后添加"
 
 #: src/pages/SaveAudioModal.tsx
 msgid "Not stored on this Mac, so the file leaves it out"
-msgstr ""
+msgstr "未存储在这台 Mac 上，因此文件中不包含它"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Not subscribed"
-msgstr ""
+msgstr "未订阅"
 
 #: src/components/ChatPanel.tsx
 msgid "Note content was truncated to fit the context budget — the answer may miss details near the end."
-msgstr ""
+msgstr "笔记内容已截断以适应上下文预算，回答可能遗漏结尾附近的细节。"
 
 #: src/lib/orgPolicy.ts
 msgid "Note retention"
-msgstr ""
+msgstr "笔记保留期限"
 
 #. The text a user typed in a note
 #: src/lib/noteSearch.ts
 #: src/pages/ExportModal.tsx
 msgid "Notes"
-msgstr ""
+msgstr "笔记"
 
 #: src/lib/noteList.ts
 msgid "Notes only"
-msgstr ""
+msgstr "仅笔记"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Notes using it fall back to Meeting."
-msgstr ""
+msgstr "使用它的笔记将改用“会议”。"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Notes, summaries and transcripts shared with your team"
-msgstr ""
+msgstr "与团队共享笔记、摘要和转录"
 
 #: src/pages/SaveAudioModal.tsx
 msgid "Nothing has been recorded on this note."
-msgstr ""
+msgstr "这条笔记还没有录过音。"
 
 #: src/components/ChatPanel.tsx
 msgid "Nothing to search yet"
-msgstr ""
+msgstr "还没有可搜索的内容"
 
 #: src/components/Permissions.tsx
 #: src/pages/onboarding/steps/Meetings.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Notifications"
-msgstr ""
+msgstr "通知"
 
 #: src/components/MeetingNotice.tsx
 #: src/pages/onboarding/steps/Meetings.tsx
 msgid "Notifications are off for Humla, so you won't see the offer."
-msgstr ""
+msgstr "Humla 的通知已关闭，因此你不会看到提示。"
 
 #: src/components/provider/ProviderKeyCard.tsx
 msgid "Nova-3 and Nova-2 cloud transcription."
-msgstr ""
+msgstr "Nova-3 和 Nova-2 云端转录。"
 
 #: src/lib/slash.tsx
 msgid "Numbered list"
-msgstr ""
+msgstr "编号列表"
 
 #. A policy's enforced value: the setting is turned off
 #. A policy's enforced value: the setting is turned off
@@ -3158,873 +3158,873 @@ msgstr ""
 #: src/lib/orgInvites.ts
 #: src/lib/orgPolicy.ts
 msgid "Off"
-msgstr ""
+msgstr "关"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Offered in"
-msgstr ""
+msgstr "适用于"
 
 #: src/lib/noteSort.ts
 msgid "Oldest first"
-msgstr ""
+msgstr "最早优先"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Ollama is running"
-msgstr ""
+msgstr "Ollama 正在运行"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Ollama is running, but no models are installed. Pull the recommended one:"
-msgstr ""
+msgstr "Ollama 正在运行，但没有安装任何模型。拉取推荐的模型："
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Ollama is running, but none of your installed models can write summaries. Pull the recommended one:"
-msgstr ""
+msgstr "Ollama 正在运行，但你安装的模型都无法生成摘要。拉取推荐的模型："
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Ollama isn't running. Install it, then pull the recommended model:"
-msgstr ""
+msgstr "Ollama 未运行。请先安装，然后拉取推荐的模型："
 
 #: src/components/provider/OllamaConnect.tsx
 msgid "Ollama's default is http://localhost:11434 — change it for LM Studio or a remote llama-server."
-msgstr ""
+msgstr "Ollama 的默认地址是 http://localhost:11434。如使用 LM Studio 或远程 llama-server，请更改。"
 
 #. Status: two-factor authentication is turned on
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "On"
-msgstr ""
+msgstr "已开启"
 
 #: src/pages/settings/tabs/Summary.tsx
 msgid "On a 16 GB Mac use <0>ollama pull {RECOMMENDED_OLLAMA_MODEL_16GB}</0> instead. {RECOMMENDED_OLLAMA_MODEL} needs 24 GB."
-msgstr ""
+msgstr "在 16 GB 的 Mac 上请改用 <0>ollama pull {RECOMMENDED_OLLAMA_MODEL_16GB}</0>。{RECOMMENDED_OLLAMA_MODEL} 需要 24 GB。"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "On a 16 GB Mac, use <0>ollama pull {RECOMMENDED_OLLAMA_MODEL_16GB}</0> instead — {RECOMMENDED_OLLAMA_MODEL} needs ~24 GB+."
-msgstr ""
+msgstr "在 16 GB 内存的 Mac 上，请改用 <0>ollama pull {RECOMMENDED_OLLAMA_MODEL_16GB}</0>，{RECOMMENDED_OLLAMA_MODEL} 需要约 24 GB 以上内存。"
 
 #: src/lib/orgInvites.ts
 #: src/lib/orgPolicy.ts
 msgid "On this Mac only"
-msgstr ""
+msgstr "仅限这台 Mac"
 
 #: src/pages/onboarding/steps/Welcome.tsx
 msgid "On your Mac, or via an API."
-msgstr ""
+msgstr "在你的 Mac 上，或通过 API。"
 
 #: src/pages/onboarding/steps/Done.tsx
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "On-device"
-msgstr ""
+msgstr "本机"
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "On-device transcription is slow on Intel Macs."
-msgstr ""
+msgstr "在 Intel Mac 上，本机转录速度较慢。"
 
 #: src/components/NemotronOffer.tsx
 msgid "One-time setup: 193 MB download and about 2 minutes to prepare."
-msgstr ""
+msgstr "一次性配置：需下载 193 MB，准备约 2 分钟。"
 
 #: src/pages/settings/ManagedRow.tsx
 msgid "Only an administrator can change it."
-msgstr ""
+msgstr "只有管理员可以更改。"
 
 #: src/components/ChatPanel.tsx
 msgid "Only me"
-msgstr ""
+msgstr "仅我"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Only members with two-factor authentication can open this workspace."
-msgstr ""
+msgstr "只有开启双重验证的成员才能打开这个工作区。"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Only members with two-factor authentication can open this workspace. Couldn't check which members have it."
-msgstr ""
+msgstr "只有开启双重验证的成员才能打开这个工作区。无法检查哪些成员已开启。"
 
 #: src/components/ChatPanel.tsx
 msgid "Only notes for {pinnedClientName} are searched."
-msgstr ""
+msgstr "只搜索 {pinnedClientName} 的笔记。"
 
 #: src/components/ChatPanel.tsx
 msgid "Only notes you recorded are searched. Meetings someone else recorded are excluded, even ones you attended."
-msgstr ""
+msgstr "只搜索你录制的笔记。他人录制的会议不包括在内，即使你参加了。"
 
 #: src/components/ChatPanel.tsx
 msgid "Only passages where \"{speakerFilter}\" is the speaker are searched. Names are matched as written in each transcript."
-msgstr ""
+msgstr "只搜索说话人为“{speakerFilter}”的段落。名称按各转录中的写法匹配。"
 
 #: src/components/NoteAccess.tsx
 msgid "Only people added"
-msgstr ""
+msgstr "仅限已添加的人员"
 
 #: src/pages/Note.tsx
 msgid "Only the note’s creator or a workspace admin can move it to another workspace."
-msgstr ""
+msgstr "只有笔记的创建者或工作区管理员可以将其移到其他工作区。"
 
 #: src/lib/noteAccess.ts
 msgid "Only you"
-msgstr ""
+msgstr "仅你"
 
 #: src/components/ChatPanel.tsx
 msgid "Open “{title}” ({date})"
-msgstr ""
+msgstr "打开“{title}”（{date}）"
 
 #: src/pages/settings/components/LaunchAtLoginField.tsx
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Open at login"
-msgstr ""
+msgstr "登录时打开"
 
 #: src/pages/Note.tsx
 msgid "Open diagnostics folder in Finder"
-msgstr ""
+msgstr "在访达中打开诊断文件夹"
 
 #: src/pages/settings/tabs/About.tsx
 msgid "Open in Finder"
-msgstr ""
+msgstr "在访达中打开"
 
 #: src/lib/chatPrompts.ts
 msgid "Open questions"
-msgstr ""
+msgstr "未决问题"
 
 #: src/pages/Note.tsx
 msgid "Open retained audio folder in Finder"
-msgstr ""
+msgstr "在访达中打开保留的音频文件夹"
 
 #: src/components/Toaster.tsx
 #: src/pages/SendToWebhookModal.tsx
 msgid "Open Settings"
-msgstr ""
+msgstr "打开设置"
 
 #: src/components/OrgInviteCard.tsx
 msgid "Open Settings → Account"
-msgstr ""
+msgstr "打开“设置”→“账户”"
 
 #: src/components/Layout.tsx
 msgid "Open sidebar"
-msgstr ""
+msgstr "打开边栏"
 
 #: src/pages/settings/tabs/About.tsx
 msgid "Open source. Use, modify, and share freely. See the LICENSE file in the repo for the full text."
-msgstr ""
+msgstr "开源。可自由使用、修改和分享。完整文本见仓库中的 LICENSE 文件。"
 
 #: src/components/MeetingNotice.tsx
 #: src/components/Permissions.tsx
 #: src/pages/onboarding/steps/Meetings.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Open System Settings"
-msgstr ""
+msgstr "打开系统设置"
 
 #: src/components/RecordingBar.tsx
 msgid "Open the recording"
-msgstr ""
+msgstr "打开录音"
 
 #: src/components/ChatKeyEntry.tsx
 msgid "OpenAI API key"
-msgstr ""
+msgstr "OpenAI API 密钥"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Opening billing for {name}"
-msgstr ""
+msgstr "正在打开 {name} 的账单"
 
 #: src/lib/orgPolicy.ts
 msgid "Opening notes"
-msgstr ""
+msgstr "打开笔记"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/onboarding/steps/Cloud.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Opening…"
-msgstr ""
+msgstr "正在打开…"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Opens Stripe in your browser, where you can change or cancel the subscription."
-msgstr ""
+msgstr "在浏览器中打开 Stripe，你可以在那里更改或取消订阅。"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Opens Stripe in your browser."
-msgstr ""
+msgstr "在浏览器中打开 Stripe。"
 
 #: src/pages/settings/components/ProviderConfigForm.tsx
 msgid "Optimize speed for Apple Silicon."
-msgstr ""
+msgstr "针对 Apple 芯片优化速度。"
 
 #: src/components/provider/CustomEndpoint.tsx
 msgid "Optional"
-msgstr ""
+msgstr "可选"
 
 #: src/components/provider/CustomEndpoint.tsx
 msgid "Optional, and kept in the Keychain. Sent as a bearer token; an endpoint that takes no key gets no Authorization header."
-msgstr ""
+msgstr "可选，存储在钥匙串中。以 bearer 令牌发送；不需要密钥的端点不会收到 Authorization 标头。"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Optional, for chat search by meaning:"
-msgstr ""
+msgstr "可选，用于聊天中的语义搜索："
 
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Optional. For recordings started from the menu bar or a link."
-msgstr ""
+msgstr "可选。用于从菜单栏或链接开始的录音。"
 
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Optional. For the other side of your calls."
-msgstr ""
+msgstr "可选。用于录制通话中对方的声音。"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Or create a new workspace:"
-msgstr ""
+msgstr "或创建新工作区："
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Organisation"
-msgstr ""
+msgstr "组织"
 
 #: src/pages/settings/tabs/Vocabulary.tsx
 msgid "Organisation terms"
-msgstr ""
+msgstr "组织术语"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Other API keys"
-msgstr ""
+msgstr "其他 API 密钥"
 
 #: src/components/NoteAccess.tsx
 msgid "Others in the workspace can't see it"
-msgstr ""
+msgstr "工作区中的其他人看不到"
 
 #. A workspace role
 #: src/components/NoteAccess.tsx
 #: src/lib/cloud.ts
 msgid "Owner"
-msgstr ""
+msgstr "所有者"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Ownership"
-msgstr ""
+msgstr "所有权"
 
 #: src/lib/slash.tsx
 msgid "Paragraph"
-msgstr ""
+msgstr "段落"
 
 #: src/pages/Note.tsx
 msgid "Part of this transcript has no recording timeline behind it, so playback highlighting and per-turn editing are unavailable here."
-msgstr ""
+msgstr "此转录有一部分没有录音时间线，因此这里无法使用播放高亮和逐段编辑。"
 
 #: src/pages/Note.tsx
 msgid "Partly cleaned: {error}"
-msgstr ""
+msgstr "部分已整理：{error}"
 
 #: src/pages/Note.tsx
 msgid "Partly cleaned."
-msgstr ""
+msgstr "部分已整理。"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/settings/tabs/Account.tsx
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Password"
-msgstr ""
+msgstr "密码"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Password reset email sent to {addr} — check your inbox."
-msgstr ""
+msgstr "密码重置邮件已发送至 {addr}，请查收。"
 
 #: src/components/PlayerBar.tsx
 #: src/components/RecordingBar.tsx
 msgid "Pause"
-msgstr ""
+msgstr "暂停"
 
 #: src/components/RecordingBar.tsx
 msgid "Pause (⌘R)"
-msgstr ""
+msgstr "暂停（⌘R）"
 
 #: src/components/RecordingBar.tsx
 #: src/lib/noteActivity.ts
 #: src/pages/Note.tsx
 msgid "Paused"
-msgstr ""
+msgstr "已暂停"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Payment past due"
-msgstr ""
+msgstr "付款逾期"
 
 #: src/pages/ExportModal.tsx
 msgid "PDF"
-msgstr ""
+msgstr "PDF"
 
 #: src/pages/ExportModal.tsx
 msgid "PDF document"
-msgstr ""
+msgstr "PDF 文档"
 
 #: src/components/NoteAccess.tsx
 msgid "People with access"
-msgstr ""
+msgstr "有访问权限的人员"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Per seat"
-msgstr ""
+msgstr "按席位"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/settings/tabs/Account.tsx
 msgid "per seat, per month"
-msgstr ""
+msgstr "每个席位每月"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Per-language overrides"
-msgstr ""
+msgstr "按语言覆盖设置"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Permissions"
-msgstr ""
+msgstr "权限"
 
 #: src/components/WorkspaceSwitcher.tsx
 #: src/lib/orgPolicy.ts
 #: src/pages/Chat.tsx
 #: src/pages/Note.tsx
 msgid "Personal"
-msgstr ""
+msgstr "个人"
 
 #: src/pages/Note.tsx
 msgid "Personal (this device)"
-msgstr ""
+msgstr "个人（此设备）"
 
 #: src/components/ChatPanel.tsx
 msgid "Pin to a client"
-msgstr ""
+msgstr "限定到客户"
 
 #: src/components/ChatPanel.tsx
 msgid "Pinned to notes recorded by {pinnedAuthorName}. Start your own conversation to search differently."
-msgstr ""
+msgstr "已限定为 {pinnedAuthorName} 录制的笔记。开始你自己的对话以使用不同的搜索范围。"
 
 #: src/components/ChatPanel.tsx
 msgid "Pinned to notes recorded by another member. Start your own conversation to search differently."
-msgstr ""
+msgstr "已限定为另一位成员录制的笔记。开始你自己的对话以使用不同的搜索范围。"
 
 #: src/lib/slash.tsx
 #: src/pages/ExportModal.tsx
 msgid "Plain text"
-msgstr ""
+msgstr "纯文本"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Plan"
-msgstr ""
+msgstr "方案"
 
 #: src/components/PlayerBar.tsx
 msgid "Play"
-msgstr ""
+msgstr "播放"
 
 #: src/components/PlayerBar.tsx
 msgid "Playback speed"
-msgstr ""
+msgstr "播放速度"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Point Humla at your own server:"
-msgstr ""
+msgstr "将 Humla 指向你自己的服务器："
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Policies"
-msgstr ""
+msgstr "策略"
 
 #: src/components/PlayerBar.tsx
 msgid "Position"
-msgstr ""
+msgstr "位置"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Power"
-msgstr ""
+msgstr "电源"
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Prefer not to manage a key? The managed add-on ({addonPrice}/mo) runs chat on Humla's key — see Billing above."
-msgstr ""
+msgstr "不想自己管理密钥？托管附加服务（{addonPrice}/月）使用 Humla 的密钥运行聊天，见上方“账单”。"
 
 #: src/components/ChatPanel.tsx
 msgid "Prefer not to manage a key? The managed add-on ({price}/mo) runs chat on Humla's key — set it up in Settings → Account → Workspace chat."
-msgstr ""
+msgstr "不想自己管理密钥？托管附加服务（{price}/月）使用 Humla 的密钥运行聊天，可在“设置”→“账户”→“工作区聊天”中设置。"
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Prefer not to manage a key? The managed add-on runs chat on Humla's key — see Billing above."
-msgstr ""
+msgstr "不想自己管理密钥？托管附加服务使用 Humla 的密钥运行聊天，见上方“账单”。"
 
 #: src/components/ChatPanel.tsx
 msgid "Prefer not to manage a key? The managed add-on runs chat on Humla's key — set it up in Settings → Account → Workspace chat."
-msgstr ""
+msgstr "不想自己管理密钥？托管附加服务使用 Humla 的密钥运行聊天，可在“设置”→“账户”→“工作区聊天”中设置。"
 
 #: src/pages/settings/components/DiarizeModelManager.tsx
 msgid "Prepare now"
-msgstr ""
+msgstr "立即准备"
 
 #: src/lib/diarizeEngine.ts
 msgid "Preparing for the Neural Engine… This takes about two minutes, once."
-msgstr ""
+msgstr "正在为神经网络引擎做准备…只需一次，大约两分钟。"
 
 #: src/pages/settings/components/DiarizeModelManager.tsx
 msgid "Preparing for this Mac. About 2 minutes."
-msgstr ""
+msgstr "正在为这台 Mac 做准备。约需 2 分钟。"
 
 #: src/pages/AllNotes.tsx
 msgid "Press <0>⌘N</0> to start a new note"
-msgstr ""
+msgstr "按 <0>⌘N</0> 新建笔记"
 
 #: src/pages/settings/components/HotkeyField.tsx
 msgid "Press a shortcut…"
-msgstr ""
+msgstr "按下快捷键…"
 
 #: src/components/FindBar.tsx
 msgid "Previous match"
-msgstr ""
+msgstr "上一个匹配项"
 
 #: src/components/FindBar.tsx
 msgid "Previous match (⇧⌘G)"
-msgstr ""
+msgstr "上一个匹配项（⇧⌘G）"
 
 #: src/pages/Note.tsx
 msgid "Previous month"
-msgstr ""
+msgstr "上个月"
 
 #: src/pages/settings/tabs/About.tsx
 msgid "Privacy"
-msgstr ""
+msgstr "隐私"
 
 #: src/components/NoteCard.tsx
 #: src/pages/Chat.tsx
 msgid "Private"
-msgstr ""
+msgstr "私密"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Private — keeps the transcript on your Mac. Needs Ollama + ~6 GB RAM."
-msgstr ""
+msgstr "私密：转录保留在你的 Mac 上。需要 Ollama 和约 6 GB 内存。"
 
 #: src/pages/onboarding/steps/Welcome.tsx
 msgid "Private by default — your notes and audio stay on your Mac unless you choose otherwise."
-msgstr ""
+msgstr "默认私密：除非你另行选择，你的笔记和音频都留在你的 Mac 上。"
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Private, free, works offline. Downloads a ~{size} model."
-msgstr ""
+msgstr "私密、免费、可离线使用。需下载约 {size} 的模型。"
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Private, free, works offline. Downloads a one-time model."
-msgstr ""
+msgstr "私密、免费、可离线使用。需一次性下载模型。"
 
 #: src/components/ChatPanel.tsx
 msgid "Prompts"
-msgstr ""
+msgstr "提示词"
 
 #: src/pages/onboarding/steps/Transcription.tsx
 #: src/pages/settings/components/ProviderConfigForm.tsx
 #: src/pages/settings/tabs/Chat.tsx
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Provider"
-msgstr ""
+msgstr "服务提供商"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "QR code for your authenticator app"
-msgstr ""
+msgstr "用于验证器 App 的二维码"
 
 #: src/pages/settings/components/ProviderConfigForm.tsx
 msgid "Quality"
-msgstr ""
+msgstr "质量"
 
 #: src/pages/settings/types.ts
 msgid "Quality — slowest, best for meetings"
-msgstr ""
+msgstr "高质量：最慢，最适合会议"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Quieter audio is skipped. Too high cuts quiet speech. Default 0.008."
-msgstr ""
+msgstr "更安静的音频会被跳过。设得太高会切掉轻声说话。默认 0.008。"
 
 #: src/lib/slash.tsx
 msgid "Quote"
-msgstr ""
+msgstr "引用"
 
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Qwen 3+ on Ollama. Can take many minutes on a long meeting."
-msgstr ""
+msgstr "Ollama 上的 Qwen 3+。会议较长时可能需要很多分钟。"
 
 #: src/lib/chatPrompts.ts
 msgid "Raised but left unresolved"
-msgstr ""
+msgstr "提出了但未解决"
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Re-enter the key to fix it."
-msgstr ""
+msgstr "重新输入密钥即可修复。"
 
 #: src/pages/Note.tsx
 msgid "Re-run speaker detection across all recordings on this note, so the same voice gets one label everywhere"
-msgstr ""
+msgstr "对这条笔记的所有录音重新识别说话人，让同一个声音在各处使用同一标签"
 
 #: src/pages/Note.tsx
 msgid "Re-run speaker detection using the saved audio and the speaker count above"
-msgstr ""
+msgstr "使用保存的音频和上方的说话人数重新识别说话人"
 
 #: src/pages/Note.tsx
 msgid "Re-transcribe from the saved audio, replacing this transcript. Uses the language and speaker count above."
-msgstr ""
+msgstr "从保存的音频重新转录，替换当前转录。使用上方的语言和说话人数。"
 
 #: src/pages/Note.tsx
 msgid "Read-only — a payment for this workspace didn’t go through, so nothing syncs and nobody can edit."
-msgstr ""
+msgstr "只读：此工作区的一笔付款未成功，因此不会同步，也无人可以编辑。"
 
 #: src/pages/Note.tsx
 msgid "Read-only — this workspace needs an active subscription. Ask the workspace owner to start it."
-msgstr ""
+msgstr "只读：此工作区需要有效的订阅。请让工作区所有者开通。"
 
 #: src/pages/settings/tabs/Integrations.tsx
 msgid "Read-only access for Claude Code, Codex and other MCP clients. Audio is never reachable."
-msgstr ""
+msgstr "供 Claude Code、Codex 和其他 MCP 客户端只读访问。音频永远无法访问。"
 
 #: src/pages/Note.tsx
 msgid "Read-only until this workspace’s plan is live — nothing syncs and nobody can edit."
-msgstr ""
+msgstr "在此工作区的方案生效前为只读：不会同步，也无人可以编辑。"
 
 #: src/components/ChatPanel.tsx
 msgid "Reading a note…"
-msgstr ""
+msgstr "正在阅读笔记…"
 
 #. Beside a workspace's name
 #: src/components/NewWorkspaceModal.tsx
 msgid "ready"
-msgstr ""
+msgstr "就绪"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Ready ✓"
-msgstr ""
+msgstr "已就绪 ✓"
 
 #: src/pages/Note.tsx
 msgid "Reasoning"
-msgstr ""
+msgstr "推理"
 
 #: src/pages/Note.tsx
 msgid "Reassign {speaker}"
-msgstr ""
+msgstr "重新分配 {speaker}"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Rebuild now"
-msgstr ""
+msgstr "立即重建"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Rebuilding…"
-msgstr ""
+msgstr "正在重建…"
 
 #: src/lib/chatPrompts.ts
 msgid "Recap this week across my meetings."
-msgstr ""
+msgstr "回顾我本周的所有会议。"
 
 #: src/lib/noteSort.ts
 msgid "Recently edited"
-msgstr ""
+msgstr "最近编辑"
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Recommended"
-msgstr ""
+msgstr "推荐"
 
 #. Feature heading: Humla records audio
 #: src/pages/Note.tsx
 #: src/pages/onboarding/steps/Welcome.tsx
 msgid "Record"
-msgstr ""
+msgstr "录音"
 
 #: src/pages/Note.tsx
 msgid "Record (⌘R)"
-msgstr ""
+msgstr "录音（⌘R）"
 
 #: src/components/SystemAudioOffer.tsx
 msgid "Record calls without Screen Recording"
-msgstr ""
+msgstr "无需录屏即可录制通话"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Record shortcut"
-msgstr ""
+msgstr "录音快捷键"
 
 #. Note status
 #. Note status
 #: src/lib/noteList.ts
 msgid "Recorded"
-msgstr ""
+msgstr "已录音"
 
 #. A policy's value: opening notes is logged
 #: src/lib/orgPolicy.ts
 msgctxt "logged"
 msgid "Recorded"
-msgstr ""
+msgstr "会记录"
 
 #: src/components/PlayerBar.tsx
 #: src/lib/noteActivity.ts
 #: src/pages/Note.tsx
 #: src/pages/settings/sections.ts
 msgid "Recording"
-msgstr ""
+msgstr "录音"
 
 #: src/components/PlayerBar.tsx
 #: src/lib/sessions.ts
 msgid "Recording {index}"
-msgstr ""
+msgstr "录音 {index}"
 
 #: src/components/Toaster.tsx
 msgid "Recording issue"
-msgstr ""
+msgstr "录音问题"
 
 #: src/pages/SaveAudioModal.tsx
 msgid "Recordings"
-msgstr ""
+msgstr "录音"
 
 #: src/components/TwoFactorCodeForm.tsx
 msgid "Recovery code"
-msgstr ""
+msgstr "恢复代码"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Recovery codes"
-msgstr ""
+msgstr "恢复代码"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Refresh"
-msgstr ""
+msgstr "刷新"
 
 #: src/pages/Note.tsx
 msgid "Regenerate summary"
-msgstr ""
+msgstr "重新生成摘要"
 
 #: src/pages/Note.tsx
 msgid "Regenerate title"
-msgstr ""
+msgstr "重新生成标题"
 
 #: src/components/ReleaseNotes.tsx
 msgid "Related Github issues"
-msgstr ""
+msgstr "相关的 GitHub 议题"
 
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Remote call audio won't be captured. You can enable it later in Settings."
-msgstr ""
+msgstr "将无法录制远程通话的音频。你可以稍后在设置中启用。"
 
 #: src/components/provider/CustomEndpoint.tsx
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Remove"
-msgstr ""
+msgstr "移除"
 
 #: src/pages/settings/components/PerLanguageOverrides.tsx
 msgid "Remove {language} override"
-msgstr ""
+msgstr "移除{language}覆盖设置"
 
 #: src/pages/settings/tabs/Vocabulary.tsx
 msgid "Remove {term}"
-msgstr ""
+msgstr "移除 {term}"
 
 #: src/pages/settings/tabs/Vocabulary.tsx
 msgid "Remove {term} from {orgName}"
-msgstr ""
+msgstr "从 {orgName} 移除 {term}"
 
 #: src/components/NoteAccess.tsx
 msgid "Remove {who}"
-msgstr ""
+msgstr "移除 {who}"
 
 #. placeholder {0}: token.label
 #: src/components/ChatPanel.tsx
 msgid "Remove filter: {0}"
-msgstr ""
+msgstr "移除筛选条件：{0}"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Remove from workspace"
-msgstr ""
+msgstr "从工作区移除"
 
 #. placeholder {0}: index + 1
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "Remove header {0}"
-msgstr ""
+msgstr "移除标头 {0}"
 
 #: src/components/provider/CustomEndpoint.tsx
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Remove key"
-msgstr ""
+msgstr "移除密钥"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Remove member"
-msgstr ""
+msgstr "移除成员"
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Remove the workspace key?"
-msgstr ""
+msgstr "要移除工作区密钥吗？"
 
 #: src/components/NoteAccess.tsx
 msgid "Remove this person"
-msgstr ""
+msgstr "移除此人"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Removes the workspace and its notes, folders and prompts from the server for all members. Your local copies stay on this device."
-msgstr ""
+msgstr "从服务器上为所有成员移除该工作区及其笔记、文件夹和提示词。你的本地副本会留在这台设备上。"
 
 #: src/lib/recordingSteps.ts
 msgid "Removing echo"
-msgstr ""
+msgstr "正在消除回声"
 
 #: src/components/ChatConversations.tsx
 #: src/components/SelectablePopover.tsx
 #: src/components/Sidebar.tsx
 #: src/components/SpeakerLabels.tsx
 msgid "Rename"
-msgstr ""
+msgstr "重命名"
 
 #. placeholder {0}: item.label
 #: src/components/SelectablePopover.tsx
 msgid "Rename {0}"
-msgstr ""
+msgstr "重命名 {0}"
 
 #: src/components/SpeakerLabels.tsx
 msgid "Rename {label}"
-msgstr ""
+msgstr "重命名 {label}"
 
 #: src/components/SpeakerLabels.tsx
 msgid "Rename {label} to {pendingName}"
-msgstr ""
+msgstr "将 {label} 重命名为 {pendingName}"
 
 #: src/pages/settings/components/RenameYouRow.tsx
 msgid "Rename {YOU_LABEL} → {shownTarget} in {count, plural, one {# note} other {# notes}}"
-msgstr ""
+msgstr "在 {count, plural, other {# 条笔记}}中将 {YOU_LABEL} 重命名为 {shownTarget}"
 
 #: src/pages/settings/components/RenameYouRow.tsx
 msgid "Rename {YOU_LABEL} to"
-msgstr ""
+msgstr "将 {YOU_LABEL} 重命名为"
 
 #: src/components/SpeakerLabels.tsx
 msgid "Rename here only"
-msgstr ""
+msgstr "仅在此处重命名"
 
 #: src/components/SpeakerLabels.tsx
 msgid "Rename in all {noteCount} notes"
-msgstr ""
+msgstr "在全部 {noteCount} 条笔记中重命名"
 
 #: src/components/SpeakerLabels.tsx
 msgid "Rename, or merge into another speaker"
-msgstr ""
+msgstr "重命名，或合并到另一位说话人"
 
 #: src/lib/crossNoteRename.ts
 msgid "Renamed in {done} of {total} — {failed} failed"
-msgstr ""
+msgstr "已在 {total} 条中的 {done} 条重命名，{failed} 条失败"
 
 #: src/pages/settings/components/RenameYouRow.tsx
 msgid "Renaming…"
-msgstr ""
+msgstr "正在重命名…"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Reopen billing"
-msgstr ""
+msgstr "重新打开账单"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Reopen checkout"
-msgstr ""
+msgstr "重新打开结账"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Replace authenticator"
-msgstr ""
+msgstr "更换验证器"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Replace your authenticator app"
-msgstr ""
+msgstr "更换你的验证器 App"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Replace…"
-msgstr ""
+msgstr "更换…"
 
 #. Button: asks macOS for a permission
 #: src/components/Permissions.tsx
 msgid "Request"
-msgstr ""
+msgstr "请求"
 
 #: src/components/Permissions.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Requesting…"
-msgstr ""
+msgstr "正在请求…"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Require two-factor authentication"
-msgstr ""
+msgstr "要求双重验证"
 
 #: src/components/Permissions.tsx
 msgid "Required to capture system audio (the other side of meetings)."
-msgstr ""
+msgstr "用于录制系统音频（会议的另一方）。"
 
 #: src/components/Permissions.tsx
 msgid "Required to capture the other side of meetings."
-msgstr ""
+msgstr "用于录制会议的另一方。"
 
 #: src/components/Permissions.tsx
 msgid "Required to record your voice."
-msgstr ""
+msgstr "用于录制你的声音。"
 
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Required."
-msgstr ""
+msgstr "必需。"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Resend verification email"
-msgstr ""
+msgstr "重新发送验证邮件"
 
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Restart Humla"
-msgstr ""
+msgstr "重新启动 Humla"
 
 #: src/components/Permissions.tsx
 msgid "Restart Humla after enabling Screen Recording."
-msgstr ""
+msgstr "启用录屏后请重新启动 Humla。"
 
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Restart required"
-msgstr ""
+msgstr "需要重新启动"
 
 #: src/pages/Note.tsx
 #: src/pages/Trash.tsx
 msgid "Restore"
-msgstr ""
+msgstr "恢复"
 
 #. Permission status
 #. Permission status
 #: src/components/Permissions.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Restricted"
-msgstr ""
+msgstr "受限制"
 
 #: src/components/RecordingBar.tsx
 msgid "Resume"
-msgstr ""
+msgstr "继续"
 
 #: src/components/RecordingBar.tsx
 msgid "Resume (⌘R)"
-msgstr ""
+msgstr "继续（⌘R）"
 
 #: src/pages/settings/components/RenameYouRow.tsx
 msgid "Retry {retryCount}"
-msgstr ""
+msgstr "重试 {retryCount}"
 
 #: src/lib/chatPrompts.ts
 msgid "Review my meetings from the last 30 days and tell me what needs my attention now — not everything that happened. Focus on unresolved commitments, blocked work, decisions waiting for me, deadlines, contradictions, and issues that keep coming back. Cite the meeting for each item."
-msgstr ""
+msgstr "回顾我最近 30 天的会议，告诉我现在需要我关注什么，而不是所有发生过的事。重点关注未兑现的承诺、受阻的工作、等待我做的决定、截止日期、相互矛盾之处，以及反复出现的问题。每一项都注明出自哪次会议。"
 
 #: src/pages/settings/components/RenameYouRow.tsx
 msgid "Rewrites each transcript and its playback labels."
-msgstr ""
+msgstr "改写每份转录及其回放标签。"
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Rotate key"
-msgstr ""
+msgstr "轮换密钥"
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Run it privately on your Mac, or use a cloud API."
-msgstr ""
+msgstr "在你的 Mac 上私密运行，或使用云端 API。"
 
 #: src/pages/settings/tabs/About.tsx
 msgid "Run setup again"
-msgstr ""
+msgstr "重新运行配置"
 
 #: src/pages/settings/tabs/Integrations.tsx
 msgid "Run this once in a terminal."
-msgstr ""
+msgstr "在终端中运行一次。"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Running your own server? Connect it under Settings → Account."
-msgstr ""
+msgstr "使用自己的服务器？在“设置”→“账户”中连接。"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Runs fully offline. Don't have Ollama yet? <0>Install Ollama</0>, then pull a tool-calling-capable model:"
-msgstr ""
+msgstr "完全离线运行。还没有 Ollama？<0>安装 Ollama</0>，然后拉取一个支持工具调用的模型："
 
 #: src/pages/settings/components/CleanModelRow.tsx
 msgid "Same as summaries"
-msgstr ""
+msgstr "与摘要相同"
 
 #: src/components/ChatKeyEntry.tsx
 #: src/components/provider/CustomEndpoint.tsx
@@ -4034,480 +4034,480 @@ msgstr ""
 #: src/pages/onboarding/steps/Transcription.tsx
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Save"
-msgstr ""
+msgstr "保存"
 
 #: src/pages/SaveAudioModal.tsx
 msgid "Save audio"
-msgstr ""
+msgstr "保存音频"
 
 #: src/pages/Note.tsx
 msgid "Save audio…"
-msgstr ""
+msgstr "保存音频…"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Save template"
-msgstr ""
+msgstr "保存模板"
 
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "Save webhook"
-msgstr ""
+msgstr "保存 Webhook"
 
 #: src/pages/SaveAudioModal.tsx
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Save…"
-msgstr ""
+msgstr "保存…"
 
 #. Placeholder: this header's value is stored and hidden
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "Saved"
-msgstr ""
+msgstr "已保存"
 
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "Saved values aren’t shown again. Leave one empty to keep it."
-msgstr ""
+msgstr "已保存的值不会再次显示。留空则保留原值。"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Saved."
-msgstr ""
+msgstr "已保存。"
 
 #: src/lib/recordingSteps.ts
 msgid "Saving audio"
-msgstr ""
+msgstr "正在保存音频"
 
 #: src/components/ChatKeyEntry.tsx
 #: src/pages/SaveAudioModal.tsx
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "Saving…"
-msgstr ""
+msgstr "正在保存…"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Scan this with your authenticator app, then enter the code it shows."
-msgstr ""
+msgstr "用你的验证器 App 扫描此二维码，然后输入它显示的代码。"
 
 #: src/components/Permissions.tsx
 msgid "Screen Recording"
-msgstr ""
+msgstr "录屏"
 
 #: src/components/NoMatches.tsx
 #: src/components/NoteFilters.tsx
 msgid "Search all notes"
-msgstr ""
+msgstr "搜索所有笔记"
 
 #: src/components/Sidebar.tsx
 msgid "Search notes"
-msgstr ""
+msgstr "搜索笔记"
 
 #: src/components/ChatPanel.tsx
 msgid "Searched your notes"
-msgstr ""
+msgstr "已搜索你的笔记"
 
 #: src/components/ChatPanel.tsx
 msgid "Searching your notes…"
-msgstr ""
+msgstr "正在搜索你的笔记…"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Seats"
-msgstr ""
+msgstr "席位"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Sees when a meeting app uses the microphone, never what it hears."
-msgstr ""
+msgstr "能看到会议 App 何时使用麦克风，但绝不会听到它的内容。"
 
 #: src/components/NoteCard.tsx
 msgid "Select {title}"
-msgstr ""
+msgstr "选择 {title}"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Self-hosted server"
-msgstr ""
+msgstr "自托管服务器"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Semantic chat search ready ({EMBEDDING_OLLAMA_MODEL})"
-msgstr ""
+msgstr "语义聊天搜索已就绪（{EMBEDDING_OLLAMA_MODEL}）"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Semantic search finds answers by meaning, yielding much better results when searching. It needs an embedding model."
-msgstr ""
+msgstr "语义搜索按含义查找答案，搜索效果好得多。它需要一个嵌入模型。"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Semantic search ready ✓ — {embedModel} answered with {embedDims} dimensions."
-msgstr ""
+msgstr "语义搜索已就绪 ✓：{embedModel} 返回了 {embedDims} 维向量。"
 
 #: src/components/ChatPanel.tsx
 #: src/pages/SendToWebhookModal.tsx
 msgid "Send"
-msgstr ""
+msgstr "发送"
 
 #: src/pages/SendToWebhookModal.tsx
 msgid "Send “{title}” to <0>{host}</0>?"
-msgstr ""
+msgstr "将“{title}”发送到 <0>{host}</0>？"
 
 #: src/lib/orgPolicy.ts
 #: src/pages/settings/tabs/About.tsx
 msgid "Send anonymous usage counters"
-msgstr ""
+msgstr "发送匿名使用计数"
 
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "Send notes to a webhook"
-msgstr ""
+msgstr "将笔记发送到 Webhook"
 
 #: src/pages/SendToWebhookModal.tsx
 msgid "Send to webhook"
-msgstr ""
+msgstr "发送到 Webhook"
 
 #: src/pages/Note.tsx
 msgid "Send to webhook…"
-msgstr ""
+msgstr "发送到 Webhook…"
 
 #: src/pages/Note.tsx
 msgid "Sending to webhook…"
-msgstr ""
+msgstr "正在发送到 Webhook…"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/settings/tabs/Account.tsx
 msgid "Sending…"
-msgstr ""
+msgstr "正在发送…"
 
 #: src/lib/webhook.ts
 msgid "Sent to {destination}"
-msgstr ""
+msgstr "已发送到 {destination}"
 
 #: src/components/provider/OllamaConnect.tsx
 #: src/pages/settings/tabs/Account.tsx
 msgid "Server"
-msgstr ""
+msgstr "服务器"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Server: {baseUrl}"
-msgstr ""
+msgstr "服务器：{baseUrl}"
 
 #: src/pages/settings/ManagedRow.tsx
 msgid "Set by {source}"
-msgstr ""
+msgstr "由 {source} 设定"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Set up a team workspace"
-msgstr ""
+msgstr "设置团队工作区"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Set up AI summaries"
-msgstr ""
+msgstr "设置 AI 摘要"
 
 #: src/components/ChatPanel.tsx
 msgid "Set up an AI Chat provider in Settings → Chat to start chatting."
-msgstr ""
+msgstr "在“设置”→“聊天”中设置 AI 聊天服务提供商，即可开始聊天。"
 
 #: src/components/ChatPanel.tsx
 msgid "Set up in Settings → Chat."
-msgstr ""
+msgstr "在“设置”→“聊天”中设置。"
 
 #: src/components/WorkspaceSwitcher.tsx
 msgid "Set up two-factor authentication"
-msgstr ""
+msgstr "设置双重验证"
 
 #: src/components/Sidebar.tsx
 #: src/pages/settings/SettingsDialog.tsx
 #: src/pages/settings/SettingsLayout.tsx
 msgid "Settings"
-msgstr ""
+msgstr "设置"
 
 #. Written as in the other chat set-up messages
 #: src/components/ChatPanel.tsx
 msgid "Settings → Chat"
-msgstr ""
+msgstr "“设置”→“聊天”"
 
 #: src/pages/settings/sections.ts
 #: src/pages/settings/tabs/About.tsx
 msgid "Setup"
-msgstr ""
+msgstr "配置"
 
 #: src/pages/settings/tabs/About.tsx
 msgid "Setup assistant"
-msgstr ""
+msgstr "配置助理"
 
 #: src/pages/settings/tabs/Integrations.tsx
 msgid "Setup guide"
-msgstr ""
+msgstr "配置指南"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Setup needed"
-msgstr ""
+msgstr "需要配置"
 
 #: src/pages/onboarding/Onboarding.tsx
 msgid "Setup progress"
-msgstr ""
+msgstr "配置进度"
 
 #: src/lib/palette.ts
 msgid "SF Pro on white, DM Mono commands, compact ink chrome."
-msgstr ""
+msgstr "白底 SF Pro、DM Mono 命令、紧凑的墨色界面元素。"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Share notes across your team — synced to every device, backed up, and ready for teammates."
-msgstr ""
+msgstr "在团队中共享笔记：同步到每台设备、自动备份，随时供队友使用。"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Shared"
-msgstr ""
+msgstr "共享"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Shared in {workspaceName}"
-msgstr ""
+msgstr "已在 {workspaceName} 中共享"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Shared with transcription and summaries."
-msgstr ""
+msgstr "与转录和摘要共用。"
 
 #: src/components/ChatKeyEntry.tsx
 msgid "Shares the key from Settings → Providers with this workspace. Everyone's chat then runs on your OpenAI account."
-msgstr ""
+msgstr "将“设置”→“服务提供商”中的密钥共享给这个工作区。之后所有人的聊天都使用你的 OpenAI 账户。"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/components/WorkspaceSwitcher.tsx
 #: src/pages/onboarding/steps/Cloud.tsx
 #: src/pages/settings/tabs/Account.tsx
 msgid "Sign in"
-msgstr ""
+msgstr "登录"
 
 #: src/components/provider/useCopilot.ts
 msgid "Sign in to GitHub Copilot above."
-msgstr ""
+msgstr "请在上方登录 GitHub Copilot。"
 
 #: src/components/provider/useCopilot.ts
 msgid "Sign in to GitHub Copilot in Settings → Chat."
-msgstr ""
+msgstr "请在“设置”→“聊天”中登录 GitHub Copilot。"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "Sign in with GitHub"
-msgstr ""
+msgstr "使用 GitHub 登录"
 
 #: src/components/MicrosoftSignIn.tsx
 msgid "Sign in with Microsoft"
-msgstr ""
+msgstr "使用 Microsoft 登录"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Sign in with your password alone."
-msgstr ""
+msgstr "仅使用密码登录。"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Sign in, or create an account for your admin to add."
-msgstr ""
+msgstr "登录，或创建一个账户供管理员添加。"
 
 #: src/components/provider/CopilotCard.tsx
 #: src/pages/settings/tabs/Account.tsx
 msgid "Sign out"
-msgstr ""
+msgstr "退出登录"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Signed in as {email}."
-msgstr ""
+msgstr "已以 {email} 身份登录。"
 
 #. placeholder {0}: status.login
 #: src/components/provider/CopilotCard.tsx
 msgid "Signed in as <0>{0}</0>"
-msgstr ""
+msgstr "已以 <0>{0}</0> 身份登录"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Signed in."
-msgstr ""
+msgstr "已登录。"
 
 #: src/components/WorkspaceSwitcher.tsx
 msgid "Signed out — sign in again to sync"
-msgstr ""
+msgstr "已退出登录，请重新登录以同步"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/onboarding/steps/Cloud.tsx
 #: src/pages/settings/tabs/Account.tsx
 msgid "Signing in…"
-msgstr ""
+msgstr "正在登录…"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Signs in with two-factor authentication"
-msgstr ""
+msgstr "使用双重验证登录"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Signs you out. Your notes stay on this Mac."
-msgstr ""
+msgstr "将你退出登录。你的笔记会留在这台 Mac 上。"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Silence RMS threshold"
-msgstr ""
+msgstr "静音 RMS 阈值"
 
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Skip — I only record in-person meetings."
-msgstr ""
+msgstr "跳过：我只录制面对面会议。"
 
 #: src/pages/onboarding/steps/Summary.tsx
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Skip for now"
-msgstr ""
+msgstr "暂时跳过"
 
 #: src/pages/onboarding/Onboarding.tsx
 msgid "Skip setup"
-msgstr ""
+msgstr "跳过配置"
 
 #: src/pages/onboarding/steps/Done.tsx
 msgid "Skipped — in-person only"
-msgstr ""
+msgstr "已跳过：仅限面对面会议"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Some departments"
-msgstr ""
+msgstr "部分部门"
 
 #: src/lib/noteAccess.ts
 msgid "Someone"
-msgstr ""
+msgstr "某人"
 
 #: src/components/ErrorBoundary.tsx
 msgid "Something crashed"
-msgstr ""
+msgstr "出现崩溃"
 
 #. Menu: how the notes are ordered
 #: src/components/NoteFilters.tsx
 msgid "Sort"
-msgstr ""
+msgstr "排序"
 
 #: src/pages/settings/tabs/About.tsx
 msgid "Source code"
-msgstr ""
+msgstr "源代码"
 
 #. The space bar, in a keyboard shortcut
 #: src/lib/hotkey.ts
 msgid "Space"
-msgstr ""
+msgstr "空格"
 
 #: src/components/ChatPanel.tsx
 #: src/pages/Note.tsx
 msgid "Speaker"
-msgstr ""
+msgstr "说话人"
 
 #: src/pages/settings/components/RenameYouRow.tsx
 msgid "Speaker labelled \"{YOU_LABEL}\""
-msgstr ""
+msgstr "标为“{YOU_LABEL}”的说话人"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Speaker labels"
-msgstr ""
+msgstr "说话人标签"
 
 #: src/pages/ExportModal.tsx
 msgid "Speaker labels in transcript"
-msgstr ""
+msgstr "转录中的说话人标签"
 
 #: src/components/SpeakerLabels.tsx
 msgid "Speaker names"
-msgstr ""
+msgstr "说话人名称"
 
 #: src/pages/Note.tsx
 msgid "Speaker re-detection needs stored audio — turn on Keep recorded audio in Settings → Recording."
-msgstr ""
+msgstr "重新识别说话人需要存储的音频。请在“设置”→“录音”中开启“保留录音”。"
 
 #: src/pages/Note.tsx
 msgid "Speaker re-detection needs the recording's audio, which isn't saved for this note."
-msgstr ""
+msgstr "重新识别说话人需要录音的音频，但这条笔记没有保存音频。"
 
 #: src/pages/Note.tsx
 msgid "Speaker: {editSpeaker}"
-msgstr ""
+msgstr "说话人：{editSpeaker}"
 
 #: src/components/ChatPanel.tsx
 #: src/components/ImportDialog.tsx
 #: src/pages/Note.tsx
 msgid "Speakers"
-msgstr ""
+msgstr "说话人"
 
 #: src/pages/Note.tsx
 msgid "Speakers are identified when you stop."
-msgstr ""
+msgstr "停止录音后会识别说话人。"
 
 #: src/components/Toaster.tsx
 msgid "Speakers merged"
-msgstr ""
+msgstr "已合并说话人"
 
 #: src/components/PlayerBar.tsx
 msgid "Speed {rate}×"
-msgstr ""
+msgstr "速度 {rate}×"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Start 14-day free trial"
-msgstr ""
+msgstr "开始 14 天免费试用"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Start a 14-day free trial to unlock syncing and editing for everyone in it."
-msgstr ""
+msgstr "开始 14 天免费试用，为其中的所有人解锁同步和编辑。"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Start a 14-day free trial to unlock syncing and editing for everyone in it. $5 per seat/mo · cancel anytime."
-msgstr ""
+msgstr "开始 14 天免费试用，为工作区中的每个人解锁同步和编辑。每席位每月 $5 · 可随时取消。"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Start and stop a recording from any app."
-msgstr ""
+msgstr "在任意 App 中开始和停止录音。"
 
 #: src/lib/billing.ts
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Start free trial"
-msgstr ""
+msgstr "开始免费试用"
 
 #: src/components/provider/useChatReadiness.ts
 msgid "Start or install Ollama — it's detected automatically."
-msgstr ""
+msgstr "启动或安装 Ollama，会自动检测到。"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Start your free trial"
-msgstr ""
+msgstr "开始免费试用"
 
 #: src/components/RecordingBar.tsx
 #: src/pages/Note.tsx
 msgid "Starting"
-msgstr ""
+msgstr "正在开始"
 
 #: src/components/provider/CopilotCard.tsx
 #: src/components/RecordingBar.tsx
 #: src/lib/noteActivity.ts
 msgid "Starting…"
-msgstr ""
+msgstr "正在开始…"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Starts in the menu bar, without a window. If Humla is in Login Items in System Settings, remove it there."
-msgstr ""
+msgstr "启动后位于菜单栏中，不打开窗口。如果 Humla 在“系统设置”的登录项中，请从那里移除。"
 
 #: src/components/NoteFilters.tsx
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Status"
-msgstr ""
+msgstr "状态"
 
 #: src/components/ChatPanel.tsx
 msgid "Still syncing your notes — this will be ready in a moment."
-msgstr ""
+msgstr "仍在同步你的笔记，稍后即可使用。"
 
 #: src/components/ChatPanel.tsx
 #: src/components/RecordingBar.tsx
 msgid "Stop"
-msgstr ""
+msgstr "停止"
 
 #: src/components/ChatPanel.tsx
 msgid "Stop generating"
-msgstr ""
+msgstr "停止生成"
 
 #: src/pages/Note.tsx
 msgid "Stopping"
-msgstr ""
+msgstr "正在停止"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Stops your Mac from going to sleep during a recording."
-msgstr ""
+msgstr "录音期间防止 Mac 进入睡眠。"
 
 #: src/pages/settings/tabs/About.tsx
 msgid "Storage"
-msgstr ""
+msgstr "存储"
 
 #: src/components/OrgAudioNotice.tsx
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Stored audio"
-msgstr ""
+msgstr "已存储的音频"
 
 #: src/components/ChatPanel.tsx
 msgid "Streaming — press Enter to stop"
-msgstr ""
+msgstr "正在输出，按 Enter 键停止"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/lib/billing.ts
@@ -4515,162 +4515,162 @@ msgstr ""
 #: src/pages/onboarding/steps/Cloud.tsx
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Subscribe"
-msgstr ""
+msgstr "订阅"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Subscribe to unlock syncing and editing for everyone in it."
-msgstr ""
+msgstr "订阅以为其中的所有人解锁同步和编辑。"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Subscribe to unlock syncing and editing for everyone in it. $5 per seat/mo · cancel anytime."
-msgstr ""
+msgstr "订阅即可为工作区中的每个人解锁同步和编辑。每席位每月 $5 · 可随时取消。"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Subscription active — you're all set."
-msgstr ""
+msgstr "订阅已生效，一切就绪。"
 
 #: src/pages/settings/sections.ts
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Summaries"
-msgstr ""
+msgstr "摘要"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "Summaries and chat run on your GitHub Copilot subscription."
-msgstr ""
+msgstr "摘要和聊天使用你的 GitHub Copilot 订阅运行。"
 
 #: src/lib/chatPrompts.ts
 msgid "Summarise anything discussed that isn't in my typed notes."
-msgstr ""
+msgstr "总结讨论过但不在我输入的笔记中的内容。"
 
 #. Feature heading: Humla summarizes a meeting
 #: src/pages/Note.tsx
 #: src/pages/onboarding/steps/Welcome.tsx
 msgid "Summarize"
-msgstr ""
+msgstr "生成摘要"
 
 #. Note status
 #. Note status
 #: src/lib/noteList.ts
 msgid "Summarized"
-msgstr ""
+msgstr "已生成摘要"
 
 #: src/components/RecordingBar.tsx
 #: src/lib/noteActivity.ts
 msgid "Summarizing…"
-msgstr ""
+msgstr "正在生成摘要…"
 
 #: src/lib/noteSearch.ts
 #: src/pages/ExportModal.tsx
 #: src/pages/Note.tsx
 msgid "Summary"
-msgstr ""
+msgstr "摘要"
 
 #: src/pages/Note.tsx
 msgid "Summary copied"
-msgstr ""
+msgstr "摘要已拷贝"
 
 #: src/components/Toaster.tsx
 msgid "Summary failed"
-msgstr ""
+msgstr "摘要生成失败"
 
 #: src/pages/Note.tsx
 msgid "Summary preset"
-msgstr ""
+msgstr "摘要模板"
 
 #: src/components/TopBar.tsx
 msgid "Switch to dark"
-msgstr ""
+msgstr "切换到深色"
 
 #: src/components/TopBar.tsx
 msgid "Switch to light"
-msgstr ""
+msgstr "切换到浅色"
 
 #: src/components/WorkspaceSwitcher.tsx
 msgid "Switch workspace"
-msgstr ""
+msgstr "切换工作区"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Sync and collaborate with your team. 14-day trial · $5 per seat/mo · cancel anytime."
-msgstr ""
+msgstr "与团队同步和协作。14 天试用 · 每席位每月 $5 · 可随时取消。"
 
 #: src/components/WorkspaceSwitcher.tsx
 msgid "Sync error — will retry"
-msgstr ""
+msgstr "同步出错，将重试"
 
 #: src/components/WorkspaceSwitcher.tsx
 msgid "Sync notes across your team"
-msgstr ""
+msgstr "在团队中同步笔记"
 
 #: src/components/WorkspaceSwitcher.tsx
 #: src/pages/Note.tsx
 msgid "Synced"
-msgstr ""
+msgstr "已同步"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Synced across your devices and backed up off your Mac"
-msgstr ""
+msgstr "在你的各台设备间同步，并备份到 Mac 之外"
 
 #: src/components/ChatPanel.tsx
 msgid "Syncing your notes…"
-msgstr ""
+msgstr "正在同步你的笔记…"
 
 #: src/components/WorkspaceSwitcher.tsx
 #: src/pages/Note.tsx
 msgid "Syncing…"
-msgstr ""
+msgstr "正在同步…"
 
 #. Short for system audio, beside its level meter
 #. Short for system audio, beside its level meter
 #: src/components/RecordingBar.tsx
 #: src/pages/Note.tsx
 msgid "sys"
-msgstr ""
+msgstr "系统"
 
 #: src/pages/settings/types.ts
 msgid "System"
-msgstr ""
+msgstr "系统"
 
 #: src/components/Permissions.tsx
 #: src/pages/onboarding/steps/Done.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "System audio"
-msgstr ""
+msgstr "系统音频"
 
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "System audio is only needed for remote calls."
-msgstr ""
+msgstr "只有远程通话才需要系统音频。"
 
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "System audio was just enabled. Humla needs to restart for it to take effect — you'll return right here."
-msgstr ""
+msgstr "系统音频刚刚启用。Humla 需要重新启动才能生效，重启后你会回到这里。"
 
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "System audio won't work until you quit and reopen Humla."
-msgstr ""
+msgstr "退出并重新打开 Humla 之前，系统音频无法工作。"
 
 #: src/lib/slash.tsx
 msgid "Table"
-msgstr ""
+msgstr "表格"
 
 #: src/components/RecordingBar.tsx
 msgid "take {current} of {takes}"
-msgstr ""
+msgstr "第 {current} 个录音片段，共 {takes} 个"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Team standup"
-msgstr ""
+msgstr "团队站会"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Team workspace"
-msgstr ""
+msgstr "团队工作区"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Teammate's email"
-msgstr ""
+msgstr "队友的电子邮件"
 
 #: src/pages/settings/sections.ts
 msgid "Templates"
-msgstr ""
+msgstr "模板"
 
 #. Button: tests the API key
 #. Button: tests the API key
@@ -4679,316 +4679,316 @@ msgstr ""
 #: src/pages/onboarding/steps/Summary.tsx
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Test"
-msgstr ""
+msgstr "测试"
 
 #: src/components/provider/CustomEndpoint.tsx
 #: src/components/provider/ProviderKeyCard.tsx
 #: src/pages/onboarding/steps/Summary.tsx
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Testing…"
-msgstr ""
+msgstr "正在测试…"
 
 #. File type in the save dialog: plain text
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Text"
-msgstr ""
+msgstr "文本"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "The code expired before it was entered. Sign in again for a new one."
-msgstr ""
+msgstr "代码在输入前已过期。请重新登录以获取新代码。"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "The Copilot CLI on this Mac (version {cliVersion}) didn't start. Download the version Humla supports ({downloadVersion}, about 140 MB)."
-msgstr ""
+msgstr "这台 Mac 上的 Copilot CLI（版本 {cliVersion}）未能启动。请下载 Humla 支持的版本（{downloadVersion}，约 140 MB）。"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "The Copilot CLI on this Mac (version unknown) didn't start. Download the version Humla supports ({downloadVersion}, about 140 MB)."
-msgstr ""
+msgstr "这台 Mac 上的 Copilot CLI（版本未知）未能启动。请下载 Humla 支持的版本（{downloadVersion}，约 140 MB）。"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "The download failed."
-msgstr ""
+msgstr "下载失败。"
 
 #: src/components/ReleaseNotes.tsx
 msgid "The latest from Humla"
-msgstr ""
+msgstr "Humla 最新动态"
 
 #: src/pages/Note.tsx
 msgid "The model checks where speakers change and rewrites every paragraph anew."
-msgstr ""
+msgstr "模型会检查说话人切换的位置，并重新改写每个段落。"
 
 #: src/pages/Note.tsx
 msgid "The model gave back nothing usable, so the title is unchanged."
-msgstr ""
+msgstr "模型没有返回可用的内容，因此标题未更改。"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "The old app stops working."
-msgstr ""
+msgstr "旧 App 将停止工作。"
 
 #: src/lib/orgInvites.ts
 msgid "The organisation sets no policies on this Mac."
-msgstr ""
+msgstr "该组织未在这台 Mac 上设置任何策略。"
 
 #: src/lib/orgInvites.ts
 msgid "The organisation's policies will apply to Humla on this Mac:"
-msgstr ""
+msgstr "该组织的策略将适用于这台 Mac 上的 Humla："
 
 #: src/lib/orgInvites.ts
 msgid "The organisation's policies will apply to Humla on this Mac. They can keep AI processing on this Mac, turn off keeping recorded audio, and delete notes after a set time."
-msgstr ""
+msgstr "该组织的策略将适用于这台 Mac 上的 Humla。这些策略可以让 AI 处理留在这台 Mac 上、关闭“保留录音”，以及在设定时间后删除笔记。"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "The recommended model isn't installed — Humla will use the one below. For better summaries, pull it:"
-msgstr ""
+msgstr "推荐的模型未安装，Humla 将使用下方的模型。如需更好的摘要，请拉取它："
 
 #: src/pages/Note.tsx
 msgid "The summary is generated after you stop the recording."
-msgstr ""
+msgstr "停止录音后会生成摘要。"
 
 #: src/pages/Note.tsx
 msgid "The transcript changed after you edited this."
-msgstr ""
+msgstr "你编辑后转录发生了变化。"
 
 #: src/components/ErrorBoundary.tsx
 msgid "The UI hit an error. Copy this and share it so it can be fixed."
-msgstr ""
+msgstr "界面出现错误。请拷贝以下内容并分享，以便修复。"
 
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "The URL and headers are kept in the macOS Keychain on this Mac and never synced. Audio is never sent."
-msgstr ""
+msgstr "URL 和标头保存在这台 Mac 的 macOS 钥匙串中，从不同步。音频从不发送。"
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "the workspace owner"
-msgstr ""
+msgstr "工作区所有者"
 
 #: src/pages/settings/tabs/General.tsx
 msgid "Theme"
-msgstr ""
+msgstr "主题"
 
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Thinking mode"
-msgstr ""
+msgstr "思考模式"
 
 #: src/components/ChatPanel.tsx
 msgid "Thinking…"
-msgstr ""
+msgstr "正在思考…"
 
 #: src/components/ChatPanel.tsx
 msgid "This conversation is pinned to a Client that no longer exists, so searches return nothing. Remove the filter to search again."
-msgstr ""
+msgstr "这个对话限定在一个已不存在的客户上，因此搜索不会返回结果。移除筛选条件即可重新搜索。"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "This is your own server, so there's no billing — the workspace is usable the moment it exists."
-msgstr ""
+msgstr "这是你自己的服务器，因此无需付费，工作区创建后即可使用。"
 
 #: src/lib/orgPolicy.ts
 msgid "This Mac's configuration"
-msgstr ""
+msgstr "这台 Mac 的配置"
 
 #: src/components/ChatPanel.tsx
 msgid "This note"
-msgstr ""
+msgstr "这条笔记"
 
 #: src/pages/Note.tsx
 msgid "This recording hasn't been transcribed yet."
-msgstr ""
+msgstr "此录音尚未转录。"
 
 #: src/lib/chatPrompts.ts
 msgid "This week across your meetings"
-msgstr ""
+msgstr "你本周的所有会议"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "This workspace is read-only until it has an active subscription."
-msgstr ""
+msgstr "在有效订阅之前，这个工作区为只读。"
 
 #: src/components/WorkspaceSwitcher.tsx
 msgid "This workspace requires two-factor authentication"
-msgstr ""
+msgstr "这个工作区要求双重验证"
 
 #: src/lib/chatSessions.ts
 msgid "This workspace's OpenAI account is out of quota — ask {ownerName} to check it."
-msgstr ""
+msgstr "此工作区的 OpenAI 账户额度已用完。请让 {ownerName} 检查。"
 
 #: src/lib/chatSessions.ts
 msgid "This workspace's OpenAI account is out of quota — ask the workspace owner to check it."
-msgstr ""
+msgstr "此工作区的 OpenAI 账户额度已用完。请让工作区所有者检查。"
 
 #: src/lib/chatSessions.ts
 msgid "This workspace's OpenAI account is out of quota. Check it in Settings → Account → Workspace chat."
-msgstr ""
+msgstr "此工作区的 OpenAI 账户额度已用完。请在“设置”→“账户”→“工作区聊天”中检查。"
 
 #: src/lib/chatSessions.ts
 msgid "This workspace's OpenAI key was rejected — ask {ownerName} to fix it."
-msgstr ""
+msgstr "此工作区的 OpenAI 密钥被拒绝。请让 {ownerName} 修复。"
 
 #: src/lib/chatSessions.ts
 msgid "This workspace's OpenAI key was rejected — ask the workspace owner to fix it."
-msgstr ""
+msgstr "此工作区的 OpenAI 密钥被拒绝。请让工作区所有者修复。"
 
 #: src/lib/chatSessions.ts
 msgid "This workspace's OpenAI key was rejected. Re-enter it in Settings → Account → Workspace chat."
-msgstr ""
+msgstr "此工作区的 OpenAI 密钥被拒绝。请在“设置”→“账户”→“工作区聊天”中重新输入。"
 
 #: src/pages/Note.tsx
 msgid "Time"
-msgstr ""
+msgstr "时间"
 
 #. Sort order: by note title
 #: src/lib/noteSort.ts
 msgid "Title"
-msgstr ""
+msgstr "标题"
 
 #: src/lib/noteDate.ts
 #: src/pages/Note.tsx
 msgid "Today"
-msgstr ""
+msgstr "今天"
 
 #: src/pages/Note.tsx
 msgid "Toggle context panel"
-msgstr ""
+msgstr "显示或隐藏上下文面板"
 
 #: src/pages/SaveAudioModal.tsx
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Total"
-msgstr ""
+msgstr "总计"
 
 #. Feature heading: Humla transcribes audio
 #: src/pages/Note.tsx
 #: src/pages/onboarding/steps/Welcome.tsx
 msgid "Transcribe"
-msgstr ""
+msgstr "转录"
 
 #: src/pages/Note.tsx
 msgid "Transcribe again"
-msgstr ""
+msgstr "重新转录"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Transcribe manually"
-msgstr ""
+msgstr "手动转录"
 
 #: src/pages/Note.tsx
 msgid "Transcribe the recorded audio"
-msgstr ""
+msgstr "转录录制的音频"
 
 #: src/pages/Note.tsx
 msgid "Transcribe the recorded audio. Uses the language and speaker count above."
-msgstr ""
+msgstr "转录录制的音频。使用上方的语言和说话人数。"
 
 #: src/pages/Note.tsx
 msgid "Transcribe the take that hasn't been transcribed yet, leaving the rest of this transcript alone."
-msgstr ""
+msgstr "转录尚未转录的录音片段，转录的其余部分保持不变。"
 
 #. Note status
 #. Note status
 #: src/lib/noteList.ts
 msgid "Transcribed"
-msgstr ""
+msgstr "已转录"
 
 #: src/lib/recordingSteps.ts
 msgid "Transcribing"
-msgstr ""
+msgstr "正在转录"
 
 #: src/components/RecordingBar.tsx
 msgid "Transcribing audio"
-msgstr ""
+msgstr "正在转录音频"
 
 #: src/components/RecordingBar.tsx
 #: src/lib/noteActivity.ts
 msgid "Transcribing audio…"
-msgstr ""
+msgstr "正在转录音频…"
 
 #: src/pages/Note.tsx
 msgid "Transcribing…"
-msgstr ""
+msgstr "正在转录…"
 
 #: src/lib/noteSearch.ts
 #: src/pages/ExportModal.tsx
 #: src/pages/Note.tsx
 msgid "Transcript"
-msgstr ""
+msgstr "转录"
 
 #: src/pages/Note.tsx
 msgid "Transcript copied"
-msgstr ""
+msgstr "转录已拷贝"
 
 #: src/pages/Note.tsx
 msgid "Transcript no longer editable"
-msgstr ""
+msgstr "转录已无法编辑"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Transcript only. No playback or speaker re-detection."
-msgstr ""
+msgstr "仅保留转录。无法回放或重新识别说话人。"
 
 #: src/pages/ExportModal.tsx
 #: src/pages/Note.tsx
 msgid "Transcript version"
-msgstr ""
+msgstr "转录版本"
 
 #: src/pages/onboarding/steps/Done.tsx
 #: src/pages/settings/sections.ts
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Transcription"
-msgstr ""
+msgstr "转录"
 
 #: src/pages/Note.tsx
 msgid "Transcription language"
-msgstr ""
+msgstr "转录语言"
 
 #: src/lib/store.ts
 msgid "Transcription model download failed: {message}"
-msgstr ""
+msgstr "转录模型下载失败：{message}"
 
 #: src/components/ImportDialog.tsx
 msgid "Transcription runs once. It can’t be re-run in another language."
-msgstr ""
+msgstr "转录只运行一次，之后无法用其他语言重新运行。"
 
 #: src/pages/Note.tsx
 msgid "Transcription settings: {summary}"
-msgstr ""
+msgstr "转录设置：{summary}"
 
 #: src/lib/store.ts
 msgid "Transcription stays on this Mac for {source}."
-msgstr ""
+msgstr "因 {source} 的要求，转录在这台 Mac 上进行。"
 
 #: src/lib/store.ts
 msgid "Transcription stays on this Mac for your organisation."
-msgstr ""
+msgstr "因你的组织要求，转录在这台 Mac 上进行。"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Transcripts and summaries always sync. Off keeps audio on this Mac. Personal notes never leave it."
-msgstr ""
+msgstr "转录和摘要始终同步。关闭后音频保留在这台 Mac 上。“个人”中的笔记绝不会离开这台 Mac。"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Transfer"
-msgstr ""
+msgstr "转让"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Transfer ownership"
-msgstr ""
+msgstr "转让所有权"
 
 #: src/components/Sidebar.tsx
 #: src/pages/Trash.tsx
 msgid "Trash"
-msgstr ""
+msgstr "废纸篓"
 
 #: src/pages/Trash.tsx
 msgid "Trash is empty"
-msgstr ""
+msgstr "废纸篓为空"
 
 #. Beside a workspace's name
 #: src/components/NewWorkspaceModal.tsx
 msgid "trial started"
-msgstr ""
+msgstr "试用已开始"
 
 #: src/components/ErrorBoundary.tsx
 #: src/components/provider/CopilotCard.tsx
 #: src/pages/settings/components/DiarizeModelManager.tsx
 msgid "Try again"
-msgstr ""
+msgstr "重试"
 
 #: src/pages/Note.tsx
 msgid "Turn deleted"
-msgstr ""
+msgstr "已删除发言"
 
 #: src/components/MeetingNotice.tsx
 #: src/pages/onboarding/TelemetryNotice.tsx
@@ -4996,66 +4996,66 @@ msgstr ""
 #: src/pages/settings/tabs/About.tsx
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Turn off"
-msgstr ""
+msgstr "关闭"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Turn off two-factor authentication"
-msgstr ""
+msgstr "关闭双重验证"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Turn off…"
-msgstr ""
+msgstr "关闭…"
 
 #: src/pages/onboarding/TelemetryNotice.tsx
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Turn on"
-msgstr ""
+msgstr "开启"
 
 #: src/components/ChatPanel.tsx
 msgid "Turn on chat for this workspace with your own OpenAI key — your team's chat runs on your OpenAI relationship, free and unmetered."
-msgstr ""
+msgstr "用你自己的 OpenAI 密钥为这个工作区启用聊天，团队的聊天将使用你的 OpenAI 账户，免费且不限量。"
 
 #: src/pages/SaveAudioModal.tsx
 msgid "Turn on Keep recorded audio in Settings → Recording to keep the audio of your next recording."
-msgstr ""
+msgstr "在“设置”→“录音”中开启“保留录音”，以保留下一次录音的音频。"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Turn on two-factor authentication"
-msgstr ""
+msgstr "开启双重验证"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Turn on two-factor authentication for your own account first, under Two-factor authentication above."
-msgstr ""
+msgstr "先在上方的“双重验证”中为你自己的账户开启双重验证。"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Turn on…"
-msgstr ""
+msgstr "开启…"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/settings/tabs/Account.tsx
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Two-factor authentication"
-msgstr ""
+msgstr "双重验证"
 
 #: src/components/ChatPanel.tsx
 msgid "Type <0>/</0> for these any time."
-msgstr ""
+msgstr "随时输入 <0>/</0> 调出这些内容。"
 
 #: src/components/provider/useChatReadiness.ts
 msgid "Type a chat model for the custom endpoint above."
-msgstr ""
+msgstr "请在上方为自定义端点输入聊天模型。"
 
 #: src/components/provider/useChatReadiness.ts
 msgid "Type a chat model for the custom endpoint in Settings → Chat."
-msgstr ""
+msgstr "请在“设置”→“聊天”中为自定义端点输入聊天模型。"
 
 #: src/components/provider/CustomEndpoint.tsx
 msgid "Type a model…"
-msgstr ""
+msgstr "输入模型…"
 
 #: src/pages/settings/tabs/General.tsx
 msgid "Typeface, type scale and colours."
-msgstr ""
+msgstr "字体、字号和颜色。"
 
 #. Permission status
 #. Permission status
@@ -5063,15 +5063,15 @@ msgstr ""
 #: src/pages/onboarding/steps/Permissions.tsx
 #: src/pages/settings/components/LocalModelManager.tsx
 msgid "Unknown"
-msgstr ""
+msgstr "未知"
 
 #: src/lib/chatPrompts.ts
 msgid "Unresolved, blocked, or waiting on you"
-msgstr ""
+msgstr "未解决、受阻或等你处理"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Until it’s ready, recordings are labelled with Community-1."
-msgstr ""
+msgstr "在它就绪之前，录音使用 Community-1 标注说话人。"
 
 #: src/components/NoteCard.tsx
 #: src/components/NoteSelection.tsx
@@ -5079,484 +5079,484 @@ msgstr ""
 #: src/pages/SendToWebhookModal.tsx
 #: src/pages/Trash.tsx
 msgid "Untitled"
-msgstr ""
+msgstr "未命名"
 
 #: src/components/ChatPanel.tsx
 msgid "Untitled note"
-msgstr ""
+msgstr "未命名笔记"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Up to date ✓"
-msgstr ""
+msgstr "已是最新 ✓"
 
 #: src/components/Updater.tsx
 msgid "Update available"
-msgstr ""
+msgstr "有可用更新"
 
 #: src/components/Updater.tsx
 msgid "Update failed"
-msgstr ""
+msgstr "更新失败"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Update your payment method to keep syncing and editing active for everyone in it."
-msgstr ""
+msgstr "更新你的付款方式，让其中的所有人继续同步和编辑。"
 
 #: src/components/NemotronOffer.tsx
 msgid "Upgrade speaker labels"
-msgstr ""
+msgstr "升级说话人标签"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Upgrade to Humla Cloud"
-msgstr ""
+msgstr "升级到 Humla Cloud"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Upload recording audio"
-msgstr ""
+msgstr "上传录音音频"
 
 #: src/pages/settings/components/HotkeyField.tsx
 msgid "Use {defaultShortcut}"
-msgstr ""
+msgstr "使用 {defaultShortcut}"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Use {label} for new recordings"
-msgstr ""
+msgstr "新录音使用 {label}"
 
 #: src/components/provider/ModelDownloadCard.tsx
 msgid "Use {modelLabel}"
-msgstr ""
+msgstr "使用 {modelLabel}"
 
 #: src/components/TwoFactorCodeForm.tsx
 msgid "Use a recovery code instead"
-msgstr ""
+msgstr "改用恢复代码"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Use a self-hosted server instead"
-msgstr ""
+msgstr "改用自托管服务器"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Use Humla Cloud"
-msgstr ""
+msgstr "使用 Humla Cloud"
 
 #: src/pages/settings/components/ProviderConfigForm.tsx
 msgid "Use Metal (Apple GPU)"
-msgstr ""
+msgstr "使用 Metal（Apple GPU）"
 
 #: src/pages/settings/components/ProviderConfigForm.tsx
 msgid "Use Metal (Apple GPU) for Whisper inference"
-msgstr ""
+msgstr "使用 Metal（Apple GPU）进行 Whisper 推理"
 
 #: src/components/ChatKeyEntry.tsx
 msgid "Use the OpenAI key from Settings"
-msgstr ""
+msgstr "使用“设置”中的 OpenAI 密钥"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Use the same OpenAI key"
-msgstr ""
+msgstr "使用同一个 OpenAI 密钥"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Use this app"
-msgstr ""
+msgstr "使用此 App"
 
 #: src/components/TwoFactorCodeForm.tsx
 msgid "Use your authenticator app instead"
-msgstr ""
+msgstr "改用验证器 App"
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Use your own OpenAI key instead to make chat free and unmetered."
-msgstr ""
+msgstr "改用你自己的 OpenAI 密钥，聊天即可免费且不限量。"
 
 #: src/components/ChatPanel.tsx
 msgid "Used a tool"
-msgstr ""
+msgstr "使用了工具"
 
 #: src/components/provider/CustomEndpoint.tsx
 msgid "Used exactly as typed: Humla adds <0>/chat/completions</0>, <1>/models</1> or <2>/audio/transcriptions</2> to it. Shared by summaries, chat and transcription."
-msgstr ""
+msgstr "按输入内容原样使用：Humla 会在其后添加 <0>/chat/completions</0>、<1>/models</1> 或 <2>/audio/transcriptions</2>。摘要、聊天和转录共用此设置。"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Uses the note’s speaker count. On Auto it can merge a meeting one person dominates into one speaker. Keep it downloaded: it labels notes set above {NEMOTRON_MAX_SPEAKERS} speakers."
-msgstr ""
+msgstr "使用笔记的说话人数量。设为“自动”时，可能会把一个人主导的会议合并为一位说话人。请保持下载：说话人数量设为超过 {NEMOTRON_MAX_SPEAKERS} 的笔记由它标注。"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Uses your key, a few cents at most. Notes aren't changed."
-msgstr ""
+msgstr "使用你的密钥，最多几美分。笔记不会被更改。"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Using <0>{effectiveModel}</0>."
-msgstr ""
+msgstr "正在使用 <0>{effectiveModel}</0>。"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Using your OpenAI key ({DEFAULT_OPENAI_SUMMARY_MODEL})"
-msgstr ""
+msgstr "使用你的 OpenAI 密钥（{DEFAULT_OPENAI_SUMMARY_MODEL}）"
 
 #. Transcript version: word for word
 #. Transcript version: word for word
 #: src/pages/ExportModal.tsx
 #: src/pages/Note.tsx
 msgid "Verbatim"
-msgstr ""
+msgstr "逐字稿"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Verification email sent — check your inbox."
-msgstr ""
+msgstr "验证邮件已发送，请查收。"
 
 #: src/components/TwoFactorCodeForm.tsx
 msgid "Verify"
-msgstr ""
+msgstr "验证"
 
 #: src/components/TwoFactorCodeForm.tsx
 msgid "Verifying…"
-msgstr ""
+msgstr "正在验证…"
 
 #: src/pages/settings/tabs/About.tsx
 msgid "Version"
-msgstr ""
+msgstr "版本"
 
 #: src/pages/Note.tsx
 msgid "Version history"
-msgstr ""
+msgstr "版本历史"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "View"
-msgstr ""
+msgstr "查看"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "View {name}"
-msgstr ""
+msgstr "查看 {name}"
 
 #: src/pages/Note.tsx
 msgid "View-only — you have viewer access to this workspace, so this note can’t be edited."
-msgstr ""
+msgstr "仅可查看：你在此工作区是查看者，因此无法编辑这条笔记。"
 
 #. A workspace role
 #: src/lib/cloud.ts
 msgid "Viewer"
-msgstr ""
+msgstr "查看者"
 
 #: src/pages/settings/sections.ts
 msgid "Vocabulary"
-msgstr ""
+msgstr "词汇表"
 
 #: src/lib/presets.ts
 msgid "Voice memo"
-msgstr ""
+msgstr "语音备忘录"
 
 #: src/components/PlaybackVolume.tsx
 msgid "Volume"
-msgstr ""
+msgstr "音量"
 
 #: src/components/PlaybackVolume.tsx
 msgid "Volume {percent}%"
-msgstr ""
+msgstr "音量 {percent}%"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Waiting for checkout — finish it in your browser."
-msgstr ""
+msgstr "正在等待结账，请在浏览器中完成。"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Waiting for checkout… complete it in your browser."
-msgstr ""
+msgstr "正在等待结账…请在浏览器中完成。"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "Waiting for GitHub… <0>Open {verificationHost}</0>"
-msgstr ""
+msgstr "正在等待 GitHub… <0>打开 {verificationHost}</0>"
 
 #: src/components/MeetingNotice.tsx
 #: src/components/SystemAudioOffer.tsx
 #: src/pages/onboarding/steps/Meetings.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Waiting for macOS…"
-msgstr ""
+msgstr "正在等待 macOS…"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Waiting for Ollama…"
-msgstr ""
+msgstr "正在等待 Ollama…"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Waiting for payment — finish it in your browser."
-msgstr ""
+msgstr "正在等待付款，请在浏览器中完成。"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Waiting for payment… complete it in your browser."
-msgstr ""
+msgstr "正在等待付款…请在浏览器中完成。"
 
 #: src/pages/Note.tsx
 msgid "waiting for the model…"
-msgstr ""
+msgstr "正在等待模型…"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Waiting for the model…"
-msgstr ""
+msgstr "正在等待模型…"
 
 #: src/components/provider/OllamaConnect.tsx
 msgid "Waiting for the server… Install Ollama from ollama.com (or start your server) and it's detected automatically."
-msgstr ""
+msgstr "正在等待服务器…从 ollama.com 安装 Ollama（或启动你的服务器），会自动检测到。"
 
 #: src/pages/SaveAudioModal.tsx
 msgid "WAV audio"
-msgstr ""
+msgstr "WAV 音频"
 
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "Webhook URL"
-msgstr ""
+msgstr "Webhook URL"
 
 #: src/lib/chatPrompts.ts
 msgid "Weekly recap"
-msgstr ""
+msgstr "每周回顾"
 
 #: src/lib/chatPrompts.ts
 msgid "What action items came out of this, and who owns them?"
-msgstr ""
+msgstr "这次会议产生了哪些行动项？分别由谁负责？"
 
 #: src/lib/chatPrompts.ts
 msgid "What decisions were made recently, and where?"
-msgstr ""
+msgstr "最近做出了哪些决定？在哪次会议上？"
 
 #: src/lib/chatPrompts.ts
 msgid "What I missed"
-msgstr ""
+msgstr "我错过了什么"
 
 #: src/pages/onboarding/steps/Language.tsx
 msgid "What language are your meetings mostly in?"
-msgstr ""
+msgstr "你的会议主要使用哪种语言？"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "What the summary should contain."
-msgstr ""
+msgstr "摘要应包含的内容。"
 
 #: src/lib/chatPrompts.ts
 msgid "What this meeting actually settled"
-msgstr ""
+msgstr "这次会议实际确定了什么"
 
 #: src/lib/chatPrompts.ts
 msgid "What was decided in this meeting?"
-msgstr ""
+msgstr "这次会议决定了什么？"
 
 #: src/lib/chatPrompts.ts
 msgid "What was decided, and where"
-msgstr ""
+msgstr "做了哪些决定，在哪里"
 
 #: src/lib/chatPrompts.ts
 msgid "What was raised but left unresolved?"
-msgstr ""
+msgstr "哪些问题提出了但没有解决？"
 
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "What your receiver gets"
-msgstr ""
+msgstr "接收方收到的内容"
 
 #: src/components/ReleaseNotes.tsx
 msgid "What’s new"
-msgstr ""
+msgstr "新功能"
 
 #. placeholder {0}: selected.version
 #: src/components/ReleaseNotes.tsx
 msgid "WHAT’S NEW <0>/</0> {0}"
-msgstr ""
+msgstr "新功能 <0>/</0> {0}"
 
 #: src/lib/chatPrompts.ts
 msgid "What's the latest for each client I've met recently?"
-msgstr ""
+msgstr "我最近见过的每位客户，最新情况如何？"
 
 #: src/components/provider/OllamaConnect.tsx
 msgid "Whatever the server lists. Load another one there and it appears here."
-msgstr ""
+msgstr "服务器列出的所有模型。在服务器上加载其他模型后，它会显示在这里。"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Where a change of speaker cuts a sentence, a model from your summary provider moves the words to whoever said them."
-msgstr ""
+msgstr "当说话人切换打断了一句话时，来自你的摘要服务提供商的模型会把这些词移给实际说话的人。"
 
 #: src/pages/settings/components/ProviderConfigForm.tsx
 msgid "Where audio is transcribed — on this Mac or a cloud API."
-msgstr ""
+msgstr "音频在哪里转录：在这台 Mac 上，或通过云端 API。"
 
 #: src/pages/Note.tsx
 msgid "Where this note's summary runs"
-msgstr ""
+msgstr "此笔记的摘要在哪里生成"
 
 #: src/pages/settings/useSettings.ts
 msgid "Whisper model deleted"
-msgstr ""
+msgstr "Whisper 模型已删除"
 
 #: src/lib/chatPrompts.ts
 msgid "Who agreed to do what"
-msgstr ""
+msgstr "谁同意做什么"
 
 #: src/components/NoteAccess.tsx
 msgid "Who can read this note"
-msgstr ""
+msgstr "谁可以阅读这条笔记"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Withdraw"
-msgstr ""
+msgstr "撤回"
 
 #: src/pages/onboarding/steps/Meetings.tsx
 msgid "Without notifications, you won't see the offer."
-msgstr ""
+msgstr "没有通知，你就看不到这个提议。"
 
 #: src/components/ChatPanel.tsx
 msgid "Working…"
-msgstr ""
+msgstr "正在处理…"
 
 #: src/lib/noteAccess.ts
 #: src/pages/Note.tsx
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Workspace"
-msgstr ""
+msgstr "工作区"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Workspace “{name}” is ready."
-msgstr ""
+msgstr "工作区“{name}”已就绪。"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Workspace chat"
-msgstr ""
+msgstr "工作区聊天"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Workspace chat is set under Account → Workspace chat."
-msgstr ""
+msgstr "工作区聊天在“账户”→“工作区聊天”中设置。"
 
 #: src/lib/chatSessions.ts
 msgid "Workspace chat is temporarily unavailable — try again shortly."
-msgstr ""
+msgstr "工作区聊天暂时不可用，请稍后再试。"
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Workspace chat isn't activated for this workspace yet."
-msgstr ""
+msgstr "这个工作区尚未启用工作区聊天。"
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Workspace chat isn't activated yet."
-msgstr ""
+msgstr "工作区聊天尚未启用。"
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Workspace key failing — semantic search degraded."
-msgstr ""
+msgstr "工作区密钥失效，语义搜索功能降级。"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Workspace name"
-msgstr ""
+msgstr "工作区名称"
 
 #: src/components/WorkspaceSwitcher.tsx
 msgid "Workspaces"
-msgstr ""
+msgstr "工作区"
 
 #: src/components/Editor.tsx
 msgid "Write your notes here…"
-msgstr ""
+msgstr "在这里写笔记…"
 
 #: src/pages/Note.tsx
 msgid "Writing a title"
-msgstr ""
+msgstr "正在生成标题"
 
 #: src/lib/recordingSteps.ts
 msgid "Writing playback"
-msgstr ""
+msgstr "正在生成回放"
 
 #: src/lib/noteDate.ts
 msgid "Yesterday"
-msgstr ""
+msgstr "昨天"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "You can invite more people any time in Settings → Account."
-msgstr ""
+msgstr "你可以随时在“设置”→“账户”中邀请更多人。"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "You lose access to its shared notes. Your local copies stay."
-msgstr ""
+msgstr "你将无法访问其共享笔记。你的本地副本会保留。"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "You stay on as an admin."
-msgstr ""
+msgstr "你仍保留管理员身份。"
 
 #: src/components/ChatPanel.tsx
 msgid "You:"
-msgstr ""
+msgstr "你："
 
 #: src/pages/onboarding/steps/Done.tsx
 msgid "You're all set"
-msgstr ""
+msgstr "一切就绪"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "You're in Personal (local-only). Create a workspace, or pick one in the sidebar."
-msgstr ""
+msgstr "你当前在“个人”（仅本地）中。创建一个工作区，或在边栏中选择一个。"
 
 #: src/components/Updater.tsx
 msgid "You're up to date."
-msgstr ""
+msgstr "已是最新版本。"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Your account asks for a second step when you sign in."
-msgstr ""
+msgstr "你的账户登录时需要第二步验证。"
 
 #: src/components/ChatKeyEntry.tsx
 msgid "Your key is sent straight to the server, tested against OpenAI, and stored encrypted — it's never kept on this device. Chat then runs on your OpenAI account, free and unmetered."
-msgstr ""
+msgstr "你的密钥会直接发送到服务器，经 OpenAI 验证后加密存储，绝不会保存在这台设备上。之后聊天使用你的 OpenAI 账户，免费且不限量。"
 
 #: src/lib/webhook.ts
 msgid "Your latest edits couldn’t be saved, so the note wasn’t sent. {reason}"
-msgstr ""
+msgstr "你最近的编辑无法保存，因此笔记未发送。{reason}"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/onboarding/steps/Cloud.tsx
 #: src/pages/settings/components/RenameYouRow.tsx
 #: src/pages/settings/tabs/Account.tsx
 msgid "Your name"
-msgstr ""
+msgstr "你的姓名"
 
 #: src/lib/orgInvites.ts
 msgid "Your name will show to {name}'s admins."
-msgstr ""
+msgstr "{name} 的管理员将能看到你的名字。"
 
 #: src/lib/orgInvites.ts
 msgid "Your name will show to the organisation's admins."
-msgstr ""
+msgstr "组织的管理员将能看到你的名字。"
 
 #: src/pages/onboarding/steps/Welcome.tsx
 msgid "Your notes + the transcript, fused."
-msgstr ""
+msgstr "你的笔记 + 转录，融为一体。"
 
 #: src/pages/settings/tabs/About.tsx
 msgid "Your notes, audio, and transcripts stay on your Mac. Cloud transcription / summarisation only sends data to OpenAI when you explicitly select cloud providers."
-msgstr ""
+msgstr "你的笔记、音频和转录都留在你的 Mac 上。只有当你明确选择云端服务提供商时，云端转录/摘要才会将数据发送给 OpenAI。"
 
 #: src/pages/onboarding/TelemetryNotice.tsx
 msgid "your organisation"
-msgstr ""
+msgstr "你的组织"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Your own server — Humla bills nothing for it."
-msgstr ""
+msgstr "你自己的服务器，Humla 不收取任何费用。"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Your role"
-msgstr ""
+msgstr "你的角色"
 
 #: src/components/WorkspaceSwitcher.tsx
 #: src/pages/settings/tabs/Account.tsx
 msgid "Your session has ended. Sign in again to keep syncing."
-msgstr ""
+msgstr "你的会话已结束。请重新登录以继续同步。"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Your templates"
-msgstr ""
+msgstr "你的模板"
 
 #: src/pages/settings/tabs/Vocabulary.tsx
 msgid "Your terms"
-msgstr ""
+msgstr "你的术语"
 
 #: src/pages/Note.tsx
 msgid "your workspace"
-msgstr ""
+msgstr "你的工作区"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Your workspace is saved. Finish billing in Settings → Organization."
-msgstr ""
+msgstr "你的工作区已保存。请在“设置”→“组织”中完成账单设置。"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Your workspaces"
-msgstr ""
+msgstr "你的工作区"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Your workspaces:"
-msgstr ""
+msgstr "你的工作区："
