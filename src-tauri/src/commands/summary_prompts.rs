@@ -2,6 +2,7 @@
 //! to the frontend via `commands::summary_prompts_*` (re-exported from the
 //! parent module).
 
+use crate::interface_language::errors::ErrorText;
 use crate::db;
 use crate::AppState;
 use tauri::State;
@@ -23,7 +24,7 @@ pub fn summary_prompts_create(
 ) -> Result<db::SummaryPrompt, String> {
     let trimmed_name = name.trim();
     if trimmed_name.is_empty() {
-        return Err(crate::interface_language::errors::ErrorText::PromptNameEmpty.get(crate::interface_language::for_state(&state)).into());
+        return Err(ErrorText::PromptNameEmpty.get(crate::interface_language::for_state(&state)).into());
     }
     let prompt = {
         let conn = state.db.lock();
@@ -43,7 +44,7 @@ pub fn summary_prompts_update(
 ) -> Result<db::SummaryPrompt, String> {
     let trimmed_name = name.trim();
     if trimmed_name.is_empty() {
-        return Err(crate::interface_language::errors::ErrorText::PromptNameEmpty.get(crate::interface_language::for_state(&state)).into());
+        return Err(ErrorText::PromptNameEmpty.get(crate::interface_language::for_state(&state)).into());
     }
     let prompt = {
         let conn = state.db.lock();

@@ -24,6 +24,7 @@
 //!   not be told one failed, and a local-only user with no LLM configured
 //!   would otherwise be toasted after every recording.
 
+use crate::interface_language::errors::ErrorText;
 use super::summary::{
     language_directive, note_language, resolve_provider, summary_provider_id, use_light_model, LightJob,
 };
@@ -287,7 +288,7 @@ async fn try_generate_note_title(
         // Regenerate is owed the real reason. `None` would reach it as "the
         // model gave back nothing usable" about a model that was never asked.
         if force {
-            return Err(crate::interface_language::errors::ErrorText::NothingToTitle.into());
+            return Err(ErrorText::NothingToTitle.into());
         }
         return Ok(None);
     }

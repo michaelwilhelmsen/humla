@@ -102,7 +102,7 @@ mod tests {
     fn settings_paths_use_the_catalogues_section_names() {
         assert!(ErrorText::MicPermissionRequired.get(Locale::Nb).contains("Innstillinger → Opptak"));
         assert!(ErrorText::MicPermissionRequired.get(Locale::ZhHans).contains("“设置”→“录音”"));
-        assert!(webhook_turn_on(Locale::Nb).contains("Innstillinger → Generelt → Integrasjoner"));
+        assert!(WebhookError::TurnOn.text(Locale::Nb).contains("Innstillinger → Generelt → Integrasjoner"));
     }
 
     #[test]

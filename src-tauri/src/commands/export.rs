@@ -399,11 +399,7 @@ pub async fn export_note_audio(app: AppHandle, note_id: String, spec: AudioExpor
     }
     let recordings = note_recordings(&app, &note_id)?;
     tauri::async_runtime::spawn_blocking(move || {
-        let sources = note_audio_sources(&recordings);
-        if sources.is_empty() {
-            return Err(ErrorText::NoAudioStored.get(locale).to_string());
-        }
-        write_note_audio(&sources, spec.format, Path::new(&spec.path), locale)
+        write_note_audio(&note_audio_sources(&recordings), spec.format, Path::new(&spec.path), locale)
     })
     .await
     .map_err(|e| format!("save audio task failed: {e}"))??;

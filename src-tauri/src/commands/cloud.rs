@@ -930,7 +930,7 @@ pub async fn cloud_create_workspace(
 ) -> Result<CloudWorkspace, String> {
     let name = name.trim().to_string();
     if name.is_empty() {
-        return Err(crate::interface_language::errors::ErrorText::WorkspaceNameEmpty.get(crate::interface_language::for_state(&state)).into());
+        return Err(ErrorText::WorkspaceNameEmpty.get(crate::interface_language::for_state(&state)).into());
     }
     let (base, session) = signed_in(&state).await?;
     let body = serde_json::json!({
@@ -1266,7 +1266,7 @@ pub async fn cloud_rename_workspace(
 ) -> Result<(), String> {
     let name = name.trim().to_string();
     if name.is_empty() {
-        return Err(crate::interface_language::errors::ErrorText::WorkspaceNameEmpty.get(crate::interface_language::for_state(&state)).into());
+        return Err(ErrorText::WorkspaceNameEmpty.get(crate::interface_language::for_state(&state)).into());
     }
     let (base, session) = signed_in(&state).await?;
     let path = format!("/api/collections/workspaces/records/{workspace_id}");

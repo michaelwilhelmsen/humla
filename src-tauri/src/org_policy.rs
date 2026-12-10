@@ -822,14 +822,19 @@ impl EffectivePolicy {
         self.rules.iter().find(|r| r.kind == PolicyKind::LocalOnly).map(|r| r.source.as_str())
     }
 
+    /// Who set `local_only`, as a refusal names them.
+    pub(crate) fn blocked_source(&self) -> &str {
+        self.local_only_source().unwrap_or(UNKNOWN_SOURCE)
+    }
+
     pub(crate) fn blocked(&self) -> anyhow::Error {
-        let source = self.local_only_source().unwrap_or(UNKNOWN_SOURCE).to_string();
+        let source = self.blocked_source().to_string();
         anyhow::Error::new(crate::interface_language::errors::UserError::Blocked { source })
     }
 
     /// [`Self::blocked`] as the UI reads it.
     pub(crate) fn blocked_text(&self, locale: crate::interface_language::Locale) -> String {
-        crate::interface_language::errors::blocked(locale, self.local_only_source().unwrap_or(UNKNOWN_SOURCE))
+        crate::interface_language::errors::blocked(locale, self.blocked_source())
     }
 }
 

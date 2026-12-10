@@ -6,6 +6,7 @@
 //! the recording / transcribe / summary paths that stay in the parent
 //! module, hence `pub(crate)`.
 
+use crate::interface_language::errors::ErrorText;
 use crate::db;
 use crate::keychain;
 use crate::openai;
@@ -127,7 +128,7 @@ pub async fn provider_key_test(
         .ok_or_else(|| format!("unknown provider: {provider}"))?;
     let key = read_provider_api_key(&state, id)?
         .ok_or_else(|| {
-            crate::interface_language::errors::ErrorText::NoApiKeyStored.get(crate::interface_language::for_state(&state)).to_string()
+            ErrorText::NoApiKeyStored.get(crate::interface_language::for_state(&state)).to_string()
         })?;
 
     let test = ProviderId::parse(id)

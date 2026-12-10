@@ -1964,7 +1964,7 @@ pub async fn chat_send(
             client: non_empty(&conversation.client_filter),
             speaker: non_empty(&conversation.speaker_filter),
         };
-        let tool_scope = resolve_scope(&breadth, note.as_ref(), target.folder_id(), interface_language::current(&conn))?;
+        let tool_scope = resolve_scope(&breadth, note.as_ref(), target.folder_id(), locale)?;
         (grounding, resolved, conversation.id, tool_scope, pins, workspace)
     };
 

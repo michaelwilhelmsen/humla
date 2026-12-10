@@ -1,6 +1,7 @@
 //! Folder CRUD commands. Thin wrappers over `db::*`, surfaced to the
 //! frontend via `commands::folders_*` (re-exported from the parent module).
 
+use crate::interface_language::errors::ErrorText;
 use crate::db;
 use crate::AppState;
 use tauri::State;
@@ -16,7 +17,7 @@ pub fn folders_list(state: State<AppState>) -> Result<Vec<db::Folder>, String> {
 pub fn folders_create(state: State<AppState>, name: String) -> Result<db::Folder, String> {
     let trimmed = name.trim();
     if trimmed.is_empty() {
-        return Err(crate::interface_language::errors::ErrorText::FolderNameEmpty.get(crate::interface_language::for_state(&state)).into());
+        return Err(ErrorText::FolderNameEmpty.get(crate::interface_language::for_state(&state)).into());
     }
     let folder = {
         let conn = state.db.lock();
@@ -31,7 +32,7 @@ pub fn folders_create(state: State<AppState>, name: String) -> Result<db::Folder
 pub fn folders_rename(state: State<AppState>, id: String, name: String) -> Result<(), String> {
     let trimmed = name.trim();
     if trimmed.is_empty() {
-        return Err(crate::interface_language::errors::ErrorText::FolderNameEmpty.get(crate::interface_language::for_state(&state)).into());
+        return Err(ErrorText::FolderNameEmpty.get(crate::interface_language::for_state(&state)).into());
     }
     {
         let conn = state.db.lock();

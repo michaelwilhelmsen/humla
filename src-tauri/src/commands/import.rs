@@ -2,6 +2,7 @@
 //! the sidecar's `--import` replay through the live chunk pipeline, and the
 //! completion path into the shared post-stop chain.
 
+use crate::interface_language::errors::ErrorText;
 use super::capture::{
     dispatch_sidecar_event, drain_inflight, ensure_provider_ready, ms_since, redact_sidecar_line,
     run_post_stop_chain, stop_stale_child, take_post_stop_snapshot, StopClock,
@@ -69,7 +70,7 @@ pub async fn import_audio(
     // Import and live recording share the one capture slot, claimed the same
     // way `recording_start` claims it.
     let (claim, stale_child) =
-        StartClaim::take(&state.recording, crate::interface_language::errors::ErrorText::AlreadyRecordingOrImporting)
+        StartClaim::take(&state.recording, ErrorText::AlreadyRecordingOrImporting)
             .map_err(|e| e.get(locale).to_string())?;
     if let Some(c) = stale_child {
         stop_stale_child(c).await;

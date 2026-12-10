@@ -2,7 +2,50 @@ use crate::interface_language::Locale;
 use crate::interface_language::spacing::zh;
 use super::*;
 
-pub fn webhook_unreadable(locale: Locale) -> String {
+/// Why a webhook couldn't be saved or sent.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum WebhookError {
+    Text(ErrorText),
+    Unreadable,
+    AddUrl,
+    TurnOn,
+    HeaderValueMissing(String),
+    TooLarge(usize),
+    Status(u16, WebhookHint),
+    Blocked(String),
+    /// Another component's own words, such as the Keychain's.
+    Other(String),
+}
+
+impl WebhookError {
+    pub fn text(&self, locale: Locale) -> String {
+        match self {
+            WebhookError::Text(t) => t.get(locale).to_string(),
+            WebhookError::Unreadable => webhook_unreadable(locale),
+            WebhookError::AddUrl => webhook_add_url(locale),
+            WebhookError::TurnOn => webhook_turn_on(locale),
+            WebhookError::HeaderValueMissing(name) => webhook_header_value_missing(locale, name),
+            WebhookError::TooLarge(bytes) => webhook_too_large(locale, *bytes),
+            WebhookError::Status(status, hint) => webhook_status(locale, *status, *hint),
+            WebhookError::Blocked(source) => blocked(locale, source),
+            WebhookError::Other(message) => message.clone(),
+        }
+    }
+}
+
+impl From<ErrorText> for WebhookError {
+    fn from(text: ErrorText) -> Self {
+        WebhookError::Text(text)
+    }
+}
+
+impl From<String> for WebhookError {
+    fn from(message: String) -> Self {
+        WebhookError::Other(message)
+    }
+}
+
+fn webhook_unreadable(locale: Locale) -> String {
     let at = SettingsPath::Integrations.get(locale);
     match locale {
         Locale::En => format!("The saved webhook couldn't be read. Save it again in {at}."),
@@ -11,7 +54,7 @@ pub fn webhook_unreadable(locale: Locale) -> String {
     }
 }
 
-pub fn webhook_add_url(locale: Locale) -> String {
+fn webhook_add_url(locale: Locale) -> String {
     let at = SettingsPath::Integrations.get(locale);
     match locale {
         Locale::En => format!("Add a webhook URL in {at} first."),
@@ -20,7 +63,7 @@ pub fn webhook_add_url(locale: Locale) -> String {
     }
 }
 
-pub fn webhook_turn_on(locale: Locale) -> String {
+fn webhook_turn_on(locale: Locale) -> String {
     let at = SettingsPath::Integrations.get(locale);
     match locale {
         Locale::En => format!("Turn on the webhook in {at} first."),
@@ -29,7 +72,7 @@ pub fn webhook_turn_on(locale: Locale) -> String {
     }
 }
 
-pub fn webhook_header_value_missing(locale: Locale, name: &str) -> String {
+fn webhook_header_value_missing(locale: Locale, name: &str) -> String {
     match locale {
         Locale::En => format!("Enter a value for the {name} header."),
         Locale::Nb => format!("Skriv inn en verdi for headeren {name}."),
@@ -37,7 +80,7 @@ pub fn webhook_header_value_missing(locale: Locale, name: &str) -> String {
     }
 }
 
-pub fn webhook_too_large(locale: Locale, bytes: usize) -> String {
+fn webhook_too_large(locale: Locale, bytes: usize) -> String {
     match locale {
         Locale::En => format!(
             "The webhook returned HTTP 413: the note ({bytes} bytes of JSON) is larger than the receiver accepts. Raise its request body limit."
@@ -57,7 +100,7 @@ pub enum WebhookHint {
     Logs,
 }
 
-pub fn webhook_status(locale: Locale, status: u16, hint: WebhookHint) -> String {
+fn webhook_status(locale: Locale, status: u16, hint: WebhookHint) -> String {
     let hint = match (hint, locale) {
         (WebhookHint::Redirect, Locale::En) => "Redirects aren't followed, so use the final URL in Settings.",
         (WebhookHint::Redirect, Locale::Nb) => "Videresendinger følges ikke, så bruk den endelige URL-en i Innstillinger.",
