@@ -34,4 +34,24 @@ describe("Toaster", () => {
     act(() => useRecordingStore.getState().pushError({ noteId: null, message: "sidecar exited" }));
     expect(screen.getByText("Recording issue")).toBeInTheDocument();
   });
+
+  it("offers Settings for an error fixed there, in any language", () => {
+    renderToaster();
+    act(() =>
+      useRecordingStore.getState().pushError({ noteId: "n1", message: "Mikrofonen mangler tillatelse.", settings: true }),
+    );
+    expect(screen.getByRole("button", { name: "Open Settings" })).toBeInTheDocument();
+  });
+
+  it("offers Settings for a backend error that names them", () => {
+    renderToaster();
+    act(() => useRecordingStore.getState().pushError({ noteId: "n1", message: "Grant the permission in System Settings." }));
+    expect(screen.getByRole("button", { name: "Open Settings" })).toBeInTheDocument();
+  });
+
+  it("offers nothing for other errors", () => {
+    renderToaster();
+    act(() => useRecordingStore.getState().pushError({ noteId: "n1", message: "disk full" }));
+    expect(screen.queryByRole("button", { name: "Open Settings" })).not.toBeInTheDocument();
+  });
 });

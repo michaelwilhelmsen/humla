@@ -100,7 +100,7 @@ import { SaveAudioModal } from "./SaveAudioModal";
 import { useWebhookSends } from "../lib/webhook";
 import { SUMMARY_PRESETS, presetLabel } from "../lib/presets";
 import { templateOptions, useOrgContentVersion, useOrgs } from "../lib/orgContent";
-import { LANGUAGES, languageOptionLabel } from "../lib/languages";
+import { LANGUAGES, languageOptionLabel, useLanguagesByName } from "../lib/languages";
 import { useDeveloperMode } from "../lib/useDeveloperMode";
 import { useSpeakerSuggestions } from "../lib/useSpeakerSuggestions";
 import {
@@ -2325,10 +2325,8 @@ export function NoteToolbar({
               : t`Can't record — the selected transcription model (${model}) isn't downloaded. Download it in Settings → Transcription.`
             : t`Can't record — no API key stored for ${provider}. Add one in Settings → Transcription.`;
         // Sticky: this blocks the user's next action; auto-dismissing it
-        // read as "the button did nothing". NOTE: mentioning "Settings" in
-        // these messages is what makes the Toaster attach its Open Settings
-        // shortcut — keep that word if you rewrite the copy.
-        useRecordingStore.getState().pushError({ noteId, message, sticky: true });
+        // read as "the button did nothing".
+        useRecordingStore.getState().pushError({ noteId, message, sticky: true, settings: true });
         return;
       }
     } catch {
@@ -3003,6 +3001,7 @@ function LanguagePicker({
 }) {
   const { t } = useLingui();
   const current = LANGUAGES.find((l) => l.value === value);
+  const languages = useLanguagesByName();
   return (
     <CtlSelect
       icon={<Languages size={14} strokeWidth={1.6} />}
@@ -3010,7 +3009,7 @@ function LanguagePicker({
       value={value}
       onChange={onChange}
       title={t`Transcription language`}
-      options={LANGUAGES.map((l) => ({ value: l.value, label: languageOptionLabel(l) }))}
+      options={languages.map((l) => ({ value: l.value, label: languageOptionLabel(l) }))}
     />
   );
 }

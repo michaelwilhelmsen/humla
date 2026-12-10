@@ -50,10 +50,9 @@ export function Toaster() {
               {isNotice ? t`Speakers merged` : i18n._(HEADING[e.kind ?? "recording"])}
             </div>
             <div className="text-[var(--color-text)]">{e.message}</div>
-            {/* Copy-coupled: error messages that mention "permission" or
-                "Settings" (see Note.tsx's record pre-flight and the backend's
-                recording_error strings) get a shortcut into Settings. */}
-            {/permission|settings/i.test(e.message) && (
+            {/* The backend's recording errors are English and name Settings or
+                a permission when that's where the fix is. */}
+            {(e.settings || /permission|settings/i.test(e.message)) && (
               <button
                 onClick={() => { navigate("/settings"); dismissError(e.id); }}
                 className="mt-2 text-xs underline text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
