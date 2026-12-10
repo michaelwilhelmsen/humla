@@ -242,8 +242,7 @@ function OrgTermsEditor({
     <div className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-[var(--color-line-visible)] bg-[var(--color-surface)] px-4 py-3.5">
       {named && <h3 className="text-xs font-medium text-[var(--color-text-muted)]">{org.name}</h3>}
       {terms.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5" aria-label={t`${orgName}
- terms`}>
+        <ul className="flex flex-wrap gap-1.5" aria-label={t`${orgName} terms`}>
           {terms.map((term) => (
             <li
               key={term}
@@ -252,8 +251,7 @@ function OrgTermsEditor({
               {term}
               <button
                 type="button"
-                aria-label={t`Remove ${term} from ${orgName}
-`}
+                aria-label={t`Remove ${term} from ${orgName}`}
                 disabled={busy}
                 onClick={() => void edit([], [term])}
                 className="grid place-items-center w-4 h-4 rounded text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
@@ -267,10 +265,8 @@ function OrgTermsEditor({
       <div className="flex gap-2">
         <input
           type="text"
-          aria-label={t`Add a term for ${orgName}
-`}
-          placeholder={t`Add a term for ${orgName}
-`}
+          aria-label={t`Add a term for ${orgName}`}
+          placeholder={t`Add a term for ${orgName}`}
           value={draft}
           disabled={full || busy}
           onChange={(e) => setDraft(e.target.value)}
