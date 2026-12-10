@@ -7,50 +7,5554 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#. Markdown example for a bullet list
+#: src/lib/slash.tsx
+msgid "- item"
+msgstr "- item"
+
+#: src/pages/onboarding/steps/Summary.tsx
+msgid "— pick a model —"
+msgstr "— pick a model —"
+
+#: src/components/provider/ModelDownloadCard.tsx
+msgid "· active"
+msgstr "· active"
+
+#: src/components/ChatPanel.tsx
+msgid "· may omit part of this note"
+msgstr "· may omit part of this note"
+
+#: src/components/provider/useChatReadiness.ts
+msgid "“{model}” is an embedding model — pick a chat model above."
+msgstr "“{model}” is an embedding model — pick a chat model above."
+
+#: src/components/provider/useChatReadiness.ts
+msgid "“{model}” is an embedding model — pick a chat model in Settings → Chat."
+msgstr "“{model}” is an embedding model — pick a chat model in Settings → Chat."
+
+#: src/components/provider/useChatReadiness.ts
+msgid "“{model}” isn't installed on the server — run ollama pull {model}."
+msgstr "“{model}” isn't installed on the server — run ollama pull {model}."
+
+#: src/components/provider/OllamaConnect.tsx
+msgid "\"{model}\" isn't on this server anymore — pick another model or <0>ollama pull {model}</0>."
+msgstr "\"{model}\" isn't on this server anymore — pick another model or <0>ollama pull {model}</0>."
+
+#: src/components/provider/OllamaConnect.tsx
+msgid "\"{model}\" isn't on this server anymore — pick another model."
+msgstr "\"{model}\" isn't on this server anymore — pick another model."
+
+#: src/components/provider/useChatReadiness.ts
+msgid "“{model}” isn't one of the models the local server lists — pick another above."
+msgstr "“{model}” isn't one of the models the local server lists — pick another above."
+
+#: src/components/provider/useChatReadiness.ts
+msgid "“{model}” isn't one of the models the local server lists — pick another in Settings → Chat."
+msgstr "“{model}” isn't one of the models the local server lists — pick another in Settings → Chat."
+
+#. "(conflict copy)" is the suffix on the copy's title, which stays in English
+#: src/lib/store.ts
+msgid "\"{title}\" changed on the server — your unsynced edits were saved as a \"(conflict copy)\" note."
+msgstr "\"{title}\" changed on the server — your unsynced edits were saved as a \"(conflict copy)\" note."
+
+#: src/pages/Note.tsx
+msgid "(deleted prompt)"
+msgstr "(deleted prompt)"
+
+#: src/components/NoteAccess.tsx
+msgid "(you)"
+msgstr "(you)"
+
+#. placeholder {0}: locked.length
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "{0, plural, one {{lockedNames} requires two-factor authentication. Turn it on to open it.} other {{lockedNames} require two-factor authentication. Turn it on to open them.}}"
+msgstr "{0, plural, one {{lockedNames} requires two-factor authentication. Turn it on to open it.} other {{lockedNames} require two-factor authentication. Turn it on to open them.}}"
+
+#. placeholder {0}: requiredBy.length
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "{0, plural, one {{requiredNames} requires it, so it stays on while you're a member.} other {{requiredNames} require it, so it stays on while you're a member.}}"
+msgstr "{0, plural, one {{requiredNames} requires it, so it stays on while you're a member.} other {{requiredNames} require it, so it stays on while you're a member.}}"
+
+#. placeholder {0}: thinkingStream.length
+#: src/pages/Note.tsx
+msgid "{0, plural, one {# char} other {# chars}}"
+msgstr "{0, plural, one {# char} other {# chars}}"
+
+#. placeholder {0}: d.chunks
+#. placeholder {0}: diag.chunks
+#: src/components/RecordingBar.tsx
+#: src/pages/Note.tsx
+msgid "{0, plural, one {# chunk} other {# chunks}}"
+msgstr "{0, plural, one {# chunk} other {# chunks}}"
+
+#. placeholder {0}: invites.length
+#: src/components/WorkspaceSwitcher.tsx
+msgid "{0, plural, one {# invitation} other {# invitations}}"
+msgstr "{0, plural, one {# invitation} other {# invitations}}"
+
+#. placeholder {0}: stats.notes
+#. placeholder {1}: formatBytes(stats.bytes)
+#: src/pages/settings/tabs/Recording.tsx
+msgid "{0, plural, one {# note} other {# notes}} · {1}. Transcripts stay."
+msgstr "{0, plural, one {# note} other {# notes}} · {1}. Transcripts stay."
+
+#. placeholder {0}: note.shared_with.length + 1
+#. placeholder {0}: people.length
+#: src/components/NoteCard.tsx
+#: src/lib/noteAccess.ts
+msgid "{0, plural, one {# person} other {# people}}"
+msgstr "{0, plural, one {# person} other {# people}}"
+
+#. placeholder {0}: stale.count
+#: src/pages/settings/tabs/Chat.tsx
+msgid "{0, plural, one {# recording uses an older index. Chat can't tell who spoke in it.} other {# recordings use an older index. Chat can't tell who spoke in them.}}"
+msgstr "{0, plural, one {# recording uses an older index. Chat can't tell who spoke in it.} other {# recordings use an older index. Chat can't tell who spoke in them.}}"
+
+#. placeholder {0}: draft.hidden
+#: src/pages/settings/tabs/Templates.tsx
+msgid "{0, plural, one {Also offered in # department you're not in.} other {Also offered in # departments you're not in.}}"
+msgstr "{0, plural, one {Also offered in # department you're not in.} other {Also offered in # departments you're not in.}}"
+
+#. placeholder {0}: cleanAgain.edited
+#: src/pages/Note.tsx
+msgid "{0, plural, one {Clean again replaces the paragraph you edited.} other {Clean again replaces the # paragraphs you edited.}}"
+msgstr "{0, plural, one {Clean again replaces the paragraph you edited.} other {Clean again replaces the # paragraphs you edited.}}"
+
+#. placeholder {0}: confirmDelete?.length ?? 0
+#. placeholder {1}: folder.name
+#. placeholder {2}: folder.name
+#: src/components/Sidebar.tsx
+msgid "{0, plural, one {Delete “{1}”? Its notes move out of the folder, but its chat conversation is deleted for good.} other {Delete “{2}”? Its notes move out of the folder, but its # chat conversations are deleted for good.}}"
+msgstr "{0, plural, one {Delete “{1}”? Its notes move out of the folder, but its chat conversation is deleted for good.} other {Delete “{2}”? Its notes move out of the folder, but its # chat conversations are deleted for good.}}"
+
+#. placeholder {0}: stats.files
+#: src/pages/settings/tabs/Recording.tsx
+msgid "{0, plural, one {Delete # file} other {Delete # files}}"
+msgstr "{0, plural, one {Delete # file} other {Delete # files}}"
+
+#. placeholder {0}: state.count
+#: src/pages/settings/tabs/Chat.tsx
+msgid "{0, plural, one {Index rebuilt across # note ✓} other {Index rebuilt across # notes ✓}}"
+msgstr "{0, plural, one {Index rebuilt across # note ✓} other {Index rebuilt across # notes ✓}}"
+
+#. placeholder {0}: selected.size
+#: src/components/NoteSelection.tsx
+msgid "{0, plural, one {Move # note to Trash? You can restore it later.} other {Move # notes to Trash? You can restore them later.}}"
+msgstr "{0, plural, one {Move # note to Trash? You can restore it later.} other {Move # notes to Trash? You can restore them later.}}"
+
+#. placeholder {0}: o.name
+#: src/pages/settings/tabs/Vocabulary.tsx
+msgid "{0} requires two-factor authentication to edit its terms. Set it up in Settings → Account."
+msgstr "{0} requires two-factor authentication to edit its terms. Set it up in Settings → Account."
+
+#. placeholder {0}: usage.used
+#. placeholder {1}: usage.cap
+#: src/components/ChatPanel.tsx
+msgid "{0}/{1} turns"
+msgstr "{0}/{1} turns"
+
+#. placeholder {0}: usage.used
+#. placeholder {1}: usage.cap
+#: src/pages/settings/tabs/ChatKeyPanel.tsx
+msgid "{0}/{1} turns this period."
+msgstr "{0}/{1} turns this period."
+
+#: src/pages/settings/components/RenameYouRow.tsx
+msgid "{count, plural, one {# recording labels your side of the call \"{YOU_LABEL}\".} other {# recordings label your side of the call \"{YOU_LABEL}\".}}"
+msgstr "{count, plural, one {# recording labels your side of the call \"{YOU_LABEL}\".} other {# recordings label your side of the call \"{YOU_LABEL}\".}}"
+
+#: src/components/ChatPanel.tsx
+msgid "{count, plural, one {Read a note} other {Read # notes}}"
+msgstr "{count, plural, one {Read a note} other {Read # notes}}"
+
+#: src/components/BulkActionBar.tsx
+msgid "{count} selected"
+msgstr "{count} selected"
+
+#: src/components/Sidebar.tsx
+msgid "{deleteError} — the folder was left alone."
+msgstr "{deleteError} — the folder was left alone."
+
+#: src/lib/crossNoteRename.ts
+msgid "{done, plural, one {Renamed in # note} other {Renamed in # notes}}"
+msgstr "{done, plural, one {Renamed in # note} other {Renamed in # notes}}"
+
+#: src/pages/settings/tabs/Chat.tsx
+msgid "{embedModel} didn't answer at {embedUrl} — chat searches by keyword only."
+msgstr "{embedModel} didn't answer at {embedUrl} — chat searches by keyword only."
+
+#: src/pages/settings/useSettings.ts
+msgid "{engineLabel} model deleted"
+msgstr "{engineLabel} model deleted"
+
+#: src/pages/settings/useSettings.ts
+msgid "{engineLabel} model downloaded"
+msgstr "{engineLabel} model downloaded"
+
+#: src/lib/noteAccess.ts
+msgid "{first}, {second}"
+msgstr "{first}, {second}"
+
+#: src/lib/sessions.ts
+msgid "{h} h"
+msgstr "{h} h"
+
+#: src/lib/sessions.ts
+msgid "{h} h {m} min"
+msgstr "{h} h {m} min"
+
+#: src/pages/Note.tsx
+msgid "{holderName} is recording this note"
+msgstr "{holderName} is recording this note"
+
+#: src/components/provider/ProviderKeyCard.tsx
+msgid "{label} API key"
+msgstr "{label} API key"
+
+#: src/pages/settings/useSettings.ts
+msgid "{label} downloaded"
+msgstr "{label} downloaded"
+
+#: src/pages/settings/useSettings.ts
+msgid "{label} downloaded."
+msgstr "{label} downloaded."
+
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "{left, plural, one {# left. Each works once.} other {# left. Each works once.}}"
+msgstr "{left, plural, one {# left. Each works once.} other {# left. Each works once.}}"
+
+#: src/pages/settings/components/ProviderConfigForm.tsx
+msgid "{localModelId} (not downloaded)"
+msgstr "{localModelId} (not downloaded)"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "{lockedName} requires two-factor authentication before you can open it. Turn it on under Two-factor authentication, above."
+msgstr "{lockedName} requires two-factor authentication before you can open it. Turn it on under Two-factor authentication, above."
+
+#: src/pages/onboarding/steps/Summary.tsx
+msgid "{m} (16 GB Macs)"
+msgstr "{m} (16 GB Macs)"
+
+#: src/pages/onboarding/steps/Summary.tsx
+msgid "{m} (recommended)"
+msgstr "{m} (recommended)"
+
+#: src/lib/sessions.ts
+msgid "{m} min"
+msgstr "{m} min"
+
+#: src/lib/sessions.ts
+msgid "{m} min {s} s"
+msgstr "{m} min {s} s"
+
+#: src/components/NoteAccess.tsx
+msgid "{memberCount, plural, one {# person} other {# people}}"
+msgstr "{memberCount, plural, one {# person} other {# people}}"
+
+#: src/components/RecordingBar.tsx
+#: src/pages/Note.tsx
+msgid "{micWord} {micSeconds}s · {sysWord} {sysSeconds}s · {chunkCount}"
+msgstr "{micWord} {micSeconds}s · {sysWord} {sysSeconds}s · {chunkCount}"
+
+#: src/lib/speakerCount.ts
+msgid "{n, plural, one {# speaker} other {# speakers}}"
+msgstr "{n, plural, one {# speaker} other {# speakers}}"
+
+#: src/pages/settings/tabs/Templates.tsx
+msgid "{name} (copy)"
+msgstr "{name} (copy)"
+
+#: src/lib/orgInvites.ts
+msgid "{name} sets no policies on this Mac."
+msgstr "{name} sets no policies on this Mac."
+
+#: src/lib/orgInvites.ts
+msgid "{name}'s policies will apply to Humla on this Mac:"
+msgstr "{name}'s policies will apply to Humla on this Mac:"
+
+#: src/lib/orgInvites.ts
+msgid "{name}'s policies will apply to Humla on this Mac. They can keep AI processing on this Mac, turn off keeping recorded audio, and delete notes after a set time."
+msgstr "{name}'s policies will apply to Humla on this Mac. They can keep AI processing on this Mac, turn off keeping recorded audio, and delete notes after a set time."
+
+#: src/components/OrgAudioNotice.tsx
+msgid "{org} doesn't allow stored audio. Audio of its notes on this Mac will be deleted."
+msgstr "{org} doesn't allow stored audio. Audio of its notes on this Mac will be deleted."
+
+#: src/components/OrgAudioNotice.tsx
+msgid "{org} doesn't allow stored audio. Audio on this Mac will be deleted."
+msgstr "{org} doesn't allow stored audio. Audio on this Mac will be deleted."
+
+#: src/pages/settings/tabs/Vocabulary.tsx
+msgid "{orgName}\n"
+" terms"
+msgstr "{orgName}\n"
+" terms"
+
+#: src/pages/settings/tabs/Templates.tsx
+msgid "{orgName} requires two-factor authentication to edit its templates. Set it up in Settings → Account."
+msgstr "{orgName} requires two-factor authentication to edit its templates. Set it up in Settings → Account."
+
+#: src/pages/settings/tabs/Templates.tsx
+msgid "{others, plural, one {# department} other {# departments}}"
+msgstr "{others, plural, one {# department} other {# departments}}"
+
+#: src/pages/settings/tabs/Templates.tsx
+msgid "{others, plural, one {# other department} other {# other departments}}"
+msgstr "{others, plural, one {# other department} other {# other departments}}"
+
+#: src/pages/settings/tabs/Chat.tsx
+msgid "{pending, plural, one {# note isn’t embedded with {model} yet. Chat finds it by keyword only until then.} other {# notes aren’t embedded with {model} yet. Chat finds them by keyword only until then.}}"
+msgstr "{pending, plural, one {# note isn’t embedded with {model} yet. Chat finds it by keyword only until then.} other {# notes aren’t embedded with {model} yet. Chat finds them by keyword only until then.}}"
+
+#: src/pages/Note.tsx
+msgid "{pendingTakes, plural, one {One recording hasn't been transcribed yet.} other {# recordings haven't been transcribed yet.}}"
+msgstr "{pendingTakes, plural, one {One recording hasn't been transcribed yet.} other {# recordings haven't been transcribed yet.}}"
+
+#: src/components/FindBar.tsx
+msgid "{position} of {total}"
+msgstr "{position} of {total}"
+
+#. Which unit of how many a step is on
+#: src/components/RecordingBar.tsx
+msgid "{position}/{count}"
+msgstr "{position}/{count}"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "{price}/mo"
+msgstr "{price}/mo"
+
+#: src/lib/sessions.ts
+msgid "{s} s"
+msgstr "{s} s"
+
+#: src/components/NewWorkspaceModal.tsx
+msgid "{seatPrice} per seat/mo after a 14-day free trial · cancel anytime"
+msgstr "{seatPrice} per seat/mo after a 14-day free trial · cancel anytime"
+
+#: src/components/NoteGrid.tsx
+msgid "{shown} of {total}"
+msgstr "{shown} of {total}"
+
+#: src/pages/Note.tsx
+msgid "{speaker} — click to reassign"
+msgstr "{speaker} — click to reassign"
+
+#: src/components/provider/useProviderKey.ts
+msgid "{status}: unknown error"
+msgstr "{status}: unknown error"
+
+#: src/pages/settings/tabs/About.tsx
+msgid "{tapsLeft, plural, one {# more tap to enable developer mode} other {# more taps to enable developer mode}}"
+msgstr "{tapsLeft, plural, one {# more tap to enable developer mode} other {# more taps to enable developer mode}}"
+
+#: src/pages/Home.tsx
+msgid "{total, plural, one {# note} other {# notes}}, {summarized} summarized"
+msgstr "{total, plural, one {# note} other {# notes}}, {summarized} summarized"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "{without, plural, one {Only members with two-factor authentication can open this workspace. # member doesn't have it yet and would lose access until they set it up.} other {Only members with two-factor authentication can open this workspace. # members don't have it yet and would lose access until they set it up.}}"
+msgstr "{without, plural, one {Only members with two-factor authentication can open this workspace. # member doesn't have it yet and would lose access until they set it up.} other {Only members with two-factor authentication can open this workspace. # members don't have it yet and would lose access until they set it up.}}"
+
+#: src/components/provider/CustomEndpoint.tsx
+#: src/components/provider/ProviderKeyCard.tsx
+#: src/pages/onboarding/steps/Summary.tsx
+#: src/pages/onboarding/steps/Transcription.tsx
+msgid "•••••••• stored"
+msgstr "•••••••• stored"
+
+#: src/pages/settings/components/PerLanguageOverrides.tsx
+msgid "+ Add language override"
+msgstr "+ Add language override"
+
+#: src/pages/Note.tsx
+msgid "<0>{holderName}</0> is recording this note. Only one person can record a shared note at a time — the transcript will sync here when they stop."
+msgstr "<0>{holderName}</0> is recording this note. Only one person can record a shared note at a time — the transcript will sync here when they stop."
+
+#: src/components/NemotronOffer.tsx
+msgid "<0>Nemotron 3</0> is better at telling voices apart, especially when several people share a microphone."
+msgstr "<0>Nemotron 3</0> is better at telling voices apart, especially when several people share a microphone."
+
+#. Markdown example for a quote
+#: src/lib/slash.tsx
+msgid "> quote"
+msgstr "> quote"
+
+#: src/lib/presets.ts
+msgid "1:1 conversation"
+msgstr "1:1 conversation"
+
+#. Markdown example for a numbered list
+#: src/lib/slash.tsx
+msgid "1. item"
+msgstr "1. item"
+
+#: src/components/NewWorkspaceModal.tsx
+#: src/pages/settings/tabs/Account.tsx
+msgid "14-day free trial · cancel anytime"
+msgstr "14-day free trial · cancel anytime"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "193 MB. Setup takes about 2 minutes, once."
+msgstr "193 MB. Setup takes about 2 minutes, once."
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "22 MB. Setup takes 20–30 s."
+msgstr "22 MB. Setup takes 20–30 s."
+
+#. Badge: this member uses two-factor authentication
+#: src/pages/settings/tabs/Organization.tsx
+msgid "2FA"
+msgstr "2FA"
+
+#: src/pages/settings/components/HotkeyField.tsx
+msgid "A global shortcut needs ⌘, ⌃ or ⌥ — otherwise it would swallow that key in every app."
+msgstr "A global shortcut needs ⌘, ⌃ or ⌥ — otherwise it would swallow that key in every app."
+
+#: src/components/NewWorkspaceModal.tsx
+msgid "A payment for this workspace didn't go through, so it's read-only for everyone in it until the payment method is updated."
+msgstr "A payment for this workspace didn't go through, so it's read-only for everyone in it until the payment method is updated."
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "A payment for this workspace didn't go through."
+msgstr "A payment for this workspace didn't go through."
+
+#: src/pages/onboarding/steps/Cloud.tsx
+msgid "A payment for this workspace didn't go through. Update your payment method to keep syncing and editing active for everyone in it."
+msgstr "A payment for this workspace didn't go through. Update your payment method to keep syncing and editing active for everyone in it."
+
+#: src/pages/Note.tsx
+msgid "a workspace"
+msgstr "a workspace"
+
+#: src/components/NewWorkspaceModal.tsx
+msgid "A workspace is read-only until its plan is live — nothing syncs and nobody can edit. This unlocks it for everyone in it."
+msgstr "A workspace is read-only until its plan is live — nothing syncs and nobody can edit. This unlocks it for everyone in it."
+
+#: src/components/OrgInviteCard.tsx
+msgid "Accept"
+msgstr "Accept"
+
+#: src/components/Sidebar.tsx
+#: src/pages/settings/sections.ts
+#: src/pages/settings/tabs/Account.tsx
+msgid "Account"
+msgstr "Account"
+
+#. Example company name
+#. Placeholder: an example workspace name
+#: src/components/NewWorkspaceModal.tsx
+#: src/pages/onboarding/steps/Cloud.tsx
+msgid "Acme Inc"
+msgstr "Acme Inc"
+
+#: src/lib/chatPrompts.ts
+msgid "Action items"
+msgstr "Action items"
+
+#. Beside a workspace's name
+#: src/components/NewWorkspaceModal.tsx
+msgid "active"
+msgstr "active"
+
+#. A workspace's plan status
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Active"
+msgstr "Active"
+
+#: src/pages/settings/components/PerLanguageOverrides.tsx
+#: src/pages/settings/tabs/Vocabulary.tsx
+msgid "Add"
+msgstr "Add"
+
+#: src/pages/settings/tabs/Vocabulary.tsx
+msgid "Add a term"
+msgstr "Add a term"
+
+#: src/pages/settings/tabs/Vocabulary.tsx
+msgid "Add a term for {orgName}\n"
+""
+msgstr "Add a term for {orgName}\n"
+""
+
+#: src/pages/settings/components/LocalModelManager.tsx
+msgid "Add as {overrideLanguage} override"
+msgstr "Add as {overrideLanguage} override"
+
+#: src/pages/settings/tabs/Webhook.tsx
+msgid "Add header"
+msgstr "Add header"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Add member by email"
+msgstr "Add member by email"
+
+#: src/components/NoteAccess.tsx
+msgid "Add people"
+msgstr "Add people"
+
+#: src/components/NoteAccess.tsx
+msgid "Add people from {workspace}"
+msgstr "Add people from {workspace}"
+
+#: src/components/WorkspaceSwitcher.tsx
+msgid "Add team"
+msgstr "Add team"
+
+#: src/components/provider/useChatReadiness.ts
+msgid "Add the custom endpoint's base URL above."
+msgstr "Add the custom endpoint's base URL above."
+
+#: src/components/provider/useChatReadiness.ts
+msgid "Add the custom endpoint's base URL in Settings → Chat."
+msgstr "Add the custom endpoint's base URL in Settings → Chat."
+
+#: src/pages/settings/tabs/Integrations.tsx
+msgid "Add this to <0>~/.codex/config.toml</0>."
+msgstr "Add this to <0>~/.codex/config.toml</0>."
+
+#: src/components/provider/useChatReadiness.ts
+msgid "Add your {providerLabel} key above to use chat."
+msgstr "Add your {providerLabel} key above to use chat."
+
+#: src/components/provider/useChatReadiness.ts
+msgid "Add your {providerLabel} key in Settings → Chat to use chat."
+msgstr "Add your {providerLabel} key in Settings → Chat to use chat."
+
+#. Beside an email: they are now in the workspace
+#: src/components/NewWorkspaceModal.tsx
+msgid "added"
+msgstr "added"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Added {email} to the workspace — they've been notified by email."
+msgstr "Added {email} to the workspace — they've been notified by email."
+
+#. placeholder {0}: w.name
+#: src/lib/store.ts
+msgid "Added to \"{0}\""
+msgstr "Added to \"{0}\""
+
+#: src/pages/settings/tabs/Webhook.tsx
+msgid "Adds Send to webhook… to each note’s ⋯ menu. A note is sent only when you send it."
+msgstr "Adds Send to webhook… to each note’s ⋯ menu. A note is sent only when you send it."
+
+#. A workspace role
+#: src/lib/cloud.ts
+msgid "Admin"
+msgstr "Admin"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Advanced"
+msgstr "Advanced"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "After a recording, a model from your summary provider writes a clean read of the transcript: filler words, stutters and false starts gone, broken grammar mended. The Transcript tab shows it as Clean; Verbatim keeps every word as it was said."
+msgstr "After a recording, a model from your summary provider writes a clean read of the transcript: filler words, stutters and false starts gone, broken grammar mended. The Transcript tab shows it as Clean; Verbatim keeps every word as it was said."
+
+#: src/pages/settings/tabs/Chat.tsx
+msgid "AI Chat"
+msgstr "AI Chat"
+
+#: src/lib/orgPolicy.ts
+msgid "AI processing"
+msgstr "AI processing"
+
+#: src/pages/onboarding/steps/Done.tsx
+msgid "AI Summary"
+msgstr "AI Summary"
+
+#: src/pages/Chat.tsx
+msgid "All members"
+msgstr "All members"
+
+#: src/components/NoteAccess.tsx
+msgid "All members can find and open it"
+msgstr "All members can find and open it"
+
+#: src/components/ChatPanel.tsx
+#: src/components/Sidebar.tsx
+#: src/lib/noteListParams.ts
+#: src/pages/AllNotes.tsx
+msgid "All notes"
+msgstr "All notes"
+
+#: src/pages/onboarding/steps/Permissions.tsx
+msgid "Allow microphone"
+msgstr "Allow microphone"
+
+#: src/pages/onboarding/steps/Permissions.tsx
+msgid "Allow microphone access to continue — Humla can't record without it."
+msgstr "Allow microphone access to continue — Humla can't record without it."
+
+#: src/components/MeetingNotice.tsx
+#: src/pages/onboarding/steps/Meetings.tsx
+#: src/pages/onboarding/steps/Permissions.tsx
+msgid "Allow notifications"
+msgstr "Allow notifications"
+
+#: src/components/SystemAudioOffer.tsx
+msgid "Allow system audio"
+msgstr "Allow system audio"
+
+#: src/pages/onboarding/steps/Cloud.tsx
+#: src/pages/settings/tabs/Account.tsx
+msgid "Already have an account? Sign in"
+msgstr "Already have an account? Sign in"
+
+#: src/pages/onboarding/steps/Summary.tsx
+msgid "Also used for chat."
+msgstr "Also used for chat."
+
+#: src/pages/onboarding/steps/Summary.tsx
+msgid "Also used for chat. Optional."
+msgstr "Also used for chat. Optional."
+
+#: src/pages/settings/tabs/Summary.tsx
+msgid "Also used for titles."
+msgstr "Also used for titles."
+
+#: src/pages/settings/tabs/Summary.tsx
+msgid "Also used for titles. The endpoint's own defaults apply."
+msgstr "Also used for titles. The endpoint's own defaults apply."
+
+#: src/pages/onboarding/TelemetryNotice.tsx
+msgid "Anonymous setup counters are off"
+msgstr "Anonymous setup counters are off"
+
+#: src/pages/onboarding/TelemetryNotice.tsx
+msgid "Anonymous setup counters are on"
+msgstr "Anonymous setup counters are on"
+
+#: src/pages/Note.tsx
+msgid "Another note is recording"
+msgstr "Another note is recording"
+
+#: src/pages/Note.tsx
+msgid "another workspace"
+msgstr "another workspace"
+
+#: src/components/ChatPanel.tsx
+#: src/pages/Chat.tsx
+msgid "Answering with {model} ({provider}) — change it in Settings → Chat"
+msgstr "Answering with {model} ({provider}) — change it in Settings → Chat"
+
+#: src/components/ChatPanel.tsx
+#: src/components/NoteFilters.tsx
+msgid "Any client"
+msgstr "Any client"
+
+#: src/components/NoteFilters.tsx
+msgid "Any status"
+msgstr "Any status"
+
+#: src/pages/settings/tabs/Integrations.tsx
+msgid "Any stdio MCP client can run the same command. It reads your current workspace, whether or not Humla is open."
+msgstr "Any stdio MCP client can run the same command. It reads your current workspace, whether or not Humla is open."
+
+#: src/components/ChatPanel.tsx
+#: src/components/NoteFilters.tsx
+msgid "Anyone"
+msgstr "Anyone"
+
+#: src/components/ChatPanel.tsx
+msgid "Anyone speaking"
+msgstr "Anyone speaking"
+
+#: src/components/NewWorkspaceModal.tsx
+msgid "Anyone you add can read and write the workspace's notes."
+msgstr "Anyone you add can read and write the workspace's notes."
+
+#: src/components/NewWorkspaceModal.tsx
+msgid "Anyone you add can read and write the workspace's notes. Each member is a seat on the next invoice, prorated."
+msgstr "Anyone you add can read and write the workspace's notes. Each member is a seat on the next invoice, prorated."
+
+#: src/components/NoteAccess.tsx
+msgid "Anyone you remove loses their copy on their next sync."
+msgstr "Anyone you remove loses their copy on their next sync."
+
+#: src/pages/settings/tabs/Integrations.tsx
+msgid "Anything else"
+msgstr "Anything else"
+
+#: src/components/provider/CustomEndpoint.tsx
+msgid "API key"
+msgstr "API key"
+
 #: src/pages/settings/tabs/General.tsx
 msgid "Appearance"
 msgstr "Appearance"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Applies from the next recording or re-diarize."
+msgstr "Applies from the next recording or re-diarize."
+
+#: src/lib/orgInvites.ts
+msgid "as admin"
+msgstr "as admin"
+
+#: src/pages/settings/tabs/ChatKeyPanel.tsx
+msgid "Ask {ownerName} to re-enter it."
+msgstr "Ask {ownerName} to re-enter it."
+
+#: src/pages/settings/tabs/ChatKeyPanel.tsx
+msgid "Ask {ownerName} to turn it on."
+msgstr "Ask {ownerName} to turn it on."
+
+#: src/components/ChatPanel.tsx
+msgid "Ask about your notes"
+msgstr "Ask about your notes"
+
+#: src/components/ChatPanel.tsx
+msgid "Ask about your notes…"
+msgstr "Ask about your notes…"
+
+#: src/components/ChatPanel.tsx
+msgid "Ask anything about your notes."
+msgstr "Ask anything about your notes."
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Ask the workspace owner to subscribe."
+msgstr "Ask the workspace owner to subscribe."
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Ask the workspace owner to update the payment method."
+msgstr "Ask the workspace owner to update the payment method."
+
+#: src/pages/onboarding/steps/Cloud.tsx
+msgid "Ask your workspace admin to add {email} — workspaces you're added to appear automatically. You can finish setup now."
+msgstr "Ask your workspace admin to add {email} — workspaces you're added to appear automatically. You can finish setup now."
+
+#: src/pages/onboarding/steps/Cloud.tsx
+msgid "Ask your workspace admin to add your email — workspaces you're added to appear automatically. You can finish setup now."
+msgstr "Ask your workspace admin to add your email — workspaces you're added to appear automatically. You can finish setup now."
+
+#: src/components/ChatPanel.tsx
+msgid "Assistant:"
+msgstr "Assistant:"
+
+#: src/components/NewWorkspaceModal.tsx
+#: src/pages/onboarding/steps/Cloud.tsx
+#: src/pages/settings/tabs/Account.tsx
+msgid "At least 8 characters"
+msgstr "At least 8 characters"
+
+#. File type filter in the import dialog
+#: src/components/Sidebar.tsx
+msgid "Audio"
+msgstr "Audio"
+
+#: src/pages/Note.tsx
+msgid "Audio ({audioCount})"
+msgstr "Audio ({audioCount})"
+
+#: src/pages/SaveAudioModal.tsx
+msgid "Audio format"
+msgstr "Audio format"
+
+#: src/pages/Note.tsx
+msgid "Audio not stored on this device."
+msgstr "Audio not stored on this device."
+
+#: src/pages/settings/tabs/Recording.tsx
+msgid "Audio retention"
+msgstr "Audio retention"
+
+#: src/components/TwoFactorCodeForm.tsx
+msgid "Authentication code"
+msgstr "Authentication code"
+
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "Authenticator app"
+msgstr "Authenticator app"
+
+#: src/components/ChatPanel.tsx
+msgid "Author"
+msgstr "Author"
+
+#. Copilot model: let Copilot choose
+#. Speaker count: let diarization decide
+#. Speaker count: let diarization decide
+#. Transcription language: detected automatically
+#: src/components/provider/useCopilot.ts
+#: src/lib/speakerCount.ts
+#: src/pages/Note.tsx
+msgid "Auto"
+msgstr "Auto"
+
+#: src/lib/languages.ts
+#: src/pages/onboarding/steps/Done.tsx
+msgid "Auto-detect"
+msgstr "Auto-detect"
+
+#: src/components/TwoFactorCodeForm.tsx
+#: src/pages/onboarding/Onboarding.tsx
+msgid "Back"
+msgstr "Back"
+
+#: src/components/PlayerBar.tsx
+msgid "Back {SKIP_SECONDS} seconds"
+msgstr "Back {SKIP_SECONDS} seconds"
+
+#: src/components/ReleaseNotes.tsx
+msgid "Back to Humla"
+msgstr "Back to Humla"
+
+#: src/pages/settings/tabs/About.tsx
+msgid "Back up <0>notes.sqlite</0> to move your library to another Mac."
+msgstr "Back up <0>notes.sqlite</0> to move your library to another Mac."
+
+#: src/pages/settings/types.ts
+msgid "Balanced — good speed and accuracy"
+msgstr "Balanced — good speed and accuracy"
+
+#: src/components/provider/CustomEndpoint.tsx
+msgid "Base URL"
+msgstr "Base URL"
+
+#: src/pages/onboarding/steps/Summary.tsx
+msgid "Better summaries. Sends the transcript to OpenAI."
+msgstr "Better summaries. Sends the transcript to OpenAI."
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Billing"
+msgstr "Billing"
+
+#: src/components/NewWorkspaceModal.tsx
+msgid "Billing opens Stripe in your browser. This updates itself when you're done."
+msgstr "Billing opens Stripe in your browser. This updates itself when you're done."
+
+#: src/lib/presets.ts
+msgid "Brainstorm"
+msgstr "Brainstorm"
+
+#: src/components/ChatPanel.tsx
+msgid "Browsed your notes"
+msgstr "Browsed your notes"
+
+#: src/components/ChatPanel.tsx
+msgid "Browsing your notes…"
+msgstr "Browsing your notes…"
+
+#: src/pages/settings/tabs/Templates.tsx
+msgid "Built-in"
+msgstr "Built-in"
+
+#: src/lib/slash.tsx
+msgid "Bullet list"
+msgstr "Bullet list"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Can create and edit notes."
+msgstr "Can create and edit notes."
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Can manage members and settings."
+msgstr "Can manage members and settings."
+
+#: src/pages/Note.tsx
+msgid "Can't record — microphone permission isn't granted yet. Grant it in Settings."
+msgstr "Can't record — microphone permission isn't granted yet. Grant it in Settings."
+
+#: src/pages/Note.tsx
+msgid "Can't record — no API key stored for {provider}. Add one in Settings → Transcription."
+msgstr "Can't record — no API key stored for {provider}. Add one in Settings → Transcription."
+
+#: src/pages/Note.tsx
+msgid "Can't record — the selected transcription model ({model}) isn't downloaded. Download it in Settings → Transcription."
+msgstr "Can't record — the selected transcription model ({model}) isn't downloaded. Download it in Settings → Transcription."
+
+#: src/pages/Note.tsx
+msgid "Can't record yet — the transcription model ({model}) is still downloading. Try again when it finishes."
+msgstr "Can't record yet — the transcription model ({model}) is still downloading. Try again when it finishes."
+
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "Can't scan it? Enter this key instead:"
+msgstr "Can't scan it? Enter this key instead:"
+
+#: src/components/BulkActionBar.tsx
+#: src/components/ChatConversations.tsx
+#: src/components/ChatHistoryControls.tsx
+#: src/components/ChatKeyEntry.tsx
+#: src/components/ImportDialog.tsx
+#: src/components/MicrosoftSignIn.tsx
+#: src/components/NoteSelection.tsx
+#: src/components/OrgInviteCard.tsx
+#: src/components/provider/CopilotCard.tsx
+#: src/components/Sidebar.tsx
+#: src/pages/Chat.tsx
+#: src/pages/ExportModal.tsx
+#: src/pages/Note.tsx
+#: src/pages/SaveAudioModal.tsx
+#: src/pages/SendToWebhookModal.tsx
+#: src/pages/settings/components/PerLanguageOverrides.tsx
+#: src/pages/settings/tabs/ChatKeyPanel.tsx
+#: src/pages/settings/tabs/Organization.tsx
+#: src/pages/settings/tabs/Recording.tsx
+#: src/pages/settings/tabs/Templates.tsx
+msgid "Cancel"
+msgstr "Cancel"
+
+#: src/components/NewWorkspaceModal.tsx
+msgid "Cancel anytime"
+msgstr "Cancel anytime"
+
+#. A workspace's plan status
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Canceled"
+msgstr "Canceled"
+
+#: src/pages/settings/tabs/Account.tsx
+msgid "Change server"
+msgstr "Change server"
+
+#. Navigation: chat with your notes
+#: src/components/Sidebar.tsx
+#: src/pages/Chat.tsx
+#: src/pages/Note.tsx
+#: src/pages/settings/sections.ts
+msgid "Chat"
+msgstr "Chat"
+
+#: src/components/Sidebar.tsx
+msgid "Chat about this folder"
+msgstr "Chat about this folder"
+
+#: src/components/NewWorkspaceModal.tsx
+msgid "Chat across everyone's notes, not just your own"
+msgstr "Chat across everyone's notes, not just your own"
+
+#: src/components/ChatHistoryControls.tsx
+msgid "Chat history"
+msgstr "Chat history"
+
+#: src/components/ChatPanel.tsx
+msgid "Chat isn't activated for this workspace yet — ask {ownerName}."
+msgstr "Chat isn't activated for this workspace yet — ask {ownerName}."
+
+#: src/components/ChatPanel.tsx
+msgid "Chat isn't activated for this workspace yet — ask the workspace owner."
+msgstr "Chat isn't activated for this workspace yet — ask the workspace owner."
+
+#: src/components/ChatPanel.tsx
+msgid "Chat messages"
+msgstr "Chat messages"
+
+#: src/pages/settings/tabs/ChatKeyPanel.tsx
+msgid "Chat over this workspace's shared meeting history."
+msgstr "Chat over this workspace's shared meeting history."
+
+#: src/pages/settings/tabs/ChatKeyPanel.tsx
+msgid "Chat runs on {setByName}'s workspace key."
+msgstr "Chat runs on {setByName}'s workspace key."
+
+#: src/pages/settings/tabs/ChatKeyPanel.tsx
+msgid "Chat runs on Humla's managed key."
+msgstr "Chat runs on Humla's managed key."
+
+#: src/pages/settings/tabs/ChatKeyPanel.tsx
+msgid "Chat runs on this workspace's OpenAI key."
+msgstr "Chat runs on this workspace's OpenAI key."
+
+#: src/components/ChatPanel.tsx
+msgid "Chat scope"
+msgstr "Chat scope"
+
+#: src/pages/settings/tabs/Chat.tsx
+msgid "Chat search index"
+msgstr "Chat search index"
+
+#: src/components/ChatPanel.tsx
+msgid "Chatting in {workspaceName} · visible to members"
+msgstr "Chatting in {workspaceName} · visible to members"
+
+#: src/pages/settings/tabs/About.tsx
+msgid "Checked on launch, or from <0>Humla → Check for Updates…</0>."
+msgstr "Checked on launch, or from <0>Humla → Check for Updates…</0>."
+
+#: src/components/ChatPanel.tsx
+msgid "Checking chat activation…"
+msgstr "Checking chat activation…"
+
+#: src/pages/onboarding/steps/Summary.tsx
+msgid "Checking for Ollama…"
+msgstr "Checking for Ollama…"
+
+#: src/components/Updater.tsx
+msgid "Checking for updates…"
+msgstr "Checking for updates…"
+
+#: src/components/provider/CopilotCard.tsx
+#: src/components/provider/useCopilot.ts
+msgid "Checking GitHub Copilot…"
+msgstr "Checking GitHub Copilot…"
+
+#: src/pages/settings/tabs/Chat.tsx
+msgid "Checking the embedder…"
+msgstr "Checking the embedder…"
+
+#: src/components/provider/useChatReadiness.ts
+msgid "Checking the local server…"
+msgstr "Checking the local server…"
+
+#: src/pages/onboarding/steps/Done.tsx
+#: src/pages/settings/tabs/Chat.tsx
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "Checking…"
+msgstr "Checking…"
+
+#: src/components/provider/useChatReadiness.ts
+msgid "Choose a chat model above."
+msgstr "Choose a chat model above."
+
+#: src/components/provider/useChatReadiness.ts
+msgid "Choose a chat model in Settings → Chat."
+msgstr "Choose a chat model in Settings → Chat."
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Choose a member…"
+msgstr "Choose a member…"
+
+#: src/components/provider/OllamaConnect.tsx
+#: src/pages/settings/tabs/Chat.tsx
+msgid "Choose a model…"
+msgstr "Choose a model…"
+
+#: src/components/provider/ProviderKeyCard.tsx
+msgid "Claude summaries and chat."
+msgstr "Claude summaries and chat."
+
+#. Transcript version: cleaned up
+#. Transcript version: cleaned up
+#: src/pages/ExportModal.tsx
+#: src/pages/Note.tsx
+msgid "Clean"
+msgstr "Clean"
+
+#: src/pages/Note.tsx
+msgid "Clean again"
+msgstr "Clean again"
+
+#: src/pages/Note.tsx
+msgid "Clean now"
+msgstr "Clean now"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Clean transcripts"
+msgstr "Clean transcripts"
+
+#: src/pages/settings/components/CleanModelRow.tsx
+msgid "Cleaning model"
+msgstr "Cleaning model"
+
+#: src/pages/Note.tsx
+msgid "Cleaning…"
+msgstr "Cleaning…"
+
+#: src/pages/Note.tsx
+msgid "Cleaning… {percent}%"
+msgstr "Cleaning… {percent}%"
+
+#. Button: clears every filter
+#: src/components/ChatPanel.tsx
+#: src/components/NoteFilters.tsx
+msgid "Clear"
+msgstr "Clear"
+
+#: src/components/NoMatches.tsx
+msgid "Clear filters"
+msgstr "Clear filters"
+
+#: src/components/NoMatches.tsx
+#: src/components/NoteFilters.tsx
+#: src/components/Sidebar.tsx
+msgid "Clear search"
+msgstr "Clear search"
+
+#: src/components/NoteFilters.tsx
+msgid "Clear search “{query}”"
+msgstr "Clear search “{query}”"
+
+#: src/components/Sidebar.tsx
+msgid "Clear search (Esc)"
+msgstr "Clear search (Esc)"
+
+#: src/pages/onboarding/steps/Done.tsx
+msgid "Click a row to change it."
+msgstr "Click a row to change it."
+
+#: src/pages/Note.tsx
+msgid "Click to edit"
+msgstr "Click to edit"
+
+#: src/pages/Note.tsx
+msgid "Click to play from here"
+msgstr "Click to play from here"
+
+#: src/components/ChatPanel.tsx
+#: src/components/NoteFilters.tsx
+#: src/pages/Note.tsx
+msgid "Client"
+msgstr "Client"
+
+#: src/pages/Note.tsx
+msgid "Client name"
+msgstr "Client name"
+
+#: src/lib/chatPrompts.ts
+msgid "Client status"
+msgstr "Client status"
+
+#: src/components/NemotronOffer.tsx
+#: src/pages/SaveAudioModal.tsx
+msgid "Close"
+msgstr "Close"
+
+#: src/components/FindBar.tsx
+#: src/pages/settings/SettingsDialog.tsx
+msgid "Close (Esc)"
+msgstr "Close (Esc)"
+
+#: src/components/FindBar.tsx
+msgid "Close find"
+msgstr "Close find"
+
+#: src/pages/Note.tsx
+msgid "Close panel"
+msgstr "Close panel"
+
+#: src/components/ReleaseNotes.tsx
+msgid "Close release notes"
+msgstr "Close release notes"
+
+#: src/pages/settings/SettingsDialog.tsx
+msgid "Close settings"
+msgstr "Close settings"
+
+#: src/pages/settings/tabs/Recording.tsx
+msgid "Closing the window keeps Humla in the menu bar."
+msgstr "Closing the window keeps Humla in the menu bar."
+
+#: src/pages/settings/tabs/Recording.tsx
+msgid "Closing the window quits Humla."
+msgstr "Closing the window quits Humla."
+
+#. Where a summary runs: a cloud provider
+#: src/pages/Note.tsx
+msgid "Cloud"
+msgstr "Cloud"
+
+#: src/pages/settings/types.ts
+msgid "Cloud (Anthropic)"
+msgstr "Cloud (Anthropic)"
+
+#: src/pages/settings/types.ts
+msgid "Cloud (GitHub Copilot)"
+msgstr "Cloud (GitHub Copilot)"
+
+#: src/pages/settings/types.ts
+msgid "Cloud (OpenAI)"
+msgstr "Cloud (OpenAI)"
+
+#: src/pages/onboarding/steps/Transcription.tsx
+msgid "Cloud API"
+msgstr "Cloud API"
+
+#: src/components/provider/ProviderKeyCard.tsx
+msgid "Cloud transcription (whisper-1, gpt-4o-transcribe) and cloud summaries."
+msgstr "Cloud transcription (whisper-1, gpt-4o-transcribe) and cloud summaries."
+
+#: src/components/Sidebar.tsx
+msgid "Collapse sidebar"
+msgstr "Collapse sidebar"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Community-1 (clustering)"
+msgstr "Community-1 (clustering)"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Community-1 clustering threshold"
+msgstr "Community-1 clustering threshold"
+
+#: src/lib/diarizeEngine.ts
+msgid "Compiling for the Neural Engine…"
+msgstr "Compiling for the Neural Engine…"
+
+#: src/components/provider/CustomEndpoint.tsx
+msgid "Completion"
+msgstr "Completion"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Confirm transfer"
+msgstr "Confirm transfer"
+
+#: src/pages/onboarding/steps/Cloud.tsx
+#: src/pages/settings/tabs/Account.tsx
+msgid "Connect"
+msgstr "Connect"
+
+#: src/pages/settings/tabs/Account.tsx
+msgid "Connect to sync"
+msgstr "Connect to sync"
+
+#: src/components/provider/OllamaConnect.tsx
+#: src/pages/onboarding/steps/Summary.tsx
+msgid "Connected"
+msgstr "Connected"
+
+#: src/pages/onboarding/steps/Transcription.tsx
+msgid "Connected — {providerName}"
+msgstr "Connected — {providerName}"
+
+#: src/components/provider/ProviderKeyCard.tsx
+msgid "Connected ✓"
+msgstr "Connected ✓"
+
+#: src/components/NewWorkspaceModal.tsx
+#: src/pages/onboarding/steps/Cloud.tsx
+#: src/pages/settings/tabs/Account.tsx
+msgid "Connecting…"
+msgstr "Connecting…"
+
+#: src/pages/settings/sections.ts
+msgid "Content"
+msgstr "Content"
+
+#: src/pages/onboarding/steps/Cloud.tsx
+#: src/pages/onboarding/steps/Language.tsx
+#: src/pages/onboarding/steps/Meetings.tsx
+#: src/pages/onboarding/steps/Permissions.tsx
+#: src/pages/onboarding/steps/Summary.tsx
+#: src/pages/onboarding/steps/Transcription.tsx
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "Continue"
+msgstr "Continue"
+
+#: src/pages/onboarding/steps/Cloud.tsx
+msgid "Continue for now"
+msgstr "Continue for now"
+
+#: src/components/MicrosoftSignIn.tsx
+msgid "Continue in your browser…"
+msgstr "Continue in your browser…"
+
+#: src/pages/onboarding/steps/Permissions.tsx
+msgid "Continue without restarting"
+msgstr "Continue without restarting"
+
+#: src/components/ChatConversations.tsx
+msgid "Conversation name"
+msgstr "Conversation name"
+
+#: src/components/ChatConversations.tsx
+msgid "Conversations"
+msgstr "Conversations"
+
+#: src/components/CommandSnippet.tsx
+#: src/components/provider/CopilotCard.tsx
+#: src/pages/onboarding/steps/Summary.tsx
+msgid "Copied"
+msgstr "Copied"
+
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "Copied."
+msgstr "Copied."
+
+#: src/components/provider/CopilotCard.tsx
+msgid "Copilot CLI"
+msgstr "Copilot CLI"
+
+#: src/components/provider/CopilotCard.tsx
+msgid "Copilot CLI download"
+msgstr "Copilot CLI download"
+
+#. Button: copies the command
+#: src/components/CommandSnippet.tsx
+#: src/components/provider/CopilotCard.tsx
+#: src/pages/onboarding/steps/Summary.tsx
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "Copy"
+msgstr "Copy"
+
+#: src/components/provider/CopilotCard.tsx
+msgid "Copy code"
+msgstr "Copy code"
+
+#: src/components/CommandSnippet.tsx
+msgid "Copy command"
+msgstr "Copy command"
+
+#: src/pages/onboarding/steps/Summary.tsx
+#: src/pages/settings/tabs/Chat.tsx
+msgid "Copy embedding-model pull command"
+msgstr "Copy embedding-model pull command"
+
+#: src/pages/settings/tabs/Chat.tsx
+#: src/pages/settings/tabs/Summary.tsx
+msgid "Copy Ollama pull command"
+msgstr "Copy Ollama pull command"
+
+#: src/pages/onboarding/steps/Summary.tsx
+msgid "Copy pull command"
+msgstr "Copy pull command"
+
+#: src/pages/Note.tsx
+msgid "Copy Summary"
+msgstr "Copy Summary"
+
+#: src/pages/settings/tabs/Integrations.tsx
+msgid "Copy the Claude Code command"
+msgstr "Copy the Claude Code command"
+
+#: src/pages/settings/tabs/Integrations.tsx
+msgid "Copy the Codex configuration"
+msgstr "Copy the Codex configuration"
+
+#: src/pages/Note.tsx
+msgid "Copy Transcript"
+msgstr "Copy Transcript"
+
+#: src/pages/settings/components/DiarizeModelManager.tsx
+msgid "Couldn’t be prepared for this version of macOS: {failed}"
+msgstr "Couldn’t be prepared for this version of macOS: {failed}"
+
+#: src/pages/settings/components/DiarizeModelManager.tsx
+msgid "Couldn’t be prepared for this version of macOS."
+msgstr "Couldn’t be prepared for this version of macOS."
+
+#: src/pages/Note.tsx
+msgid "Couldn't change the date: {error}"
+msgstr "Couldn't change the date: {error}"
+
+#: src/components/provider/CopilotCard.tsx
+#: src/components/provider/useCopilot.ts
+msgid "Couldn't check GitHub Copilot: {error}"
+msgstr "Couldn't check GitHub Copilot: {error}"
+
+#: src/pages/settings/tabs/Chat.tsx
+msgid "Couldn't check the index."
+msgstr "Couldn't check the index."
+
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "Couldn't copy. Select the codes and copy them yourself."
+msgstr "Couldn't copy. Select the codes and copy them yourself."
+
+#: src/components/NoteSelection.tsx
+msgid "Couldn't delete \"{title}\": {error}"
+msgstr "Couldn't delete \"{title}\": {error}"
+
+#: src/components/NoteSelection.tsx
+msgid "Couldn't move \"{title}\": {error}"
+msgstr "Couldn't move \"{title}\": {error}"
+
+#: src/components/ReleaseNotes.tsx
+msgid "Couldn’t open GitHub. Please try again."
+msgstr "Couldn’t open GitHub. Please try again."
+
+#: src/components/provider/useChatReadiness.ts
+msgid "Couldn't reach the local server at {baseUrl} — start it, or check the URL above."
+msgstr "Couldn't reach the local server at {baseUrl} — start it, or check the URL above."
+
+#: src/components/provider/useChatReadiness.ts
+msgid "Couldn't reach the local server at {baseUrl} — start it, or check the URL in Settings → Chat."
+msgstr "Couldn't reach the local server at {baseUrl} — start it, or check the URL in Settings → Chat."
+
+#: src/pages/onboarding/steps/Transcription.tsx
+msgid "Couldn't save this choice: {configError}. Select the card again to retry, or set the model in Settings → Transcription."
+msgstr "Couldn't save this choice: {configError}. Select the card again to retry, or set the model in Settings → Transcription."
+
+#: src/components/Toaster.tsx
+msgid "Couldn’t send to webhook"
+msgstr "Couldn’t send to webhook"
+
+#: src/components/provider/CopilotCard.tsx
+msgid "Couldn't sign in to GitHub. Try again."
+msgstr "Couldn't sign in to GitHub. Try again."
+
+#: src/components/Toaster.tsx
+msgid "Couldn’t write a title"
+msgstr "Couldn’t write a title"
+
+#: src/pages/settings/tabs/About.tsx
+msgid "Counts first launch and whether you finished setup. No identifier, no account, nothing about your notes or recordings — they are stored as plain daily tallies."
+msgstr "Counts first launch and whether you finished setup. No identifier, no account, nothing about your notes or recordings — they are stored as plain daily tallies."
+
+#: src/pages/onboarding/steps/Cloud.tsx
+msgid "Create"
+msgstr "Create"
+
+#: src/components/NewWorkspaceModal.tsx
+msgid "Create a different one"
+msgstr "Create a different one"
+
+#: src/components/NewWorkspaceModal.tsx
+msgid "Create a team workspace"
+msgstr "Create a team workspace"
+
+#: src/components/NewWorkspaceModal.tsx
+#: src/pages/onboarding/steps/Cloud.tsx
+#: src/pages/settings/tabs/Account.tsx
+msgid "Create account"
+msgstr "Create account"
+
+#: src/components/NewWorkspaceModal.tsx
+msgid "Create an account instead"
+msgstr "Create an account instead"
+
+#: src/pages/ExportModal.tsx
+msgid "Create one"
+msgstr "Create one"
+
+#: src/components/WorkspaceSwitcher.tsx
+msgid "Create team workspace"
+msgstr "Create team workspace"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Create team workspace…"
+msgstr "Create team workspace…"
+
+#: src/components/NewWorkspaceModal.tsx
+msgid "Create workspace"
+msgstr "Create workspace"
+
+#: src/components/NewWorkspaceModal.tsx
+msgid "Create your account"
+msgstr "Create your account"
+
+#: src/pages/onboarding/steps/Done.tsx
+msgid "Create your first note"
+msgstr "Create your first note"
+
+#. Beside a workspace's name
+#: src/components/NewWorkspaceModal.tsx
+msgid "created"
+msgstr "created"
+
+#: src/components/NoteFilters.tsx
+msgid "Created by"
+msgstr "Created by"
+
+#: src/components/ChatPanel.tsx
+msgid "Created by {pinnedAuthorName}"
+msgstr "Created by {pinnedAuthorName}"
+
+#: src/components/ChatPanel.tsx
+msgid "Created by me"
+msgstr "Created by me"
+
+#: src/components/ChatPanel.tsx
+msgid "Created by someone else"
+msgstr "Created by someone else"
+
+#: src/components/NewWorkspaceModal.tsx
+#: src/pages/onboarding/steps/Cloud.tsx
+#: src/pages/onboarding/steps/Done.tsx
+#: src/pages/settings/tabs/Account.tsx
+msgid "Creating…"
+msgstr "Creating…"
+
+#. Where a summary runs: a custom endpoint
+#: src/lib/providers.ts
+#: src/pages/Note.tsx
+msgid "Custom"
+msgstr "Custom"
+
+#: src/pages/settings/components/PerLanguageOverrides.tsx
+msgid "Custom · {model}"
+msgstr "Custom · {model}"
+
+#: src/pages/Note.tsx
+msgid "Custom (legacy)"
+msgstr "Custom (legacy)"
+
+#: src/pages/settings/types.ts
+msgid "Custom (OpenAI-compatible API)"
+msgstr "Custom (OpenAI-compatible API)"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Custom endpoint"
+msgstr "Custom endpoint"
+
+#: src/components/provider/CustomEndpoint.tsx
+msgid "Custom endpoint API key"
+msgstr "Custom endpoint API key"
+
+#: src/components/provider/CustomEndpoint.tsx
+msgid "Custom endpoint base URL"
+msgstr "Custom endpoint base URL"
+
+#: src/components/provider/CustomEndpoint.tsx
+msgid "Custom endpoint model"
+msgstr "Custom endpoint model"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Danger zone"
+msgstr "Danger zone"
 
 #: src/pages/settings/types.ts
 msgid "Dark"
 msgstr "Dark"
 
+#: src/pages/settings/tabs/About.tsx
+msgid "Data directory"
+msgstr "Data directory"
+
+#: src/pages/Note.tsx
+msgid "Date"
+msgstr "Date"
+
+#: src/lib/chatPrompts.ts
+msgid "Decisions log"
+msgstr "Decisions log"
+
+#: src/components/OrgInviteCard.tsx
+msgid "Decline"
+msgstr "Decline"
+
+#: src/components/provider/ProviderKeyCard.tsx
+#: src/pages/onboarding/steps/Transcription.tsx
+msgid "Deepgram API key"
+msgstr "Deepgram API key"
+
+#: src/pages/settings/components/CleanModelRow.tsx
+msgid "Default ({CLEAN_OPENAI_MODEL})"
+msgstr "Default ({CLEAN_OPENAI_MODEL})"
+
+#: src/pages/settings/components/CleanModelRow.tsx
+msgid "Default (cheapest)"
+msgstr "Default (cheapest)"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Default for new notes."
+msgstr "Default for new notes."
+
+#: src/pages/settings/tabs/Summary.tsx
+msgid "Default template"
+msgstr "Default template"
+
+#: src/components/BulkActionBar.tsx
+#: src/components/ChatConversations.tsx
+#: src/components/ChatHistoryControls.tsx
+#: src/components/NoteSelection.tsx
+#: src/components/provider/ModelDownloadCard.tsx
+#: src/components/SelectablePopover.tsx
+#: src/components/Sidebar.tsx
+#: src/pages/Chat.tsx
+#: src/pages/settings/tabs/Templates.tsx
+msgid "Delete"
+msgstr "Delete"
+
+#. placeholder {0}: folder.name
+#: src/components/Sidebar.tsx
+msgid "Delete “{0}”? Its notes move out of the folder, but any chat conversations about it are deleted for good."
+msgstr "Delete “{0}”? Its notes move out of the folder, but any chat conversations about it are deleted for good."
+
+#: src/pages/settings/tabs/Templates.tsx
+msgid "Delete “{name}” for everyone?"
+msgstr "Delete “{name}” for everyone?"
+
+#: src/pages/settings/tabs/Templates.tsx
+msgid "Delete “{name}”?"
+msgstr "Delete “{name}”?"
+
+#: src/components/ChatConversations.tsx
+#: src/components/ChatHistoryControls.tsx
+#: src/pages/Chat.tsx
+msgid "Delete “{title}”? Its messages go with it, and this can’t be undone."
+msgstr "Delete “{title}”? Its messages go with it, and this can’t be undone."
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Delete “{wsName}” for everyone?"
+msgstr "Delete “{wsName}” for everyone?"
+
+#. placeholder {0}: item.label
+#: src/components/SelectablePopover.tsx
+msgid "Delete {0}"
+msgstr "Delete {0}"
+
+#: src/pages/settings/tabs/Templates.tsx
+msgid "Delete {name}"
+msgstr "Delete {name}"
+
+#: src/components/OrgAudioNotice.tsx
+msgid "Delete audio"
+msgstr "Delete audio"
+
+#: src/components/ChatConversations.tsx
+#: src/components/ChatHistoryControls.tsx
+#: src/pages/Chat.tsx
+msgid "Delete conversation"
+msgstr "Delete conversation"
+
+#: src/components/Sidebar.tsx
+msgid "Delete folder"
+msgstr "Delete folder"
+
+#: src/pages/settings/components/DiarizeModelManager.tsx
+msgid "Delete model"
+msgstr "Delete model"
+
+#: src/pages/Note.tsx
+msgid "Delete note"
+msgstr "Delete note"
+
+#: src/components/NoteSelection.tsx
+msgid "Delete notes"
+msgstr "Delete notes"
+
+#: src/pages/settings/tabs/Organization.tsx
+#: src/pages/Trash.tsx
+msgid "Delete permanently"
+msgstr "Delete permanently"
+
+#: src/pages/settings/tabs/Recording.tsx
+msgid "Delete stored audio…"
+msgstr "Delete stored audio…"
+
+#: src/pages/Note.tsx
+msgid "Delete this line"
+msgstr "Delete this line"
+
+#: src/pages/Note.tsx
+msgid "Delete this turn"
+msgstr "Delete this turn"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Delete workspace"
+msgstr "Delete workspace"
+
+#. placeholder {0}: before.label
+#: src/pages/settings/useSettings.ts
+msgid "Deleted {0}"
+msgstr "Deleted {0}"
+
+#: src/pages/settings/useSettings.ts
+msgid "Deleted {beforePath}"
+msgstr "Deleted {beforePath}"
+
+#: src/lib/orgPolicy.ts
+msgid "Deleted after {days, plural, one {# day} other {# days}}"
+msgstr "Deleted after {days, plural, one {# day} other {# days}}"
+
+#: src/components/ChatPanel.tsx
+msgid "Deleted client"
+msgstr "Deleted client"
+
+#: src/components/OrgAudioNotice.tsx
+#: src/pages/settings/tabs/Recording.tsx
+msgid "Deleting…"
+msgstr "Deleting…"
+
+#. Permission status
+#. Permission status
+#: src/components/Permissions.tsx
+#: src/pages/onboarding/steps/Permissions.tsx
+msgid "Denied"
+msgstr "Denied"
+
 #: src/pages/settings/tabs/General.tsx
 msgid "Design"
 msgstr "Design"
+
+#: src/pages/onboarding/steps/Meetings.tsx
+#: src/pages/settings/tabs/Recording.tsx
+msgid "Detect meetings"
+msgstr "Detect meetings"
+
+#: src/pages/Note.tsx
+msgid "Detect speakers again"
+msgstr "Detect speakers again"
+
+#: src/pages/Note.tsx
+msgid "Detecting speakers…"
+msgstr "Detecting speakers…"
+
+#: src/pages/settings/tabs/About.tsx
+msgid "Developer mode is on."
+msgstr "Developer mode is on."
+
+#: src/pages/Note.tsx
+msgid "Diagnostics ({diagCount})"
+msgstr "Diagnostics ({diagCount})"
+
+#: src/pages/settings/tabs/Account.tsx
+msgid "Disconnect"
+msgstr "Disconnect"
+
+#: src/pages/settings/tabs/Account.tsx
+msgid "Disconnect server"
+msgstr "Disconnect server"
+
+#: src/lib/chatPrompts.ts
+msgid "Discussed out loud but not in your notes"
+msgstr "Discussed out loud but not in your notes"
+
+#: src/components/Toaster.tsx
+#: src/components/Updater.tsx
+msgid "Dismiss"
+msgstr "Dismiss"
+
+#: src/pages/ExportModal.tsx
+msgid "Dismiss team workspace hint"
+msgstr "Dismiss team workspace hint"
+
+#: src/lib/slash.tsx
+msgid "Divider"
+msgstr "Divider"
+
+#: src/pages/settings/tabs/Summary.tsx
+msgid "Don't have a server? <0>Install Ollama</0>, then pull the recommended model:"
+msgstr "Don't have a server? <0>Install Ollama</0>, then pull the recommended model:"
+
+#: src/components/ChatPanel.tsx
+msgid "Don't have Ollama yet? <0>Install Ollama</0>, then pull a chat model:"
+msgstr "Don't have Ollama yet? <0>Install Ollama</0>, then pull a chat model:"
+
+#: src/pages/ExportModal.tsx
+msgid "Don't show this again"
+msgstr "Don't show this again"
+
+#: src/components/NewWorkspaceModal.tsx
+#: src/pages/Note.tsx
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "Done"
+msgstr "Done"
+
+#: src/components/provider/ModelDownloadCard.tsx
+msgid "Download"
+msgstr "Download"
+
+#: src/components/provider/CopilotCard.tsx
+msgid "Download Copilot CLI"
+msgstr "Download Copilot CLI"
+
+#: src/pages/onboarding/steps/Transcription.tsx
+msgid "Download failed: {myError}"
+msgstr "Download failed: {myError}"
+
+#: src/pages/settings/components/DiarizeModelManager.tsx
+msgid "Download model"
+msgstr "Download model"
+
+#: src/pages/onboarding/steps/Summary.tsx
+msgid "Download Ollama"
+msgstr "Download Ollama"
+
+#: src/components/provider/useCopilot.ts
+msgid "Download the Copilot CLI above to use GitHub Copilot."
+msgstr "Download the Copilot CLI above to use GitHub Copilot."
+
+#: src/components/provider/useCopilot.ts
+msgid "Download the Copilot CLI in Settings → Chat to use GitHub Copilot."
+msgstr "Download the Copilot CLI in Settings → Chat to use GitHub Copilot."
+
+#: src/pages/settings/components/DiarizeModelManager.tsx
+msgid "Downloaded"
+msgstr "Downloaded"
+
+#: src/components/provider/ModelDownloadCard.tsx
+msgid "Downloaded · {size}"
+msgstr "Downloaded · {size}"
+
+#: src/pages/settings/components/DiarizeModelManager.tsx
+msgid "Downloaded ({size})"
+msgstr "Downloaded ({size})"
+
+#: src/pages/settings/components/ProviderConfigForm.tsx
+msgid "Downloaded models only."
+msgstr "Downloaded models only."
+
+#: src/components/provider/CopilotCard.tsx
+msgid "Downloading — {pct}%"
+msgstr "Downloading — {pct}%"
+
+#: src/components/provider/ModelDownloadCard.tsx
+msgid "Downloading — {progress}"
+msgstr "Downloading — {progress}"
+
+#: src/pages/onboarding/steps/Transcription.tsx
+msgid "Downloading {received} / {total}… you can continue while it finishes."
+msgstr "Downloading {received} / {total}… you can continue while it finishes."
+
+#: src/pages/onboarding/steps/Transcription.tsx
+msgid "Downloading {received}… you can continue while it finishes."
+msgstr "Downloading {received}… you can continue while it finishes."
+
+#: src/components/SetupNag.tsx
+msgid "Downloading model — {pct}%"
+msgstr "Downloading model — {pct}%"
+
+#: src/components/SetupNag.tsx
+#: src/pages/onboarding/steps/Done.tsx
+msgid "Downloading model…"
+msgstr "Downloading model…"
+
+#: src/components/Updater.tsx
+msgid "Downloading update…"
+msgstr "Downloading update…"
+
+#: src/components/provider/CopilotCard.tsx
+#: src/components/provider/ModelDownloadCard.tsx
+msgid "Downloading…"
+msgstr "Downloading…"
+
+#: src/lib/diarizeEngine.ts
+msgid "Downloading… {percent}%"
+msgstr "Downloading… {percent}%"
+
+#: src/pages/onboarding/steps/Transcription.tsx
+msgid "Downloading… you can continue while it finishes."
+msgstr "Downloading… you can continue while it finishes."
+
+#: src/pages/Note.tsx
+msgid "Drag to resize"
+msgstr "Drag to resize"
+
+#: src/pages/settings/tabs/Templates.tsx
+msgid "Duplicate"
+msgstr "Duplicate"
+
+#: src/pages/settings/tabs/Templates.tsx
+msgid "Duplicate {name}"
+msgstr "Duplicate {name}"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Each member is a seat. Changes are prorated."
+msgstr "Each member is a seat. Changes are prorated."
+
+#: src/lib/sessions.ts
+msgid "Earlier transcript"
+msgstr "Earlier transcript"
+
+#: src/pages/Note.tsx
+#: src/pages/settings/tabs/Templates.tsx
+msgid "Edit"
+msgstr "Edit"
+
+#: src/pages/settings/tabs/Templates.tsx
+msgid "Edit {name}"
+msgstr "Edit {name}"
+
+#: src/pages/settings/tabs/Templates.tsx
+msgid "Edit organisation template"
+msgstr "Edit organisation template"
+
+#: src/pages/settings/tabs/Templates.tsx
+msgid "Edit template"
+msgstr "Edit template"
+
+#: src/pages/settings/tabs/Summary.tsx
+msgid "Edit templates"
+msgstr "Edit templates"
+
+#: src/pages/Note.tsx
+msgid "Edit this paragraph"
+msgstr "Edit this paragraph"
+
+#: src/pages/Note.tsx
+msgid "Edit this turn"
+msgstr "Edit this turn"
+
+#: src/pages/Note.tsx
+msgid "Editing"
+msgstr "Editing"
+
+#: src/pages/Note.tsx
+msgid "Editing is paused while recording"
+msgstr "Editing is paused while recording"
+
+#: src/pages/Note.tsx
+msgid "Editing is paused while speakers are identified"
+msgstr "Editing is paused while speakers are identified"
+
+#: src/pages/Note.tsx
+msgid "Editing is paused while the audio is transcribed"
+msgstr "Editing is paused while the audio is transcribed"
+
+#: src/pages/Note.tsx
+msgid "Editing is paused while the transcript finishes"
+msgstr "Editing is paused while the transcript finishes"
+
+#: src/pages/Note.tsx
+msgid "Editing transcript"
+msgstr "Editing transcript"
+
+#: src/components/NewWorkspaceModal.tsx
+#: src/pages/settings/tabs/Account.tsx
+msgid "Email"
+msgstr "Email"
+
+#: src/pages/settings/tabs/Account.tsx
+msgid "Email not verified. Team invites wait until it is."
+msgstr "Email not verified. Team invites wait until it is."
+
+#: src/pages/settings/tabs/Chat.tsx
+msgid "Embed now"
+msgstr "Embed now"
+
+#: src/pages/settings/tabs/Chat.tsx
+msgid "Embedding model"
+msgstr "Embedding model"
+
+#: src/pages/settings/tabs/Chat.tsx
+msgid "Embedding server"
+msgstr "Embedding server"
+
+#: src/pages/settings/tabs/Chat.tsx
+msgid "Embedding server URL"
+msgstr "Embedding server URL"
+
+#: src/pages/settings/tabs/Chat.tsx
+msgid "Embedding…"
+msgstr "Embedding…"
+
+#. Export: this part of the note has no content
+#: src/pages/ExportModal.tsx
+msgid "empty"
+msgstr "empty"
+
+#. Note status: nothing in the note
+#. Note status: nothing in the note
+#: src/lib/noteList.ts
+msgid "Empty"
+msgstr "Empty"
+
+#: src/pages/settings/components/CleanModelRow.tsx
+msgid "Empty uses the summary model."
+msgstr "Empty uses the summary model."
+
+#: src/pages/settings/tabs/Webhook.tsx
+msgid "Enable sending to a webhook"
+msgstr "Enable sending to a webhook"
+
+#: src/pages/onboarding/steps/Permissions.tsx
+msgid "Enable system audio"
+msgstr "Enable system audio"
+
+#: src/pages/settings/tabs/Integrations.tsx
+msgid "Enable the MCP server"
+msgstr "Enable the MCP server"
+
+#: src/pages/settings/tabs/Summary.tsx
+msgid "Enable thinking mode"
+msgstr "Enable thinking mode"
+
+#: src/pages/settings/components/ProviderConfigForm.tsx
+msgid "Enter exactly as the endpoint names it, e.g. elevenlabs/scribe-v2."
+msgstr "Enter exactly as the endpoint names it, e.g. elevenlabs/scribe-v2."
+
+#: src/components/TwoFactorCodeForm.tsx
+msgid "Enter one of the recovery codes you saved when you set up two-factor authentication."
+msgstr "Enter one of the recovery codes you saved when you set up two-factor authentication."
+
+#: src/components/TwoFactorCodeForm.tsx
+msgid "Enter the 6-digit code from your authenticator app."
+msgstr "Enter the 6-digit code from your authenticator app."
+
+#: src/components/provider/CopilotCard.tsx
+msgid "Enter this code on GitHub to let Humla use your Copilot subscription:"
+msgstr "Enter this code on GitHub to let Humla use your Copilot subscription:"
+
+#: src/pages/settings/tabs/Account.tsx
+msgid "Enter your email above first, then try again."
+msgstr "Enter your email above first, then try again."
+
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "Enter your password to start. You'll need an authenticator app on your phone, like 1Password, Google Authenticator, Apple Passwords or Authy."
+msgstr "Enter your password to start. You'll need an authenticator app on your phone, like 1Password, Google Authenticator, Apple Passwords or Authy."
+
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "Enter your password, and a code from your authenticator app or one of your recovery codes."
+msgstr "Enter your password, and a code from your authenticator app or one of your recovery codes."
+
+#: src/pages/settings/tabs/Templates.tsx
+msgid "Every department"
+msgstr "Every department"
+
+#: src/pages/settings/tabs/Account.tsx
+msgid "Every workspace"
+msgstr "Every workspace"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Everyone gets an email. New people join when they sign up with this address."
+msgstr "Everyone gets an email. New people join when they sign up with this address."
+
+#: src/components/NoteAccess.tsx
+msgid "Everyone in {workspace}"
+msgstr "Everyone in {workspace}"
+
+#: src/components/NoteAccess.tsx
+msgid "Everyone in the workspace"
+msgstr "Everyone in the workspace"
+
+#: src/pages/Note.tsx
+msgid "Expected speakers. Community-1 uses this count; Nemotron 3 counts up to {max} by itself, and a note set above {max} always uses Community-1."
+msgstr "Expected speakers. Community-1 uses this count; Nemotron 3 counts up to {max} by itself, and a note set above {max} always uses Community-1."
+
+#: src/components/Toaster.tsx
+msgid "Export failed"
+msgstr "Export failed"
+
+#: src/pages/ExportModal.tsx
+msgid "Export format"
+msgstr "Export format"
+
+#: src/pages/ExportModal.tsx
+msgid "Export note"
+msgstr "Export note"
+
+#: src/pages/ExportModal.tsx
+#: src/pages/Note.tsx
+msgid "Export…"
+msgstr "Export…"
+
+#: src/pages/ExportModal.tsx
+msgid "Exporting to share it? A team workspace syncs notes to teammates automatically."
+msgstr "Exporting to share it? A team workspace syncs notes to teammates automatically."
+
+#: src/pages/ExportModal.tsx
+msgid "Exporting…"
+msgstr "Exporting…"
+
+#: src/pages/settings/types.ts
+msgid "Fast — lower latency, may drop borderline words"
+msgstr "Fast — lower latency, may drop borderline words"
+
+#: src/components/provider/ProviderKeyCard.tsx
+msgid "Fast cloud Whisper (whisper-large-v3-turbo)."
+msgstr "Fast cloud Whisper (whisper-large-v3-turbo)."
+
+#: src/pages/onboarding/steps/Transcription.tsx
+msgid "Faster setup, no download. Needs an API key."
+msgstr "Faster setup, no download. Needs an API key."
+
+#: src/components/ChatPanel.tsx
+msgid "Filter"
+msgstr "Filter"
+
+#: src/components/FindBar.tsx
+msgid "Find in note"
+msgstr "Find in note"
+
+#: src/components/SetupNag.tsx
+msgid "Finish setting up Humla"
+msgstr "Finish setting up Humla"
+
+#: src/components/SetupNag.tsx
+msgid "Finish setup"
+msgstr "Finish setup"
+
+#: src/pages/Note.tsx
+msgid "Finishing the previous recording"
+msgstr "Finishing the previous recording"
+
+#: src/components/RecordingBar.tsx
+msgid "Finishing transcript"
+msgstr "Finishing transcript"
+
+#: src/lib/noteActivity.ts
+msgid "Finishing transcript…"
+msgstr "Finishing transcript…"
+
+#: src/lib/billing.ts
+#: src/pages/onboarding/steps/Cloud.tsx
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Fix payment"
+msgstr "Fix payment"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Fix payment for {name}"
+msgstr "Fix payment for {name}"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Fix speaker changes"
+msgstr "Fix speaker changes"
+
+#: src/components/NewWorkspaceModal.tsx
+msgid "Fix the payment"
+msgstr "Fix the payment"
+
+#: src/pages/Note.tsx
+msgid "Folder"
+msgstr "Folder"
+
+#: src/components/Sidebar.tsx
+#: src/pages/Note.tsx
+msgid "Folder name"
+msgstr "Folder name"
+
+#: src/pages/Folder.tsx
+msgid "Folder not found"
+msgstr "Folder not found"
+
+#: src/components/ChatPanel.tsx
+msgid "Folder: {folderName}"
+msgstr "Folder: {folderName}"
+
+#: src/components/Sidebar.tsx
+msgid "Folders"
+msgstr "Folders"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "For a per-language override."
+msgstr "For a per-language override."
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "For per-language overrides."
+msgstr "For per-language overrides."
+
+#: src/pages/settings/tabs/Recording.tsx
+msgid "For playback and speaker re-detection. About 2 MB per minute per source."
+msgstr "For playback and speaker re-detection. About 2 MB per minute per source."
+
+#: src/components/Permissions.tsx
+msgid "For recordings started from the menu bar or a link."
+msgstr "For recordings started from the menu bar or a link."
+
+#: src/pages/settings/tabs/Account.tsx
+msgid "Forgot password?"
+msgstr "Forgot password?"
+
+#: src/pages/ExportModal.tsx
+#: src/pages/SaveAudioModal.tsx
+msgid "Format"
+msgstr "Format"
+
+#: src/components/NoteAccess.tsx
+#: src/lib/cloud.ts
+msgid "Former member"
+msgstr "Former member"
+
+#: src/components/PlayerBar.tsx
+msgid "Forward {SKIP_SECONDS} seconds"
+msgstr "Forward {SKIP_SECONDS} seconds"
+
+#: src/pages/onboarding/steps/Cloud.tsx
+msgid "Free forever. No account, nothing leaves your Mac."
+msgstr "Free forever. No account, nothing leaves your Mac."
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Free trial"
+msgstr "Free trial"
+
+#: src/pages/onboarding/steps/Cloud.tsx
+msgid "Free trial started — you're all set."
+msgstr "Free trial started — you're all set."
+
+#: src/pages/settings/tabs/Templates.tsx
+#: src/pages/settings/tabs/Vocabulary.tsx
+msgid "From your organisation"
+msgstr "From your organisation"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Full control, including billing and deletion."
+msgstr "Full control, including billing and deletion."
+
+#: src/pages/settings/sections.ts
+msgid "General"
+msgstr "General"
+
+#: src/components/NoteAccess.tsx
+msgid "General access"
+msgstr "General access"
+
+#: src/pages/onboarding/steps/Welcome.tsx
+msgid "Get started"
+msgstr "Get started"
+
+#: src/components/provider/CopilotCard.tsx
+msgid "GitHub account"
+msgstr "GitHub account"
+
+#: src/components/provider/CopilotCard.tsx
+msgid "GitHub sign-in code"
+msgstr "GitHub sign-in code"
+
+#: src/components/provider/CopilotCard.tsx
+msgid "GitHub sign-in was declined. Sign in again to use Copilot."
+msgstr "GitHub sign-in was declined. Sign in again to use Copilot."
+
+#: src/pages/Folder.tsx
+msgid "Go home"
+msgstr "Go home"
+
+#: src/components/MeetingNotice.tsx
+msgid "Got it"
+msgstr "Got it"
+
+#: src/pages/onboarding/steps/Permissions.tsx
+msgid "Grant recording permissions"
+msgstr "Grant recording permissions"
+
+#. Permission status
+#. Permission status
+#. Permission status
+#. Permission status
+#: src/components/Permissions.tsx
+#: src/pages/onboarding/steps/Done.tsx
+#: src/pages/onboarding/steps/Permissions.tsx
+msgid "Granted"
+msgstr "Granted"
+
+#: src/lib/noteList.ts
+msgid "Has notes"
+msgstr "Has notes"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Hasn't set up two-factor authentication"
+msgstr "Hasn't set up two-factor authentication"
+
+#. placeholder {0}: index + 1
+#: src/pages/settings/tabs/Webhook.tsx
+msgid "Header {0} name"
+msgstr "Header {0} name"
+
+#. placeholder {0}: index + 1
+#: src/pages/settings/tabs/Webhook.tsx
+msgid "Header {0} value"
+msgstr "Header {0} value"
+
+#: src/pages/settings/tabs/Webhook.tsx
+msgid "Headers"
+msgstr "Headers"
+
+#: src/lib/slash.tsx
+msgid "Heading 1"
+msgstr "Heading 1"
+
+#: src/lib/slash.tsx
+msgid "Heading 2"
+msgstr "Heading 2"
+
+#: src/lib/slash.tsx
+msgid "Heading 3"
+msgstr "Heading 3"
+
+#: src/lib/slash.tsx
+msgid "Heading 4"
+msgstr "Heading 4"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Higher means more speakers. Default 0.5."
+msgstr "Higher means more speakers. Default 0.5."
+
+#: src/components/Sidebar.tsx
+msgid "Home"
+msgstr "Home"
+
+#: src/pages/onboarding/steps/Transcription.tsx
+msgid "How should Humla transcribe?"
+msgstr "How should Humla transcribe?"
+
+#. placeholder {0}: phase.update.version
+#: src/components/Updater.tsx
+msgid "Humla {0} is ready to install."
+msgstr "Humla {0} is ready to install."
+
+#: src/pages/onboarding/steps/Meetings.tsx
+msgid "Humla can notice your meetings"
+msgstr "Humla can notice your meetings"
+
+#: src/pages/onboarding/steps/Cloud.tsx
+msgid "Humla is free on your Mac — Cloud is for teams: $5 per seat/mo after a 14-day trial."
+msgstr "Humla is free on your Mac — Cloud is for teams: $5 per seat/mo after a 14-day trial."
+
+#: src/components/MeetingNotice.tsx
+msgid "Humla now notices meetings"
+msgstr "Humla now notices meetings"
+
+#: src/components/provider/CopilotCard.tsx
+msgid "Humla reaches Copilot through GitHub's Copilot CLI, which isn't on this Mac yet (version {downloadVersion}, about 140 MB)."
+msgstr "Humla reaches Copilot through GitHub's Copilot CLI, which isn't on this Mac yet (version {downloadVersion}, about 140 MB)."
+
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "Humla recovery codes.txt"
+msgstr "Humla recovery codes.txt"
+
+#: src/components/NewWorkspaceModal.tsx
+msgid "Humla works fully offline and your notes live on your Mac. A workspace is how you share them with other people."
+msgstr "Humla works fully offline and your notes live on your Mac. A workspace is how you share them with other people."
+
+#: src/pages/settings/tabs/Account.tsx
+msgid "Humla works fully offline. Your notes always live on your Mac first."
+msgstr "Humla works fully offline. Your notes always live on your Mac first."
 
 #: src/lib/palette.ts
 msgid "Humla's own: cream paper, Hanken Grotesk, gold accent."
 msgstr "Humla's own: cream paper, Hanken Grotesk, gold accent."
 
+#: src/components/NewWorkspaceModal.tsx
+msgid "I already have an account"
+msgstr "I already have an account"
+
+#: src/components/RecordingBar.tsx
+#: src/lib/recordingSteps.ts
+#: src/pages/Note.tsx
+msgid "Identifying speakers"
+msgstr "Identifying speakers"
+
+#: src/lib/noteActivity.ts
+msgid "Identifying speakers…"
+msgstr "Identifying speakers…"
+
+#: src/components/ImportDialog.tsx
+msgid "Import"
+msgstr "Import"
+
+#: src/components/Sidebar.tsx
+msgid "Import an existing audio file as a new note"
+msgstr "Import an existing audio file as a new note"
+
+#: src/components/ImportDialog.tsx
+#: src/components/Sidebar.tsx
+msgid "Import audio"
+msgstr "Import audio"
+
+#: src/components/ImportDialog.tsx
+msgid "Importing…"
+msgstr "Importing…"
+
+#: src/components/RecordingBar.tsx
+msgid "in take {current} of {takes}"
+msgstr "in take {current} of {takes}"
+
+#: src/components/ReleaseNotes.tsx
+msgid "In this release"
+msgstr "In this release"
+
+#: src/pages/ExportModal.tsx
+msgid "Include"
+msgstr "Include"
+
+#: src/pages/ExportModal.tsx
+msgid "Include speaker labels in transcript"
+msgstr "Include speaker labels in transcript"
+
+#: src/components/Updater.tsx
+msgid "Install & Restart"
+msgstr "Install & Restart"
+
+#: src/components/provider/CopilotCard.tsx
+msgid "Installed"
+msgstr "Installed"
+
+#: src/components/provider/CopilotCard.tsx
+msgid "Installed · {cliVersion}"
+msgstr "Installed · {cliVersion}"
+
+#: src/components/provider/OllamaConnect.tsx
+msgid "Installed on the server; pull new ones with <0>ollama pull</0> and they appear here."
+msgstr "Installed on the server; pull new ones with <0>ollama pull</0> and they appear here."
+
+#: src/components/Updater.tsx
+msgid "Installing — restarting Humla…"
+msgstr "Installing — restarting Humla…"
+
+#: src/pages/settings/tabs/Templates.tsx
+msgid "Instructions"
+msgstr "Instructions"
+
+#: src/pages/settings/tabs/Integrations.tsx
+msgid "Integrations"
+msgstr "Integrations"
+
 #: src/pages/settings/tabs/General.tsx
 msgid "Interface language"
 msgstr "Interface language"
 
+#: src/lib/presets.ts
+msgid "Interview"
+msgstr "Interview"
+
+#: src/components/WorkspaceSwitcher.tsx
+msgid "Invitation"
+msgstr "Invitation"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Invitation emailed to {email} — they'll join automatically when they sign up and verify their email."
+msgstr "Invitation emailed to {email} — they'll join automatically when they sign up and verify their email."
+
+#: src/components/WorkspaceSwitcher.tsx
+#: src/pages/settings/tabs/Account.tsx
+msgid "Invitations"
+msgstr "Invitations"
+
+#: src/components/NewWorkspaceModal.tsx
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Invite"
+msgstr "Invite"
+
+#: src/components/NewWorkspaceModal.tsx
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Invite sent. They join when they accept."
+msgstr "Invite sent. They join when they accept."
+
+#: src/components/OrgInviteCard.tsx
+msgid "Invite to {workspace}"
+msgstr "Invite to {workspace}"
+
+#: src/components/NewWorkspaceModal.tsx
+msgid "Invite your team"
+msgstr "Invite your team"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Invited"
+msgstr "Invited"
+
+#: src/lib/orgInvites.ts
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Invited by {inviter}"
+msgstr "Invited by {inviter}"
+
+#: src/components/NewWorkspaceModal.tsx
+msgid "invited by email"
+msgstr "invited by email"
+
+#: src/components/MeetingNotice.tsx
+msgid "It offers to take notes when you start a meeting, and never records on its own."
+msgstr "It offers to take notes when you start a meeting, and never records on its own."
+
+#: src/pages/SendToWebhookModal.tsx
+msgid "It receives the notes, summary and transcript, with who spoke. Audio is never sent."
+msgstr "It receives the notes, summary and transcript, with who spoke. Audio is never sent."
+
+#: src/components/OrgInviteCard.tsx
+msgid "Join {workspace}"
+msgstr "Join {workspace}"
+
+#: src/pages/onboarding/steps/Cloud.tsx
+msgid "Join an existing team"
+msgstr "Join an existing team"
+
+#: src/components/OrgInviteCard.tsx
+msgid "Joining…"
+msgstr "Joining…"
+
+#: src/pages/onboarding/steps/Cloud.tsx
+msgid "Just me, on this Mac"
+msgstr "Just me, on this Mac"
+
+#: src/lib/chatSessions.ts
+msgid "just now"
+msgstr "just now"
+
+#: src/pages/settings/tabs/Recording.tsx
+msgid "Keep Mac awake while recording"
+msgstr "Keep Mac awake while recording"
+
+#: src/lib/orgPolicy.ts
+#: src/pages/settings/tabs/Recording.tsx
+msgid "Keep recorded audio"
+msgstr "Keep recorded audio"
+
+#: src/pages/settings/tabs/Recording.tsx
+msgid "Keep running in the menu bar"
+msgstr "Keep running in the menu bar"
+
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "Keep these somewhere safe. Each one signs you in once if you lose your phone, and this is the only time they're shown."
+msgstr "Keep these somewhere safe. Each one signs you in once if you lose your phone, and this is the only time they're shown."
+
+#: src/lib/chatPrompts.ts
+msgid "Key decisions"
+msgstr "Key decisions"
+
+#: src/pages/settings/tabs/ChatKeyPanel.tsx
+msgid "Key ending {last4}"
+msgstr "Key ending {last4}"
+
+#: src/pages/settings/tabs/ChatKeyPanel.tsx
+msgid "Key ending {last4} · Set by {setByName}"
+msgstr "Key ending {last4} · Set by {setByName}"
+
+#: src/pages/settings/tabs/ChatKeyPanel.tsx
+msgid "Key ending {last4} · Set by {setByName} on {setOn}"
+msgstr "Key ending {last4} · Set by {setByName} on {setOn}"
+
+#: src/pages/settings/tabs/ChatKeyPanel.tsx
+msgid "Key saved and verified."
+msgstr "Key saved and verified."
+
+#: src/pages/settings/tabs/Chat.tsx
+msgid "Keyword search only."
+msgstr "Keyword search only."
+
+#: src/components/ImportDialog.tsx
+#: src/pages/Note.tsx
+#: src/pages/onboarding/steps/Done.tsx
 #: src/pages/settings/tabs/General.tsx
+#: src/pages/settings/tabs/Transcription.tsx
 msgid "Language"
 msgstr "Language"
+
+#: src/pages/settings/components/LocalModelManager.tsx
+msgid "Language-specific models are used through per-language overrides."
+msgstr "Language-specific models are used through per-language overrides."
+
+#: src/components/NewWorkspaceModal.tsx
+#: src/components/Updater.tsx
+msgid "Later"
+msgstr "Later"
+
+#: src/lib/chatPrompts.ts
+msgid "Latest per client you've met"
+msgstr "Latest per client you've met"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Leave"
+msgstr "Leave"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Leave “{wsName}”?"
+msgstr "Leave “{wsName}”?"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Leave workspace"
+msgstr "Leave workspace"
+
+#: src/lib/presets.ts
+msgid "Lecture"
+msgstr "Lecture"
+
+#: src/pages/onboarding/steps/Meetings.tsx
+msgid "Let Humla offer to take notes when you start a meeting. It never starts recording on its own."
+msgstr "Let Humla offer to take notes when you start a meeting. It never starts recording on its own."
+
+#: src/pages/settings/tabs/About.tsx
+msgid "License"
+msgstr "License"
 
 #: src/pages/settings/types.ts
 msgid "Light"
 msgstr "Light"
 
+#: src/pages/settings/tabs/Recording.tsx
+msgid "Lighter on your Mac while recording."
+msgstr "Lighter on your Mac while recording."
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Limit: {NEMOTRON_MAX_SPEAKERS} speakers."
+msgstr "Limit: {NEMOTRON_MAX_SPEAKERS} speakers."
+
+#: src/pages/settings/tabs/Vocabulary.tsx
+msgid "Limit: {VOCABULARY_LIMIT}"
+msgstr "Limit: {VOCABULARY_LIMIT}"
+
+#: src/pages/Note.tsx
+msgid "Line deleted"
+msgstr "Line deleted"
+
+#: src/lib/diarizeEngine.ts
+msgid "Listing files…"
+msgstr "Listing files…"
+
+#: src/pages/settings/tabs/Webhook.tsx
+msgid "Loading webhook…"
+msgstr "Loading webhook…"
+
+#: src/components/ChatConversations.tsx
+#: src/pages/settings/tabs/ChatKeyPanel.tsx
+#: src/pages/settings/tabs/Organization.tsx
+#: src/pages/Trash.tsx
+msgid "Loading…"
+msgstr "Loading…"
+
+#. Where a summary runs: on this Mac
+#: src/lib/providers.ts
+#: src/pages/Note.tsx
+msgid "Local"
+msgstr "Local"
+
+#: src/pages/settings/components/PerLanguageOverrides.tsx
+msgid "Local · {modelId} · {preset} preset · GPU off"
+msgstr "Local · {modelId} · {preset} preset · GPU off"
+
+#: src/pages/settings/components/PerLanguageOverrides.tsx
+msgid "Local · {modelId} · {preset} preset · GPU on"
+msgstr "Local · {modelId} · {preset} preset · GPU on"
+
+#: src/pages/settings/types.ts
+msgid "Local (any OpenAI-compatible server)"
+msgstr "Local (any OpenAI-compatible server)"
+
+#: src/pages/onboarding/steps/Summary.tsx
+msgid "Local (Ollama)"
+msgstr "Local (Ollama)"
+
+#: src/pages/settings/types.ts
+msgid "Local (Whisper turbo, on-device)"
+msgstr "Local (Whisper turbo, on-device)"
+
+#: src/pages/settings/tabs/Summary.tsx
+msgid "Local keeps the transcript on your Mac. The others send it to the provider."
+msgstr "Local keeps the transcript on your Mac. The others send it to the provider."
+
+#: src/pages/settings/tabs/Chat.tsx
+msgid "Local keeps your notes on your Mac. The others send them to the provider."
+msgstr "Local keeps your notes on your Mac. The others send them to the provider."
+
+#: src/components/provider/OllamaConnect.tsx
+msgid "Local LLM server URL"
+msgstr "Local LLM server URL"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Local models"
+msgstr "Local models"
+
+#: src/pages/onboarding/steps/Done.tsx
+msgid "Local only"
+msgstr "Local only"
+
+#: src/components/ChatPanel.tsx
+msgid "Long note — the reference block is trimmed to fit the context budget, so detail near the end may be missing."
+msgstr "Long note — the reference block is trimmed to fit the context budget, so detail near the end may be missing."
+
+#: src/pages/SaveAudioModal.tsx
+msgid "M4A audio"
+msgstr "M4A audio"
+
+#: src/pages/onboarding/steps/Permissions.tsx
+msgid "macOS bundles system-audio capture under \"Screen Recording.\" Humla uses it to hear the other side of your calls — it never captures your screen."
+msgstr "macOS bundles system-audio capture under \"Screen Recording.\" Humla uses it to hear the other side of your calls — it never captures your screen."
+
+#: src/components/ReleaseNotes.tsx
+msgid "Made for your everyday meetings."
+msgstr "Made for your everyday meetings."
+
+#: src/components/NemotronOffer.tsx
+msgid "Make it clearer who said what"
+msgstr "Make it clearer who said what"
+
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "Make new codes"
+msgstr "Make new codes"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Manage billing"
+msgstr "Manage billing"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Manage billing for {name}"
+msgstr "Manage billing for {name}"
+
+#: src/pages/Note.tsx
+msgid "Managed by {managedBy}"
+msgstr "Managed by {managedBy}"
+
+#: src/pages/settings/ManagedRow.tsx
+msgid "Managed by {source}"
+msgstr "Managed by {source}"
+
+#: src/pages/ExportModal.tsx
+msgid "Markdown"
+msgstr "Markdown"
+
 #: src/pages/settings/tabs/General.tsx
 msgid "Match macOS"
 msgstr "Match macOS"
+
+#: src/components/NoteAccess.tsx
+msgid "Matching members"
+msgstr "Matching members"
+
+#: src/lib/recordingSteps.ts
+msgid "Matching speakers"
+msgstr "Matching speakers"
+
+#. Filter: notes created by the signed-in user
+#: src/components/NoteFilters.tsx
+msgid "Me"
+msgstr "Me"
+
+#: src/lib/presets.ts
+msgid "Meeting"
+msgstr "Meeting"
+
+#: src/pages/onboarding/steps/Language.tsx
+msgid "Meeting language"
+msgstr "Meeting language"
+
+#: src/pages/onboarding/steps/Welcome.tsx
+msgid "Meeting notes that write themselves — you take notes, Humla records, transcribes, and summarizes alongside you."
+msgstr "Meeting notes that write themselves — you take notes, Humla records, transcribes, and summarizes alongside you."
+
+#: src/pages/settings/tabs/Recording.tsx
+msgid "Meetings"
+msgstr "Meetings"
+
+#: src/pages/onboarding/steps/Done.tsx
+msgid "Meetings in several languages? Set per-language transcription in Settings → Transcription."
+msgstr "Meetings in several languages? Set per-language transcription in Settings → Transcription."
+
+#. A workspace role
+#: src/lib/cloud.ts
+msgid "Member"
+msgstr "Member"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Members"
+msgstr "Members"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Members · {memberCount}"
+msgstr "Members · {memberCount}"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Members sign in with an authenticator code to open this workspace. Anyone without it can't until they set it up."
+msgstr "Members sign in with an authenticator code to open this workspace. Anyone without it can't until they set it up."
+
+#: src/pages/settings/tabs/Recording.tsx
+msgid "Menu bar"
+msgstr "Menu bar"
+
+#: src/components/SpeakerLabels.tsx
+msgid "Merge"
+msgstr "Merge"
+
+#. Short for microphone, beside its level meter
+#. Short for microphone, beside its level meter
+#: src/components/RecordingBar.tsx
+#: src/pages/Note.tsx
+msgid "mic"
+msgstr "mic"
+
+#: src/pages/onboarding/steps/Welcome.tsx
+msgid "Mic + meeting audio, captured together."
+msgstr "Mic + meeting audio, captured together."
+
+#: src/components/Permissions.tsx
+#: src/pages/onboarding/steps/Done.tsx
+#: src/pages/onboarding/steps/Permissions.tsx
+msgid "Microphone"
+msgstr "Microphone"
+
+#: src/pages/onboarding/steps/Permissions.tsx
+msgid "Microphone access was declined. Enable it in System Settings, then return here."
+msgstr "Microphone access was declined. Enable it in System Settings, then return here."
+
+#: src/pages/SaveAudioModal.tsx
+msgid "Missing"
+msgstr "Missing"
+
+#: src/components/provider/CopilotCard.tsx
+#: src/components/provider/CustomEndpoint.tsx
+#: src/components/provider/OllamaConnect.tsx
+#: src/pages/onboarding/steps/Summary.tsx
+#: src/pages/settings/components/ProviderConfigForm.tsx
+#: src/pages/settings/tabs/Chat.tsx
+#: src/pages/settings/tabs/Summary.tsx
+msgid "Model"
+msgstr "Model"
+
+#: src/pages/settings/tabs/Integrations.tsx
+msgid "Model Context Protocol server"
+msgstr "Model Context Protocol server"
+
+#: src/components/SetupNag.tsx
+msgid "Model downloading — finish setup"
+msgstr "Model downloading — finish setup"
+
+#: src/components/provider/CustomEndpoint.tsx
+msgid "Model list"
+msgstr "Model list"
+
+#: src/pages/onboarding/steps/Transcription.tsx
+msgid "Model ready"
+msgstr "Model ready"
+
+#: src/components/provider/CustomEndpoint.tsx
+msgid "Models the endpoint lists"
+msgstr "Models the endpoint lists"
+
+#. Button: opens the note's actions menu
+#. Button: opens the note's actions menu
+#: src/pages/Chat.tsx
+#: src/pages/Note.tsx
+msgid "More"
+msgstr "More"
+
+#: src/components/BulkActionBar.tsx
+msgid "Move to folder"
+msgstr "Move to folder"
+
+#: src/pages/Note.tsx
+msgid "Moved “{title}” to {dest}"
+msgstr "Moved “{title}” to {dest}"
+
+#: src/pages/Note.tsx
+msgid "Moved note to {dest}"
+msgstr "Moved note to {dest}"
+
+#: src/pages/settings/components/LocalModelManager.tsx
+msgid "Multilingual"
+msgstr "Multilingual"
+
+#: src/pages/settings/tabs/Chat.tsx
+msgid "Must support tool calling."
+msgstr "Must support tool calling."
+
+#: src/components/SelectablePopover.tsx
+#: src/pages/settings/tabs/Account.tsx
+#: src/pages/settings/tabs/Organization.tsx
+#: src/pages/settings/tabs/Templates.tsx
+msgid "Name"
+msgstr "Name"
+
+#: src/components/NewWorkspaceModal.tsx
+msgid "Name your workspace"
+msgstr "Name your workspace"
+
+#: src/pages/onboarding/steps/Cloud.tsx
+msgid "Name your workspace:"
+msgstr "Name your workspace:"
+
+#: src/components/ChatPanel.tsx
+msgid "Narrow this conversation to one client, or to one person's speech"
+msgstr "Narrow this conversation to one client, or to one person's speech"
+
+#: src/pages/settings/tabs/Account.tsx
+msgid "Need an account? Create one"
+msgstr "Need an account? Create one"
+
+#: src/pages/settings/tabs/Recording.tsx
+msgid "Needs macOS 14 or later."
+msgstr "Needs macOS 14 or later."
+
+#: src/lib/chatPrompts.ts
+msgid "Needs my attention"
+msgstr "Needs my attention"
+
+#: src/pages/Note.tsx
+msgid "Needs stored audio"
+msgstr "Needs stored audio"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Nemotron 3 (end-to-end)"
+msgstr "Nemotron 3 (end-to-end)"
+
+#: src/components/NemotronOffer.tsx
+msgid "Nemotron 3 is ready. New recordings get their speaker labels from it."
+msgstr "Nemotron 3 is ready. New recordings get their speaker labels from it."
+
+#: src/components/NemotronOffer.tsx
+msgid "Nemotron 3 speaker labels"
+msgstr "Nemotron 3 speaker labels"
+
+#. Badge on the newest release
+#. Menu row: create a new item
+#: src/components/ReleaseNotes.tsx
+#: src/components/SelectablePopover.tsx
+msgid "New"
+msgstr "New"
+
+#: src/components/ChatHistoryControls.tsx
+#: src/lib/chatSessions.ts
+msgid "New chat"
+msgstr "New chat"
+
+#: src/pages/Note.tsx
+msgid "New client"
+msgstr "New client"
+
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "New codes…"
+msgstr "New codes…"
+
+#: src/components/Sidebar.tsx
+#: src/pages/Note.tsx
+msgid "New folder"
+msgstr "New folder"
+
+#: src/pages/onboarding/steps/Cloud.tsx
+msgid "New here? Create an account"
+msgstr "New here? Create an account"
+
+#: src/components/TopBar.tsx
+#: src/pages/AllNotes.tsx
+#: src/pages/Home.tsx
+#: src/pages/Note.tsx
+msgid "New note"
+msgstr "New note"
+
+#: src/pages/settings/tabs/Templates.tsx
+msgid "New organisation template"
+msgstr "New organisation template"
+
+#: src/pages/settings/components/PerLanguageOverrides.tsx
+msgid "New override"
+msgstr "New override"
+
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "New recovery codes"
+msgstr "New recovery codes"
+
+#: src/pages/settings/tabs/Templates.tsx
+msgid "New template"
+msgstr "New template"
+
+#: src/lib/noteSort.ts
+msgid "Newest first"
+msgstr "Newest first"
+
+#: src/components/FindBar.tsx
+msgid "Next match"
+msgstr "Next match"
+
+#: src/components/FindBar.tsx
+msgid "Next match (⌘G)"
+msgstr "Next match (⌘G)"
+
+#: src/pages/Note.tsx
+msgid "Next month"
+msgstr "Next month"
+
+#. Badge: this member has no two-factor authentication
+#: src/pages/settings/tabs/Organization.tsx
+msgid "No 2FA"
+msgstr "No 2FA"
+
+#: src/components/RecordingBar.tsx
+msgid "No audio detected — check your microphone"
+msgstr "No audio detected — check your microphone"
+
+#: src/components/RecordingBar.tsx
+msgid "No audio from {shown} — check your input device in System Settings"
+msgstr "No audio from {shown} — check your input device in System Settings"
+
+#: src/pages/Note.tsx
+msgid "No audio saved for this recording."
+msgstr "No audio saved for this recording."
+
+#: src/pages/settings/tabs/Recording.tsx
+msgid "No audio stored."
+msgstr "No audio stored."
+
+#: src/components/NoteFilters.tsx
+#: src/pages/Note.tsx
+msgid "No client"
+msgstr "No client"
+
+#: src/components/ChatPanel.tsx
+msgid "No clients yet — tag a note with one first."
+msgstr "No clients yet — tag a note with one first."
+
+#: src/components/ChatConversations.tsx
+msgid "No conversations yet"
+msgstr "No conversations yet"
+
+#: src/pages/Note.tsx
+msgid "No earlier versions yet."
+msgstr "No earlier versions yet."
+
+#: src/components/BulkActionBar.tsx
+#: src/components/NoteFilters.tsx
+#: src/pages/Note.tsx
+msgid "No folder"
+msgstr "No folder"
+
+#: src/components/Sidebar.tsx
+msgid "No folders yet"
+msgstr "No folders yet"
+
+#: src/components/ReleaseNotes.tsx
+msgid "No linked issues for this release."
+msgstr "No linked issues for this release."
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "No local model downloaded. Download one under Advanced."
+msgstr "No local model downloaded. Download one under Advanced."
+
+#: src/components/FindBar.tsx
+#: src/lib/slash.tsx
+msgid "No matches"
+msgstr "No matches"
+
+#: src/components/NoMatches.tsx
+msgid "No notes in this folder match “{query}” with these filters."
+msgstr "No notes in this folder match “{query}” with these filters."
+
+#: src/components/NoMatches.tsx
+msgid "No notes in this folder match “{query}”."
+msgstr "No notes in this folder match “{query}”."
+
+#: src/pages/Folder.tsx
+msgid "No notes in this folder yet."
+msgstr "No notes in this folder yet."
+
+#: src/components/NoMatches.tsx
+msgid "No notes match “{query}” with these filters."
+msgstr "No notes match “{query}” with these filters."
+
+#: src/components/NoMatches.tsx
+msgid "No notes match “{query}”."
+msgstr "No notes match “{query}”."
+
+#: src/components/NoMatches.tsx
+msgid "No notes match these filters."
+msgstr "No notes match these filters."
+
+#: src/components/Sidebar.tsx
+msgid "No notes yet"
+msgstr "No notes yet"
+
+#: src/components/ChatPanel.tsx
+msgid "No notes yet. Record or import a meeting, then ask about it here."
+msgstr "No notes yet. Record or import a meeting, then ask about it here."
+
+#: src/pages/settings/components/PerLanguageOverrides.tsx
+msgid "No overrides."
+msgstr "No overrides."
+
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "No recovery codes left. Make new ones in case you lose your phone."
+msgstr "No recovery codes left. Make new ones in case you lose your phone."
+
+#: src/components/NewWorkspaceModal.tsx
+msgid "No rush — <0>{wsName}</0> is saved. You can finish billing any time in Settings → Account."
+msgstr "No rush — <0>{wsName}</0> is saved. You can finish billing any time in Settings → Account."
+
+#: src/lib/store.ts
+msgid "No speech detected in the imported file."
+msgstr "No speech detected in the imported file."
+
+#: src/pages/Note.tsx
+msgid "No summary yet."
+msgstr "No summary yet."
+
+#: src/pages/settings/tabs/Templates.tsx
+msgid "No templates yet."
+msgstr "No templates yet."
+
+#: src/pages/settings/tabs/About.tsx
+msgid "No tracking, no profiles, no third-party analytics."
+msgstr "No tracking, no profiles, no third-party analytics."
+
+#: src/pages/Note.tsx
+msgid "No transcript yet."
+msgstr "No transcript yet."
+
+#. No keyboard shortcut set
+#: src/lib/hotkey.ts
+msgid "None"
+msgstr "None"
+
+#: src/pages/onboarding/steps/Transcription.tsx
+msgid "Norwegian model — trained by the National Library of Norway."
+msgstr "Norwegian model — trained by the National Library of Norway."
+
+#: src/pages/Note.tsx
+msgid "Not cleaned yet"
+msgstr "Not cleaned yet"
+
+#: src/pages/Note.tsx
+msgid "Not cleaned yet."
+msgstr "Not cleaned yet."
+
+#: src/pages/Note.tsx
+msgid "Not cleaned: {error}"
+msgstr "Not cleaned: {error}"
+
+#: src/components/provider/ModelDownloadCard.tsx
+msgid "Not downloaded · ~{size}"
+msgstr "Not downloaded · ~{size}"
+
+#: src/pages/settings/components/DiarizeModelManager.tsx
+msgid "Not downloaded. {cost}"
+msgstr "Not downloaded. {cost}"
+
+#: src/pages/settings/components/LocalModelManager.tsx
+msgid "Not downloaded. Recording won't start until it is."
+msgstr "Not downloaded. Recording won't start until it is."
+
+#. Permission status
+#: src/pages/onboarding/steps/Done.tsx
+msgid "Not granted"
+msgstr "Not granted"
+
+#: src/components/NemotronOffer.tsx
+#: src/components/NewWorkspaceModal.tsx
+#: src/components/SystemAudioOffer.tsx
+msgid "Not now"
+msgstr "Not now"
+
+#. Permission status
+#. Permission status
+#: src/components/Permissions.tsx
+#: src/pages/onboarding/steps/Permissions.tsx
+msgid "Not requested"
+msgstr "Not requested"
+
+#: src/pages/onboarding/steps/Done.tsx
+msgid "Not set up"
+msgstr "Not set up"
+
+#: src/pages/onboarding/steps/Done.tsx
+msgid "Not set up — add this later"
+msgstr "Not set up — add this later"
+
+#: src/pages/SaveAudioModal.tsx
+msgid "Not stored on this Mac, so the file leaves it out"
+msgstr "Not stored on this Mac, so the file leaves it out"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Not subscribed"
+msgstr "Not subscribed"
+
+#: src/components/ChatPanel.tsx
+msgid "Note content was truncated to fit the context budget — the answer may miss details near the end."
+msgstr "Note content was truncated to fit the context budget — the answer may miss details near the end."
+
+#: src/lib/orgPolicy.ts
+msgid "Note retention"
+msgstr "Note retention"
+
+#. The text a user typed in a note
+#: src/lib/noteSearch.ts
+#: src/pages/ExportModal.tsx
+msgid "Notes"
+msgstr "Notes"
+
+#: src/lib/noteList.ts
+msgid "Notes only"
+msgstr "Notes only"
+
+#: src/pages/settings/tabs/Templates.tsx
+msgid "Notes using it fall back to Meeting."
+msgstr "Notes using it fall back to Meeting."
+
+#: src/components/NewWorkspaceModal.tsx
+msgid "Notes, summaries and transcripts shared with your team"
+msgstr "Notes, summaries and transcripts shared with your team"
+
+#: src/pages/SaveAudioModal.tsx
+msgid "Nothing has been recorded on this note."
+msgstr "Nothing has been recorded on this note."
+
+#: src/components/ChatPanel.tsx
+msgid "Nothing to search yet"
+msgstr "Nothing to search yet"
+
+#: src/components/Permissions.tsx
+#: src/pages/onboarding/steps/Meetings.tsx
+#: src/pages/onboarding/steps/Permissions.tsx
+msgid "Notifications"
+msgstr "Notifications"
+
+#: src/components/MeetingNotice.tsx
+#: src/pages/onboarding/steps/Meetings.tsx
+msgid "Notifications are off for Humla, so you won't see the offer."
+msgstr "Notifications are off for Humla, so you won't see the offer."
+
+#: src/components/provider/ProviderKeyCard.tsx
+msgid "Nova-3 and Nova-2 cloud transcription."
+msgstr "Nova-3 and Nova-2 cloud transcription."
+
+#: src/lib/slash.tsx
+msgid "Numbered list"
+msgstr "Numbered list"
+
+#. A policy's enforced value: the setting is turned off
+#. A policy's enforced value: the setting is turned off
+#. A policy's enforced value: the setting is turned off
+#: src/lib/orgInvites.ts
+#: src/lib/orgPolicy.ts
+msgid "Off"
+msgstr "Off"
+
+#: src/pages/settings/tabs/Templates.tsx
+msgid "Offered in"
+msgstr "Offered in"
+
+#: src/lib/noteSort.ts
+msgid "Oldest first"
+msgstr "Oldest first"
+
+#: src/pages/onboarding/steps/Summary.tsx
+msgid "Ollama is running"
+msgstr "Ollama is running"
+
+#: src/pages/onboarding/steps/Summary.tsx
+msgid "Ollama is running, but no models are installed. Pull the recommended one:"
+msgstr "Ollama is running, but no models are installed. Pull the recommended one:"
+
+#: src/pages/onboarding/steps/Summary.tsx
+msgid "Ollama is running, but none of your installed models can write summaries. Pull the recommended one:"
+msgstr "Ollama is running, but none of your installed models can write summaries. Pull the recommended one:"
+
+#: src/pages/onboarding/steps/Summary.tsx
+msgid "Ollama isn't running. Install it, then pull the recommended model:"
+msgstr "Ollama isn't running. Install it, then pull the recommended model:"
+
+#: src/components/provider/OllamaConnect.tsx
+msgid "Ollama's default is http://localhost:11434 — change it for LM Studio or a remote llama-server."
+msgstr "Ollama's default is http://localhost:11434 — change it for LM Studio or a remote llama-server."
+
+#. Status: two-factor authentication is turned on
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "On"
+msgstr "On"
+
+#: src/pages/settings/tabs/Summary.tsx
+msgid "On a 16 GB Mac use <0>ollama pull {RECOMMENDED_OLLAMA_MODEL_16GB}</0> instead. {RECOMMENDED_OLLAMA_MODEL} needs 24 GB."
+msgstr "On a 16 GB Mac use <0>ollama pull {RECOMMENDED_OLLAMA_MODEL_16GB}</0> instead. {RECOMMENDED_OLLAMA_MODEL} needs 24 GB."
+
+#: src/pages/onboarding/steps/Summary.tsx
+msgid "On a 16 GB Mac, use <0>ollama pull {RECOMMENDED_OLLAMA_MODEL_16GB}</0> instead — {RECOMMENDED_OLLAMA_MODEL} needs ~24 GB+."
+msgstr "On a 16 GB Mac, use <0>ollama pull {RECOMMENDED_OLLAMA_MODEL_16GB}</0> instead — {RECOMMENDED_OLLAMA_MODEL} needs ~24 GB+."
+
+#: src/lib/orgInvites.ts
+#: src/lib/orgPolicy.ts
+msgid "On this Mac only"
+msgstr "On this Mac only"
+
+#: src/pages/onboarding/steps/Welcome.tsx
+msgid "On your Mac, or via an API."
+msgstr "On your Mac, or via an API."
+
+#: src/pages/onboarding/steps/Done.tsx
+#: src/pages/onboarding/steps/Transcription.tsx
+msgid "On-device"
+msgstr "On-device"
+
+#: src/pages/onboarding/steps/Transcription.tsx
+msgid "On-device transcription is slow on Intel Macs."
+msgstr "On-device transcription is slow on Intel Macs."
+
+#: src/components/NemotronOffer.tsx
+msgid "One-time setup: 193 MB download and about 2 minutes to prepare."
+msgstr "One-time setup: 193 MB download and about 2 minutes to prepare."
+
+#: src/pages/settings/ManagedRow.tsx
+msgid "Only an administrator can change it."
+msgstr "Only an administrator can change it."
+
+#: src/components/ChatPanel.tsx
+msgid "Only me"
+msgstr "Only me"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Only members with two-factor authentication can open this workspace."
+msgstr "Only members with two-factor authentication can open this workspace."
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Only members with two-factor authentication can open this workspace. Couldn't check which members have it."
+msgstr "Only members with two-factor authentication can open this workspace. Couldn't check which members have it."
+
+#: src/components/ChatPanel.tsx
+msgid "Only notes for {pinnedClientName} are searched."
+msgstr "Only notes for {pinnedClientName} are searched."
+
+#: src/components/ChatPanel.tsx
+msgid "Only notes you recorded are searched. Meetings someone else recorded are excluded, even ones you attended."
+msgstr "Only notes you recorded are searched. Meetings someone else recorded are excluded, even ones you attended."
+
+#: src/components/ChatPanel.tsx
+msgid "Only passages where \"{speakerFilter}\" is the speaker are searched. Names are matched as written in each transcript."
+msgstr "Only passages where \"{speakerFilter}\" is the speaker are searched. Names are matched as written in each transcript."
+
+#: src/components/NoteAccess.tsx
+msgid "Only people added"
+msgstr "Only people added"
+
+#: src/pages/Note.tsx
+msgid "Only the note’s creator or a workspace admin can move it to another workspace."
+msgstr "Only the note’s creator or a workspace admin can move it to another workspace."
+
+#: src/lib/noteAccess.ts
+msgid "Only you"
+msgstr "Only you"
+
+#: src/components/ChatPanel.tsx
+msgid "Open “{title}” ({date})"
+msgstr "Open “{title}” ({date})"
+
+#: src/pages/settings/components/LaunchAtLoginField.tsx
+#: src/pages/settings/tabs/Recording.tsx
+msgid "Open at login"
+msgstr "Open at login"
+
+#: src/pages/Note.tsx
+msgid "Open diagnostics folder in Finder"
+msgstr "Open diagnostics folder in Finder"
+
+#: src/pages/settings/tabs/About.tsx
+msgid "Open in Finder"
+msgstr "Open in Finder"
+
+#: src/lib/chatPrompts.ts
+msgid "Open questions"
+msgstr "Open questions"
+
+#: src/pages/Note.tsx
+msgid "Open retained audio folder in Finder"
+msgstr "Open retained audio folder in Finder"
+
+#: src/components/Toaster.tsx
+#: src/pages/SendToWebhookModal.tsx
+msgid "Open Settings"
+msgstr "Open Settings"
+
+#: src/components/OrgInviteCard.tsx
+msgid "Open Settings → Account"
+msgstr "Open Settings → Account"
+
+#: src/components/Layout.tsx
+msgid "Open sidebar"
+msgstr "Open sidebar"
+
+#: src/pages/settings/tabs/About.tsx
+msgid "Open source. Use, modify, and share freely. See the LICENSE file in the repo for the full text."
+msgstr "Open source. Use, modify, and share freely. See the LICENSE file in the repo for the full text."
+
+#: src/components/MeetingNotice.tsx
+#: src/components/Permissions.tsx
+#: src/pages/onboarding/steps/Meetings.tsx
+#: src/pages/onboarding/steps/Permissions.tsx
+msgid "Open System Settings"
+msgstr "Open System Settings"
+
+#: src/components/RecordingBar.tsx
+msgid "Open the recording"
+msgstr "Open the recording"
+
+#: src/components/ChatKeyEntry.tsx
+msgid "OpenAI API key"
+msgstr "OpenAI API key"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Opening billing for {name}"
+msgstr "Opening billing for {name}"
+
+#: src/lib/orgPolicy.ts
+msgid "Opening notes"
+msgstr "Opening notes"
+
+#: src/components/NewWorkspaceModal.tsx
+#: src/pages/onboarding/steps/Cloud.tsx
+#: src/pages/onboarding/steps/Permissions.tsx
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Opening…"
+msgstr "Opening…"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Opens Stripe in your browser, where you can change or cancel the subscription."
+msgstr "Opens Stripe in your browser, where you can change or cancel the subscription."
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Opens Stripe in your browser."
+msgstr "Opens Stripe in your browser."
+
+#: src/pages/settings/components/ProviderConfigForm.tsx
+msgid "Optimize speed for Apple Silicon."
+msgstr "Optimize speed for Apple Silicon."
+
+#: src/components/provider/CustomEndpoint.tsx
+msgid "Optional"
+msgstr "Optional"
+
+#: src/components/provider/CustomEndpoint.tsx
+msgid "Optional, and kept in the Keychain. Sent as a bearer token; an endpoint that takes no key gets no Authorization header."
+msgstr "Optional, and kept in the Keychain. Sent as a bearer token; an endpoint that takes no key gets no Authorization header."
+
+#: src/pages/onboarding/steps/Summary.tsx
+msgid "Optional, for chat search by meaning:"
+msgstr "Optional, for chat search by meaning:"
+
+#: src/pages/onboarding/steps/Permissions.tsx
+msgid "Optional. For recordings started from the menu bar or a link."
+msgstr "Optional. For recordings started from the menu bar or a link."
+
+#: src/pages/onboarding/steps/Permissions.tsx
+msgid "Optional. For the other side of your calls."
+msgstr "Optional. For the other side of your calls."
+
+#: src/pages/onboarding/steps/Cloud.tsx
+msgid "Or create a new workspace:"
+msgstr "Or create a new workspace:"
+
+#: src/pages/settings/tabs/Templates.tsx
+msgid "Organisation"
+msgstr "Organisation"
+
+#: src/pages/settings/tabs/Vocabulary.tsx
+msgid "Organisation terms"
+msgstr "Organisation terms"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Other API keys"
+msgstr "Other API keys"
+
+#: src/components/NoteAccess.tsx
+msgid "Others in the workspace can't see it"
+msgstr "Others in the workspace can't see it"
+
+#. A workspace role
+#: src/components/NoteAccess.tsx
+#: src/lib/cloud.ts
+msgid "Owner"
+msgstr "Owner"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Ownership"
+msgstr "Ownership"
+
+#: src/lib/slash.tsx
+msgid "Paragraph"
+msgstr "Paragraph"
+
+#: src/pages/Note.tsx
+msgid "Part of this transcript has no recording timeline behind it, so playback highlighting and per-turn editing are unavailable here."
+msgstr "Part of this transcript has no recording timeline behind it, so playback highlighting and per-turn editing are unavailable here."
+
+#: src/pages/Note.tsx
+msgid "Partly cleaned: {error}"
+msgstr "Partly cleaned: {error}"
+
+#: src/pages/Note.tsx
+msgid "Partly cleaned."
+msgstr "Partly cleaned."
+
+#: src/components/NewWorkspaceModal.tsx
+#: src/pages/settings/tabs/Account.tsx
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "Password"
+msgstr "Password"
+
+#: src/pages/settings/tabs/Account.tsx
+msgid "Password reset email sent to {addr} — check your inbox."
+msgstr "Password reset email sent to {addr} — check your inbox."
+
+#: src/components/PlayerBar.tsx
+#: src/components/RecordingBar.tsx
+msgid "Pause"
+msgstr "Pause"
+
+#: src/components/RecordingBar.tsx
+msgid "Pause (⌘R)"
+msgstr "Pause (⌘R)"
+
+#: src/components/RecordingBar.tsx
+#: src/lib/noteActivity.ts
+#: src/pages/Note.tsx
+msgid "Paused"
+msgstr "Paused"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Payment past due"
+msgstr "Payment past due"
+
+#: src/pages/ExportModal.tsx
+msgid "PDF"
+msgstr "PDF"
+
+#: src/pages/ExportModal.tsx
+msgid "PDF document"
+msgstr "PDF document"
+
+#: src/components/NoteAccess.tsx
+msgid "People with access"
+msgstr "People with access"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Per seat"
+msgstr "Per seat"
+
+#: src/components/NewWorkspaceModal.tsx
+#: src/pages/settings/tabs/Account.tsx
+msgid "per seat, per month"
+msgstr "per seat, per month"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Per-language overrides"
+msgstr "Per-language overrides"
+
+#: src/pages/settings/tabs/Recording.tsx
+msgid "Permissions"
+msgstr "Permissions"
+
+#: src/components/WorkspaceSwitcher.tsx
+#: src/lib/orgPolicy.ts
+#: src/pages/Chat.tsx
+#: src/pages/Note.tsx
+msgid "Personal"
+msgstr "Personal"
+
+#: src/pages/Note.tsx
+msgid "Personal (this device)"
+msgstr "Personal (this device)"
+
+#: src/components/ChatPanel.tsx
+msgid "Pin to a client"
+msgstr "Pin to a client"
+
+#: src/components/ChatPanel.tsx
+msgid "Pinned to notes recorded by {pinnedAuthorName}. Start your own conversation to search differently."
+msgstr "Pinned to notes recorded by {pinnedAuthorName}. Start your own conversation to search differently."
+
+#: src/components/ChatPanel.tsx
+msgid "Pinned to notes recorded by another member. Start your own conversation to search differently."
+msgstr "Pinned to notes recorded by another member. Start your own conversation to search differently."
+
+#: src/lib/slash.tsx
+#: src/pages/ExportModal.tsx
+msgid "Plain text"
+msgstr "Plain text"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Plan"
+msgstr "Plan"
+
+#: src/components/PlayerBar.tsx
+msgid "Play"
+msgstr "Play"
+
+#: src/components/PlayerBar.tsx
+msgid "Playback speed"
+msgstr "Playback speed"
+
+#: src/pages/onboarding/steps/Cloud.tsx
+msgid "Point Humla at your own server:"
+msgstr "Point Humla at your own server:"
+
+#: src/pages/settings/tabs/Account.tsx
+msgid "Policies"
+msgstr "Policies"
+
+#: src/components/PlayerBar.tsx
+msgid "Position"
+msgstr "Position"
+
+#: src/pages/settings/tabs/Recording.tsx
+msgid "Power"
+msgstr "Power"
+
+#: src/pages/settings/tabs/ChatKeyPanel.tsx
+msgid "Prefer not to manage a key? The managed add-on ({addonPrice}/mo) runs chat on Humla's key — see Billing above."
+msgstr "Prefer not to manage a key? The managed add-on ({addonPrice}/mo) runs chat on Humla's key — see Billing above."
+
+#: src/components/ChatPanel.tsx
+msgid "Prefer not to manage a key? The managed add-on ({price}/mo) runs chat on Humla's key — set it up in Settings → Account → Workspace chat."
+msgstr "Prefer not to manage a key? The managed add-on ({price}/mo) runs chat on Humla's key — set it up in Settings → Account → Workspace chat."
+
+#: src/pages/settings/tabs/ChatKeyPanel.tsx
+msgid "Prefer not to manage a key? The managed add-on runs chat on Humla's key — see Billing above."
+msgstr "Prefer not to manage a key? The managed add-on runs chat on Humla's key — see Billing above."
+
+#: src/components/ChatPanel.tsx
+msgid "Prefer not to manage a key? The managed add-on runs chat on Humla's key — set it up in Settings → Account → Workspace chat."
+msgstr "Prefer not to manage a key? The managed add-on runs chat on Humla's key — set it up in Settings → Account → Workspace chat."
+
+#: src/pages/settings/components/DiarizeModelManager.tsx
+msgid "Prepare now"
+msgstr "Prepare now"
+
+#: src/lib/diarizeEngine.ts
+msgid "Preparing for the Neural Engine… This takes about two minutes, once."
+msgstr "Preparing for the Neural Engine… This takes about two minutes, once."
+
+#: src/pages/settings/components/DiarizeModelManager.tsx
+msgid "Preparing for this Mac. About 2 minutes."
+msgstr "Preparing for this Mac. About 2 minutes."
+
+#: src/pages/AllNotes.tsx
+msgid "Press <0>⌘N</0> to start a new note"
+msgstr "Press <0>⌘N</0> to start a new note"
+
+#: src/pages/settings/components/HotkeyField.tsx
+msgid "Press a shortcut…"
+msgstr "Press a shortcut…"
+
+#: src/components/FindBar.tsx
+msgid "Previous match"
+msgstr "Previous match"
+
+#: src/components/FindBar.tsx
+msgid "Previous match (⇧⌘G)"
+msgstr "Previous match (⇧⌘G)"
+
+#: src/pages/Note.tsx
+msgid "Previous month"
+msgstr "Previous month"
+
+#: src/pages/settings/tabs/About.tsx
+msgid "Privacy"
+msgstr "Privacy"
+
+#: src/components/NoteCard.tsx
+#: src/pages/Chat.tsx
+msgid "Private"
+msgstr "Private"
+
+#: src/pages/onboarding/steps/Summary.tsx
+msgid "Private — keeps the transcript on your Mac. Needs Ollama + ~6 GB RAM."
+msgstr "Private — keeps the transcript on your Mac. Needs Ollama + ~6 GB RAM."
+
+#: src/pages/onboarding/steps/Welcome.tsx
+msgid "Private by default — your notes and audio stay on your Mac unless you choose otherwise."
+msgstr "Private by default — your notes and audio stay on your Mac unless you choose otherwise."
+
+#: src/pages/onboarding/steps/Transcription.tsx
+msgid "Private, free, works offline. Downloads a ~{size} model."
+msgstr "Private, free, works offline. Downloads a ~{size} model."
+
+#: src/pages/onboarding/steps/Transcription.tsx
+msgid "Private, free, works offline. Downloads a one-time model."
+msgstr "Private, free, works offline. Downloads a one-time model."
+
+#: src/components/ChatPanel.tsx
+msgid "Prompts"
+msgstr "Prompts"
+
+#: src/pages/onboarding/steps/Transcription.tsx
+#: src/pages/settings/components/ProviderConfigForm.tsx
+#: src/pages/settings/tabs/Chat.tsx
+#: src/pages/settings/tabs/Summary.tsx
+msgid "Provider"
+msgstr "Provider"
+
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "QR code for your authenticator app"
+msgstr "QR code for your authenticator app"
+
+#: src/pages/settings/components/ProviderConfigForm.tsx
+msgid "Quality"
+msgstr "Quality"
+
+#: src/pages/settings/types.ts
+msgid "Quality — slowest, best for meetings"
+msgstr "Quality — slowest, best for meetings"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Quieter audio is skipped. Too high cuts quiet speech. Default 0.008."
+msgstr "Quieter audio is skipped. Too high cuts quiet speech. Default 0.008."
+
+#: src/lib/slash.tsx
+msgid "Quote"
+msgstr "Quote"
+
+#: src/pages/settings/tabs/Summary.tsx
+msgid "Qwen 3+ on Ollama. Can take many minutes on a long meeting."
+msgstr "Qwen 3+ on Ollama. Can take many minutes on a long meeting."
+
+#: src/lib/chatPrompts.ts
+msgid "Raised but left unresolved"
+msgstr "Raised but left unresolved"
+
+#: src/pages/settings/tabs/ChatKeyPanel.tsx
+msgid "Re-enter the key to fix it."
+msgstr "Re-enter the key to fix it."
+
+#: src/pages/Note.tsx
+msgid "Re-run speaker detection across all recordings on this note, so the same voice gets one label everywhere"
+msgstr "Re-run speaker detection across all recordings on this note, so the same voice gets one label everywhere"
+
+#: src/pages/Note.tsx
+msgid "Re-run speaker detection using the saved audio and the speaker count above"
+msgstr "Re-run speaker detection using the saved audio and the speaker count above"
+
+#: src/pages/Note.tsx
+msgid "Re-transcribe from the saved audio, replacing this transcript. Uses the language and speaker count above."
+msgstr "Re-transcribe from the saved audio, replacing this transcript. Uses the language and speaker count above."
+
+#: src/pages/Note.tsx
+msgid "Read-only — a payment for this workspace didn’t go through, so nothing syncs and nobody can edit."
+msgstr "Read-only — a payment for this workspace didn’t go through, so nothing syncs and nobody can edit."
+
+#: src/pages/Note.tsx
+msgid "Read-only — this workspace needs an active subscription. Ask the workspace owner to start it."
+msgstr "Read-only — this workspace needs an active subscription. Ask the workspace owner to start it."
+
+#: src/pages/settings/tabs/Integrations.tsx
+msgid "Read-only access for Claude Code, Codex and other MCP clients. Audio is never reachable."
+msgstr "Read-only access for Claude Code, Codex and other MCP clients. Audio is never reachable."
+
+#: src/pages/Note.tsx
+msgid "Read-only until this workspace’s plan is live — nothing syncs and nobody can edit."
+msgstr "Read-only until this workspace’s plan is live — nothing syncs and nobody can edit."
+
+#: src/components/ChatPanel.tsx
+msgid "Reading a note…"
+msgstr "Reading a note…"
+
+#. Beside a workspace's name
+#: src/components/NewWorkspaceModal.tsx
+msgid "ready"
+msgstr "ready"
+
+#: src/pages/settings/tabs/Chat.tsx
+msgid "Ready ✓"
+msgstr "Ready ✓"
+
+#: src/pages/Note.tsx
+msgid "Reasoning"
+msgstr "Reasoning"
+
+#: src/pages/Note.tsx
+msgid "Reassign {speaker}"
+msgstr "Reassign {speaker}"
+
+#: src/pages/settings/tabs/Chat.tsx
+msgid "Rebuild now"
+msgstr "Rebuild now"
+
+#: src/pages/settings/tabs/Chat.tsx
+msgid "Rebuilding…"
+msgstr "Rebuilding…"
+
+#: src/lib/chatPrompts.ts
+msgid "Recap this week across my meetings."
+msgstr "Recap this week across my meetings."
+
+#: src/lib/noteSort.ts
+msgid "Recently edited"
+msgstr "Recently edited"
+
+#: src/pages/onboarding/steps/Transcription.tsx
+msgid "Recommended"
+msgstr "Recommended"
+
+#. Feature heading: Humla records audio
+#: src/pages/Note.tsx
+#: src/pages/onboarding/steps/Welcome.tsx
+msgid "Record"
+msgstr "Record"
+
+#: src/pages/Note.tsx
+msgid "Record (⌘R)"
+msgstr "Record (⌘R)"
+
+#: src/components/SystemAudioOffer.tsx
+msgid "Record calls without Screen Recording"
+msgstr "Record calls without Screen Recording"
+
+#: src/pages/settings/tabs/Recording.tsx
+msgid "Record shortcut"
+msgstr "Record shortcut"
+
+#. A policy's value: opening notes is logged
+#. Note status
+#. Note status
+#: src/lib/noteList.ts
+#: src/lib/orgPolicy.ts
+msgid "Recorded"
+msgstr "Recorded"
+
+#: src/components/PlayerBar.tsx
+#: src/lib/noteActivity.ts
+#: src/pages/Note.tsx
+#: src/pages/settings/sections.ts
+msgid "Recording"
+msgstr "Recording"
+
+#: src/components/PlayerBar.tsx
+#: src/lib/sessions.ts
+msgid "Recording {index}"
+msgstr "Recording {index}"
+
+#: src/components/Toaster.tsx
+msgid "Recording issue"
+msgstr "Recording issue"
+
+#: src/pages/SaveAudioModal.tsx
+msgid "Recordings"
+msgstr "Recordings"
+
+#: src/components/TwoFactorCodeForm.tsx
+msgid "Recovery code"
+msgstr "Recovery code"
+
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "Recovery codes"
+msgstr "Recovery codes"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Refresh"
+msgstr "Refresh"
+
+#: src/pages/Note.tsx
+msgid "Regenerate summary"
+msgstr "Regenerate summary"
+
+#: src/pages/Note.tsx
+msgid "Regenerate title"
+msgstr "Regenerate title"
+
+#: src/components/ReleaseNotes.tsx
+msgid "Related Github issues"
+msgstr "Related Github issues"
+
+#: src/pages/onboarding/steps/Permissions.tsx
+msgid "Remote call audio won't be captured. You can enable it later in Settings."
+msgstr "Remote call audio won't be captured. You can enable it later in Settings."
+
+#: src/components/provider/CustomEndpoint.tsx
+#: src/pages/settings/tabs/ChatKeyPanel.tsx
+msgid "Remove"
+msgstr "Remove"
+
+#: src/pages/settings/components/PerLanguageOverrides.tsx
+msgid "Remove {language} override"
+msgstr "Remove {language} override"
+
+#: src/pages/settings/tabs/Vocabulary.tsx
+msgid "Remove {term}"
+msgstr "Remove {term}"
+
+#: src/pages/settings/tabs/Vocabulary.tsx
+msgid "Remove {term} from {orgName}\n"
+""
+msgstr "Remove {term} from {orgName}\n"
+""
+
+#: src/components/NoteAccess.tsx
+msgid "Remove {who}"
+msgstr "Remove {who}"
+
+#. placeholder {0}: token.label
+#: src/components/ChatPanel.tsx
+msgid "Remove filter: {0}"
+msgstr "Remove filter: {0}"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Remove from workspace"
+msgstr "Remove from workspace"
+
+#. placeholder {0}: index + 1
+#: src/pages/settings/tabs/Webhook.tsx
+msgid "Remove header {0}"
+msgstr "Remove header {0}"
+
+#: src/components/provider/CustomEndpoint.tsx
+#: src/pages/settings/tabs/ChatKeyPanel.tsx
+msgid "Remove key"
+msgstr "Remove key"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Remove member"
+msgstr "Remove member"
+
+#: src/pages/settings/tabs/ChatKeyPanel.tsx
+msgid "Remove the workspace key?"
+msgstr "Remove the workspace key?"
+
+#: src/components/NoteAccess.tsx
+msgid "Remove this person"
+msgstr "Remove this person"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Removes the workspace and its notes, folders and prompts from the server for all members. Your local copies stay on this device."
+msgstr "Removes the workspace and its notes, folders and prompts from the server for all members. Your local copies stay on this device."
+
+#: src/lib/recordingSteps.ts
+msgid "Removing echo"
+msgstr "Removing echo"
+
+#: src/components/ChatConversations.tsx
+#: src/components/SelectablePopover.tsx
+#: src/components/Sidebar.tsx
+#: src/components/SpeakerLabels.tsx
+msgid "Rename"
+msgstr "Rename"
+
+#. placeholder {0}: item.label
+#: src/components/SelectablePopover.tsx
+msgid "Rename {0}"
+msgstr "Rename {0}"
+
+#: src/components/SpeakerLabels.tsx
+msgid "Rename {label}"
+msgstr "Rename {label}"
+
+#: src/components/SpeakerLabels.tsx
+msgid "Rename {label} to {pendingName}"
+msgstr "Rename {label} to {pendingName}"
+
+#: src/pages/settings/components/RenameYouRow.tsx
+msgid "Rename {YOU_LABEL} → {shownTarget} in {count, plural, one {# note} other {# notes}}"
+msgstr "Rename {YOU_LABEL} → {shownTarget} in {count, plural, one {# note} other {# notes}}"
+
+#: src/pages/settings/components/RenameYouRow.tsx
+msgid "Rename {YOU_LABEL} to"
+msgstr "Rename {YOU_LABEL} to"
+
+#: src/components/SpeakerLabels.tsx
+msgid "Rename here only"
+msgstr "Rename here only"
+
+#: src/components/SpeakerLabels.tsx
+msgid "Rename in all {noteCount} notes"
+msgstr "Rename in all {noteCount} notes"
+
+#: src/components/SpeakerLabels.tsx
+msgid "Rename, or merge into another speaker"
+msgstr "Rename, or merge into another speaker"
+
+#: src/lib/crossNoteRename.ts
+msgid "Renamed in {done} of {total} — {failed} failed"
+msgstr "Renamed in {done} of {total} — {failed} failed"
+
+#: src/pages/settings/components/RenameYouRow.tsx
+msgid "Renaming…"
+msgstr "Renaming…"
+
+#: src/components/NewWorkspaceModal.tsx
+#: src/pages/onboarding/steps/Cloud.tsx
+msgid "Reopen billing"
+msgstr "Reopen billing"
+
+#: src/components/NewWorkspaceModal.tsx
+#: src/pages/onboarding/steps/Cloud.tsx
+msgid "Reopen checkout"
+msgstr "Reopen checkout"
+
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "Replace authenticator"
+msgstr "Replace authenticator"
+
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "Replace your authenticator app"
+msgstr "Replace your authenticator app"
+
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "Replace…"
+msgstr "Replace…"
+
+#. Button: asks macOS for a permission
+#: src/components/Permissions.tsx
+msgid "Request"
+msgstr "Request"
+
+#: src/components/Permissions.tsx
+#: src/pages/onboarding/steps/Permissions.tsx
+msgid "Requesting…"
+msgstr "Requesting…"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Require two-factor authentication"
+msgstr "Require two-factor authentication"
+
+#: src/components/Permissions.tsx
+msgid "Required to capture system audio (the other side of meetings)."
+msgstr "Required to capture system audio (the other side of meetings)."
+
+#: src/components/Permissions.tsx
+msgid "Required to capture the other side of meetings."
+msgstr "Required to capture the other side of meetings."
+
+#: src/components/Permissions.tsx
+msgid "Required to record your voice."
+msgstr "Required to record your voice."
+
+#: src/pages/onboarding/steps/Permissions.tsx
+msgid "Required."
+msgstr "Required."
+
+#: src/pages/settings/tabs/Account.tsx
+msgid "Resend verification email"
+msgstr "Resend verification email"
+
+#: src/pages/onboarding/steps/Permissions.tsx
+msgid "Restart Humla"
+msgstr "Restart Humla"
+
+#: src/components/Permissions.tsx
+msgid "Restart Humla after enabling Screen Recording."
+msgstr "Restart Humla after enabling Screen Recording."
+
+#: src/pages/onboarding/steps/Permissions.tsx
+msgid "Restart required"
+msgstr "Restart required"
+
+#: src/pages/Note.tsx
+#: src/pages/Trash.tsx
+msgid "Restore"
+msgstr "Restore"
+
+#. Permission status
+#. Permission status
+#: src/components/Permissions.tsx
+#: src/pages/onboarding/steps/Permissions.tsx
+msgid "Restricted"
+msgstr "Restricted"
+
+#: src/components/RecordingBar.tsx
+msgid "Resume"
+msgstr "Resume"
+
+#: src/components/RecordingBar.tsx
+msgid "Resume (⌘R)"
+msgstr "Resume (⌘R)"
+
+#: src/pages/settings/components/RenameYouRow.tsx
+msgid "Retry {retryCount}"
+msgstr "Retry {retryCount}"
+
+#: src/lib/chatPrompts.ts
+msgid "Review my meetings from the last 30 days and tell me what needs my attention now — not everything that happened. Focus on unresolved commitments, blocked work, decisions waiting for me, deadlines, contradictions, and issues that keep coming back. Cite the meeting for each item."
+msgstr "Review my meetings from the last 30 days and tell me what needs my attention now — not everything that happened. Focus on unresolved commitments, blocked work, decisions waiting for me, deadlines, contradictions, and issues that keep coming back. Cite the meeting for each item."
+
+#: src/pages/settings/components/RenameYouRow.tsx
+msgid "Rewrites each transcript and its playback labels."
+msgstr "Rewrites each transcript and its playback labels."
+
+#: src/pages/settings/tabs/ChatKeyPanel.tsx
+msgid "Rotate key"
+msgstr "Rotate key"
+
+#: src/pages/onboarding/steps/Transcription.tsx
+msgid "Run it privately on your Mac, or use a cloud API."
+msgstr "Run it privately on your Mac, or use a cloud API."
+
+#: src/pages/settings/tabs/About.tsx
+msgid "Run setup again"
+msgstr "Run setup again"
+
+#: src/pages/settings/tabs/Integrations.tsx
+msgid "Run this once in a terminal."
+msgstr "Run this once in a terminal."
+
+#: src/components/NewWorkspaceModal.tsx
+msgid "Running your own server? Connect it under Settings → Account."
+msgstr "Running your own server? Connect it under Settings → Account."
+
+#: src/pages/settings/tabs/Chat.tsx
+msgid "Runs fully offline. Don't have Ollama yet? <0>Install Ollama</0>, then pull a tool-calling-capable model:"
+msgstr "Runs fully offline. Don't have Ollama yet? <0>Install Ollama</0>, then pull a tool-calling-capable model:"
+
+#: src/pages/settings/components/CleanModelRow.tsx
+msgid "Same as summaries"
+msgstr "Same as summaries"
+
+#: src/components/ChatKeyEntry.tsx
+#: src/components/provider/CustomEndpoint.tsx
+#: src/components/provider/ProviderKeyCard.tsx
+#: src/pages/Note.tsx
+#: src/pages/onboarding/steps/Summary.tsx
+#: src/pages/onboarding/steps/Transcription.tsx
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Save"
+msgstr "Save"
+
+#: src/pages/SaveAudioModal.tsx
+msgid "Save audio"
+msgstr "Save audio"
+
+#: src/pages/Note.tsx
+msgid "Save audio…"
+msgstr "Save audio…"
+
+#: src/pages/settings/tabs/Templates.tsx
+msgid "Save template"
+msgstr "Save template"
+
+#: src/pages/settings/tabs/Webhook.tsx
+msgid "Save webhook"
+msgstr "Save webhook"
+
+#: src/pages/SaveAudioModal.tsx
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "Save…"
+msgstr "Save…"
+
+#. Placeholder: this header's value is stored and hidden
+#: src/pages/settings/tabs/Webhook.tsx
+msgid "Saved"
+msgstr "Saved"
+
+#: src/pages/settings/tabs/Webhook.tsx
+msgid "Saved values aren’t shown again. Leave one empty to keep it."
+msgstr "Saved values aren’t shown again. Leave one empty to keep it."
+
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "Saved."
+msgstr "Saved."
+
+#: src/lib/recordingSteps.ts
+msgid "Saving audio"
+msgstr "Saving audio"
+
+#: src/components/ChatKeyEntry.tsx
+#: src/pages/SaveAudioModal.tsx
+#: src/pages/settings/tabs/Webhook.tsx
+msgid "Saving…"
+msgstr "Saving…"
+
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "Scan this with your authenticator app, then enter the code it shows."
+msgstr "Scan this with your authenticator app, then enter the code it shows."
+
+#: src/components/Permissions.tsx
+msgid "Screen Recording"
+msgstr "Screen Recording"
+
+#: src/components/NoMatches.tsx
+#: src/components/NoteFilters.tsx
+msgid "Search all notes"
+msgstr "Search all notes"
+
+#: src/components/Sidebar.tsx
+msgid "Search notes"
+msgstr "Search notes"
+
+#: src/components/ChatPanel.tsx
+msgid "Searched your notes"
+msgstr "Searched your notes"
+
+#: src/components/ChatPanel.tsx
+msgid "Searching your notes…"
+msgstr "Searching your notes…"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Seats"
+msgstr "Seats"
+
+#: src/pages/settings/tabs/Recording.tsx
+msgid "Sees when a meeting app uses the microphone, never what it hears."
+msgstr "Sees when a meeting app uses the microphone, never what it hears."
+
+#: src/components/NoteCard.tsx
+msgid "Select {title}"
+msgstr "Select {title}"
+
+#: src/pages/settings/tabs/Account.tsx
+msgid "Self-hosted server"
+msgstr "Self-hosted server"
+
+#: src/pages/onboarding/steps/Summary.tsx
+msgid "Semantic chat search ready ({EMBEDDING_OLLAMA_MODEL})"
+msgstr "Semantic chat search ready ({EMBEDDING_OLLAMA_MODEL})"
+
+#: src/pages/settings/tabs/Chat.tsx
+msgid "Semantic search finds answers by meaning, yielding much better results when searching. It needs an embedding model."
+msgstr "Semantic search finds answers by meaning, yielding much better results when searching. It needs an embedding model."
+
+#: src/pages/settings/tabs/Chat.tsx
+msgid "Semantic search ready ✓ — {embedModel} answered with {embedDims} dimensions."
+msgstr "Semantic search ready ✓ — {embedModel} answered with {embedDims} dimensions."
+
+#: src/components/ChatPanel.tsx
+#: src/pages/SendToWebhookModal.tsx
+msgid "Send"
+msgstr "Send"
+
+#: src/pages/SendToWebhookModal.tsx
+msgid "Send “{title}” to <0>{host}</0>?"
+msgstr "Send “{title}” to <0>{host}</0>?"
+
+#: src/lib/orgPolicy.ts
+#: src/pages/settings/tabs/About.tsx
+msgid "Send anonymous usage counters"
+msgstr "Send anonymous usage counters"
+
+#: src/pages/settings/tabs/Webhook.tsx
+msgid "Send notes to a webhook"
+msgstr "Send notes to a webhook"
+
+#: src/pages/SendToWebhookModal.tsx
+msgid "Send to webhook"
+msgstr "Send to webhook"
+
+#: src/pages/Note.tsx
+msgid "Send to webhook…"
+msgstr "Send to webhook…"
+
+#: src/pages/Note.tsx
+msgid "Sending to webhook…"
+msgstr "Sending to webhook…"
+
+#: src/components/NewWorkspaceModal.tsx
+#: src/pages/settings/tabs/Account.tsx
+msgid "Sending…"
+msgstr "Sending…"
+
+#: src/lib/webhook.ts
+msgid "Sent to {destination}"
+msgstr "Sent to {destination}"
+
+#: src/components/provider/OllamaConnect.tsx
+#: src/pages/settings/tabs/Account.tsx
+msgid "Server"
+msgstr "Server"
+
+#: src/pages/onboarding/steps/Cloud.tsx
+msgid "Server: {baseUrl}"
+msgstr "Server: {baseUrl}"
+
+#: src/pages/settings/ManagedRow.tsx
+msgid "Set by {source}"
+msgstr "Set by {source}"
+
+#: src/pages/onboarding/steps/Cloud.tsx
+msgid "Set up a team workspace"
+msgstr "Set up a team workspace"
+
+#: src/pages/onboarding/steps/Summary.tsx
+msgid "Set up AI summaries"
+msgstr "Set up AI summaries"
+
+#: src/components/ChatPanel.tsx
+msgid "Set up an AI Chat provider in Settings → Chat to start chatting."
+msgstr "Set up an AI Chat provider in Settings → Chat to start chatting."
+
+#: src/components/ChatPanel.tsx
+msgid "Set up in Settings → Chat."
+msgstr "Set up in Settings → Chat."
+
+#: src/components/WorkspaceSwitcher.tsx
+msgid "Set up two-factor authentication"
+msgstr "Set up two-factor authentication"
+
+#: src/components/Sidebar.tsx
+#: src/pages/settings/SettingsDialog.tsx
+#: src/pages/settings/SettingsLayout.tsx
+msgid "Settings"
+msgstr "Settings"
+
+#. Written as in the other chat set-up messages
+#: src/components/ChatPanel.tsx
+msgid "Settings → Chat"
+msgstr "Settings → Chat"
+
+#: src/pages/settings/sections.ts
+#: src/pages/settings/tabs/About.tsx
+msgid "Setup"
+msgstr "Setup"
+
+#: src/pages/settings/tabs/About.tsx
+msgid "Setup assistant"
+msgstr "Setup assistant"
+
+#: src/pages/settings/tabs/Integrations.tsx
+msgid "Setup guide"
+msgstr "Setup guide"
+
+#: src/pages/settings/tabs/Chat.tsx
+msgid "Setup needed"
+msgstr "Setup needed"
+
+#: src/pages/onboarding/Onboarding.tsx
+msgid "Setup progress"
+msgstr "Setup progress"
 
 #: src/lib/palette.ts
 msgid "SF Pro on white, DM Mono commands, compact ink chrome."
 msgstr "SF Pro on white, DM Mono commands, compact ink chrome."
 
+#: src/pages/settings/tabs/Account.tsx
+msgid "Share notes across your team — synced to every device, backed up, and ready for teammates."
+msgstr "Share notes across your team — synced to every device, backed up, and ready for teammates."
+
+#: src/pages/settings/tabs/Templates.tsx
+msgid "Shared"
+msgstr "Shared"
+
+#: src/pages/settings/tabs/Templates.tsx
+msgid "Shared in {workspaceName}"
+msgstr "Shared in {workspaceName}"
+
+#: src/pages/settings/tabs/Chat.tsx
+msgid "Shared with transcription and summaries."
+msgstr "Shared with transcription and summaries."
+
+#: src/components/ChatKeyEntry.tsx
+msgid "Shares the key from Settings → Providers with this workspace. Everyone's chat then runs on your OpenAI account."
+msgstr "Shares the key from Settings → Providers with this workspace. Everyone's chat then runs on your OpenAI account."
+
+#: src/components/NewWorkspaceModal.tsx
+#: src/components/WorkspaceSwitcher.tsx
+#: src/pages/onboarding/steps/Cloud.tsx
+#: src/pages/settings/tabs/Account.tsx
+msgid "Sign in"
+msgstr "Sign in"
+
+#: src/components/provider/useCopilot.ts
+msgid "Sign in to GitHub Copilot above."
+msgstr "Sign in to GitHub Copilot above."
+
+#: src/components/provider/useCopilot.ts
+msgid "Sign in to GitHub Copilot in Settings → Chat."
+msgstr "Sign in to GitHub Copilot in Settings → Chat."
+
+#: src/components/provider/CopilotCard.tsx
+msgid "Sign in with GitHub"
+msgstr "Sign in with GitHub"
+
+#: src/components/MicrosoftSignIn.tsx
+msgid "Sign in with Microsoft"
+msgstr "Sign in with Microsoft"
+
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "Sign in with your password alone."
+msgstr "Sign in with your password alone."
+
+#: src/pages/onboarding/steps/Cloud.tsx
+msgid "Sign in, or create an account for your admin to add."
+msgstr "Sign in, or create an account for your admin to add."
+
+#: src/components/provider/CopilotCard.tsx
+#: src/pages/settings/tabs/Account.tsx
+msgid "Sign out"
+msgstr "Sign out"
+
+#: src/pages/onboarding/steps/Cloud.tsx
+msgid "Signed in as {email}."
+msgstr "Signed in as {email}."
+
+#. placeholder {0}: status.login
+#: src/components/provider/CopilotCard.tsx
+msgid "Signed in as <0>{0}</0>"
+msgstr "Signed in as <0>{0}</0>"
+
+#: src/pages/onboarding/steps/Cloud.tsx
+msgid "Signed in."
+msgstr "Signed in."
+
+#: src/components/WorkspaceSwitcher.tsx
+msgid "Signed out — sign in again to sync"
+msgstr "Signed out — sign in again to sync"
+
+#: src/components/NewWorkspaceModal.tsx
+#: src/pages/onboarding/steps/Cloud.tsx
+#: src/pages/settings/tabs/Account.tsx
+msgid "Signing in…"
+msgstr "Signing in…"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Signs in with two-factor authentication"
+msgstr "Signs in with two-factor authentication"
+
+#: src/pages/settings/tabs/Account.tsx
+msgid "Signs you out. Your notes stay on this Mac."
+msgstr "Signs you out. Your notes stay on this Mac."
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Silence RMS threshold"
+msgstr "Silence RMS threshold"
+
+#: src/pages/onboarding/steps/Permissions.tsx
+msgid "Skip — I only record in-person meetings."
+msgstr "Skip — I only record in-person meetings."
+
+#: src/pages/onboarding/steps/Summary.tsx
+#: src/pages/onboarding/steps/Transcription.tsx
+msgid "Skip for now"
+msgstr "Skip for now"
+
+#: src/pages/onboarding/Onboarding.tsx
+msgid "Skip setup"
+msgstr "Skip setup"
+
+#: src/pages/onboarding/steps/Done.tsx
+msgid "Skipped — in-person only"
+msgstr "Skipped — in-person only"
+
+#: src/pages/settings/tabs/Templates.tsx
+msgid "Some departments"
+msgstr "Some departments"
+
+#: src/lib/noteAccess.ts
+msgid "Someone"
+msgstr "Someone"
+
+#: src/components/ErrorBoundary.tsx
+msgid "Something crashed"
+msgstr "Something crashed"
+
+#. Menu: how the notes are ordered
+#: src/components/NoteFilters.tsx
+msgid "Sort"
+msgstr "Sort"
+
+#: src/pages/settings/tabs/About.tsx
+msgid "Source code"
+msgstr "Source code"
+
+#. The space bar, in a keyboard shortcut
+#: src/lib/hotkey.ts
+msgid "Space"
+msgstr "Space"
+
+#: src/components/ChatPanel.tsx
+#: src/pages/Note.tsx
+msgid "Speaker"
+msgstr "Speaker"
+
+#: src/pages/settings/components/RenameYouRow.tsx
+msgid "Speaker labelled \"{YOU_LABEL}\""
+msgstr "Speaker labelled \"{YOU_LABEL}\""
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Speaker labels"
+msgstr "Speaker labels"
+
+#: src/pages/ExportModal.tsx
+msgid "Speaker labels in transcript"
+msgstr "Speaker labels in transcript"
+
+#: src/components/SpeakerLabels.tsx
+msgid "Speaker names"
+msgstr "Speaker names"
+
+#: src/pages/Note.tsx
+msgid "Speaker re-detection needs stored audio — turn on Keep recorded audio in Settings → Recording."
+msgstr "Speaker re-detection needs stored audio — turn on Keep recorded audio in Settings → Recording."
+
+#: src/pages/Note.tsx
+msgid "Speaker re-detection needs the recording's audio, which isn't saved for this note."
+msgstr "Speaker re-detection needs the recording's audio, which isn't saved for this note."
+
+#: src/pages/Note.tsx
+msgid "Speaker: {editSpeaker}"
+msgstr "Speaker: {editSpeaker}"
+
+#: src/components/ChatPanel.tsx
+#: src/components/ImportDialog.tsx
+#: src/pages/Note.tsx
+msgid "Speakers"
+msgstr "Speakers"
+
+#: src/pages/Note.tsx
+msgid "Speakers are identified when you stop."
+msgstr "Speakers are identified when you stop."
+
+#: src/components/Toaster.tsx
+msgid "Speakers merged"
+msgstr "Speakers merged"
+
+#: src/components/PlayerBar.tsx
+msgid "Speed {rate}×"
+msgstr "Speed {rate}×"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Start 14-day free trial"
+msgstr "Start 14-day free trial"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Start a 14-day free trial to unlock syncing and editing for everyone in it."
+msgstr "Start a 14-day free trial to unlock syncing and editing for everyone in it."
+
+#: src/pages/onboarding/steps/Cloud.tsx
+msgid "Start a 14-day free trial to unlock syncing and editing for everyone in it. $5 per seat/mo · cancel anytime."
+msgstr "Start a 14-day free trial to unlock syncing and editing for everyone in it. $5 per seat/mo · cancel anytime."
+
+#: src/pages/settings/tabs/Recording.tsx
+msgid "Start and stop a recording from any app."
+msgstr "Start and stop a recording from any app."
+
+#: src/lib/billing.ts
+#: src/pages/onboarding/steps/Cloud.tsx
+msgid "Start free trial"
+msgstr "Start free trial"
+
+#: src/components/provider/useChatReadiness.ts
+msgid "Start or install Ollama — it's detected automatically."
+msgstr "Start or install Ollama — it's detected automatically."
+
+#: src/components/NewWorkspaceModal.tsx
+msgid "Start your free trial"
+msgstr "Start your free trial"
+
+#: src/components/RecordingBar.tsx
+#: src/pages/Note.tsx
+msgid "Starting"
+msgstr "Starting"
+
+#: src/components/provider/CopilotCard.tsx
+#: src/components/RecordingBar.tsx
+#: src/lib/noteActivity.ts
+msgid "Starting…"
+msgstr "Starting…"
+
+#: src/pages/settings/tabs/Recording.tsx
+msgid "Starts in the menu bar, without a window. If Humla is in Login Items in System Settings, remove it there."
+msgstr "Starts in the menu bar, without a window. If Humla is in Login Items in System Settings, remove it there."
+
+#: src/components/NoteFilters.tsx
+#: src/pages/settings/tabs/Chat.tsx
+msgid "Status"
+msgstr "Status"
+
+#: src/components/ChatPanel.tsx
+msgid "Still syncing your notes — this will be ready in a moment."
+msgstr "Still syncing your notes — this will be ready in a moment."
+
+#: src/components/ChatPanel.tsx
+#: src/components/RecordingBar.tsx
+msgid "Stop"
+msgstr "Stop"
+
+#: src/components/ChatPanel.tsx
+msgid "Stop generating"
+msgstr "Stop generating"
+
+#: src/pages/Note.tsx
+msgid "Stopping"
+msgstr "Stopping"
+
+#: src/pages/settings/tabs/Recording.tsx
+msgid "Stops your Mac from going to sleep during a recording."
+msgstr "Stops your Mac from going to sleep during a recording."
+
+#: src/pages/settings/tabs/About.tsx
+msgid "Storage"
+msgstr "Storage"
+
+#: src/components/OrgAudioNotice.tsx
+#: src/pages/settings/tabs/Recording.tsx
+msgid "Stored audio"
+msgstr "Stored audio"
+
+#: src/components/ChatPanel.tsx
+msgid "Streaming — press Enter to stop"
+msgstr "Streaming — press Enter to stop"
+
+#: src/components/NewWorkspaceModal.tsx
+#: src/lib/billing.ts
+#: src/pages/Note.tsx
+#: src/pages/onboarding/steps/Cloud.tsx
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Subscribe"
+msgstr "Subscribe"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Subscribe to unlock syncing and editing for everyone in it."
+msgstr "Subscribe to unlock syncing and editing for everyone in it."
+
+#: src/pages/onboarding/steps/Cloud.tsx
+msgid "Subscribe to unlock syncing and editing for everyone in it. $5 per seat/mo · cancel anytime."
+msgstr "Subscribe to unlock syncing and editing for everyone in it. $5 per seat/mo · cancel anytime."
+
+#: src/pages/onboarding/steps/Cloud.tsx
+msgid "Subscription active — you're all set."
+msgstr "Subscription active — you're all set."
+
+#: src/pages/settings/sections.ts
+#: src/pages/settings/tabs/Summary.tsx
+msgid "Summaries"
+msgstr "Summaries"
+
+#: src/components/provider/CopilotCard.tsx
+msgid "Summaries and chat run on your GitHub Copilot subscription."
+msgstr "Summaries and chat run on your GitHub Copilot subscription."
+
+#: src/lib/chatPrompts.ts
+msgid "Summarise anything discussed that isn't in my typed notes."
+msgstr "Summarise anything discussed that isn't in my typed notes."
+
+#. Feature heading: Humla summarizes a meeting
+#: src/pages/Note.tsx
+#: src/pages/onboarding/steps/Welcome.tsx
+msgid "Summarize"
+msgstr "Summarize"
+
+#. Note status
+#. Note status
+#: src/lib/noteList.ts
+msgid "Summarized"
+msgstr "Summarized"
+
+#: src/components/RecordingBar.tsx
+#: src/lib/noteActivity.ts
+msgid "Summarizing…"
+msgstr "Summarizing…"
+
+#: src/lib/noteSearch.ts
+#: src/pages/ExportModal.tsx
+#: src/pages/Note.tsx
+msgid "Summary"
+msgstr "Summary"
+
+#: src/pages/Note.tsx
+msgid "Summary copied"
+msgstr "Summary copied"
+
+#: src/components/Toaster.tsx
+msgid "Summary failed"
+msgstr "Summary failed"
+
+#: src/pages/Note.tsx
+msgid "Summary preset"
+msgstr "Summary preset"
+
+#: src/components/TopBar.tsx
+msgid "Switch to dark"
+msgstr "Switch to dark"
+
+#: src/components/TopBar.tsx
+msgid "Switch to light"
+msgstr "Switch to light"
+
+#: src/components/WorkspaceSwitcher.tsx
+msgid "Switch workspace"
+msgstr "Switch workspace"
+
+#: src/pages/onboarding/steps/Cloud.tsx
+msgid "Sync and collaborate with your team. 14-day trial · $5 per seat/mo · cancel anytime."
+msgstr "Sync and collaborate with your team. 14-day trial · $5 per seat/mo · cancel anytime."
+
+#: src/components/WorkspaceSwitcher.tsx
+msgid "Sync error — will retry"
+msgstr "Sync error — will retry"
+
+#: src/components/WorkspaceSwitcher.tsx
+msgid "Sync notes across your team"
+msgstr "Sync notes across your team"
+
+#: src/components/WorkspaceSwitcher.tsx
+#: src/pages/Note.tsx
+msgid "Synced"
+msgstr "Synced"
+
+#: src/components/NewWorkspaceModal.tsx
+msgid "Synced across your devices and backed up off your Mac"
+msgstr "Synced across your devices and backed up off your Mac"
+
+#: src/components/ChatPanel.tsx
+msgid "Syncing your notes…"
+msgstr "Syncing your notes…"
+
+#: src/components/WorkspaceSwitcher.tsx
+#: src/pages/Note.tsx
+msgid "Syncing…"
+msgstr "Syncing…"
+
+#. Short for system audio, beside its level meter
+#. Short for system audio, beside its level meter
+#: src/components/RecordingBar.tsx
+#: src/pages/Note.tsx
+msgid "sys"
+msgstr "sys"
+
 #: src/pages/settings/types.ts
 msgid "System"
 msgstr "System"
+
+#: src/components/Permissions.tsx
+#: src/pages/onboarding/steps/Done.tsx
+#: src/pages/onboarding/steps/Permissions.tsx
+msgid "System audio"
+msgstr "System audio"
+
+#: src/pages/onboarding/steps/Permissions.tsx
+msgid "System audio is only needed for remote calls."
+msgstr "System audio is only needed for remote calls."
+
+#: src/pages/onboarding/steps/Permissions.tsx
+msgid "System audio was just enabled. Humla needs to restart for it to take effect — you'll return right here."
+msgstr "System audio was just enabled. Humla needs to restart for it to take effect — you'll return right here."
+
+#: src/pages/onboarding/steps/Permissions.tsx
+msgid "System audio won't work until you quit and reopen Humla."
+msgstr "System audio won't work until you quit and reopen Humla."
+
+#: src/lib/slash.tsx
+msgid "Table"
+msgstr "Table"
+
+#: src/components/RecordingBar.tsx
+msgid "take {current} of {takes}"
+msgstr "take {current} of {takes}"
+
+#: src/pages/settings/tabs/Templates.tsx
+msgid "Team standup"
+msgstr "Team standup"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Team workspace"
+msgstr "Team workspace"
+
+#: src/components/NewWorkspaceModal.tsx
+msgid "Teammate's email"
+msgstr "Teammate's email"
+
+#: src/pages/settings/sections.ts
+msgid "Templates"
+msgstr "Templates"
+
+#. Button: tests the API key
+#. Button: tests the API key
+#: src/components/provider/CustomEndpoint.tsx
+#: src/components/provider/ProviderKeyCard.tsx
+#: src/pages/onboarding/steps/Summary.tsx
+#: src/pages/onboarding/steps/Transcription.tsx
+msgid "Test"
+msgstr "Test"
+
+#: src/components/provider/CustomEndpoint.tsx
+#: src/components/provider/ProviderKeyCard.tsx
+#: src/pages/onboarding/steps/Summary.tsx
+#: src/pages/onboarding/steps/Transcription.tsx
+msgid "Testing…"
+msgstr "Testing…"
+
+#. File type in the save dialog: plain text
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "Text"
+msgstr "Text"
+
+#: src/components/provider/CopilotCard.tsx
+msgid "The code expired before it was entered. Sign in again for a new one."
+msgstr "The code expired before it was entered. Sign in again for a new one."
+
+#: src/components/provider/CopilotCard.tsx
+msgid "The Copilot CLI on this Mac (version {cliVersion}) didn't start. Download the version Humla supports ({downloadVersion}, about 140 MB)."
+msgstr "The Copilot CLI on this Mac (version {cliVersion}) didn't start. Download the version Humla supports ({downloadVersion}, about 140 MB)."
+
+#: src/components/provider/CopilotCard.tsx
+msgid "The Copilot CLI on this Mac (version unknown) didn't start. Download the version Humla supports ({downloadVersion}, about 140 MB)."
+msgstr "The Copilot CLI on this Mac (version unknown) didn't start. Download the version Humla supports ({downloadVersion}, about 140 MB)."
+
+#: src/components/provider/CopilotCard.tsx
+msgid "The download failed."
+msgstr "The download failed."
+
+#: src/components/ReleaseNotes.tsx
+msgid "The latest from Humla"
+msgstr "The latest from Humla"
+
+#: src/pages/Note.tsx
+msgid "The model checks where speakers change and rewrites every paragraph anew."
+msgstr "The model checks where speakers change and rewrites every paragraph anew."
+
+#: src/pages/Note.tsx
+msgid "The model gave back nothing usable, so the title is unchanged."
+msgstr "The model gave back nothing usable, so the title is unchanged."
+
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "The old app stops working."
+msgstr "The old app stops working."
+
+#: src/lib/orgInvites.ts
+msgid "The organisation sets no policies on this Mac."
+msgstr "The organisation sets no policies on this Mac."
+
+#: src/lib/orgInvites.ts
+msgid "The organisation's policies will apply to Humla on this Mac:"
+msgstr "The organisation's policies will apply to Humla on this Mac:"
+
+#: src/lib/orgInvites.ts
+msgid "The organisation's policies will apply to Humla on this Mac. They can keep AI processing on this Mac, turn off keeping recorded audio, and delete notes after a set time."
+msgstr "The organisation's policies will apply to Humla on this Mac. They can keep AI processing on this Mac, turn off keeping recorded audio, and delete notes after a set time."
+
+#: src/pages/onboarding/steps/Summary.tsx
+msgid "The recommended model isn't installed — Humla will use the one below. For better summaries, pull it:"
+msgstr "The recommended model isn't installed — Humla will use the one below. For better summaries, pull it:"
+
+#: src/pages/Note.tsx
+msgid "The summary is generated after you stop the recording."
+msgstr "The summary is generated after you stop the recording."
+
+#: src/pages/Note.tsx
+msgid "The transcript changed after you edited this."
+msgstr "The transcript changed after you edited this."
+
+#: src/components/ErrorBoundary.tsx
+msgid "The UI hit an error. Copy this and share it so it can be fixed."
+msgstr "The UI hit an error. Copy this and share it so it can be fixed."
+
+#: src/pages/settings/tabs/Webhook.tsx
+msgid "The URL and headers are kept in the macOS Keychain on this Mac and never synced. Audio is never sent."
+msgstr "The URL and headers are kept in the macOS Keychain on this Mac and never synced. Audio is never sent."
+
+#: src/pages/settings/tabs/ChatKeyPanel.tsx
+msgid "the workspace owner"
+msgstr "the workspace owner"
 
 #: src/pages/settings/tabs/General.tsx
 msgid "Theme"
 msgstr "Theme"
 
+#: src/pages/settings/tabs/Summary.tsx
+msgid "Thinking mode"
+msgstr "Thinking mode"
+
+#: src/components/ChatPanel.tsx
+msgid "Thinking…"
+msgstr "Thinking…"
+
+#: src/components/ChatPanel.tsx
+msgid "This conversation is pinned to a Client that no longer exists, so searches return nothing. Remove the filter to search again."
+msgstr "This conversation is pinned to a Client that no longer exists, so searches return nothing. Remove the filter to search again."
+
+#: src/components/NewWorkspaceModal.tsx
+msgid "This is your own server, so there's no billing — the workspace is usable the moment it exists."
+msgstr "This is your own server, so there's no billing — the workspace is usable the moment it exists."
+
+#: src/lib/orgPolicy.ts
+msgid "This Mac's configuration"
+msgstr "This Mac's configuration"
+
+#: src/components/ChatPanel.tsx
+msgid "This note"
+msgstr "This note"
+
+#: src/pages/Note.tsx
+msgid "This recording hasn't been transcribed yet."
+msgstr "This recording hasn't been transcribed yet."
+
+#: src/lib/chatPrompts.ts
+msgid "This week across your meetings"
+msgstr "This week across your meetings"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "This workspace is read-only until it has an active subscription."
+msgstr "This workspace is read-only until it has an active subscription."
+
+#: src/components/WorkspaceSwitcher.tsx
+msgid "This workspace requires two-factor authentication"
+msgstr "This workspace requires two-factor authentication"
+
+#: src/lib/chatSessions.ts
+msgid "This workspace's OpenAI account is out of quota — ask {ownerName} to check it."
+msgstr "This workspace's OpenAI account is out of quota — ask {ownerName} to check it."
+
+#: src/lib/chatSessions.ts
+msgid "This workspace's OpenAI account is out of quota — ask the workspace owner to check it."
+msgstr "This workspace's OpenAI account is out of quota — ask the workspace owner to check it."
+
+#: src/lib/chatSessions.ts
+msgid "This workspace's OpenAI account is out of quota. Check it in Settings → Account → Workspace chat."
+msgstr "This workspace's OpenAI account is out of quota. Check it in Settings → Account → Workspace chat."
+
+#: src/lib/chatSessions.ts
+msgid "This workspace's OpenAI key was rejected — ask {ownerName} to fix it."
+msgstr "This workspace's OpenAI key was rejected — ask {ownerName} to fix it."
+
+#: src/lib/chatSessions.ts
+msgid "This workspace's OpenAI key was rejected — ask the workspace owner to fix it."
+msgstr "This workspace's OpenAI key was rejected — ask the workspace owner to fix it."
+
+#: src/lib/chatSessions.ts
+msgid "This workspace's OpenAI key was rejected. Re-enter it in Settings → Account → Workspace chat."
+msgstr "This workspace's OpenAI key was rejected. Re-enter it in Settings → Account → Workspace chat."
+
+#: src/pages/Note.tsx
+msgid "Time"
+msgstr "Time"
+
+#. Sort order: by note title
+#: src/lib/noteSort.ts
+msgid "Title"
+msgstr "Title"
+
+#: src/lib/noteDate.ts
+#: src/pages/Note.tsx
+msgid "Today"
+msgstr "Today"
+
+#: src/pages/Note.tsx
+msgid "Toggle context panel"
+msgstr "Toggle context panel"
+
+#: src/pages/SaveAudioModal.tsx
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Total"
+msgstr "Total"
+
+#. Feature heading: Humla transcribes audio
+#: src/pages/Note.tsx
+#: src/pages/onboarding/steps/Welcome.tsx
+msgid "Transcribe"
+msgstr "Transcribe"
+
+#: src/pages/Note.tsx
+msgid "Transcribe again"
+msgstr "Transcribe again"
+
+#: src/pages/settings/tabs/Recording.tsx
+msgid "Transcribe manually"
+msgstr "Transcribe manually"
+
+#: src/pages/Note.tsx
+msgid "Transcribe the recorded audio"
+msgstr "Transcribe the recorded audio"
+
+#: src/pages/Note.tsx
+msgid "Transcribe the recorded audio. Uses the language and speaker count above."
+msgstr "Transcribe the recorded audio. Uses the language and speaker count above."
+
+#: src/pages/Note.tsx
+msgid "Transcribe the take that hasn't been transcribed yet, leaving the rest of this transcript alone."
+msgstr "Transcribe the take that hasn't been transcribed yet, leaving the rest of this transcript alone."
+
+#. Note status
+#. Note status
+#: src/lib/noteList.ts
+msgid "Transcribed"
+msgstr "Transcribed"
+
+#: src/lib/recordingSteps.ts
+msgid "Transcribing"
+msgstr "Transcribing"
+
+#: src/components/RecordingBar.tsx
+msgid "Transcribing audio"
+msgstr "Transcribing audio"
+
+#: src/components/RecordingBar.tsx
+#: src/lib/noteActivity.ts
+msgid "Transcribing audio…"
+msgstr "Transcribing audio…"
+
+#: src/pages/Note.tsx
+msgid "Transcribing…"
+msgstr "Transcribing…"
+
+#: src/lib/noteSearch.ts
+#: src/pages/ExportModal.tsx
+#: src/pages/Note.tsx
+msgid "Transcript"
+msgstr "Transcript"
+
+#: src/pages/Note.tsx
+msgid "Transcript copied"
+msgstr "Transcript copied"
+
+#: src/pages/Note.tsx
+msgid "Transcript no longer editable"
+msgstr "Transcript no longer editable"
+
+#: src/pages/settings/tabs/Recording.tsx
+msgid "Transcript only. No playback or speaker re-detection."
+msgstr "Transcript only. No playback or speaker re-detection."
+
+#: src/pages/ExportModal.tsx
+#: src/pages/Note.tsx
+msgid "Transcript version"
+msgstr "Transcript version"
+
+#: src/pages/onboarding/steps/Done.tsx
+#: src/pages/settings/sections.ts
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Transcription"
+msgstr "Transcription"
+
+#: src/pages/Note.tsx
+msgid "Transcription language"
+msgstr "Transcription language"
+
+#: src/lib/store.ts
+msgid "Transcription model download failed: {message}"
+msgstr "Transcription model download failed: {message}"
+
+#: src/components/ImportDialog.tsx
+msgid "Transcription runs once. It can’t be re-run in another language."
+msgstr "Transcription runs once. It can’t be re-run in another language."
+
+#: src/pages/Note.tsx
+msgid "Transcription settings: {summary}"
+msgstr "Transcription settings: {summary}"
+
+#: src/lib/store.ts
+msgid "Transcription stays on this Mac for {source}."
+msgstr "Transcription stays on this Mac for {source}."
+
+#: src/lib/store.ts
+msgid "Transcription stays on this Mac for your organisation."
+msgstr "Transcription stays on this Mac for your organisation."
+
+#: src/pages/settings/tabs/Account.tsx
+msgid "Transcripts and summaries always sync. Off keeps audio on this Mac. Personal notes never leave it."
+msgstr "Transcripts and summaries always sync. Off keeps audio on this Mac. Personal notes never leave it."
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Transfer"
+msgstr "Transfer"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Transfer ownership"
+msgstr "Transfer ownership"
+
+#: src/components/Sidebar.tsx
+#: src/pages/Trash.tsx
+msgid "Trash"
+msgstr "Trash"
+
+#: src/pages/Trash.tsx
+msgid "Trash is empty"
+msgstr "Trash is empty"
+
+#. Beside a workspace's name
+#: src/components/NewWorkspaceModal.tsx
+msgid "trial started"
+msgstr "trial started"
+
+#: src/components/ErrorBoundary.tsx
+#: src/components/provider/CopilotCard.tsx
+#: src/pages/settings/components/DiarizeModelManager.tsx
+msgid "Try again"
+msgstr "Try again"
+
+#: src/pages/Note.tsx
+msgid "Turn deleted"
+msgstr "Turn deleted"
+
+#: src/components/MeetingNotice.tsx
+#: src/pages/onboarding/TelemetryNotice.tsx
+#: src/pages/settings/components/HotkeyField.tsx
+#: src/pages/settings/tabs/About.tsx
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "Turn off"
+msgstr "Turn off"
+
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "Turn off two-factor authentication"
+msgstr "Turn off two-factor authentication"
+
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "Turn off…"
+msgstr "Turn off…"
+
+#: src/pages/onboarding/TelemetryNotice.tsx
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "Turn on"
+msgstr "Turn on"
+
+#: src/components/ChatPanel.tsx
+msgid "Turn on chat for this workspace with your own OpenAI key — your team's chat runs on your OpenAI relationship, free and unmetered."
+msgstr "Turn on chat for this workspace with your own OpenAI key — your team's chat runs on your OpenAI relationship, free and unmetered."
+
+#: src/pages/SaveAudioModal.tsx
+msgid "Turn on Keep recorded audio in Settings → Recording to keep the audio of your next recording."
+msgstr "Turn on Keep recorded audio in Settings → Recording to keep the audio of your next recording."
+
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "Turn on two-factor authentication"
+msgstr "Turn on two-factor authentication"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Turn on two-factor authentication for your own account first, under Two-factor authentication above."
+msgstr "Turn on two-factor authentication for your own account first, under Two-factor authentication above."
+
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "Turn on…"
+msgstr "Turn on…"
+
+#: src/components/NewWorkspaceModal.tsx
+#: src/pages/settings/tabs/Account.tsx
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "Two-factor authentication"
+msgstr "Two-factor authentication"
+
+#: src/components/ChatPanel.tsx
+msgid "Type <0>/</0> for these any time."
+msgstr "Type <0>/</0> for these any time."
+
+#: src/components/provider/useChatReadiness.ts
+msgid "Type a chat model for the custom endpoint above."
+msgstr "Type a chat model for the custom endpoint above."
+
+#: src/components/provider/useChatReadiness.ts
+msgid "Type a chat model for the custom endpoint in Settings → Chat."
+msgstr "Type a chat model for the custom endpoint in Settings → Chat."
+
+#: src/components/provider/CustomEndpoint.tsx
+msgid "Type a model…"
+msgstr "Type a model…"
+
 #: src/pages/settings/tabs/General.tsx
 msgid "Typeface, type scale and colours."
 msgstr "Typeface, type scale and colours."
+
+#. Permission status
+#. Permission status
+#: src/components/Permissions.tsx
+#: src/pages/onboarding/steps/Permissions.tsx
+#: src/pages/settings/components/LocalModelManager.tsx
+msgid "Unknown"
+msgstr "Unknown"
+
+#: src/lib/chatPrompts.ts
+msgid "Unresolved, blocked, or waiting on you"
+msgstr "Unresolved, blocked, or waiting on you"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Until it’s ready, recordings are labelled with Community-1."
+msgstr "Until it’s ready, recordings are labelled with Community-1."
+
+#: src/components/NoteCard.tsx
+#: src/components/NoteSelection.tsx
+#: src/pages/Note.tsx
+#: src/pages/SendToWebhookModal.tsx
+#: src/pages/Trash.tsx
+msgid "Untitled"
+msgstr "Untitled"
+
+#: src/components/ChatPanel.tsx
+msgid "Untitled note"
+msgstr "Untitled note"
+
+#: src/pages/settings/tabs/Chat.tsx
+msgid "Up to date ✓"
+msgstr "Up to date ✓"
+
+#: src/components/Updater.tsx
+msgid "Update available"
+msgstr "Update available"
+
+#: src/components/Updater.tsx
+msgid "Update failed"
+msgstr "Update failed"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Update your payment method to keep syncing and editing active for everyone in it."
+msgstr "Update your payment method to keep syncing and editing active for everyone in it."
+
+#: src/components/NemotronOffer.tsx
+msgid "Upgrade speaker labels"
+msgstr "Upgrade speaker labels"
+
+#: src/pages/settings/tabs/Account.tsx
+msgid "Upgrade to Humla Cloud"
+msgstr "Upgrade to Humla Cloud"
+
+#: src/pages/settings/tabs/Account.tsx
+msgid "Upload recording audio"
+msgstr "Upload recording audio"
+
+#: src/pages/settings/components/HotkeyField.tsx
+msgid "Use {defaultShortcut}"
+msgstr "Use {defaultShortcut}"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Use {label} for new recordings"
+msgstr "Use {label} for new recordings"
+
+#: src/components/provider/ModelDownloadCard.tsx
+msgid "Use {modelLabel}"
+msgstr "Use {modelLabel}"
+
+#: src/components/TwoFactorCodeForm.tsx
+msgid "Use a recovery code instead"
+msgstr "Use a recovery code instead"
+
+#: src/pages/onboarding/steps/Cloud.tsx
+msgid "Use a self-hosted server instead"
+msgstr "Use a self-hosted server instead"
+
+#: src/components/NewWorkspaceModal.tsx
+#: src/pages/onboarding/steps/Cloud.tsx
+msgid "Use Humla Cloud"
+msgstr "Use Humla Cloud"
+
+#: src/pages/settings/components/ProviderConfigForm.tsx
+msgid "Use Metal (Apple GPU)"
+msgstr "Use Metal (Apple GPU)"
+
+#: src/pages/settings/components/ProviderConfigForm.tsx
+msgid "Use Metal (Apple GPU) for Whisper inference"
+msgstr "Use Metal (Apple GPU) for Whisper inference"
+
+#: src/components/ChatKeyEntry.tsx
+msgid "Use the OpenAI key from Settings"
+msgstr "Use the OpenAI key from Settings"
+
+#: src/pages/onboarding/steps/Summary.tsx
+msgid "Use the same OpenAI key"
+msgstr "Use the same OpenAI key"
+
+#: src/pages/settings/tabs/TwoFactor.tsx
+msgid "Use this app"
+msgstr "Use this app"
+
+#: src/components/TwoFactorCodeForm.tsx
+msgid "Use your authenticator app instead"
+msgstr "Use your authenticator app instead"
+
+#: src/pages/settings/tabs/ChatKeyPanel.tsx
+msgid "Use your own OpenAI key instead to make chat free and unmetered."
+msgstr "Use your own OpenAI key instead to make chat free and unmetered."
+
+#: src/components/ChatPanel.tsx
+msgid "Used a tool"
+msgstr "Used a tool"
+
+#: src/components/provider/CustomEndpoint.tsx
+msgid "Used exactly as typed: Humla adds <0>/chat/completions</0>, <1>/models</1> or <2>/audio/transcriptions</2> to it. Shared by summaries, chat and transcription."
+msgstr "Used exactly as typed: Humla adds <0>/chat/completions</0>, <1>/models</1> or <2>/audio/transcriptions</2> to it. Shared by summaries, chat and transcription."
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Uses the note’s speaker count. On Auto it can merge a meeting one person dominates into one speaker. Keep it downloaded: it labels notes set above {NEMOTRON_MAX_SPEAKERS} speakers."
+msgstr "Uses the note’s speaker count. On Auto it can merge a meeting one person dominates into one speaker. Keep it downloaded: it labels notes set above {NEMOTRON_MAX_SPEAKERS} speakers."
+
+#: src/pages/settings/tabs/Chat.tsx
+msgid "Uses your key, a few cents at most. Notes aren't changed."
+msgstr "Uses your key, a few cents at most. Notes aren't changed."
+
+#: src/pages/onboarding/steps/Summary.tsx
+msgid "Using <0>{effectiveModel}</0>."
+msgstr "Using <0>{effectiveModel}</0>."
+
+#: src/pages/onboarding/steps/Summary.tsx
+msgid "Using your OpenAI key ({DEFAULT_OPENAI_SUMMARY_MODEL})"
+msgstr "Using your OpenAI key ({DEFAULT_OPENAI_SUMMARY_MODEL})"
+
+#. Transcript version: word for word
+#. Transcript version: word for word
+#: src/pages/ExportModal.tsx
+#: src/pages/Note.tsx
+msgid "Verbatim"
+msgstr "Verbatim"
+
+#: src/pages/settings/tabs/Account.tsx
+msgid "Verification email sent — check your inbox."
+msgstr "Verification email sent — check your inbox."
+
+#: src/components/TwoFactorCodeForm.tsx
+msgid "Verify"
+msgstr "Verify"
+
+#: src/components/TwoFactorCodeForm.tsx
+msgid "Verifying…"
+msgstr "Verifying…"
+
+#: src/pages/settings/tabs/About.tsx
+msgid "Version"
+msgstr "Version"
+
+#: src/pages/Note.tsx
+msgid "Version history"
+msgstr "Version history"
+
+#: src/pages/settings/tabs/Templates.tsx
+msgid "View"
+msgstr "View"
+
+#: src/pages/settings/tabs/Templates.tsx
+msgid "View {name}"
+msgstr "View {name}"
+
+#: src/pages/Note.tsx
+msgid "View-only — you have viewer access to this workspace, so this note can’t be edited."
+msgstr "View-only — you have viewer access to this workspace, so this note can’t be edited."
+
+#. A workspace role
+#: src/lib/cloud.ts
+msgid "Viewer"
+msgstr "Viewer"
+
+#: src/pages/settings/sections.ts
+msgid "Vocabulary"
+msgstr "Vocabulary"
+
+#: src/lib/presets.ts
+msgid "Voice memo"
+msgstr "Voice memo"
+
+#: src/components/PlaybackVolume.tsx
+msgid "Volume"
+msgstr "Volume"
+
+#: src/components/PlaybackVolume.tsx
+msgid "Volume {percent}%"
+msgstr "Volume {percent}%"
+
+#: src/components/NewWorkspaceModal.tsx
+msgid "Waiting for checkout — finish it in your browser."
+msgstr "Waiting for checkout — finish it in your browser."
+
+#: src/pages/onboarding/steps/Cloud.tsx
+msgid "Waiting for checkout… complete it in your browser."
+msgstr "Waiting for checkout… complete it in your browser."
+
+#: src/components/provider/CopilotCard.tsx
+msgid "Waiting for GitHub… <0>Open {verificationHost}</0>"
+msgstr "Waiting for GitHub… <0>Open {verificationHost}</0>"
+
+#: src/components/MeetingNotice.tsx
+#: src/components/SystemAudioOffer.tsx
+#: src/pages/onboarding/steps/Meetings.tsx
+#: src/pages/onboarding/steps/Permissions.tsx
+msgid "Waiting for macOS…"
+msgstr "Waiting for macOS…"
+
+#: src/pages/onboarding/steps/Summary.tsx
+msgid "Waiting for Ollama…"
+msgstr "Waiting for Ollama…"
+
+#: src/components/NewWorkspaceModal.tsx
+msgid "Waiting for payment — finish it in your browser."
+msgstr "Waiting for payment — finish it in your browser."
+
+#: src/pages/onboarding/steps/Cloud.tsx
+msgid "Waiting for payment… complete it in your browser."
+msgstr "Waiting for payment… complete it in your browser."
+
+#: src/pages/Note.tsx
+msgid "waiting for the model…"
+msgstr "waiting for the model…"
+
+#: src/pages/onboarding/steps/Summary.tsx
+msgid "Waiting for the model…"
+msgstr "Waiting for the model…"
+
+#: src/components/provider/OllamaConnect.tsx
+msgid "Waiting for the server… Install Ollama from ollama.com (or start your server) and it's detected automatically."
+msgstr "Waiting for the server… Install Ollama from ollama.com (or start your server) and it's detected automatically."
+
+#: src/pages/SaveAudioModal.tsx
+msgid "WAV audio"
+msgstr "WAV audio"
+
+#: src/pages/settings/tabs/Webhook.tsx
+msgid "Webhook URL"
+msgstr "Webhook URL"
+
+#: src/lib/chatPrompts.ts
+msgid "Weekly recap"
+msgstr "Weekly recap"
+
+#: src/lib/chatPrompts.ts
+msgid "What action items came out of this, and who owns them?"
+msgstr "What action items came out of this, and who owns them?"
+
+#: src/lib/chatPrompts.ts
+msgid "What decisions were made recently, and where?"
+msgstr "What decisions were made recently, and where?"
+
+#: src/lib/chatPrompts.ts
+msgid "What I missed"
+msgstr "What I missed"
+
+#: src/pages/onboarding/steps/Language.tsx
+msgid "What language are your meetings mostly in?"
+msgstr "What language are your meetings mostly in?"
+
+#: src/pages/settings/tabs/Templates.tsx
+msgid "What the summary should contain."
+msgstr "What the summary should contain."
+
+#: src/lib/chatPrompts.ts
+msgid "What this meeting actually settled"
+msgstr "What this meeting actually settled"
+
+#: src/lib/chatPrompts.ts
+msgid "What was decided in this meeting?"
+msgstr "What was decided in this meeting?"
+
+#: src/lib/chatPrompts.ts
+msgid "What was decided, and where"
+msgstr "What was decided, and where"
+
+#: src/lib/chatPrompts.ts
+msgid "What was raised but left unresolved?"
+msgstr "What was raised but left unresolved?"
+
+#: src/pages/settings/tabs/Webhook.tsx
+msgid "What your receiver gets"
+msgstr "What your receiver gets"
+
+#: src/components/ReleaseNotes.tsx
+msgid "What’s new"
+msgstr "What’s new"
+
+#. placeholder {0}: selected.version
+#: src/components/ReleaseNotes.tsx
+msgid "WHAT’S NEW <0>/</0> {0}"
+msgstr "WHAT’S NEW <0>/</0> {0}"
+
+#: src/lib/chatPrompts.ts
+msgid "What's the latest for each client I've met recently?"
+msgstr "What's the latest for each client I've met recently?"
+
+#: src/components/provider/OllamaConnect.tsx
+msgid "Whatever the server lists. Load another one there and it appears here."
+msgstr "Whatever the server lists. Load another one there and it appears here."
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Where a change of speaker cuts a sentence, a model from your summary provider moves the words to whoever said them."
+msgstr "Where a change of speaker cuts a sentence, a model from your summary provider moves the words to whoever said them."
+
+#: src/pages/settings/components/ProviderConfigForm.tsx
+msgid "Where audio is transcribed — on this Mac or a cloud API."
+msgstr "Where audio is transcribed — on this Mac or a cloud API."
+
+#: src/pages/Note.tsx
+msgid "Where this note's summary runs"
+msgstr "Where this note's summary runs"
+
+#: src/pages/settings/useSettings.ts
+msgid "Whisper model deleted"
+msgstr "Whisper model deleted"
+
+#: src/lib/chatPrompts.ts
+msgid "Who agreed to do what"
+msgstr "Who agreed to do what"
+
+#: src/components/NoteAccess.tsx
+msgid "Who can read this note"
+msgstr "Who can read this note"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Withdraw"
+msgstr "Withdraw"
+
+#: src/pages/onboarding/steps/Meetings.tsx
+msgid "Without notifications, you won't see the offer."
+msgstr "Without notifications, you won't see the offer."
+
+#: src/components/ChatPanel.tsx
+msgid "Working…"
+msgstr "Working…"
+
+#: src/lib/noteAccess.ts
+#: src/pages/Note.tsx
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Workspace"
+msgstr "Workspace"
+
+#: src/pages/onboarding/steps/Cloud.tsx
+msgid "Workspace “{name}” is ready."
+msgstr "Workspace “{name}” is ready."
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Workspace chat"
+msgstr "Workspace chat"
+
+#: src/pages/settings/tabs/Chat.tsx
+msgid "Workspace chat is set under Account → Workspace chat."
+msgstr "Workspace chat is set under Account → Workspace chat."
+
+#: src/lib/chatSessions.ts
+msgid "Workspace chat is temporarily unavailable — try again shortly."
+msgstr "Workspace chat is temporarily unavailable — try again shortly."
+
+#: src/pages/settings/tabs/ChatKeyPanel.tsx
+msgid "Workspace chat isn't activated for this workspace yet."
+msgstr "Workspace chat isn't activated for this workspace yet."
+
+#: src/pages/settings/tabs/ChatKeyPanel.tsx
+msgid "Workspace chat isn't activated yet."
+msgstr "Workspace chat isn't activated yet."
+
+#: src/pages/settings/tabs/ChatKeyPanel.tsx
+msgid "Workspace key failing — semantic search degraded."
+msgstr "Workspace key failing — semantic search degraded."
+
+#: src/components/NewWorkspaceModal.tsx
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Workspace name"
+msgstr "Workspace name"
+
+#: src/components/WorkspaceSwitcher.tsx
+msgid "Workspaces"
+msgstr "Workspaces"
+
+#: src/components/Editor.tsx
+msgid "Write your notes here…"
+msgstr "Write your notes here…"
+
+#: src/pages/Note.tsx
+msgid "Writing a title"
+msgstr "Writing a title"
+
+#: src/lib/recordingSteps.ts
+msgid "Writing playback"
+msgstr "Writing playback"
+
+#: src/lib/noteDate.ts
+msgid "Yesterday"
+msgstr "Yesterday"
+
+#: src/components/NewWorkspaceModal.tsx
+msgid "You can invite more people any time in Settings → Account."
+msgstr "You can invite more people any time in Settings → Account."
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "You lose access to its shared notes. Your local copies stay."
+msgstr "You lose access to its shared notes. Your local copies stay."
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "You stay on as an admin."
+msgstr "You stay on as an admin."
+
+#: src/components/ChatPanel.tsx
+msgid "You:"
+msgstr "You:"
+
+#: src/pages/onboarding/steps/Done.tsx
+msgid "You're all set"
+msgstr "You're all set"
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "You're in Personal (local-only). Create a workspace, or pick one in the sidebar."
+msgstr "You're in Personal (local-only). Create a workspace, or pick one in the sidebar."
+
+#: src/components/Updater.tsx
+msgid "You're up to date."
+msgstr "You're up to date."
+
+#: src/components/NewWorkspaceModal.tsx
+msgid "Your account asks for a second step when you sign in."
+msgstr "Your account asks for a second step when you sign in."
+
+#: src/components/ChatKeyEntry.tsx
+msgid "Your key is sent straight to the server, tested against OpenAI, and stored encrypted — it's never kept on this device. Chat then runs on your OpenAI account, free and unmetered."
+msgstr "Your key is sent straight to the server, tested against OpenAI, and stored encrypted — it's never kept on this device. Chat then runs on your OpenAI account, free and unmetered."
+
+#: src/lib/webhook.ts
+msgid "Your latest edits couldn’t be saved, so the note wasn’t sent. {reason}"
+msgstr "Your latest edits couldn’t be saved, so the note wasn’t sent. {reason}"
+
+#: src/components/NewWorkspaceModal.tsx
+#: src/pages/onboarding/steps/Cloud.tsx
+#: src/pages/settings/components/RenameYouRow.tsx
+#: src/pages/settings/tabs/Account.tsx
+msgid "Your name"
+msgstr "Your name"
+
+#: src/lib/orgInvites.ts
+msgid "Your name will show to {name}'s admins."
+msgstr "Your name will show to {name}'s admins."
+
+#: src/lib/orgInvites.ts
+msgid "Your name will show to the organisation's admins."
+msgstr "Your name will show to the organisation's admins."
+
+#: src/pages/onboarding/steps/Welcome.tsx
+msgid "Your notes + the transcript, fused."
+msgstr "Your notes + the transcript, fused."
+
+#: src/pages/settings/tabs/About.tsx
+msgid "Your notes, audio, and transcripts stay on your Mac. Cloud transcription / summarisation only sends data to OpenAI when you explicitly select cloud providers."
+msgstr "Your notes, audio, and transcripts stay on your Mac. Cloud transcription / summarisation only sends data to OpenAI when you explicitly select cloud providers."
+
+#: src/pages/onboarding/TelemetryNotice.tsx
+msgid "your organisation"
+msgstr "your organisation"
+
+#: src/components/NewWorkspaceModal.tsx
+msgid "Your own server — Humla bills nothing for it."
+msgstr "Your own server — Humla bills nothing for it."
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Your role"
+msgstr "Your role"
+
+#: src/components/WorkspaceSwitcher.tsx
+#: src/pages/settings/tabs/Account.tsx
+msgid "Your session has ended. Sign in again to keep syncing."
+msgstr "Your session has ended. Sign in again to keep syncing."
+
+#: src/pages/settings/tabs/Templates.tsx
+msgid "Your templates"
+msgstr "Your templates"
+
+#: src/pages/settings/tabs/Vocabulary.tsx
+msgid "Your terms"
+msgstr "Your terms"
+
+#: src/pages/Note.tsx
+msgid "your workspace"
+msgstr "your workspace"
+
+#: src/pages/onboarding/steps/Cloud.tsx
+msgid "Your workspace is saved. Finish billing in Settings → Organization."
+msgstr "Your workspace is saved. Finish billing in Settings → Organization."
+
+#: src/pages/settings/tabs/Organization.tsx
+msgid "Your workspaces"
+msgstr "Your workspaces"
+
+#: src/pages/onboarding/steps/Cloud.tsx
+msgid "Your workspaces:"
+msgstr "Your workspaces:"
