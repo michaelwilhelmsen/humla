@@ -49,6 +49,12 @@ pub fn interface_language_set(
 ) -> Result<InterfaceLanguage, String> {
     let answer = set_interface_language(&state.db.lock(), &choice)?;
     crate::menubar::relabel(&app);
+    match crate::build_menu(&app) {
+        Ok(menu) => {
+            let _ = app.set_menu(menu);
+        }
+        Err(e) => eprintln!("[interface-language] app menu: {e}"),
+    }
     Ok(answer)
 }
 
