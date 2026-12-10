@@ -3,6 +3,7 @@
 
 use super::{err, DEFAULT_LANGUAGE};
 use crate::db::{self, Note, NotePatch};
+use crate::interface_language::errors::ErrorText;
 use crate::AppState;
 use std::path::Path;
 use tauri::{AppHandle, Manager, State};
@@ -239,7 +240,7 @@ pub fn notes_set_date(
     id: String,
     created_at: i64,
 ) -> Result<(), String> {
-    check_note_date(created_at, db::now_ms())?;
+    check_note_date(created_at, db::now_ms()).map_err(|e| e.get(crate::interface_language::for_state(&state)).to_string())?;
     {
         let conn = state.db.lock();
         if let Ok(note) = db::get_note(&conn, &id) {
@@ -253,12 +254,12 @@ pub fn notes_set_date(
 
 /// A note records something that happened, so it can't be dated after now.
 /// The minute of slack covers the picker's own clock reading a moment earlier.
-fn check_note_date(created_at: i64, now_ms: i64) -> Result<(), String> {
+fn check_note_date(created_at: i64, now_ms: i64) -> Result<(), ErrorText> {
     if created_at <= 0 {
-        return Err("That isn't a valid date.".into());
+        return Err(ErrorText::InvalidDate);
     }
     if created_at > now_ms + 60_000 {
-        return Err("A note can't be dated in the future.".into());
+        return Err(ErrorText::FutureDate);
     }
     Ok(())
 }
@@ -364,14 +365,14 @@ pub fn notes_set_access(
         // from; letting the flag be set there would only bank a default that the
         // next Personal note ignores.
         if note.workspace_id.is_empty() {
-            return Err("A note outside a workspace is already private.".into());
+            return Err(ErrorText::PersonalAlreadyPrivate.get(crate::interface_language::current(&conn)).into());
         }
         let me = super::cloud_auth::current_user_id();
         // The server refuses a non-author's write too; refusing here keeps the local
         // row from disagreeing with it until the next pull, and keeps a revocation
         // the server will reject out of the outbox, where it would retry forever.
         if !may_change_visibility(&note.owner, &me) {
-            return Err("Only the note's author can change who can read it.".into());
+            return Err(ErrorText::OnlyAuthorSetsVisibility.get(crate::interface_language::current(&conn)).into());
         }
         // Banked BEFORE the no-op check: the default follows what the user CHOSE,
         // and choosing the answer a note already has is still choosing it.

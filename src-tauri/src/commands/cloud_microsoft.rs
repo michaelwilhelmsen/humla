@@ -8,6 +8,7 @@ use super::cloud_auth::{
     finish_sign_in, http, parse_auth_response, status_and_body, str_field, CloudError,
     PasswordLogin, SignInStep, NOT_CONFIGURED,
 };
+use crate::interface_language::errors::ErrorText;
 use crate::AppState;
 use parking_lot::Mutex;
 use serde::Serialize;
@@ -155,28 +156,28 @@ pub(crate) fn connect_client_id(event: &SseEvent) -> Option<String> {
     Some(str_field(&body, "clientId")).filter(|id| !id.is_empty())
 }
 
-fn failure(reason: &str, message: &str) -> CloudError {
-    CloudError { reason: reason.into(), message: message.into() }
+fn failure(reason: &str, text: ErrorText) -> CloudError {
+    CloudError::fixed(reason, text)
 }
 
 fn unavailable() -> CloudError {
-    failure("unavailable", "This server doesn't offer sign-in with Microsoft.")
+    failure("unavailable", ErrorText::MicrosoftUnavailable)
 }
 
 fn unreachable() -> CloudError {
-    failure("unreachable", "Couldn't reach the server.")
+    failure("unreachable", ErrorText::ServerUnreachable)
 }
 
 fn did_not_finish() -> CloudError {
-    failure("failed", "Sign-in with Microsoft didn't finish. Try again.")
+    failure("failed", ErrorText::MicrosoftDidNotFinish)
 }
 
 fn cancelled() -> CloudError {
-    failure("cancelled", "Sign-in with Microsoft was cancelled.")
+    failure("cancelled", ErrorText::MicrosoftCancelled)
 }
 
 fn timed_out() -> CloudError {
-    failure("timeout", "Sign-in with Microsoft timed out. Try again.")
+    failure("timeout", ErrorText::MicrosoftTimedOut)
 }
 
 /// The code from the `@oauth2` event, which counts only when its `state` is
@@ -206,20 +207,10 @@ pub(crate) fn parse_oauth2_login(status: u16, body: &Value) -> Result<PasswordLo
             mfa_id if !mfa_id.is_empty() => Ok(PasswordLogin::TwoFactor { mfa_id }),
             _ => Err(did_not_finish()),
         },
-        (_, "entra_tenant_not_enabled") => Err(failure(
-            &reason,
-            "Your organisation doesn't sign in to Humla with Microsoft.",
-        )),
-        (_, "entra_account_unsupported") => {
-            Err(failure(&reason, "This Microsoft account can't sign in to Humla."))
-        }
-        (_, "entra_unavailable" | "entra_groups_unavailable") => {
-            Err(failure(&reason, "Microsoft didn't answer. Try again shortly."))
-        }
-        (500.., _) => Err(failure(
-            "server_error",
-            "The server couldn't finish the sign-in. Try again shortly.",
-        )),
+        (_, "entra_tenant_not_enabled") => Err(failure(&reason, ErrorText::MicrosoftTenantNotEnabled)),
+        (_, "entra_account_unsupported") => Err(failure(&reason, ErrorText::MicrosoftAccountUnsupported)),
+        (_, "entra_unavailable" | "entra_groups_unavailable") => Err(failure(&reason, ErrorText::MicrosoftNoAnswer)),
+        (500.., _) => Err(failure("server_error", ErrorText::ServerCouldNotFinishSignIn)),
         _ => Err(did_not_finish()),
     }
 }
@@ -328,7 +319,7 @@ async fn microsoft_login(
     // The error may carry the URL, and with it the login hint.
     open_browser(url).map_err(|_| {
         eprintln!("cloud: microsoft sign-in: couldn't open the browser");
-        failure("failed", "Couldn't open your browser.")
+        failure("failed", ErrorText::BrowserNotOpened)
     })?;
 
     let code = loop {
@@ -401,31 +392,36 @@ pub async fn cloud_login_microsoft(
     state: State<'_, AppState>,
     email: Option<String>,
 ) -> Result<SignInStep, CloudError> {
-    let base = super::cloud::read_base_url(&state)
-        .ok_or_else(|| CloudError::from(NOT_CONFIGURED.to_string()))?;
-    let id = NEXT_ATTEMPT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let (tx, stopped) = oneshot::channel::<()>();
-    *ATTEMPT.lock() = Some((id, tx));
+    let locale = crate::interface_language::for_state(&state);
+    async {
+        let base = super::cloud::read_base_url(&state)
+            .ok_or_else(|| CloudError::from(NOT_CONFIGURED))?;
+        let id = NEXT_ATTEMPT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let (tx, stopped) = oneshot::channel::<()>();
+        *ATTEMPT.lock() = Some((id, tx));
 
-    let outcome = tokio::select! {
-        r = microsoft_login(&base, email.as_deref().unwrap_or(""), |url| open_in_browser(&app, url)) => r,
-        _ = stopped => Err(cancelled()),
-        _ = tokio::time::sleep(WAIT) => Err(timed_out()),
-    };
-    let current = {
-        let mut attempt = ATTEMPT.lock();
-        let current = attempt.as_ref().is_some_and(|(n, _)| *n == id);
-        if current {
-            *attempt = None;
+        let outcome = tokio::select! {
+            r = microsoft_login(&base, email.as_deref().unwrap_or(""), |url| open_in_browser(&app, url)) => r,
+            _ = stopped => Err(cancelled()),
+            _ = tokio::time::sleep(WAIT) => Err(timed_out()),
+        };
+        let current = {
+            let mut attempt = ATTEMPT.lock();
+            let current = attempt.as_ref().is_some_and(|(n, _)| *n == id);
+            if current {
+                *attempt = None;
+            }
+            current
+        };
+        // A sign-in cancelled or replaced while its last request was answered
+        // doesn't sign in.
+        if !current {
+            return Err(cancelled());
         }
-        current
-    };
-    // A sign-in cancelled or replaced while its last request was answered
-    // doesn't sign in.
-    if !current {
-        return Err(cancelled());
+        Ok(finish_sign_in(app, state, base, outcome?, "", None, true).await?)
     }
-    Ok(finish_sign_in(app, state, base, outcome?, "", None, true).await?)
+    .await
+    .map_err(|e: CloudError| e.localized(locale))
 }
 
 #[tauri::command]

@@ -24,6 +24,7 @@ use copilot_sdk::{
 };
 
 use crate::chat::adapter::{CancelFlag, ChatStep, ChatTurn, ToolCall, ToolSpec};
+use crate::interface_language::errors::ErrorText;
 use crate::openai::StreamChunk;
 
 /// What every model call through Copilot may take before it is given up on.
@@ -399,7 +400,7 @@ impl Live {
 async fn within_timeout<T>(work: impl std::future::Future<Output = anyhow::Result<T>>) -> anyhow::Result<T> {
     tokio::time::timeout(CALL_TIMEOUT, work)
         .await
-        .unwrap_or_else(|_| Err(anyhow!("Copilot took too long to answer.")))
+        .unwrap_or_else(|_| Err(ErrorText::CopilotTooSlow.into()))
 }
 
 /// A summary or a title.
@@ -426,7 +427,7 @@ pub async fn complete(
     live.close().await;
     let text = result?.text;
     if text.trim().is_empty() {
-        bail!("Copilot returned an empty answer.");
+        return Err(ErrorText::CopilotEmptyAnswer.into());
     }
     Ok(text)
 }

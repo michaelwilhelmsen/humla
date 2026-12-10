@@ -8,6 +8,7 @@
 
 use super::transcript::{fold_word, word_ends_sentence};
 use super::summary::{resolve_provider, summary_provider_id, use_light_model, LightJob, ResolvedProvider};
+use crate::interface_language::errors::{self, ErrorText};
 use crate::providers::ProviderId;
 use crate::{db, sessions, AppState};
 use futures_util::{stream, StreamExt};
@@ -1114,7 +1115,7 @@ async fn run_claimed(
 ) -> anyhow::Result<CleanOutcome> {
     let result = async {
         if super::org::note_busy(app, note_id) {
-            anyhow::bail!("This note is being recorded or transcribed. Clean runs when it's done.");
+            return Err(ErrorText::NoteBusyForClean.into());
         }
         if turns {
             if let Err(e) = super::boundaries::review_note(app, note_id, request).await {
@@ -1134,7 +1135,8 @@ async fn run_claimed(
     running().lock().remove(note_id);
     // Always close the bracket, so the reader leaves "Cleaning…" and reloads
     // the timeline (or shows why it couldn't).
-    emit_status(app, note_id, false, 0, 0, result.as_ref().err().map(|e| e.to_string()));
+    let locale = crate::interface_language::for_app(app);
+    emit_status(app, note_id, false, 0, 0, result.as_ref().err().map(|e| errors::localize(locale, e)));
     result
 }
 
@@ -1200,7 +1202,8 @@ fn clean_available(app: &AppHandle, note_id: &str) -> anyhow::Result<bool> {
 #[tauri::command]
 pub async fn note_clean(app: AppHandle, note_id: String, request: CleanRequest) -> Result<CleanOutcome, String> {
     let turns = request == CleanRequest::All && speaker_check_enabled(super::raw_setting(&app, "speaker_check").as_deref());
-    clean_note_guarded(&app, &note_id, request, turns, true).await.map_err(|e| e.to_string())
+    let locale = crate::interface_language::for_app(&app);
+    clean_note_guarded(&app, &note_id, request, turns, true).await.map_err(super::user_err(locale))
 }
 
 /// The Clean view of a note: its paragraphs, and verbatim stretches no
@@ -1224,19 +1227,19 @@ pub struct CleanEdit {
 /// Apply `edit` to the paragraph `turn_id` of the take `session_id`. A
 /// paragraph the user changed stays as they left it when the verbatim is
 /// cleaned again.
-fn apply_edit(doc: &mut CleanDoc, session_id: &str, turn_id: &str, edit: &CleanEdit) -> Result<bool, String> {
+fn apply_edit(doc: &mut CleanDoc, session_id: &str, turn_id: &str, edit: &CleanEdit) -> Result<bool, ErrorText> {
     let turn = doc
         .takes
         .iter_mut()
         .filter(|t| t.session == session_id)
         .flat_map(|t| t.turns.iter_mut())
         .find(|t| t.id == turn_id)
-        .ok_or("This paragraph is gone: the transcript was cleaned again.")?;
+        .ok_or(ErrorText::ParagraphGone)?;
     let mut changed = false;
     if let Some(text) = &edit.text {
         let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
         if text.is_empty() {
-            return Err("A paragraph can't be empty.".into());
+            return Err(ErrorText::ParagraphEmpty);
         }
         if text != turn.text {
             turn.text = text;
@@ -1266,7 +1269,9 @@ pub fn note_clean_edit(
         let state: State<AppState> = app.state();
         let conn = state.db.lock();
         let mut doc = read_doc(&conn, &note_id).map_err(|e| e.to_string())?;
-        if !apply_edit(&mut doc, &session_id, &turn_id, &edit)? {
+        let applied = apply_edit(&mut doc, &session_id, &turn_id, &edit)
+            .map_err(|e| e.get(crate::interface_language::current(&conn)).to_string())?;
+        if !applied {
             return Ok(());
         }
         write_doc(&conn, &note_id, &doc).map_err(|e| e.to_string())?;

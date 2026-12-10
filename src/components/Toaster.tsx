@@ -14,6 +14,12 @@ const HEADING: Record<ErrorKind, MessageDescriptor> = {
   webhook: msg`Couldn’t send to webhook`,
 };
 
+/** Whether `message` points at Settings, by the name the interface gives it:
+ *  the backend writes Settings paths with the catalogue's section names. */
+export function namesSettings(message: string, settings: string): boolean {
+  return message.toLocaleLowerCase().includes(settings.toLocaleLowerCase());
+}
+
 export function Toaster() {
   const { t, i18n } = useLingui();
   const errors = useRecordingStore((s) => s.errors);
@@ -27,13 +33,7 @@ export function Toaster() {
   return (
     <div className="no-drag fixed bottom-24 right-6 z-[60] flex flex-col gap-2 max-w-sm">
       {errors.map((e) => {
-        // The backend routes some informational notices through the
-        // recording_error channel (it has no severity field yet). The
-        // cross-session speaker-unification notice is one of them — it's a
-        // "heads up, here's what I merged; rename to adjust", not a failure.
-        // Detect it by message shape and render it neutrally rather than as a
-        // red error. (A backend severity field would be the cleaner fix.)
-        const isNotice = /^Speaker unification detected/.test(e.message);
+        const isNotice = e.notice === true;
         return (
         <div
           key={`err-${e.id}`}
@@ -50,9 +50,7 @@ export function Toaster() {
               {isNotice ? t`Speakers merged` : i18n._(HEADING[e.kind ?? "recording"])}
             </div>
             <div className="text-[var(--color-text)]">{e.message}</div>
-            {/* The backend's recording errors are English and name Settings or
-                a permission when that's where the fix is. */}
-            {(e.settings || /permission|settings/i.test(e.message)) && (
+            {(e.settings || namesSettings(e.message, t`Settings`)) && (
               <button
                 onClick={() => { navigate("/settings"); dismissError(e.id); }}
                 className="mt-2 text-xs underline text-[var(--color-text-muted)] hover:text-[var(--color-text)]"

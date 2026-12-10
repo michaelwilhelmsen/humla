@@ -24,7 +24,7 @@ pub fn summary_prompts_create(
 ) -> Result<db::SummaryPrompt, String> {
     let trimmed_name = name.trim();
     if trimmed_name.is_empty() {
-        return Err("Prompt name cannot be empty".into());
+        return Err(crate::interface_language::errors::ErrorText::PromptNameEmpty.get(crate::interface_language::for_state(&state)).into());
     }
     let prompt = {
         let conn = state.db.lock();
@@ -44,11 +44,11 @@ pub fn summary_prompts_update(
 ) -> Result<db::SummaryPrompt, String> {
     let trimmed_name = name.trim();
     if trimmed_name.is_empty() {
-        return Err("Prompt name cannot be empty".into());
+        return Err(crate::interface_language::errors::ErrorText::PromptNameEmpty.get(crate::interface_language::for_state(&state)).into());
     }
     let prompt = {
         let conn = state.db.lock();
-        db::update_summary_prompt(&conn, &id, trimmed_name, &content).map_err(err)?
+        db::update_summary_prompt(&conn, &id, trimmed_name, &content).map_err(super::user_err(crate::interface_language::current(&conn)))?
     };
     state.sync.summary_prompt_upserted(&prompt.id);
     Ok(prompt)
@@ -58,7 +58,7 @@ pub fn summary_prompts_update(
 pub fn summary_prompts_delete(state: State<AppState>, id: String) -> Result<(), String> {
     {
         let conn = state.db.lock();
-        db::delete_summary_prompt(&conn, &id).map_err(err)?;
+        db::delete_summary_prompt(&conn, &id).map_err(super::user_err(crate::interface_language::current(&conn)))?;
     }
     state.sync.summary_prompt_deleted(&id);
     Ok(())

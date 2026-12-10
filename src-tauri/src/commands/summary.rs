@@ -330,7 +330,7 @@ pub async fn summarize_note(app: AppHandle, note_id: String) -> Result<(), Strin
         Ok(()) => eprintln!("[llm] summarize_note succeeded"),
         Err(e) => eprintln!("[llm] summarize_note failed: {e:#}"),
     }
-    result.map_err(|e| e.to_string())
+    result.map_err(super::user_err(crate::interface_language::for_app(&app)))
 }
 
 /// Resolve the summary prompt for a note. Three cases, in priority order:

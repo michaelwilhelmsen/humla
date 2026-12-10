@@ -84,7 +84,6 @@ use anyhow::Result;
 use parking_lot::Mutex;
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
-use std::fmt;
 use std::sync::Arc;
 
 use crate::db;
@@ -515,23 +514,9 @@ pub const HISTORY_CHAR_BUDGET: usize = 32_000;
 /// minimum won't fit we fail loudly rather than silently dropping context.
 pub const PROMPT_CHAR_CEILING: usize = 160_000;
 
-#[derive(Debug, PartialEq)]
-pub enum ChatError {
-    /// The newest turn plus the budgeted grounding won't fit the ceiling.
-    TooLong,
-}
-
-impl fmt::Display for ChatError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            ChatError::TooLong => {
-                write!(f, "This conversation is too long — start a new one.")
-            }
-        }
-    }
-}
-
-impl std::error::Error for ChatError {}
+/// Why a prompt couldn't be assembled: the newest turn plus the budgeted
+/// grounding won't fit the ceiling.
+pub type ChatError = crate::interface_language::errors::ErrorText;
 
 /// Assemble the final provider prompt: system + reference (as a user turn) +
 /// as many recent turns as fit `HISTORY_CHAR_BUDGET` (dropping oldest beyond
@@ -545,7 +530,7 @@ pub fn assemble_prompt(
 ) -> Result<Vec<ChatTurn>, ChatError> {
     let newest_len = turns.last().map(|t| t.text.len()).unwrap_or(0);
     if system.len() + grounding.len() + newest_len > PROMPT_CHAR_CEILING {
-        return Err(ChatError::TooLong);
+        return Err(ChatError::ConversationTooLong);
     }
 
     // Walk newest→oldest, keeping turns while they fit the history budget.
@@ -1386,7 +1371,7 @@ mod tests {
         let turns = vec![ChatTurn::new("user", enormous)];
         assert!(matches!(
             assemble_prompt(SYSTEM_PROMPT, "", &turns),
-            Err(ChatError::TooLong)
+            Err(ChatError::ConversationTooLong)
         ));
     }
 

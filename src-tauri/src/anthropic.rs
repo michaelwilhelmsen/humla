@@ -9,6 +9,7 @@
 //! omitting it leaves each model's own adaptive default deciding.
 
 use anyhow::{anyhow, Result};
+use crate::interface_language::errors::{ErrorText, UserError};
 use serde_json::{json, Value};
 
 pub const BASE: &str = "https://api.anthropic.com/v1";
@@ -55,18 +56,18 @@ pub fn headers(key: &str) -> Vec<(&'static str, String)> {
 
 /// Turn a non-2xx response into something a user can act on. The JSON body
 /// carries `error.message`; the status is what says whose problem it is.
-pub fn readable_error(status: u16, body: &str) -> String {
+pub fn readable_error(status: u16, body: &str) -> anyhow::Error {
     let detail = serde_json::from_str::<Value>(body)
         .ok()
         .and_then(|v| v["error"]["message"].as_str().map(|s| s.to_string()))
         .filter(|s| !s.trim().is_empty())
         .unwrap_or_else(|| body.chars().take(300).collect());
     match status {
-        401 | 403 => "Anthropic rejected the API key — check it in Settings".to_string(),
-        429 => "Anthropic rate limit hit — wait a moment and try again".to_string(),
-        529 => "Anthropic is overloaded right now — try again shortly".to_string(),
-        s if (500..600).contains(&s) => format!("Anthropic server error (HTTP {s}): {detail}"),
-        s => format!("HTTP {s} from Anthropic: {detail}"),
+        401 | 403 => ErrorText::AnthropicKeyRejected.into(),
+        429 => ErrorText::AnthropicRateLimited.into(),
+        529 => ErrorText::AnthropicOverloaded.into(),
+        s if (500..600).contains(&s) => UserError::AnthropicServerError { status: s, detail }.into(),
+        s => anyhow!("HTTP {s} from Anthropic: {detail}"),
     }
 }
 
@@ -241,18 +242,15 @@ where
     let r = match crate::openai::send_with_retries(make, started).await {
         Ok(resp) => resp,
         Err(e) if e.is_timeout() => {
-            return Err(anyhow!(
-                "Anthropic timed out after {}s — try again.",
-                started.elapsed().as_secs()
-            ))
+            return Err(UserError::AnthropicTimeout { secs: started.elapsed().as_secs() }.into())
         }
-        Err(e) => return Err(anyhow!("Could not reach Anthropic: {}", crate::openai::error_chain(&e))),
+        Err(e) => return Err(UserError::AnthropicUnreachable { cause: crate::openai::error_chain(&e) }.into()),
     };
 
     let status = r.status();
     if !status.is_success() {
         let body = r.text().await.unwrap_or_default();
-        return Err(anyhow!("{}", readable_error(status.as_u16(), &body)));
+        return Err(readable_error(status.as_u16(), &body));
     }
 
     use futures_util::StreamExt;
@@ -260,12 +258,9 @@ where
     let mut parser = AnthropicSseParser::new();
     let mut step = AnthropicStep::default();
     'outer: while let Some(chunk_res) = byte_stream.next().await {
-        let bytes = chunk_res.map_err(|e| {
-            anyhow!(
-                "Connection to Anthropic dropped mid-response after {} chars: {}",
-                step.text.len(),
-                crate::openai::error_chain(&e),
-            )
+        let bytes = chunk_res.map_err(|e| UserError::AnthropicDropped {
+            chars: step.text.len(),
+            cause: crate::openai::error_chain(&e),
         })?;
         for ev in parser.push(&bytes)? {
             match &ev {
@@ -291,7 +286,7 @@ pub async fn list_models(api_key: &str) -> Result<Vec<String>> {
     let status = r.status();
     let body = r.text().await.unwrap_or_default();
     if !status.is_success() {
-        return Err(anyhow!("{}", readable_error(status.as_u16(), &body)));
+        return Err(readable_error(status.as_u16(), &body));
     }
     let parsed: Value = serde_json::from_str(&body)?;
     Ok(parsed["data"]
@@ -447,20 +442,20 @@ mod tests {
     #[test]
     fn readable_errors_name_the_cause() {
         let body = "{\"type\":\"error\",\"error\":{\"type\":\"api_error\",\"message\":\"boom\"}}";
-        assert!(readable_error(401, body).contains("rejected the API key"));
-        assert!(readable_error(429, body).contains("rate limit"));
-        assert!(readable_error(529, body).contains("overloaded"));
-        let five = readable_error(500, body);
+        assert!(readable_error(401, body).to_string().contains("rejected the API key"));
+        assert!(readable_error(429, body).to_string().contains("rate limit"));
+        assert!(readable_error(529, body).to_string().contains("overloaded"));
+        let five = readable_error(500, body).to_string();
         assert!(five.contains("server error"), "{five}");
         assert!(five.contains("boom"), "{five}");
-        let other = readable_error(418, body);
+        let other = readable_error(418, body).to_string();
         assert!(other.contains("HTTP 418"), "{other}");
         assert!(other.contains("boom"), "{other}");
     }
 
     #[test]
     fn an_unparseable_body_falls_back_to_a_snippet() {
-        let msg = readable_error(400, "not json at all");
+        let msg = readable_error(400, "not json at all").to_string();
         assert!(msg.contains("not json at all"), "{msg}");
     }
 }

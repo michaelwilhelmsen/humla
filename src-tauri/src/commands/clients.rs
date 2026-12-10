@@ -23,7 +23,7 @@ pub fn clients_list(state: State<AppState>) -> Result<Vec<db::Client>, String> {
 pub fn clients_create(state: State<AppState>, name: String) -> Result<db::Client, String> {
     let trimmed = name.trim();
     if trimmed.is_empty() {
-        return Err("Client name cannot be empty".into());
+        return Err(crate::interface_language::errors::ErrorText::ClientNameEmpty.get(crate::interface_language::for_state(&state)).into());
     }
     let client = {
         let conn = state.db.lock();
@@ -38,7 +38,7 @@ pub fn clients_create(state: State<AppState>, name: String) -> Result<db::Client
 pub fn clients_rename(state: State<AppState>, id: String, name: String) -> Result<(), String> {
     let trimmed = name.trim();
     if trimmed.is_empty() {
-        return Err("Client name cannot be empty".into());
+        return Err(crate::interface_language::errors::ErrorText::ClientNameEmpty.get(crate::interface_language::for_state(&state)).into());
     }
     {
         let conn = state.db.lock();

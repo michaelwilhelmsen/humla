@@ -49,6 +49,26 @@ describe("Toaster", () => {
     expect(screen.getByRole("button", { name: "Open Settings" })).toBeInTheDocument();
   });
 
+  it("shows a notice from the backend as news, whatever language it is in", () => {
+    renderToaster();
+    act(() =>
+      useRecordingStore.getState().pushError({ noteId: "n1", message: "«Hege» og «Kari» er samme stemme.", notice: true }),
+    );
+    expect(screen.getByText("Speakers merged")).toBeInTheDocument();
+    expect(screen.queryByText("Recording issue")).not.toBeInTheDocument();
+  });
+
+  it("keeps the Settings shortcut when the same refusal arrives again without it", () => {
+    renderToaster();
+    act(() => {
+      const { pushError } = useRecordingStore.getState();
+      pushError({ noteId: "n1", message: "Mikrofonen mangler tillatelse." });
+      pushError({ noteId: "n1", message: "Mikrofonen mangler tillatelse.", settings: true });
+    });
+    expect(useRecordingStore.getState().errors).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Open Settings" })).toBeInTheDocument();
+  });
+
   it("offers nothing for other errors", () => {
     renderToaster();
     act(() => useRecordingStore.getState().pushError({ noteId: "n1", message: "disk full" }));

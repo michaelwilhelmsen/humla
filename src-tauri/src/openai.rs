@@ -1,4 +1,5 @@
 use anyhow::{anyhow, Result};
+use crate::interface_language::errors::{LlmServer, UserError};
 use serde::{Deserialize, Serialize};
 
 pub const BASE: &str = "https://api.openai.com/v1";
@@ -394,40 +395,23 @@ impl<'a> Endpoint<'a> {
         }
     }
 
-    fn timeout_error(&self, secs: u64) -> anyhow::Error {
-        let base = self.base();
+    /// Which server this is, and the address its errors name.
+    fn server(&self) -> (LlmServer, String) {
         match self {
-            Self::Cloud => anyhow!(
-                "Timed out after {secs}s waiting for {base}. \
-                 OpenAI's response was unusually slow — try again, \
-                 or switch the summary provider to Local."
-            ),
-            Self::Local(_) => anyhow!(
-                "Timed out after {secs}s waiting for {base}. \
-                 The local model may be stuck — restart your \
-                 local-LLM server (e.g. `pkill ollama && ollama serve`)."
-            ),
-            Self::Custom(_) => anyhow!(
-                "Timed out after {secs}s waiting for {}. Try again, or pick a faster model.",
-                self.url()
-            ),
+            Self::Cloud => (LlmServer::OpenAi, self.base().to_string()),
+            Self::Local(_) => (LlmServer::Local, self.base().to_string()),
+            Self::Custom(_) => (LlmServer::Custom, self.url()),
         }
     }
 
+    fn timeout_error(&self, secs: u64) -> anyhow::Error {
+        let (server, url) = self.server();
+        UserError::LlmTimeout { server, url, secs: Some(secs) }.into()
+    }
+
     fn connect_error(&self) -> anyhow::Error {
-        let base = self.base();
-        match self {
-            Self::Cloud => anyhow!(
-                "Couldn't reach {base}. Check your internet connection and try again."
-            ),
-            Self::Local(_) => anyhow!(
-                "Couldn't reach {base}. Is your local-LLM server running? (ollama serve, etc.)"
-            ),
-            Self::Custom(_) => anyhow!(
-                "Couldn't reach {}. Check the base URL in Settings and your connection.",
-                self.url()
-            ),
-        }
+        let (server, url) = self.server();
+        UserError::LlmUnreachable { server, url }.into()
     }
 
     /// Attach the key. A custom endpoint's key is optional, and one that takes
@@ -449,18 +433,8 @@ impl<'a> Endpoint<'a> {
     }
 
     fn network_error(&self, cause: &str) -> anyhow::Error {
-        let base = self.base();
-        match self {
-            Self::Cloud => anyhow!(
-                "Network error talking to OpenAI: {cause}. \
-                 Check your internet connection (DNS / VPN / proxy) and try again."
-            ),
-            Self::Local(_) => anyhow!(
-                "Network error talking to {base}: {cause}. \
-                 Check that your local-LLM server is reachable."
-            ),
-            Self::Custom(_) => anyhow!("Network error talking to {}: {cause}.", self.url()),
-        }
+        let (server, url) = self.server();
+        UserError::LlmNetwork { server, url, cause: cause.to_string() }.into()
     }
 }
 
@@ -1026,9 +1000,9 @@ where
             );
             if e.is_timeout() {
                 let secs = started.elapsed().as_secs();
-                anyhow!("Timed out after {secs}s waiting for {url}. Restart Ollama and try again.")
+                anyhow::Error::from(UserError::LlmTimeout { server: LlmServer::Ollama, url: url.to_string(), secs: Some(secs) })
             } else if e.is_connect() {
-                anyhow!("Couldn't reach {url}. Is `ollama serve` running?")
+                UserError::LlmUnreachable { server: LlmServer::Ollama, url: url.to_string() }.into()
             } else {
                 anyhow!("network error talking to {url}: {e}")
             }
@@ -1634,9 +1608,9 @@ where
         .await
         .map_err(|e| {
             if e.is_timeout() {
-                anyhow!("Timed out waiting for {url}. Restart Ollama and try again.")
+                anyhow::Error::from(UserError::LlmTimeout { server: LlmServer::Ollama, url: url.clone(), secs: None })
             } else if e.is_connect() {
-                anyhow!("Couldn't reach {url}. Is `ollama serve` running?")
+                UserError::LlmUnreachable { server: LlmServer::Ollama, url: url.clone() }.into()
             } else {
                 anyhow!("network error talking to {url}: {e}")
             }
@@ -1827,9 +1801,9 @@ pub(crate) async fn openai_embed(
     }
     let r = req.send().await.map_err(|e| {
         if e.is_timeout() {
-            anyhow!("Timed out waiting for embeddings from {url}.")
+            anyhow::Error::from(UserError::LlmTimeout { server: LlmServer::Embeddings, url: url.clone(), secs: None })
         } else if e.is_connect() {
-            anyhow!("Couldn't reach {url} for embeddings.")
+            UserError::LlmUnreachable { server: LlmServer::Embeddings, url: url.clone() }.into()
         } else {
             anyhow!("network error requesting embeddings from {url}: {}", error_chain(&e))
         }

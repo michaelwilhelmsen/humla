@@ -1262,7 +1262,7 @@ fn refuse_org_prompt(conn: &Connection, id: &str) -> Result<()> {
         .query_row("SELECT org_id FROM summary_prompts WHERE id = ?1", params![id], |r| r.get(0))
         .optional()?;
     if org.is_some_and(|o| !o.is_empty()) {
-        anyhow::bail!("Only an administrator can change an organisation's template.");
+        return Err(crate::interface_language::errors::ErrorText::OrgTemplateAdminOnly.into());
     }
     Ok(())
 }

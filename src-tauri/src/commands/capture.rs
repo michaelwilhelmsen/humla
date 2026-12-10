@@ -11,7 +11,7 @@ use super::transcribe::{record_detected_language, transcribe_chunk};
 use super::transcription_config::read_transcribe_config;
 use super::unify::unify_note_speakers;
 use super::{
-    cloud, deferred_transcription_enabled, emit_deferred_phase, emit_error, emit_status,
+    cloud, deferred_transcription_enabled, emit_deferred_phase, emit_error, emit_settings_error, emit_status,
     emit_stopping_progress, emit_transcribe_progress, err, keep_audio_enabled, keep_awake_enabled,
     note_changed_for_sync, notes, session_changed_for_sync, sidecar_path, title, ChainProgress,
     StreamSteps, DEFAULT_LANGUAGE,
@@ -20,6 +20,7 @@ use crate::recording::{
     CaptureSink, ChunkRecord, ChunkSource, DiagnosticPayload, ErrorPayload, Inflight, Phase,
     SidecarEvent, SinkMode, StartClaim, Step,
 };
+use crate::interface_language::{self, errors, errors::ErrorText};
 use crate::{db, local_whisper, sessions, AppState};
 use std::path::PathBuf;
 use std::process::Stdio;
@@ -331,8 +332,9 @@ pub(super) async fn write_chunks_json(target: &std::path::Path, chunks: &[ChunkR
 
 #[tauri::command]
 pub fn recording_pause(state: State<AppState>) -> Result<(), String> {
+    let locale = interface_language::for_state(&state);
     let s = state.recording.lock();
-    let child = s.child.as_ref().ok_or("not recording")?;
+    let child = s.child.as_ref().ok_or(ErrorText::NotRecording.get(locale))?;
     let pid = child.id().ok_or("no pid")? as i32;
     #[cfg(unix)]
     unsafe {
@@ -345,8 +347,9 @@ pub fn recording_pause(state: State<AppState>) -> Result<(), String> {
 
 #[tauri::command]
 pub fn recording_resume(state: State<AppState>) -> Result<(), String> {
+    let locale = interface_language::for_state(&state);
     let s = state.recording.lock();
-    let child = s.child.as_ref().ok_or("not recording")?;
+    let child = s.child.as_ref().ok_or(ErrorText::NotRecording.get(locale))?;
     let pid = child.id().ok_or("no pid")? as i32;
     #[cfg(unix)]
     unsafe {
@@ -393,7 +396,9 @@ pub async fn recording_start(
     // replace this one's. A stop in progress refuses too (#182), since the
     // self-heal reads a taken `child` as a dead one and would clear
     // `chunk_log` before that stop had snapshotted it.
-    let (claim, stale_child) = StartClaim::take(&state.recording, "already recording")?;
+    let locale = interface_language::for_state(&state);
+    let (claim, stale_child) =
+        StartClaim::take(&state.recording, ErrorText::AlreadyRecording).map_err(|e| e.get(locale).to_string())?;
     if let Some(c) = stale_child {
         stop_stale_child(c).await;
     }
@@ -405,7 +410,7 @@ pub async fn recording_start(
     // replaced. A replay on any *other* note is deliberately no obstacle —
     // that is why it never takes the capture slot.
     if state.transcribing.lock().contains(&note_id) || super::deferred::replay_owed(&note_id) {
-        let msg = "This note is being transcribed — wait for that to finish before recording it again.".to_string();
+        let msg = ErrorText::NoteBeingTranscribed.get(locale).to_string();
         emit_error(&app, Some(&note_id), &msg);
         return Err(msg);
     }
@@ -449,12 +454,12 @@ pub async fn recording_start(
     let mut sys_source = SystemAudioSource::ScreenCaptureKit;
     if let Ok(p) = capture_permissions(&app).await {
         if p.microphone != "granted" {
-            let msg = "Microphone permission required. Open Settings → Permissions to grant.".to_string();
-            emit_error(&app, Some(&note_id), &msg);
+            let msg = ErrorText::MicPermissionRequired.get(locale).to_string();
+            emit_settings_error(&app, Some(&note_id), &msg);
             return Err(msg);
         }
         if let Some(warning) = far_side_warning(&p) {
-            emit_error(&app, Some(&note_id), warning);
+            emit_settings_error(&app, Some(&note_id), warning.get(locale));
         }
         sys_source = system_audio_source(&p);
     }
@@ -542,10 +547,10 @@ pub async fn recording_start(
                 if trimmed.is_empty() { continue; }
                 eprintln!("audio-capture stderr: {trimmed}");
                 if let Some(msg) = trimmed.strip_prefix("humla-error: ") {
-                    let _ = app_err.emit("recording_error", ErrorPayload {
-                        note_id: Some(note_id_err.clone()),
-                        message: format!("audio-capture: {msg}"),
-                    });
+                    let _ = app_err.emit(
+                        "recording_error",
+                        ErrorPayload::new(Some(note_id_err.clone()), format!("audio-capture: {msg}")),
+                    );
                 }
             }
         });
@@ -654,10 +659,8 @@ pub async fn recording_start(
             // Through `emit_status`, not a bare emit: the sidecar dying is still
             // a phase change, and the tray has to stop claiming a live capture.
             emit_status(&app_clone, None, Phase::Idle);
-            let _ = app_clone.emit("recording_error", ErrorPayload {
-                note_id: Some(note_id_clone.clone()),
-                message: "Recording stopped unexpectedly. Try again.".to_string(),
-            });
+            let message = ErrorText::RecordingStoppedUnexpectedly.get(interface_language::for_app(&app_clone));
+            let _ = app_clone.emit("recording_error", ErrorPayload::new(Some(note_id_clone.clone()), message.to_string()));
         }
     });
 
@@ -689,6 +692,7 @@ pub async fn recording_stop(
     state: State<'_, AppState>,
 ) -> Result<(), String> {
     let stop_pressed = std::time::Instant::now();
+    let locale = interface_language::for_state(&state);
     let (child, note_id, temp_dir, inflight, reader, lock_id, lock_heartbeat, deferred) = {
         let mut s = state.recording.lock();
         // `note_id` deliberately stays set until the post-stop snapshot: it is
@@ -696,7 +700,7 @@ pub async fn recording_stop(
         // (#182). `StopState::Draining` is what makes a second capture refuse
         // in the meantime, and what tells the reader's EOF handler that this
         // shutdown was asked for rather than a sidecar crash.
-        let note_id = s.begin_stop().map_err(str::to_string)?;
+        let note_id = s.begin_stop().map_err(|e| e.get(locale).to_string())?;
         let child = s.child.take();
         let temp_dir = s.temp_dir.take();
         // The reader holds a clone of this same Arc, so chunks emitted during
@@ -1167,7 +1171,11 @@ async fn post_stop_chain_inner(
                 ));
             }
             Ok(None) => {}
-            Err(e) => emit_error(&app, Some(&note_id), &format!("This recording couldn't be transcribed: {e}")),
+            Err(e) => emit_error(
+                &app,
+                Some(&note_id),
+                &errors::recording_not_transcribed(interface_language::for_app(&app), &e.to_string()),
+            ),
         }
         clear_temp_dir(temp_dir, clock).await;
         return;
@@ -1249,7 +1257,7 @@ async fn post_stop_chain_inner(
         emit_error(
             &app,
             Some(&note_id),
-            &format!("Diarization failed (transcript still saved): {e}"),
+            &errors::speakers_failed_transcript_saved(interface_language::for_app(&app), &e.to_string()),
         );
     }
 
@@ -1345,7 +1353,7 @@ pub(super) async fn ensure_provider_ready(
 ) -> Result<crate::stt::ProviderConfig, String> {
     let (cfg, kept_by) = check_provider_ready(app, state, note_id).await.map_err(|e| match e {
         NotReady::Missing(msg) => {
-            emit_error(app, Some(note_id), &msg);
+            emit_settings_error(app, Some(note_id), &msg);
             msg
         }
         NotReady::Failed(msg) => msg,
@@ -1402,11 +1410,12 @@ pub(super) async fn check_provider_ready(
             .unwrap_or_default();
         if note_lang.trim().is_empty() { global } else { note_lang }
     };
-    let (provider_cfg, kept_by) = {
+    let ((provider_cfg, kept_by), locale) = {
         let conn = state.db.lock();
         let resolved = super::transcription_config::resolve_for_note(&conn, &transcribe_cfg, note_id, &language);
-        super::transcription_config::check(&conn, note_id, &resolved.0).map_err(err)?;
-        resolved
+        let locale = interface_language::current(&conn);
+        super::transcription_config::check(&conn, note_id, &resolved.0).map_err(super::user_err(locale))?;
+        (resolved, locale)
     };
     // Each cloud provider has its own Keychain slot. Look up the right one so
     // the check doesn't pass when (e.g.) the user picked Deepgram but only saved
@@ -1418,21 +1427,15 @@ pub(super) async fn check_provider_ready(
             if p.exists() {
                 None
             } else {
-                Some(
-                    "Local Whisper model not downloaded. Download it in Settings → Transcription."
-                        .to_string(),
-                )
+                Some(ErrorText::LocalWhisperModelMissing.get(locale).to_string())
             }
         }
         crate::stt::ProviderConfig::Custom(custom) => {
             let conn = state.db.lock();
             if crate::custom_endpoint::base_url(&conn).is_err() {
-                Some("The custom endpoint has no base URL. Add one in Settings → Transcription.".to_string())
+                Some(ErrorText::CustomEndpointNoBaseUrlForTranscription.get(locale).to_string())
             } else if custom.model.trim().is_empty() {
-                Some(
-                    "No transcription model is set for the custom endpoint. Type one in Settings → Transcription."
-                        .to_string(),
-                )
+                Some(ErrorText::CustomEndpointNoTranscriptionModel.get(locale).to_string())
             } else {
                 None
             }
@@ -1441,7 +1444,7 @@ pub(super) async fn check_provider_ready(
             let provider_id = other.provider_id();
             if read_provider_api_key(state, provider_id)?.is_none() {
                 let label = other.provider().label();
-                Some(format!("{label} API key not set. Add one in Settings → API keys."))
+                Some(errors::api_key_not_set(locale, label))
             } else {
                 None
             }
@@ -1529,12 +1532,10 @@ pub(super) async fn dispatch_sidecar_event(
                     emit_transcribe_progress(&app2, &note_id2, snapshot);
                 }
                 if let Err(e) = outcome {
-                    let msg = format!("Transcription failed: {e}");
-                    eprintln!("{msg}");
-                    let _ = app2.emit("recording_error", ErrorPayload {
-                        note_id: Some(note_id2),
-                        message: msg,
-                    });
+                    eprintln!("Transcription failed: {e}");
+                    let locale = interface_language::for_app(&app2);
+                    let msg = errors::transcription_failed(locale, &errors::localize(locale, &e));
+                    let _ = app2.emit("recording_error", ErrorPayload::new(Some(note_id2), msg));
                 }
             });
             inflight.lock().push(h);
@@ -1554,10 +1555,7 @@ pub(super) async fn dispatch_sidecar_event(
         }
         SidecarEvent::Error { message } => {
             eprintln!("sidecar error: {message}");
-            let _ = app.emit("recording_error", ErrorPayload {
-                note_id: Some(note_id.to_string()),
-                message,
-            });
+            let _ = app.emit("recording_error", ErrorPayload::new(Some(note_id.to_string()), message));
             false
         }
         SidecarEvent::Stopped => true,
@@ -1595,10 +1593,7 @@ pub(super) async fn dispatch_sidecar_event(
             // the fact the user needs and precisely the fact a log must not
             // keep, so the two strings deliberately differ.
             eprintln!("sidecar diagnostic: {message}");
-            let _ = app.emit("recording_error", ErrorPayload {
-                note_id: Some(note_id.to_string()),
-                message: recovery_toast(message, input_device),
-            });
+            let _ = app.emit("recording_error", ErrorPayload::new(Some(note_id.to_string()), recovery_toast(message, input_device)));
             false
         }
         SidecarEvent::CaptureTiming(timing) => {

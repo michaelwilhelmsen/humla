@@ -514,7 +514,7 @@ fn fit(fonts: &Fonts, face: Face, size: f32, text: &str, max: f32) -> String {
     String::new()
 }
 
-fn layout(fonts: &Fonts, title: &str, sections: &[Section]) -> Vec<Vec<Op>> {
+fn layout(fonts: &Fonts, title: &str, sections: &[Section], empty: &str) -> Vec<Vec<Op>> {
     let mut l = Layout::new(fonts);
     let plain = Decor::default();
     l.paragraph(&[Span::bold(title)], MARGIN_X, CONTENT_W, &TITLE, &plain, false);
@@ -527,7 +527,7 @@ fn layout(fonts: &Fonts, title: &str, sections: &[Section]) -> Vec<Vec<Op>> {
         l.hairline(MARGIN_X, y, CONTENT_W);
         l.y += 12.0;
         if section.blocks.is_empty() {
-            let empty = Span { text: "(empty)".into(), italic: true, ..Default::default() };
+            let empty = Span { text: empty.into(), italic: true, ..Default::default() };
             let muted = Decor { color: Some(MUTED), ..Decor::default() };
             l.paragraph(&[empty], MARGIN_X, CONTENT_W, &BODY, &muted, false);
         } else {
@@ -537,9 +537,10 @@ fn layout(fonts: &Fonts, title: &str, sections: &[Section]) -> Vec<Vec<Op>> {
     l.pages
 }
 
-pub fn render_pdf(title: &str, sections: &[Section]) -> Result<Vec<u8>, String> {
+/// `empty` is what a section with nothing in it reads.
+pub fn render_pdf(title: &str, sections: &[Section], empty: &str) -> Result<Vec<u8>, String> {
     let fonts = Fonts::new()?;
-    let pages = layout(&fonts, title, sections);
+    let pages = layout(&fonts, title, sections, empty);
     let mut doc = Document::new();
     doc.set_metadata(Metadata::new().title(title.to_string()).creator("Humla".to_string()));
     let count = pages.len();
@@ -605,7 +606,7 @@ mod tests {
             Section { name: "Summary".into(), blocks: parse_markdown("## Beslutninger\n\n- **Eksport**: ferdig\n\n| A | B |\n|---|---|\n| 1 | 2 |") },
             Section { name: "Transcript".into(), blocks: transcript_turns(&transcript, true) },
         ];
-        let pages = layout(&fonts(), "Ukentlig synk", &sections);
+        let pages = layout(&fonts(), "Ukentlig synk", &sections, "(empty)");
         assert!(pages.len() > 3, "{} pages", pages.len());
         for ops in &pages {
             for op in ops {
@@ -614,7 +615,7 @@ mod tests {
                 }
             }
         }
-        let pdf = render_pdf("Ukentlig synk", &sections).unwrap();
+        let pdf = render_pdf("Ukentlig synk", &sections, "(empty)").unwrap();
         assert!(pdf.starts_with(b"%PDF-"));
     }
 
@@ -635,6 +636,6 @@ mod tests {
             Section { name: "Transcript".into(), blocks: transcript_turns(&transcript, true) },
             Section { name: "Notes".into(), blocks: Vec::new() },
         ];
-        std::fs::write(path, render_pdf("Produktmøte: eksport av notater", &sections).unwrap()).unwrap();
+        std::fs::write(path, render_pdf("Produktmøte: eksport av notater", &sections, "(empty)").unwrap()).unwrap();
     }
 }

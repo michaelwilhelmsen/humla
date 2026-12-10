@@ -7,7 +7,7 @@ import { messages as nb } from "../locales/nb.po";
 import { messages as zhHans } from "../locales/zh-Hans.po";
 import { ipc, type InterfaceLanguage } from "./ipc";
 
-// Mirrors `Locale::tag` in src-tauri/src/interface_language.rs, which decides
+// Mirrors `Locale::tag` in src-tauri/src/interface_language/mod.rs, which decides
 // which of these is in force.
 export const INTERFACE_LOCALES = ["en", "nb", "zh-Hans"] as const;
 export type InterfaceLocale = (typeof INTERFACE_LOCALES)[number];

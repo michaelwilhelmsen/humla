@@ -10,6 +10,7 @@
 //! user-message mapping — so they're unit-testable. The streaming orchestration
 //! (reqwest + emit + remote-id persistence) lives in `commands::chat`.
 
+use crate::interface_language::{errors::ErrorText, Locale};
 use serde::Serialize;
 use serde_json::{json, Value};
 
@@ -253,53 +254,30 @@ pub fn tauri_event_for(server_event: &str) -> Option<&'static str> {
 /// a lapsed subscription points at resubscribing, an exhausted quota at the
 /// chat-capacity add-on. Everything else passes the server's own message
 /// through, falling back to a generic line when it's empty.
-pub fn cloud_chat_error_message(reason: &str, server_message: &str) -> String {
-    match reason {
-        "subscription_lapsed" => {
-            "This workspace needs an active subscription to use Team chat — ask the workspace \
-             owner to resubscribe. (Personal chat stays free.)"
-                .to_string()
-        }
-        "quota_exhausted" => {
-            "This workspace has used its Team chat allowance for the billing period. The \
-             chat-capacity add-on raises the limit."
-                .to_string()
-        }
-        "not_a_member" => "You're not a member of this workspace.".to_string(),
+pub fn cloud_chat_error_message(locale: Locale, reason: &str, server_message: &str) -> String {
+    let text = match reason {
+        "subscription_lapsed" => ErrorText::TeamChatSubscriptionLapsed,
+        "quota_exhausted" => ErrorText::TeamChatQuotaExhausted,
+        "not_a_member" => ErrorText::NotAMember,
         // BYOK-first reasons (issue #76). Distinct from the managed add-on's
         // `quota_exhausted` upsell above. The client renders role-aware copy for
         // these when it has the reason code; these strings are the fallback and
         // the send-rejection text.
-        "chat_not_activated" => {
-            "Workspace chat isn't activated yet — the owner can turn it on in workspace settings."
-                .to_string()
-        }
-        "byok_key_invalid" => {
-            "This workspace's OpenAI key was rejected — the owner can re-enter it in workspace \
-             settings."
-                .to_string()
-        }
-        "byok_provider_quota" => {
-            "This workspace's OpenAI account is out of quota — the owner can check it in workspace \
-             settings."
-                .to_string()
-        }
-        "byok_key_unavailable" => {
-            "Workspace chat is temporarily unavailable — try again shortly.".to_string()
-        }
-        "chat_disabled" | "chat_unavailable" | "index_unavailable" => {
-            "Team chat isn't available on this server.".to_string()
-        }
-        "two_factor_required" => crate::commands::cloud_auth::TWO_FACTOR_REQUIRED.to_string(),
-        _ => {
-            let m = server_message.trim();
-            if m.is_empty() {
-                "Team chat failed — please try again.".to_string()
-            } else {
-                m.to_string()
-            }
-        }
-    }
+        "chat_not_activated" => ErrorText::TeamChatNotActivated,
+        "byok_key_invalid" => ErrorText::TeamChatKeyRejected,
+        "byok_provider_quota" => ErrorText::TeamChatProviderQuota,
+        "byok_key_unavailable" => ErrorText::TeamChatTemporarilyUnavailable,
+        "chat_disabled" | "chat_unavailable" | "index_unavailable" => ErrorText::TeamChatUnavailable,
+        "two_factor_required" => ErrorText::WorkspaceRequiresTwoFactor,
+        _ => return server_message_or(locale, server_message, ErrorText::TeamChatFailed),
+    };
+    text.get(locale).to_string()
+}
+
+/// The server's own words, or `fallback` when it gave none.
+fn server_message_or(locale: Locale, server_message: &str, fallback: ErrorText) -> String {
+    let m = server_message.trim();
+    if m.is_empty() { fallback.get(locale).to_string() } else { m.to_string() }
 }
 
 /// The workspace turn allowance shown in the composer (issue #69). Serialized
@@ -414,30 +392,20 @@ pub fn parse_key_meta(body: &Value) -> ChatKeyMeta {
 /// errors). NEVER includes the submitted key — it maps by reason code, and the
 /// fallback only passes the server's own `error` text (which never carries the
 /// key) or a generic line.
-pub fn chat_key_error_message(reason: &str, server_message: &str) -> String {
-    match reason {
-        "byok_key_invalid" => "OpenAI rejected this key.".to_string(),
-        "byok_validation_unreachable" => {
-            "Couldn't reach OpenAI to validate — try again.".to_string()
-        }
-        "byok_validation_failed" => "Couldn't validate the key — try again.".to_string(),
-        "key_encryption_unconfigured" => {
-            "Server missing its key-encryption secret — contact support.".to_string()
-        }
-        "forbidden" => "Only the workspace owner can manage the chat key.".to_string(),
-        "not_a_member" => "You're not a member of this workspace.".to_string(),
-        "unauthorized" => "Please sign in again.".to_string(),
-        "bad_request" => "That doesn't look like a valid key.".to_string(),
-        "two_factor_required" => crate::commands::cloud_auth::TWO_FACTOR_REQUIRED.to_string(),
-        _ => {
-            let m = server_message.trim();
-            if m.is_empty() {
-                "Couldn't save the key — please try again.".to_string()
-            } else {
-                m.to_string()
-            }
-        }
-    }
+pub fn chat_key_error_message(locale: Locale, reason: &str, server_message: &str) -> String {
+    let text = match reason {
+        "byok_key_invalid" => ErrorText::ChatKeyRejected,
+        "byok_validation_unreachable" => ErrorText::ChatKeyValidationUnreachable,
+        "byok_validation_failed" => ErrorText::ChatKeyValidationFailed,
+        "key_encryption_unconfigured" => ErrorText::ChatKeyServerUnconfigured,
+        "forbidden" => ErrorText::ChatKeyOwnerOnly,
+        "not_a_member" => ErrorText::NotAMember,
+        "unauthorized" => ErrorText::SignInAgain,
+        "bad_request" => ErrorText::ChatKeyMalformed,
+        "two_factor_required" => ErrorText::WorkspaceRequiresTwoFactor,
+        _ => return server_message_or(locale, server_message, ErrorText::ChatKeySaveFailed),
+    };
+    text.get(locale).to_string()
 }
 
 #[cfg(test)]
@@ -523,13 +491,13 @@ mod tests {
 
     #[test]
     fn chat_key_error_message_maps_reasons_without_leaking_the_key() {
-        assert_eq!(chat_key_error_message("byok_key_invalid", ""), "OpenAI rejected this key.");
-        assert!(chat_key_error_message("byok_validation_unreachable", "").contains("reach OpenAI"));
-        assert!(chat_key_error_message("key_encryption_unconfigured", "").contains("contact support"));
-        assert!(chat_key_error_message("forbidden", "").to_lowercase().contains("owner"));
+        assert_eq!(chat_key_error_message(Locale::En, "byok_key_invalid", ""), "OpenAI rejected this key.");
+        assert!(chat_key_error_message(Locale::En, "byok_validation_unreachable", "").contains("reach OpenAI"));
+        assert!(chat_key_error_message(Locale::En, "key_encryption_unconfigured", "").contains("contact support"));
+        assert!(chat_key_error_message(Locale::En, "forbidden", "").to_lowercase().contains("owner"));
         // Unknown reason falls back to the server's own message (never the key).
-        assert_eq!(chat_key_error_message("weird", "server said no"), "server said no");
-        assert!(!chat_key_error_message("weird", "   ").is_empty());
+        assert_eq!(chat_key_error_message(Locale::En, "weird", "server said no"), "server said no");
+        assert!(!chat_key_error_message(Locale::En, "weird", "   ").is_empty());
     }
 
     /// A first-turn request where only the SCOPE is under test — every case below
@@ -866,28 +834,28 @@ mod tests {
 
     #[test]
     fn error_messages_name_the_upgrade_path() {
-        assert!(cloud_chat_error_message("subscription_lapsed", "x").contains("subscription"));
-        let q = cloud_chat_error_message("quota_exhausted", "x");
+        assert!(cloud_chat_error_message(Locale::En, "subscription_lapsed", "x").contains("subscription"));
+        let q = cloud_chat_error_message(Locale::En, "quota_exhausted", "x");
         assert!(q.contains("add-on"), "quota block names the chat add-on: {q}");
-        assert_eq!(cloud_chat_error_message("weird_reason", "raw server text"), "raw server text");
-        assert!(!cloud_chat_error_message("weird_reason", "  ").is_empty());
+        assert_eq!(cloud_chat_error_message(Locale::En, "weird_reason", "raw server text"), "raw server text");
+        assert!(!cloud_chat_error_message(Locale::En, "weird_reason", "  ").is_empty());
     }
 
     /// A workspace that requires two-factor authentication answers its chat and
     /// key routes with 403 `two_factor_required`; both say where to fix it.
     #[test]
     fn a_two_factor_requirement_says_where_to_set_it_up() {
-        let expected = crate::commands::cloud_auth::TWO_FACTOR_REQUIRED;
-        assert_eq!(cloud_chat_error_message("two_factor_required", "x"), expected);
-        assert_eq!(chat_key_error_message("two_factor_required", "x"), expected);
+        let expected = ErrorText::WorkspaceRequiresTwoFactor.get(Locale::En);
+        assert_eq!(cloud_chat_error_message(Locale::En, "two_factor_required", "x"), expected);
+        assert_eq!(chat_key_error_message(Locale::En, "two_factor_required", "x"), expected);
     }
 
     #[test]
     fn byok_reasons_map_to_distinct_messages_not_the_addon_upsell() {
-        let na = cloud_chat_error_message("chat_not_activated", "");
-        let invalid = cloud_chat_error_message("byok_key_invalid", "");
-        let quota = cloud_chat_error_message("byok_provider_quota", "");
-        let unavail = cloud_chat_error_message("byok_key_unavailable", "");
+        let na = cloud_chat_error_message(Locale::En, "chat_not_activated", "");
+        let invalid = cloud_chat_error_message(Locale::En, "byok_key_invalid", "");
+        let quota = cloud_chat_error_message(Locale::En, "byok_provider_quota", "");
+        let unavail = cloud_chat_error_message(Locale::En, "byok_key_unavailable", "");
         // Each is distinct and non-generic.
         for m in [&na, &invalid, &quota, &unavail] {
             assert_ne!(*m, "Team chat failed — please try again.");

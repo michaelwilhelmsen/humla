@@ -9,6 +9,8 @@ use super::DEFAULT_SUMMARY_MODEL;
 use crate::chat::{self, ChatCtx, ChatEvent, Citation, ToolScope};
 use crate::db::{self, ChatTarget, CHAT_TENANT_PERSONAL};
 use crate::embed::{self, EmbeddingAdapter, OLLAMA_EMBED_MODEL, OPENAI_EMBED_MODEL};
+use crate::interface_language::errors::{self, ErrorText};
+use crate::interface_language::{self, Locale};
 use crate::openai;
 use crate::AppState;
 
@@ -454,6 +456,7 @@ fn resolve_scope(
     breadth: &str,
     note: Option<&db::Note>,
     target_folder: Option<&str>,
+    locale: Locale,
 ) -> Result<ToolScope, String> {
     match chat::validate_breadth(breadth)? {
         "all" => Ok(ToolScope::All),
@@ -463,7 +466,7 @@ fn resolve_scope(
                 .filter(|f| !f.is_empty());
             match folder {
                 Some(folder_id) => Ok(ToolScope::Folder(folder_id.to_string())),
-                None => Err("This note isn't in a folder, so \"Folder\" scope isn't available.".into()),
+                None => Err(ErrorText::FolderScopeUnavailable.get(locale).into()),
             }
         }
         // A "note" breadth with no note can only be a corrupt global row.
@@ -473,9 +476,7 @@ fn resolve_scope(
         // everything on the strength of a bad row. Loud, like every other arm.
         _ => match note {
             Some(n) => Ok(ToolScope::Note(n.id.clone())),
-            None => Err(
-                "This conversation has no anchor note, so only \"All notes\" scope applies.".into(),
-            ),
+            None => Err(ErrorText::AllNotesScopeOnly.get(locale).into()),
         },
     }
 }
@@ -547,17 +548,12 @@ fn resolve_chat(
             let think = db::get_setting(conn, "local_llm_think")?
                 .map(|s| s.trim().eq_ignore_ascii_case("true"))
                 .unwrap_or(false);
-            let model = model_setting.ok_or_else(|| {
-                anyhow::anyhow!("No chat model configured — pick one in Settings → Chat.")
-            })?;
+            let model = model_setting.ok_or(ErrorText::NoChatModel)?;
             // Defence in depth: an embedding model (e.g. embeddinggemma, pulled
             // for semantic search) can't do chat — Ollama 400s "does not support
             // chat". The pickers now exclude it, but guard a stale setting too.
             if is_embedding_model(&model) {
-                anyhow::bail!(
-                    "“{model}” is an embedding model and can't chat — pick a chat model in \
-                     Settings → Chat."
-                );
+                anyhow::bail!(errors::embedding_model_cant_chat(interface_language::current(conn), &model));
             }
             let embed = EmbedOverride {
                 base_url: setting("embed_base_url")?,
@@ -566,9 +562,7 @@ fn resolve_chat(
             Ok(ResolvedChat { provider: id, base_url, api_key: None, model, think, embed, policy })
         }
         ProviderId::OpenAi => {
-            let api_key = api_key.filter(|s| !s.is_empty()).ok_or_else(|| {
-                anyhow::anyhow!("OpenAI API key not set — add one in Settings → Chat.")
-            })?;
+            let api_key = api_key.filter(|s| !s.is_empty()).ok_or(ErrorText::OpenAiChatKeyMissing)?;
             // A fresh install may have a key but no explicit model yet; fall
             // back to the default chat-class model rather than erroring. So
             // does a model left behind by another provider — `chat_model` is
@@ -587,9 +581,7 @@ fn resolve_chat(
             })
         }
         ProviderId::Anthropic => {
-            let api_key = api_key.filter(|s| !s.is_empty()).ok_or_else(|| {
-                anyhow::anyhow!("Anthropic API key not set — add one in Settings → Chat.")
-            })?;
+            let api_key = api_key.filter(|s| !s.is_empty()).ok_or(ErrorText::AnthropicChatKeyMissing)?;
             let model = model_setting
                 .filter(|m| suits_provider(m, id))
                 .unwrap_or_else(|| crate::anthropic::DEFAULT_MODEL.to_string());
@@ -848,13 +840,12 @@ fn resolve_existing(
             return Ok(None);
         };
         if c.tenant != tenant || c.scope != target.scope() || c.scope_id != target.scope_id() {
-            return Err(match target {
-                ChatTarget::Note(_) => "That chat session doesn't belong to this note.".into(),
-                ChatTarget::Folder(_) => {
-                    "That chat session doesn't belong to this folder.".to_string()
-                }
-                ChatTarget::Global => "That chat session isn't a library-wide one.".to_string(),
-            });
+            let text = match target {
+                ChatTarget::Note(_) => ErrorText::SessionNotThisNote,
+                ChatTarget::Folder(_) => ErrorText::SessionNotThisFolder,
+                ChatTarget::Global => ErrorText::SessionNotLibraryWide,
+            };
+            return Err(text.get(interface_language::current(conn)).into());
         }
         return Ok(Some(c));
     }
@@ -1023,14 +1014,14 @@ fn pinned_breadth(target: &ChatTarget) -> Option<&'static str> {
 /// Reject a breadth a pinned target may not hold. One owner for the rule, since
 /// both `chat_set_breadth` and `validated_draft` write the same column and would
 /// otherwise be free to disagree about it.
-fn check_pinned_breadth(target: &ChatTarget, breadth: &str) -> Result<(), String> {
+fn check_pinned_breadth(target: &ChatTarget, breadth: &str, locale: Locale) -> Result<(), String> {
     match pinned_breadth(target) {
         Some(pinned) if breadth != pinned => Err(match target {
-            ChatTarget::Folder(_) => {
-                "A folder chat always searches that folder.".to_string()
-            }
-            _ => "A library-wide chat always searches all notes.".to_string(),
-        }),
+            ChatTarget::Folder(_) => ErrorText::FolderChatPinned,
+            _ => ErrorText::LibraryChatPinned,
+        }
+        .get(locale)
+        .into()),
         _ => Ok(()),
     }
 }
@@ -1053,7 +1044,7 @@ fn validated_draft(
 ) -> Result<DraftSettings, String> {
     if let Some(b) = breadth.as_deref() {
         chat::validate_breadth(b)?;
-        check_pinned_breadth(target, b)?;
+        check_pinned_breadth(target, b, interface_language::for_state(state))?;
     }
     // An empty string is "no pin", not a pin on nobody — normalise it away rather
     // than storing it, so the created row reads the same as one that never had one.
@@ -1064,9 +1055,7 @@ fn validated_draft(
             matches!(ChatContext::load(&conn), ChatContext::Personal)
         };
         if personal {
-            return Err(
-                "Filtering by author needs a workspace — in Personal every note is yours.".into()
-            );
+            return Err(ErrorText::AuthorFilterNeedsWorkspace.get(interface_language::for_state(state)).into());
         }
     }
     // No context check for these two: unlike authorship, a Client and a speaker
@@ -1303,7 +1292,7 @@ pub async fn chat_delete_conversation(
             &[("workspace_id", workspace.as_str())],
         )
         .await
-        .map_err(|e| e.message(chat::cloud::cloud_chat_error_message))?;
+        .map_err(|e| e.message(|r, m| chat::cloud::cloud_chat_error_message(interface_language::for_state(&state), r, m)))?;
     }
 
     let conn = state.db.lock();
@@ -1334,9 +1323,10 @@ pub async fn chat_rename_conversation(
         ChatContext::load(&conn)
     };
 
+    let locale = interface_language::for_state(&state);
     let trimmed = title.trim();
     if trimmed.is_empty() {
-        return Err("A conversation needs a name.".into());
+        return Err(ErrorText::ConversationNameEmpty.get(locale).into());
     }
     // Same cap the server applies, so a title written here can't be silently
     // truncated to a different value there. Sliced on a char boundary.
@@ -1347,7 +1337,7 @@ pub async fn chat_rename_conversation(
         resolve_existing(&conn, ctx.tenant(), &target, Some(&conversation_id))?
     };
     let Some(conv) = conv else {
-        return Err("That conversation no longer exists.".into());
+        return Err(ErrorText::ConversationGone.get(locale).into());
     };
 
     // No remote id yet: the local title rides up with the first turn's persist,
@@ -1360,14 +1350,14 @@ pub async fn chat_rename_conversation(
             &body,
         )
         .await
-        .map_err(|e| e.message(chat::cloud::cloud_chat_error_message))?;
+        .map_err(|e| e.message(|r, m| chat::cloud::cloud_chat_error_message(interface_language::for_state(&state), r, m)))?;
     }
 
     let conn = state.db.lock();
     db::rename_conversation(&conn, &conv.id, &capped).map_err(|e| e.to_string())?;
     let updated = db::get_conversation_by_id(&conn, &conv.id)
         .map_err(|e| e.to_string())?
-        .ok_or_else(|| "That conversation no longer exists.".to_string())?;
+        .ok_or_else(|| ErrorText::ConversationGone.get(locale).to_string())?;
     conversation_meta(&conn, &updated)
 }
 
@@ -1390,8 +1380,8 @@ pub fn chat_set_breadth(
     // A note-less target's identity IS its reach, so it holds exactly one breadth
     // and no picker can send another (#82, #110). Reject rather than store a value
     // `effective_breadth` would immediately undo.
-    check_pinned_breadth(&target, &breadth)?;
     let state: State<AppState> = app.state();
+    check_pinned_breadth(&target, &breadth, interface_language::for_state(&state))?;
     let conn = state.db.lock();
     let ctx = ChatContext::load(&conn);
     // A draft has nowhere to store this yet, and must not grow a row to hold it
@@ -1433,7 +1423,7 @@ pub fn chat_set_owner_filter(
         // In Personal every note is the user's own, so a filter could only ever be
         // the identity function or a mistake. The control isn't rendered there;
         // reject rather than store a pin nothing would honour.
-        return Err("Filtering by author needs a workspace — in Personal every note is yours.".into());
+        return Err(ErrorText::AuthorFilterNeedsWorkspace.get(interface_language::current(&conn)).into());
     }
     // Same as breadth: a draft carries its pin in the pane until the first turn
     // creates the row (#120). Especially important here — an invisible row holding
@@ -1750,7 +1740,7 @@ pub async fn chat_key_meta(
         Ok(body) => body,
         // Route absent → "not activated" rather than an error.
         Err(e) if e.is_not_found() => return Ok(chat::cloud::ChatKeyMeta::default()),
-        Err(e) => return Err(e.message(chat::cloud::chat_key_error_message)),
+        Err(e) => return Err(e.message(|r, m| chat::cloud::chat_key_error_message(interface_language::for_state(&state), r, m))),
     };
     Ok(chat::cloud::parse_key_meta(&body))
 }
@@ -1767,7 +1757,7 @@ async fn chat_key_set_inner(
     let body = serde_json::json!({ "workspace_id": workspace_id, "api_key": api_key });
     let meta = super::cloud::cloud_post_json(state, "/api/humla/chat/key", &body)
         .await
-        .map_err(|e| e.message(chat::cloud::chat_key_error_message))?;
+        .map_err(|e| e.message(|r, m| chat::cloud::chat_key_error_message(interface_language::for_state(&state), r, m)))?;
     Ok(chat::cloud::parse_key_meta(&meta))
 }
 
@@ -1795,7 +1785,7 @@ pub async fn chat_key_set_from_keychain(
 ) -> Result<chat::cloud::ChatKeyMeta, String> {
     let state: State<AppState> = app.state();
     let key = super::read_provider_api_key(&state, "openai")?
-        .ok_or("No OpenAI key is stored in Settings → Providers.")?;
+        .ok_or_else(|| ErrorText::NoOpenAiKeyForChat.get(interface_language::for_state(&state)).to_string())?;
     chat_key_set_inner(&state, &workspace_id, &key).await
 }
 
@@ -1813,7 +1803,7 @@ pub async fn chat_key_delete(
         &[("workspace_id", workspace_id.as_str())],
     )
     .await
-    .map_err(|e| e.message(chat::cloud::chat_key_error_message))?;
+    .map_err(|e| e.message(|r, m| chat::cloud::chat_key_error_message(interface_language::for_state(&state), r, m)))?;
     Ok(chat::cloud::parse_key_meta(&body))
 }
 
@@ -1972,7 +1962,7 @@ pub async fn chat_send(
             client: non_empty(&conversation.client_filter),
             speaker: non_empty(&conversation.speaker_filter),
         };
-        let tool_scope = resolve_scope(&breadth, note.as_ref(), target.folder_id())?;
+        let tool_scope = resolve_scope(&breadth, note.as_ref(), target.folder_id(), interface_language::current(&conn))?;
         (grounding, resolved, conversation.id, tool_scope, pins, workspace)
     };
 
@@ -2067,7 +2057,7 @@ pub async fn chat_send(
     match result {
         Ok(()) => Ok(ChatSendResult { conversation_id, truncated: grounding.truncated }),
         Err(e) => {
-            let message = e.to_string();
+            let message = errors::localize(interface_language::for_app(&app), &e);
             let _ = app.emit(
                 "chat_error",
                 ChatErrorPayload {
@@ -2124,7 +2114,7 @@ async fn chat_send_cloud(
         let conn = state.db.lock();
         let ctx = ChatContext::load(&conn);
         let Some(workspace) = ctx.workspace() else {
-            return Err("No workspace selected — switch to a workspace to use Team chat.".into());
+            return Err(ErrorText::NoWorkspaceForTeamChat.get(interface_language::current(&conn)).into());
         };
         // Workspace chat runs on the server's cloud AI, and the anchor note's
         // title goes with the turn, whichever workspace that note is in.
@@ -2215,7 +2205,7 @@ async fn chat_send_cloud(
     let outcome = loop {
         let (base, token) = super::cloud_auth::cloud_session(&state).await?;
         let turn =
-            stream_cloud_turn(&app, &base, &token, &body, &conversation.id, turn_cancel.flag())
+            stream_cloud_turn(&app, &base, &token, &body, &conversation.id, turn_cancel.flag(), interface_language::for_app(&app))
                 .await;
         match turn {
             Ok(t) => {
@@ -2241,7 +2231,7 @@ async fn chat_send_cloud(
     };
 
     if let Some((_, reason, server_msg)) = outcome.preflight {
-        let text = chat::cloud::cloud_chat_error_message(&reason, &server_msg);
+        let text = chat::cloud::cloud_chat_error_message(interface_language::for_app(&app), &reason, &server_msg);
         let _ = app.emit(
             "chat_error",
             ChatErrorPayload {
@@ -2278,6 +2268,7 @@ async fn stream_cloud_turn(
     body: &serde_json::Value,
     local_conversation_id: &str,
     cancel: &chat::CancelFlag,
+    locale: Locale,
 ) -> Result<CloudTurn, String> {
     use futures_util::StreamExt;
     let resp = crate::http::client()
@@ -2286,7 +2277,7 @@ async fn stream_cloud_turn(
         .json(body)
         .send()
         .await
-        .map_err(|e| format!("Couldn't reach Team chat: {e}"))?;
+        .map_err(|e| errors::team_chat_unreachable(locale, &e.to_string()))?;
 
     let status = resp.status();
     if !status.is_success() {
@@ -2719,7 +2710,7 @@ async fn list_conversations_cloud(
         Err(e) if e.is_not_found() => {
             return legacy_workspace_sessions(state, workspace, target).await
         }
-        Err(e) => return Err(e.message(chat::cloud::cloud_chat_error_message)),
+        Err(e) => return Err(e.message(|r, m| chat::cloud::cloud_chat_error_message(interface_language::for_state(&state), r, m))),
     };
 
     let items = val.get("conversations").and_then(|c| c.as_array()).cloned().unwrap_or_default();
@@ -2869,11 +2860,9 @@ async fn new_conversation_cloud(
     {
         Ok(val) => val,
         Err(e) if e.is_not_found() => {
-            return Err("Starting a new Team chat needs a newer server — this workspace's server \
-                        doesn't support multiple chat sessions yet."
-                .into())
+            return Err(ErrorText::TeamChatNeedsNewerServer.get(interface_language::for_state(state)).into())
         }
-        Err(e) => return Err(e.message(chat::cloud::cloud_chat_error_message)),
+        Err(e) => return Err(e.message(|r, m| chat::cloud::cloud_chat_error_message(interface_language::for_state(&state), r, m))),
     };
     cloud_conversation_meta(state, workspace, target, &val)
 }
@@ -2935,16 +2924,16 @@ mod tests {
         let with_folder = note_in_folder(&conn, Some(&folder.id));
         let no_folder = note_in_folder(&conn, None);
 
-        assert!(matches!(resolve_scope("all", Some(&no_folder), None).unwrap(), ToolScope::All));
-        assert!(matches!(resolve_scope("note", Some(&no_folder), None).unwrap(), ToolScope::Note(_)));
-        match resolve_scope("folder", Some(&with_folder), None).unwrap() {
+        assert!(matches!(resolve_scope("all", Some(&no_folder), None, Locale::En).unwrap(), ToolScope::All));
+        assert!(matches!(resolve_scope("note", Some(&no_folder), None, Locale::En).unwrap(), ToolScope::Note(_)));
+        match resolve_scope("folder", Some(&with_folder), None, Locale::En).unwrap() {
             ToolScope::Folder(id) => assert_eq!(id, folder.id),
             other => panic!("expected Folder scope, got {other:?}"),
         }
         // Unknown breadth is loud (issue #58) — the old `_ => Note` clamp is gone.
-        assert!(resolve_scope("everything", Some(&no_folder), None).is_err());
+        assert!(resolve_scope("everything", Some(&no_folder), None, Locale::En).is_err());
         // Folder breadth on a folder-less note errors rather than clamping.
-        assert!(resolve_scope("folder", Some(&no_folder), None).is_err());
+        assert!(resolve_scope("folder", Some(&no_folder), None, Locale::En).is_err());
     }
 
     // ── #93: library-wide (global) scope ────────────────────────────────────
@@ -2953,16 +2942,16 @@ mod tests {
     /// retrieval tools carry it alone (#82: no fallback note is substituted).
     #[test]
     fn resolve_scope_resolves_a_library_wide_turn_without_a_note() {
-        assert!(matches!(resolve_scope("all", None, None).unwrap(), ToolScope::All));
+        assert!(matches!(resolve_scope("all", None, None, Locale::En).unwrap(), ToolScope::All));
         // Every anchor-requiring breadth is LOUD without an anchor rather than
         // widening to the whole library — a corrupt global row must not silently
         // search everything. `heal_and_read_global_breadth` rewrites such rows to
         // "all" before a turn gets here, so these arms are belt-and-suspenders.
         for breadth in ["note", "folder"] {
-            assert!(resolve_scope(breadth, None, None).is_err(), "{breadth} should not widen silently");
+            assert!(resolve_scope(breadth, None, None, Locale::En).is_err(), "{breadth} should not widen silently");
         }
         // Garbage is still loud.
-        assert!(resolve_scope("everything", None, None).is_err());
+        assert!(resolve_scope("everything", None, None, Locale::En).is_err());
     }
 
     /// #93's proof is Rust tests, so the two cloud shapes are asserted directly
@@ -3038,13 +3027,13 @@ mod tests {
         // A Note is the one target with a real choice — that's what the picker is for.
         assert_eq!(pinned_breadth(&ChatTarget::Note("n1".into())), None);
 
-        assert!(check_pinned_breadth(&folder, "folder").is_ok());
+        assert!(check_pinned_breadth(&folder, "folder", Locale::En).is_ok());
         for widened in ["all", "note"] {
-            let err = check_pinned_breadth(&folder, widened).unwrap_err();
+            let err = check_pinned_breadth(&folder, widened, Locale::En).unwrap_err();
             assert!(err.contains("always searches that folder"), "{widened}: {err}");
         }
         for b in ["note", "folder", "all"] {
-            assert!(check_pinned_breadth(&ChatTarget::Note("n1".into()), b).is_ok());
+            assert!(check_pinned_breadth(&ChatTarget::Note("n1".into()), b, Locale::En).is_ok());
         }
     }
 
@@ -3056,7 +3045,7 @@ mod tests {
         let conn = db::open(&dir.path().join("folderscope.sqlite")).unwrap();
         let folder = db::create_folder(&conn, "Team", "").unwrap();
 
-        match resolve_scope("folder", None, Some(&folder.id)).unwrap() {
+        match resolve_scope("folder", None, Some(&folder.id), Locale::En).unwrap() {
             ToolScope::Folder(id) => assert_eq!(id, folder.id),
             other => panic!("expected Folder scope, got {other:?}"),
         }
@@ -3065,7 +3054,7 @@ mod tests {
         // precedence has to be stated somewhere and this is it.
         let elsewhere = db::create_folder(&conn, "Elsewhere", "").unwrap();
         let note = note_in_folder(&conn, Some(&elsewhere.id));
-        match resolve_scope("folder", Some(&note), Some(&folder.id)).unwrap() {
+        match resolve_scope("folder", Some(&note), Some(&folder.id), Locale::En).unwrap() {
             ToolScope::Folder(id) => assert_eq!(id, folder.id),
             other => panic!("expected the target's folder, got {other:?}"),
         }

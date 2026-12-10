@@ -37,7 +37,7 @@ pub fn set_transcribe_config(
     let conn = state.db.lock();
     let policy = org_policy::effective_managed();
     if !validate(&config, &policy, custom_base_url(&conn).as_deref()).is_empty() {
-        return Err(policy.blocked().to_string());
+        return Err(policy.blocked_text(crate::interface_language::current(&conn)));
     }
     db::set_setting(&conn, "transcribe_config", &json).map_err(err)
 }

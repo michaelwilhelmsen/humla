@@ -5,13 +5,14 @@
 //! visible in the errors instead.
 
 use crate::db;
-use anyhow::anyhow;
+use crate::interface_language::errors::{self, ErrorText, UserError};
+use crate::interface_language::Locale;
 
 pub const BASE_URL_SETTING: &str = "custom_base_url";
 pub const SUMMARY_MODEL_SETTING: &str = "custom_model";
 pub const CHAT_MODEL_SETTING: &str = "custom_chat_model";
 
-pub const NO_BASE_URL: &str = "The custom endpoint has no base URL — add one in Settings.";
+pub const NO_BASE_URL: ErrorText = ErrorText::CustomEndpointNoBaseUrl;
 
 fn setting(conn: &rusqlite::Connection, key: &str) -> anyhow::Result<Option<String>> {
     Ok(db::get_setting(conn, key)?
@@ -21,34 +22,27 @@ fn setting(conn: &rusqlite::Connection, key: &str) -> anyhow::Result<Option<Stri
 
 /// The base URL as the user typed it, surrounding whitespace aside.
 pub fn base_url(conn: &rusqlite::Connection) -> anyhow::Result<String> {
-    setting(conn, BASE_URL_SETTING)?.ok_or_else(|| anyhow!(NO_BASE_URL))
+    setting(conn, BASE_URL_SETTING)?.ok_or_else(|| NO_BASE_URL.into())
 }
 
 /// One surface's model on the endpoint, read from that surface's setting.
 pub fn model(conn: &rusqlite::Connection, setting_key: &str) -> anyhow::Result<String> {
     setting(conn, setting_key)?
-        .ok_or_else(|| anyhow!("No model is set for the custom endpoint — type one in Settings."))
+        .ok_or_else(|| ErrorText::CustomEndpointNoModel.into())
 }
 
 /// The error for a non-2xx answer, naming the full URL that was requested.
 /// `sent_key` is whether the request carried a key at all.
 pub fn status_error(status: u16, url: &str, body: &str, sent_key: bool) -> anyhow::Error {
     let hint = match status {
-        401 | 403 if !sent_key => " The endpoint wants an API key, and no API key is saved — add one in Settings.",
-        401 | 403 => " The endpoint refused the API key — check the key in Settings.",
-        404 => {
-            " Nothing answers at that address, or it doesn't know the model — check the base URL \
-             and model in Settings."
-        }
-        429 => " The endpoint is rate limiting or out of quota — try again later.",
-        _ => "",
+        401 | 403 if !sent_key => Some(ErrorText::CustomEndpointWantsKey),
+        401 | 403 => Some(ErrorText::CustomEndpointRefusedKey),
+        404 => Some(ErrorText::CustomEndpointNotFound),
+        429 => Some(ErrorText::CustomEndpointRateLimited),
+        _ => None,
     };
     let body: String = body.trim().chars().take(300).collect();
-    if body.is_empty() {
-        anyhow!("HTTP {status} from {url}.{hint}")
-    } else {
-        anyhow!("HTTP {status} from {url}.{hint} {body}")
-    }
+    UserError::CustomStatus { status, url: url.to_string(), hint, body }.into()
 }
 
 /// The models the endpoint lists, sorted. Only ever a help in filling the model
@@ -83,22 +77,23 @@ pub struct Check {
 /// Settings' Test: the listing and a one-line completion, each reported on its
 /// own. The completion is the summary's own request; it carries no tools, so it
 /// can't show that a model will call chat's.
-pub async fn check(base_url: &str, api_key: Option<&str>, model: Option<&str>) -> Check {
+pub async fn check(base_url: &str, api_key: Option<&str>, model: Option<&str>, locale: Locale) -> Check {
+    let failed = |e: anyhow::Error| Probe { outcome: Outcome::Failed, message: errors::localize_chain(locale, &e) };
     let listing = match list_models(base_url, api_key).await {
-        Ok(ids) => Probe { outcome: Outcome::Ok, message: format!("Lists {} models.", ids.len()) },
-        Err(e) => Probe { outcome: Outcome::Failed, message: format!("{e:#}") },
+        Ok(ids) => Probe { outcome: Outcome::Ok, message: errors::lists_models(locale, ids.len()) },
+        Err(e) => failed(e),
     };
     let completion = match model.map(str::trim).filter(|m| !m.is_empty()) {
         None => Probe {
             outcome: Outcome::Skipped,
-            message: "No model is set, so no completion was asked for.".into(),
+            message: ErrorText::NoModelNoCompletion.get(locale).into(),
         },
         Some(model) => {
             match crate::openai::summarize_custom(base_url, api_key, model, "Reply with OK.", "OK?", |_| {})
                 .await
             {
-                Ok(_) => Probe { outcome: Outcome::Ok, message: format!("{model} answered.") },
-                Err(e) => Probe { outcome: Outcome::Failed, message: format!("{e:#}") },
+                Ok(_) => Probe { outcome: Outcome::Ok, message: errors::model_answered(locale, model) },
+                Err(e) => failed(e),
             }
         }
     };
@@ -121,7 +116,7 @@ mod tests {
         ])
         .await;
         let base = format!("http://127.0.0.1:{port}/v1");
-        let report = check(&base, Some("sk-test"), Some("a-model")).await;
+        let report = check(&base, Some("sk-test"), Some("a-model"), Locale::En).await;
         assert_eq!(report.listing.outcome, Outcome::Ok);
         assert!(report.listing.message.contains('2'), "{}", report.listing.message);
         assert_eq!(report.completion.outcome, Outcome::Ok);
@@ -140,7 +135,7 @@ mod tests {
         ])
         .await;
         let base = format!("http://127.0.0.1:{port}/v1");
-        let report = check(&base, None, Some("a-model")).await;
+        let report = check(&base, None, Some("a-model"), Locale::En).await;
         assert_eq!(report.listing.outcome, Outcome::Failed);
         assert!(report.listing.message.contains(&format!("{base}/models")), "{}", report.listing.message);
         assert_eq!(report.completion.outcome, Outcome::Ok);
@@ -150,7 +145,7 @@ mod tests {
     async fn without_a_model_the_completion_is_skipped_not_failed() {
         let (port, _server) = serve(vec![(200, "application/json", LISTING.into())]).await;
         let base = format!("http://127.0.0.1:{port}/v1");
-        let report = check(&base, None, Some("  ")).await;
+        let report = check(&base, None, Some("  "), Locale::En).await;
         assert_eq!(report.listing.outcome, Outcome::Ok);
         assert_eq!(report.completion.outcome, Outcome::Skipped);
     }

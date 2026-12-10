@@ -4214,6 +4214,7 @@ msgid "Set up two-factor authentication"
 msgstr "设置双重验证"
 
 #: src/components/Sidebar.tsx
+#: src/components/Toaster.tsx
 #: src/pages/settings/SettingsDialog.tsx
 #: src/pages/settings/SettingsLayout.tsx
 msgid "Settings"

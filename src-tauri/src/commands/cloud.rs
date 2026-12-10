@@ -16,6 +16,8 @@
 
 use super::err;
 use crate::db;
+use crate::interface_language::errors::{self, ErrorText};
+use crate::interface_language::{self, Locale};
 use crate::AppState;
 use serde::{Deserialize, Serialize};
 use super::cloud_auth::{ensure_session, Session, TwoFactorStatus, WorkspaceRef};
@@ -187,11 +189,9 @@ pub(crate) fn pin_server_url(conn: &rusqlite::Connection, managed: Option<&str>)
 }
 
 /// Refuse a server other than the one a managed configuration profile sets.
-fn check_configure(managed: Option<&str>, requested: &str) -> Result<(), String> {
+fn check_configure(managed: Option<&str>, requested: &str, locale: Locale) -> Result<(), String> {
     match managed {
-        Some(url) if url != requested => {
-            Err(format!("The server is set by {}.", crate::org_policy::MANAGED_SOURCE))
-        }
+        Some(url) if url != requested => Err(errors::server_is_set_by(locale, crate::org_policy::MANAGED_SOURCE)),
         _ => Ok(()),
     }
 }
@@ -359,7 +359,7 @@ impl CloudReqError {
     /// Render with the caller's error taxonomy: a transport/session failure
     /// passes through verbatim, a server status maps its `{reason, error}` pair
     /// through `map` (e.g. `chat::cloud::cloud_chat_error_message`).
-    pub(crate) fn message(self, map: fn(&str, &str) -> String) -> String {
+    pub(crate) fn message(self, map: impl FnOnce(&str, &str) -> String) -> String {
         match self {
             Self::Unreachable(m) => m,
             Self::Status { reason, server_message, .. } => map(&reason, &server_message),
@@ -756,7 +756,7 @@ pub async fn cloud_billing_checkout(
     workspace_id: String,
     source: Option<String>,
 ) -> Result<String, String> {
-    let (base, session) = ensure_session(&state).await?;
+    let (base, session) = ensure_session(&state).await.map_err(|e| e.text(crate::interface_language::for_state(&state)))?;
     let mut body = serde_json::json!({ "workspace_id": workspace_id });
     // Only send a non-empty source. The server allowlists /^[a-z0-9_]{1,40}$/ and
     // DROPS anything else rather than 400-ing, so a junk value here would fail
@@ -768,14 +768,14 @@ pub async fn cloud_billing_checkout(
     val.get("url")
         .and_then(|v| v.as_str())
         .map(String::from)
-        .ok_or_else(|| "No checkout URL returned.".to_string())
+        .ok_or_else(|| ErrorText::NoCheckoutUrl.get(interface_language::for_state(&state)).to_string())
 }
 
 /// Open the Stripe Customer Portal for a subscribed workspace (manage/cancel).
 /// Returns a hosted portal URL the client opens in the browser.
 #[tauri::command]
 pub async fn cloud_billing_portal(state: State<'_, AppState>, workspace_id: String) -> Result<String, String> {
-    let (base, session) = ensure_session(&state).await?;
+    let (base, session) = ensure_session(&state).await.map_err(|e| e.text(crate::interface_language::for_state(&state)))?;
     let val = authed_post(
         &base,
         &session.token,
@@ -786,13 +786,13 @@ pub async fn cloud_billing_portal(state: State<'_, AppState>, workspace_id: Stri
     val.get("url")
         .and_then(|v| v.as_str())
         .map(String::from)
-        .ok_or_else(|| "No portal URL returned.".to_string())
+        .ok_or_else(|| ErrorText::NoPortalUrl.get(interface_language::for_state(&state)).to_string())
 }
 
 #[tauri::command]
 pub fn cloud_configure(state: State<'_, AppState>, base_url: String) -> Result<(), String> {
     let trimmed = base_url.trim().trim_end_matches('/').to_string();
-    check_configure(crate::org_policy::managed().server_url.as_deref(), &trimmed)?;
+    check_configure(crate::org_policy::managed().server_url.as_deref(), &trimmed, interface_language::for_state(&state))?;
     let moved = {
         let conn = state.db.lock();
         let moved = self::base_url(&conn).is_some_and(|old| old != trimmed);
@@ -821,11 +821,12 @@ pub async fn cloud_signup(
     password: String,
     name: String,
 ) -> Result<CloudStatus, String> {
-    let base = read_base_url(&state).ok_or("Cloud isn't configured — set the server URL first.")?;
+    let locale = interface_language::for_state(&state);
+    let base = read_base_url(&state).ok_or_else(|| ErrorText::CloudNotConfigured.get(locale).to_string())?;
     let email = email.trim();
     let name = name.trim();
     if email.is_empty() || password.is_empty() {
-        return Err("Email and password are required.".into());
+        return Err(ErrorText::EmailAndPasswordRequired.get(locale).into());
     }
 
     let resp = http()
@@ -870,9 +871,9 @@ pub async fn cloud_signup(
 /// already verified). Surfaced in the Account tab when the user is unverified.
 #[tauri::command]
 pub async fn cloud_resend_verification(state: State<'_, AppState>) -> Result<(), String> {
-    let (base, session) = ensure_session(&state).await?;
+    let (base, session) = ensure_session(&state).await.map_err(|e| e.text(crate::interface_language::for_state(&state)))?;
     if session.email.is_empty() {
-        return Err("Not signed in.".into());
+        return Err(ErrorText::NotSignedIn.get(interface_language::for_state(&state)).into());
     }
     let resp = http()
         .post(format!("{base}/api/collections/users/request-verification"))
@@ -898,7 +899,7 @@ pub async fn cloud_request_password_reset(
     email: String,
 ) -> Result<(), String> {
     let base = read_base_url(&state)
-        .ok_or("Cloud isn't configured — set the server URL first.")?;
+        .ok_or_else(|| ErrorText::CloudNotConfigured.get(interface_language::for_state(&state)).to_string())?;
     let resp = http()
         .post(format!("{base}/api/collections/users/request-password-reset"))
         .json(&serde_json::json!({ "email": email.trim() }))
@@ -929,9 +930,9 @@ pub async fn cloud_create_workspace(
 ) -> Result<CloudWorkspace, String> {
     let name = name.trim().to_string();
     if name.is_empty() {
-        return Err("Workspace name cannot be empty".into());
+        return Err(crate::interface_language::errors::ErrorText::WorkspaceNameEmpty.get(crate::interface_language::for_state(&state)).into());
     }
-    let (base, session) = ensure_session(&state).await?;
+    let (base, session) = ensure_session(&state).await.map_err(|e| e.text(crate::interface_language::for_state(&state)))?;
     let body = serde_json::json!({
         "name": name,
         "owner": session.user_id,
@@ -1103,7 +1104,7 @@ pub async fn cloud_add_member(
     workspace_id: String,
     email: String,
 ) -> Result<String, String> {
-    let (base, session) = ensure_session(&state).await?;
+    let (base, session) = ensure_session(&state).await.map_err(|e| e.text(crate::interface_language::for_state(&state)))?;
     let email = email.trim();
 
     let org_workspace = {
@@ -1128,9 +1129,7 @@ pub async fn cloud_add_member(
     {
         Ok(v) => v,
         Err(e) if e.contains("404") => {
-            return Err(format!(
-                "No Humla account found for {email}. Email invites aren't wired up yet — ask them to sign up first."
-            ));
+            return Err(errors::no_account_for(interface_language::for_state(&state), &email));
         }
         Err(e) => return Err(e),
     };
@@ -1181,7 +1180,7 @@ pub async fn cloud_invite_member(
     email: String,
     role: String,
 ) -> Result<String, String> {
-    let (base, session) = ensure_session(&state).await?;
+    let (base, session) = ensure_session(&state).await.map_err(|e| e.text(crate::interface_language::for_state(&state)))?;
     post_invite(&base, &session.token, &workspace_id, &email, &role).await
 }
 
@@ -1191,7 +1190,7 @@ pub async fn cloud_remove_member(
     workspace_id: String,
     user_id: String,
 ) -> Result<(), String> {
-    let (base, session) = ensure_session(&state).await?;
+    let (base, session) = ensure_session(&state).await.map_err(|e| e.text(crate::interface_language::for_state(&state)))?;
     let (mut members, mut admins, mut viewers) =
         fetch_relations(&base, &session.token, &workspace_id).await?;
     members.retain(|m| m != &user_id);
@@ -1218,7 +1217,7 @@ pub async fn cloud_set_member_role(
     user_id: String,
     role: String,
 ) -> Result<(), String> {
-    let (base, session) = ensure_session(&state).await?;
+    let (base, session) = ensure_session(&state).await.map_err(|e| e.text(crate::interface_language::for_state(&state)))?;
     let (members, mut admins, mut viewers) =
         fetch_relations(&base, &session.token, &workspace_id).await?;
     match role.as_str() {
@@ -1267,9 +1266,9 @@ pub async fn cloud_rename_workspace(
 ) -> Result<(), String> {
     let name = name.trim().to_string();
     if name.is_empty() {
-        return Err("Workspace name cannot be empty".into());
+        return Err(crate::interface_language::errors::ErrorText::WorkspaceNameEmpty.get(crate::interface_language::for_state(&state)).into());
     }
-    let (base, session) = ensure_session(&state).await?;
+    let (base, session) = ensure_session(&state).await.map_err(|e| e.text(crate::interface_language::for_state(&state)))?;
     let path = format!("/api/collections/workspaces/records/{workspace_id}");
     authed_patch(&base, &session.token, &path, serde_json::json!({ "name": name })).await?;
     Ok(())
@@ -1285,7 +1284,7 @@ pub async fn cloud_delete_workspace(
     state: State<'_, AppState>,
     workspace_id: String,
 ) -> Result<(), String> {
-    let (base, session) = ensure_session(&state).await?;
+    let (base, session) = ensure_session(&state).await.map_err(|e| e.text(crate::interface_language::for_state(&state)))?;
     let path = format!("/api/collections/workspaces/records/{workspace_id}");
     authed_delete(&base, &session.token, &path).await?;
     clear_roster_cache(&state, &workspace_id); // the cache dies with the workspace (#116)
@@ -1319,7 +1318,7 @@ pub async fn cloud_leave_workspace(
 ) -> Result<(), String> {
     // What was recorded while still a member is reported before leaving.
     crate::org_audit::flush(&state.db, &state.keychain_cache).await;
-    let (base, session) = ensure_session(&state).await?;
+    let (base, session) = ensure_session(&state).await.map_err(|e| e.text(crate::interface_language::for_state(&state)))?;
     let resp = http()
         .post(format!("{base}/api/humla/leave-workspace"))
         .bearer_auth(&session.token)
@@ -1354,7 +1353,7 @@ pub async fn cloud_transfer_workspace(
     workspace_id: String,
     new_owner_id: String,
 ) -> Result<(), String> {
-    let (base, session) = ensure_session(&state).await?;
+    let (base, session) = ensure_session(&state).await.map_err(|e| e.text(crate::interface_language::for_state(&state)))?;
     let resp = http()
         .post(format!("{base}/api/humla/transfer-workspace"))
         .bearer_auth(&session.token)
@@ -1444,7 +1443,7 @@ pub(crate) async fn upload_note_audio(app: &tauri::AppHandle, note_id: &str) -> 
     };
     let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
 
-    let (base, session) = ensure_session(&state).await?;
+    let (base, session) = ensure_session(&state).await.map_err(|e| e.text(crate::interface_language::for_state(&state)))?;
     // The note record syncs asynchronously post-stop; wait for it to exist.
     let mut pb_id = None;
     for _ in 0..20 {
@@ -1499,7 +1498,7 @@ pub(crate) async fn download_note_audio(app: &tauri::AppHandle, note_id: &str) -
         return Ok(true); // already local
     }
     let path = dir.join("playback.wav");
-    let (base, session) = ensure_session(&state).await?;
+    let (base, session) = ensure_session(&state).await.map_err(|e| e.text(crate::interface_language::for_state(&state)))?;
     let Some((pb_id, filename)) = find_note_remote(&base, &session.token, note_id, &workspace).await?
     else {
         return Ok(false);
@@ -1724,7 +1723,7 @@ pub(crate) async fn upload_note_sessions(
         return Ok(());
     }
 
-    let (base, session) = ensure_session(&state).await?;
+    let (base, session) = ensure_session(&state).await.map_err(|e| e.text(crate::interface_language::for_state(&state)))?;
     // A repair pass looks once and leaves; the post-recording pass waits, since
     // it is racing the sync worker that pushes the records it needs.
     let attempts = if missing_only { 1 } else { 20 };
@@ -1822,7 +1821,7 @@ pub(crate) async fn download_note_sessions(app: &tauri::AppHandle, note_id: &str
     if workspace.is_empty() {
         return Ok(false);
     }
-    let (base, session) = ensure_session(&state).await?;
+    let (base, session) = ensure_session(&state).await.map_err(|e| e.text(crate::interface_language::for_state(&state)))?;
     let Some((note_pb, _)) = find_note_remote(&base, &session.token, note_id, &workspace).await?
     else {
         return Ok(false);
@@ -2220,7 +2219,7 @@ pub async fn cloud_note_recording_status(
     if workspace.is_empty() || read_base_url(&state).is_none() {
         return Ok(None);
     }
-    let (base, session) = ensure_session(&state).await?;
+    let (base, session) = ensure_session(&state).await.map_err(|e| e.text(crate::interface_language::for_state(&state)))?;
     let filter = format!("note='{note_id}' && expires > @now");
     let v = authed_get(
         &base,
@@ -2285,12 +2284,12 @@ mod tests {
 
     #[test]
     fn only_the_managed_server_may_be_configured() {
-        assert!(check_configure(None, "https://anything.example").is_ok());
-        assert!(check_configure(None, "").is_ok());
-        assert!(check_configure(Some("https://sync.example.org"), "https://sync.example.org").is_ok());
-        let refused = check_configure(Some("https://sync.example.org"), "").unwrap_err();
+        assert!(check_configure(None, "https://anything.example", Locale::En).is_ok());
+        assert!(check_configure(None, "", Locale::En).is_ok());
+        assert!(check_configure(Some("https://sync.example.org"), "https://sync.example.org", Locale::En).is_ok());
+        let refused = check_configure(Some("https://sync.example.org"), "", Locale::En).unwrap_err();
         assert!(refused.contains("This Mac's configuration"), "{refused}");
-        assert!(check_configure(Some("https://sync.example.org"), "https://sync.humla.team").is_err());
+        assert!(check_configure(Some("https://sync.example.org"), "https://sync.humla.team", Locale::En).is_err());
     }
 
     /// #191 — the mutex exists for contention between members, and a private note
@@ -2490,7 +2489,7 @@ mod tests {
     #[test]
     fn a_workspace_refused_for_two_factor_keeps_its_wording() {
         let refused = pb_failure(reqwest::StatusCode::FORBIDDEN, &serde_json::json!({ "reason": "two_factor_required" }));
-        assert_eq!(refused, super::super::cloud_auth::TWO_FACTOR_REQUIRED);
+        assert_eq!(refused, super::super::cloud_auth::TWO_FACTOR_REQUIRED.to_string());
     }
 
     #[test]

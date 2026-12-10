@@ -5,6 +5,7 @@
 use std::process::Stdio;
 use tauri::AppHandle;
 
+use crate::interface_language::errors::ErrorText;
 use crate::notifications;
 
 #[derive(serde::Serialize, serde::Deserialize, Default)]
@@ -60,15 +61,11 @@ pub(crate) fn system_audio_source(p: &PermissionsStatus) -> SystemAudioSource {
 }
 
 /// What to tell the user when a recording will only capture their microphone.
-pub(crate) fn far_side_warning(p: &PermissionsStatus) -> Option<&'static str> {
+pub(crate) fn far_side_warning(p: &PermissionsStatus) -> Option<ErrorText> {
     match system_audio_source(p) {
         SystemAudioSource::ProcessTap => None,
-        SystemAudioSource::Off => Some(
-            "System audio not allowed — only your microphone will be captured. Allow it in Settings → Permissions for the full meeting transcript.",
-        ),
-        SystemAudioSource::ScreenCaptureKit if p.screen != "granted" => Some(
-            "Screen Recording not granted — only your microphone will be captured. Grant in Settings → Permissions and restart for the full meeting transcript.",
-        ),
+        SystemAudioSource::Off => Some(ErrorText::SystemAudioNotAllowed),
+        SystemAudioSource::ScreenCaptureKit if p.screen != "granted" => Some(ErrorText::ScreenRecordingNotGranted),
         SystemAudioSource::ScreenCaptureKit => None,
     }
 }
@@ -219,9 +216,9 @@ mod tests {
         assert_eq!(far_side_warning(&status("granted", "not_determined")), None);
         assert_eq!(far_side_warning(&status("denied", "granted")), None);
         assert_eq!(far_side_warning(&status("denied", "not_determined")), None);
-        assert!(far_side_warning(&status("denied", "denied")).unwrap().starts_with("System audio"));
-        assert!(far_side_warning(&status("unknown", "denied")).unwrap().starts_with("Screen Recording"));
-        assert!(far_side_warning(&status("denied", "unsupported")).unwrap().starts_with("Screen Recording"));
+        assert_eq!(far_side_warning(&status("denied", "denied")), Some(ErrorText::SystemAudioNotAllowed));
+        assert_eq!(far_side_warning(&status("unknown", "denied")), Some(ErrorText::ScreenRecordingNotGranted));
+        assert_eq!(far_side_warning(&status("denied", "unsupported")), Some(ErrorText::ScreenRecordingNotGranted));
     }
 
     #[test]

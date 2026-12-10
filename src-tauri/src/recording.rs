@@ -1,3 +1,4 @@
+use crate::interface_language::errors::ErrorText;
 use parking_lot::Mutex;
 use serde::Serialize;
 use std::collections::VecDeque;
@@ -687,7 +688,7 @@ impl LiveCapture {
     /// already claimed or a capture is genuinely running. A session left
     /// behind without a running child, or whose reader has gone, is cleared,
     /// and its child is handed back for the caller to stop.
-    pub fn claim_start(&mut self, busy: &'static str) -> Result<Option<Child>, &'static str> {
+    pub fn claim_start(&mut self, busy: ErrorText) -> Result<Option<Child>, ErrorText> {
         if let Some(msg) = self.stop_in_progress() {
             return Err(msg);
         }
@@ -718,7 +719,7 @@ impl LiveCapture {
     /// `None` when the slot is takeable. The invariant it protects: a new
     /// capture can never clear `chunk_log` before the previous stop has
     /// snapshotted it.
-    pub fn stop_in_progress(&self) -> Option<&'static str> {
+    pub fn stop_in_progress(&self) -> Option<ErrorText> {
         match self.stop {
             StopState::None => None,
             StopState::Draining | StopState::Finishing => Some(STOP_IN_PROGRESS),
@@ -741,11 +742,11 @@ impl LiveCapture {
     /// appending live through the drain — so `Draining` is what refuses a new
     /// capture until the post-stop chain releases the slot. Both the live stop
     /// and the import completion path go through here.
-    pub fn begin_stop(&mut self) -> Result<String, &'static str> {
+    pub fn begin_stop(&mut self) -> Result<String, ErrorText> {
         if let Some(msg) = self.stop_in_progress() {
             return Err(msg);
         }
-        let note_id = self.note_id.clone().ok_or("not recording")?;
+        let note_id = self.note_id.clone().ok_or(ErrorText::NotRecording)?;
         self.stop = StopState::Draining;
         Ok(note_id)
     }
@@ -765,8 +766,8 @@ impl StartClaim {
     /// if any, belongs to a stale session and must be stopped by the caller.
     pub fn take(
         slot: &Arc<Mutex<LiveCapture>>,
-        busy: &'static str,
-    ) -> Result<(Self, Option<Child>), &'static str> {
+        busy: ErrorText,
+    ) -> Result<(Self, Option<Child>), ErrorText> {
         let stale = slot.lock().claim_start(busy)?;
         Ok((Self { slot: slot.clone(), held: true }, stale))
     }
@@ -804,8 +805,7 @@ pub enum StopState {
 }
 
 /// Refusal for `recording_start` / `import_audio` while a stop is in progress.
-/// Phrased for the toast the frontend already shows.
-pub const STOP_IN_PROGRESS: &str = "Finishing the previous recording — try again in a moment.";
+pub const STOP_IN_PROGRESS: ErrorText = ErrorText::StopInProgress;
 
 /// Should a chunk that just finished transcribing append to the note live?
 /// True while the capture runs and through the stop drain; false once the
@@ -1187,6 +1187,16 @@ pub struct StreamDeltaPayload {
 pub struct ErrorPayload {
     pub note_id: Option<String>,
     pub message: String,
+    /// The fix is in Settings, so the toast offers a way there.
+    pub settings: bool,
+    /// Something the user should know about rather than a failure.
+    pub notice: bool,
+}
+
+impl ErrorPayload {
+    pub fn new(note_id: Option<String>, message: String) -> Self {
+        ErrorPayload { note_id, message, settings: false, notice: false }
+    }
 }
 
 /// What the capture sidecar measured about its own two streams' timing, sent
@@ -1604,7 +1614,7 @@ mod tests {
         // `chunk_log` before the previous stop has snapshotted it. Both
         // `recording_start` and `import_audio` ask *first* and return before
         // they reset anything, which this stands in for.
-        let take_the_slot = |cap: &mut LiveCapture| -> Result<(), &'static str> {
+        let take_the_slot = |cap: &mut LiveCapture| -> Result<(), ErrorText> {
             if let Some(msg) = cap.stop_in_progress() {
                 return Err(msg);
             }
@@ -1638,7 +1648,7 @@ mod tests {
         assert_eq!(cap.begin_stop(), Err(STOP_IN_PROGRESS), "no second stop");
     }
 
-    const BUSY: &str = "already recording";
+    const BUSY: ErrorText = ErrorText::AlreadyRecording;
 
     fn a_sleeping_child() -> Child {
         tokio::process::Command::new("sleep")
@@ -1722,7 +1732,7 @@ mod tests {
     #[test]
     fn an_empty_slot_has_no_stop_to_begin() {
         let mut cap = LiveCapture::default();
-        assert_eq!(cap.begin_stop(), Err("not recording"));
+        assert_eq!(cap.begin_stop(), Err(ErrorText::NotRecording));
         assert_eq!(cap.stop, StopState::None);
     }
 

@@ -823,12 +823,14 @@ impl EffectivePolicy {
     }
 
     pub(crate) fn blocked(&self) -> anyhow::Error {
-        anyhow::anyhow!(blocked_message(self.local_only_source()))
+        let source = self.local_only_source().unwrap_or(UNKNOWN_SOURCE).to_string();
+        anyhow::Error::new(crate::interface_language::errors::UserError::Blocked { source })
     }
-}
 
-pub(crate) fn blocked_message(source: Option<&str>) -> String {
-    format!("Blocked by {}: processing stays on this Mac.", source.unwrap_or(UNKNOWN_SOURCE))
+    /// [`Self::blocked`] as the UI reads it.
+    pub(crate) fn blocked_text(&self, locale: crate::interface_language::Locale) -> String {
+        crate::interface_language::errors::blocked(locale, self.local_only_source().unwrap_or(UNKNOWN_SOURCE))
+    }
 }
 
 /// The policy for a caller that enforces on notes in `workspace_id`. For a
@@ -872,7 +874,7 @@ pub(crate) fn effective_for_note(conn: &Connection, note_id: &str) -> EffectiveP
     }
 }
 
-const UNKNOWN_SOURCE: &str = "your organisation";
+pub(crate) const UNKNOWN_SOURCE: &str = "your organisation";
 
 /// Refuse unless the policy for notes in `workspace_id` lets their content go
 /// to `id` at `base_url`.

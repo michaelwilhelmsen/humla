@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{Emitter, State};
 
 use super::cloud_auth::{authed_call, CloudError, Verb};
+use crate::interface_language::errors::ErrorText;
 use crate::AppState;
 
 pub(crate) const LIST_PATH: &str = "/api/humla/invites";
@@ -253,17 +254,16 @@ fn gone(reason: &str) -> bool {
     matches!(reason, "not_found" | "invite_expired")
 }
 
-pub(crate) const ACCEPT_TWO_FACTOR: &str =
-    "This department requires two-factor authentication. Set it up in Settings → Account, then accept again.";
-pub(crate) const INVITE_GONE: &str = "This invite is no longer valid.";
+pub(crate) const ACCEPT_TWO_FACTOR: ErrorText = ErrorText::DepartmentRequiresTwoFactor;
+pub(crate) const INVITE_GONE: ErrorText = ErrorText::InviteGone;
 
 /// A failed accept as the user reads it.
 pub(crate) fn accept_error(e: CloudError) -> CloudError {
     if e.reason == "two_factor_required" {
-        return CloudError { reason: e.reason, message: ACCEPT_TWO_FACTOR.into() };
+        return CloudError::fixed(e.reason, ACCEPT_TWO_FACTOR);
     }
     if gone(&e.reason) {
-        return CloudError { reason: e.reason, message: INVITE_GONE.into() };
+        return CloudError::fixed(e.reason, INVITE_GONE);
     }
     e
 }
@@ -274,7 +274,7 @@ pub(crate) fn accepted_workspace(body: &serde_json::Value) -> Result<String, Clo
         .and_then(|v| v.as_str())
         .filter(|id| !id.is_empty())
         .map(String::from)
-        .ok_or_else(|| CloudError::from("The server didn't say which department you joined.".to_string()))
+        .ok_or_else(|| CloudError::from(ErrorText::InviteNoDepartment))
 }
 
 /// Join the invite's department, apply its organisation's policies and switch
@@ -286,21 +286,26 @@ pub async fn cloud_accept_invite(
     state: State<'_, AppState>,
     invite_id: String,
 ) -> Result<String, CloudError> {
-    let val = match authed_call(&state, Verb::Post, ACCEPT_PATH, &invite_body(&invite_id), &[]).await {
-        Ok(val) => val,
-        Err(e) => {
-            if gone(&e.reason) {
-                forget(&app, &invite_id);
+    let locale = crate::interface_language::for_state(&state);
+    async {
+        let val = match authed_call(&state, Verb::Post, ACCEPT_PATH, &invite_body(&invite_id), &[]).await {
+            Ok(val) => val,
+            Err(e) => {
+                if gone(&e.reason) {
+                    forget(&app, &invite_id);
+                }
+                return Err(accept_error(e));
             }
-            return Err(accept_error(e));
-        }
-    };
-    let workspace_id = accepted_workspace(&val)?;
-    forget(&app, &invite_id);
-    let (base, session) = super::cloud_auth::ensure_session(&state).await?;
-    super::org::refresh_org_config(&state.db, &app, &base, &session.token).await;
-    super::cloud::cloud_select_workspace(state, workspace_id.clone())?;
-    Ok(workspace_id)
+        };
+        let workspace_id = accepted_workspace(&val)?;
+        forget(&app, &invite_id);
+        let (base, session) = super::cloud_auth::ensure_session(&state).await.map_err(|e| e.text(crate::interface_language::for_state(&state)))?;
+        super::org::refresh_org_config(&state.db, &app, &base, &session.token).await;
+        super::cloud::cloud_select_workspace(state, workspace_id.clone())?;
+        Ok(workspace_id)
+    }
+    .await
+    .map_err(|e: CloudError| e.localized(locale))
 }
 
 #[tauri::command]
@@ -309,13 +314,18 @@ pub async fn cloud_decline_invite(
     state: State<'_, AppState>,
     invite_id: String,
 ) -> Result<(), CloudError> {
-    match authed_call(&state, Verb::Post, DECLINE_PATH, &invite_body(&invite_id), &[]).await {
-        Ok(_) => {}
-        Err(e) if gone(&e.reason) => {}
-        Err(e) => return Err(e),
+    let locale = crate::interface_language::for_state(&state);
+    async {
+        match authed_call(&state, Verb::Post, DECLINE_PATH, &invite_body(&invite_id), &[]).await {
+            Ok(_) => {}
+            Err(e) if gone(&e.reason) => {}
+            Err(e) => return Err(e),
+        }
+        forget(&app, &invite_id);
+        Ok(())
     }
-    forget(&app, &invite_id);
-    Ok(())
+    .await
+    .map_err(|e: CloudError| e.localized(locale))
 }
 
 /// A department's open invites, for its owner and admins.
@@ -324,19 +334,29 @@ pub async fn cloud_pending_invites(
     state: State<'_, AppState>,
     workspace_id: String,
 ) -> Result<Vec<PendingInvite>, CloudError> {
-    let val = authed_call(&state, Verb::Get, PENDING_PATH, &serde_json::Value::Null, &[("workspace_id", &workspace_id)])
-        .await?;
-    Ok(parse_pending(&val))
+    let locale = crate::interface_language::for_state(&state);
+    async {
+        let val = authed_call(&state, Verb::Get, PENDING_PATH, &serde_json::Value::Null, &[("workspace_id", &workspace_id)])
+            .await?;
+        Ok(parse_pending(&val))
+    }
+    .await
+    .map_err(|e: CloudError| e.localized(locale))
 }
 
 /// Withdraw an open invite. One already gone counts as withdrawn.
 #[tauri::command]
 pub async fn cloud_withdraw_invite(state: State<'_, AppState>, invite_id: String) -> Result<(), CloudError> {
-    match authed_call(&state, Verb::Post, WITHDRAW_PATH, &invite_body(&invite_id), &[]).await {
-        Ok(_) => Ok(()),
-        Err(e) if gone(&e.reason) => Ok(()),
-        Err(e) => Err(e),
+    let locale = crate::interface_language::for_state(&state);
+    async {
+        match authed_call(&state, Verb::Post, WITHDRAW_PATH, &invite_body(&invite_id), &[]).await {
+            Ok(_) => Ok(()),
+            Err(e) if gone(&e.reason) => Ok(()),
+            Err(e) => Err(e),
+        }
     }
+    .await
+    .map_err(|e: CloudError| e.localized(locale))
 }
 
 #[cfg(test)]
@@ -485,7 +505,7 @@ mod tests {
         );
         let shown = accept_error(refused);
         assert_eq!(shown.reason, "two_factor_required");
-        assert_eq!(shown.message, ACCEPT_TWO_FACTOR);
+        assert_eq!(shown.message, ACCEPT_TWO_FACTOR.to_string());
         assert!(!gone(&shown.reason), "the invite is kept");
     }
 
@@ -499,7 +519,7 @@ mod tests {
             );
             let shown = accept_error(refused);
             assert_eq!(shown.reason, reason);
-            assert_eq!(shown.message, INVITE_GONE);
+            assert_eq!(shown.message, INVITE_GONE.to_string());
         }
     }
 

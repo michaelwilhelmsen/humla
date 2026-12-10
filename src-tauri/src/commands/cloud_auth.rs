@@ -9,6 +9,8 @@
 //! signing in itself.
 
 use super::cloud::CloudStatus;
+use crate::interface_language::errors::{self, ErrorText};
+use crate::interface_language::Locale;
 use crate::AppState;
 use serde::{Deserialize, Serialize};
 use parking_lot::Mutex;
@@ -52,20 +54,27 @@ impl StoredAccount {
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum SessionError {
     /// Nothing left to sign in with: the user has to sign in again.
-    SignedOut(String),
+    SignedOut(ErrorText),
     /// The server didn't answer usefully. What the Keychain holds may still work.
     Unreachable(String),
 }
 
-impl From<SessionError> for String {
-    fn from(e: SessionError) -> String {
-        match e {
-            SessionError::SignedOut(m) | SessionError::Unreachable(m) => m,
+impl SessionError {
+    pub(crate) fn text(&self, locale: Locale) -> String {
+        match self {
+            SessionError::SignedOut(t) => t.get(locale).to_string(),
+            SessionError::Unreachable(m) => m.clone(),
         }
     }
 }
 
-const SESSION_ENDED: &str = "Your session has ended. Sign in again.";
+impl From<SessionError> for String {
+    fn from(e: SessionError) -> String {
+        e.text(Locale::En)
+    }
+}
+
+const SESSION_ENDED: ErrorText = ErrorText::SessionEnded;
 
 /// How the server turned down a request to sign in.
 #[derive(Clone, Debug, PartialEq)]
@@ -147,49 +156,87 @@ pub(crate) fn parse_refresh(status: u16, body: &serde_json::Value) -> Result<Ses
 
 /// A failed cloud request as the two-factor UI receives it: `reason` to branch
 /// on (the server's own code, or empty), `message` to show.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Serialize)]
 pub struct CloudError {
     pub reason: String,
     pub message: String,
+    /// The message in each interface language, where Humla wrote it.
+    #[serde(skip)]
+    text: Option<Arc<dyn Fn(Locale) -> String + Send + Sync>>,
+}
+
+impl CloudError {
+    /// An error in Humla's own words, `message` in English until [`Self::localized`].
+    pub(crate) fn new(reason: impl Into<String>, text: impl Fn(Locale) -> String + Send + Sync + 'static) -> Self {
+        Self { reason: reason.into(), message: text(Locale::En), text: Some(Arc::new(text)) }
+    }
+
+    pub(crate) fn fixed(reason: impl Into<String>, text: ErrorText) -> Self {
+        Self::new(reason, move |locale| text.get(locale).to_string())
+    }
+
+    /// The server's own words, which no locale changes.
+    pub(crate) fn raw(reason: impl Into<String>, message: impl Into<String>) -> Self {
+        Self { reason: reason.into(), message: message.into(), text: None }
+    }
+
+    /// For the UI: `message` in `locale`.
+    pub(crate) fn localized(mut self, locale: Locale) -> Self {
+        if let Some(text) = &self.text {
+            self.message = text(locale);
+        }
+        self
+    }
+}
+
+impl std::fmt::Debug for CloudError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("CloudError").field("reason", &self.reason).field("message", &self.message).finish()
+    }
+}
+
+impl PartialEq for CloudError {
+    fn eq(&self, other: &Self) -> bool {
+        self.reason == other.reason && self.message == other.message
+    }
 }
 
 impl From<String> for CloudError {
     fn from(message: String) -> Self {
-        Self { reason: String::new(), message }
+        Self::raw("", message)
+    }
+}
+
+impl From<ErrorText> for CloudError {
+    fn from(text: ErrorText) -> Self {
+        Self::fixed("", text)
     }
 }
 
 impl From<SessionError> for CloudError {
     fn from(e: SessionError) -> Self {
-        String::from(e).into()
+        match e {
+            SessionError::SignedOut(t) => t.into(),
+            SessionError::Unreachable(m) => m.into(),
+        }
     }
 }
 
 /// Also the wording for a workspace route's 403, wherever it surfaces.
-pub(crate) const TWO_FACTOR_REQUIRED: &str =
-    "This workspace requires two-factor authentication. Set it up in Settings → Account.";
-
-fn join_names(names: &[String]) -> String {
-    match names {
-        [] => String::new(),
-        [one] => one.clone(),
-        [init @ .., last] => format!("{} and {last}", init.join(", ")),
-    }
-}
+pub(crate) const TWO_FACTOR_REQUIRED: ErrorText = ErrorText::WorkspaceRequiresTwoFactor;
 
 /// A failed two-factor route (humla-cloud/docs/two-factor.md) as the user reads
 /// it. The server's wording is kept except where its answer carries more than
 /// the wording says: how long a lock lasts, which workspaces stand in the way.
 pub(crate) fn two_factor_error(status: u16, body: &serde_json::Value) -> CloudError {
     let reason = str_field(body, "reason");
-    let message = match reason.as_str() {
+    match reason.as_str() {
         "locked" => match body.get("retry_after").and_then(|v| v.as_u64()) {
             Some(secs) => {
                 let minutes = secs.div_ceil(60).max(1);
-                let unit = if minutes == 1 { "minute" } else { "minutes" };
-                format!("Too many wrong codes. Try again in {minutes} {unit}.")
+                CloudError::new(reason, move |l| errors::too_many_wrong_codes(l, minutes))
             }
-            None => "Too many wrong codes. Try again in a few minutes.".to_string(),
+            None => CloudError::fixed(reason, ErrorText::TooManyWrongCodesLater),
         },
         "required_by_workspace" => {
             let names: Vec<String> = body
@@ -197,31 +244,18 @@ pub(crate) fn two_factor_error(status: u16, body: &serde_json::Value) -> CloudEr
                 .and_then(|w| w.as_array())
                 .map(|a| a.iter().map(|w| str_field(w, "name")).filter(|n| !n.is_empty()).collect())
                 .unwrap_or_default();
-            match names.len() {
-                0 => "A workspace you're in requires two-factor authentication. Leave it before \
-                      turning it off."
-                    .to_string(),
-                1 => format!(
-                    "{} requires two-factor authentication. Leave it before turning it off.",
-                    names[0]
-                ),
-                _ => format!(
-                    "{} require two-factor authentication. Leave them before turning it off.",
-                    join_names(&names)
-                ),
-            }
+            CloudError::new(reason, move |l| errors::workspaces_require_two_factor(l, &names))
         }
-        "two_factor_required" => TWO_FACTOR_REQUIRED.to_string(),
+        "two_factor_required" => CloudError::fixed(reason, TWO_FACTOR_REQUIRED),
         _ => {
             let server = server_message(body);
             if server.trim().is_empty() {
-                format!("Something went wrong ({status}). Try again.")
+                CloudError::new(reason, move |l| errors::something_went_wrong(l, status))
             } else {
-                server
+                CloudError::raw(reason, server)
             }
         }
-    };
-    CloudError { reason, message }
+    }
 }
 
 /// [`two_factor_error`] for a request to `path`. A server without two-factor
@@ -229,10 +263,7 @@ pub(crate) fn two_factor_error(status: u16, body: &serde_json::Value) -> CloudEr
 /// useful in its own words.
 pub(crate) fn route_error(path: &str, status: u16, body: &serde_json::Value) -> CloudError {
     if status == 404 && path.starts_with("/api/humla/2fa/") && str_field(body, "reason").is_empty() {
-        return CloudError {
-            reason: "unsupported".into(),
-            message: "This server doesn't support two-factor authentication.".into(),
-        };
+        return CloudError::fixed("unsupported", ErrorText::TwoFactorUnsupported);
     }
     two_factor_error(status, body)
 }
@@ -251,10 +282,7 @@ pub(crate) fn second_factor(
     if !recovery.is_empty() {
         return Ok(serde_json::json!({ "recovery_code": recovery }));
     }
-    Err(CloudError {
-        reason: "missing_code".into(),
-        message: "Enter the code from your authenticator app.".into(),
-    })
+    Err(CloudError::fixed("missing_code", ErrorText::EnterAuthenticatorCode))
 }
 
 /// A workspace named by id and name only: all a member is told about one that
@@ -363,7 +391,7 @@ pub(crate) async fn renew(
         }
     }
     let Some(password) = account.password.clone() else {
-        return Err(SessionError::SignedOut(SESSION_ENDED.into()));
+        return Err(SessionError::SignedOut(SESSION_ENDED));
     };
     match server.password_login(&account.email, &password).await {
         Ok(PasswordLogin::SignedIn(session)) => {
@@ -372,7 +400,7 @@ pub(crate) async fn renew(
         }
         Ok(PasswordLogin::TwoFactor { .. }) | Err(AuthFailure::Rejected(_)) => {
             account.password = None;
-            Err(SessionError::SignedOut(SESSION_ENDED.into()))
+            Err(SessionError::SignedOut(SESSION_ENDED))
         }
         Err(AuthFailure::Unreachable(e)) => Err(SessionError::Unreachable(e)),
     }
@@ -381,7 +409,7 @@ pub(crate) async fn renew(
 // ---- the process's session --------------------------------------------------
 
 const CRED_ACCOUNT: &str = "cloud_credentials";
-pub(super) const NOT_CONFIGURED: &str = "Cloud isn't configured — set the server URL first.";
+pub(super) const NOT_CONFIGURED: ErrorText = ErrorText::CloudNotConfigured;
 
 static SESSION: LazyLock<Mutex<Option<Session>>> = LazyLock::new(|| Mutex::new(None));
 
@@ -501,7 +529,7 @@ async fn obtain_session_from(
     cache: &crate::keychain::Cache,
 ) -> Result<(String, Session, bool), SessionError> {
     let base = super::cloud::base_url(&db.lock())
-        .ok_or_else(|| SessionError::SignedOut(NOT_CONFIGURED.into()))?;
+        .ok_or(SessionError::SignedOut(NOT_CONFIGURED))?;
     if let Some(session) = cached_session() {
         return Ok((base, session, false));
     }
@@ -510,7 +538,7 @@ async fn obtain_session_from(
         return Ok((base, session, false));
     }
     let Some(mut account) = read_account(cache) else {
-        return Err(SessionError::SignedOut("Not signed in.".into()));
+        return Err(SessionError::SignedOut(ErrorText::NotSignedIn));
     };
     let before = account.clone();
     let renewed = renew(&PocketBase { base: &base }, &mut account).await;
@@ -552,7 +580,8 @@ pub(crate) async fn fresh_session(
 /// (Teams chat, issue #50). A 401 from the endpoint should call
 /// [`forget_session`] and retry once.
 pub(crate) async fn cloud_session(state: &State<'_, AppState>) -> Result<(String, String), String> {
-    let (base, session) = ensure_session(state).await?;
+    let (base, session) =
+        ensure_session(state).await.map_err(|e| e.text(crate::interface_language::for_state(state)))?;
     Ok((base, session.token))
 }
 
@@ -655,7 +684,8 @@ impl AuthServer for PocketBase<'_> {
 }
 
 fn unreachable(e: reqwest::Error) -> CloudError {
-    format!("Couldn't reach the server ({e}).").into()
+    let e = e.to_string();
+    CloudError::new("", move |l| errors::server_unreachable_because(l, &e))
 }
 
 /// Sign in with a route's auth response, and restart sync on its token.
@@ -666,18 +696,16 @@ fn adopt_response(
     password: Option<&str>,
 ) -> Result<(), CloudError> {
     let session = parse_auth_response(body)
-        .ok_or_else(|| CloudError::from("The server sent no session.".to_string()))?;
+        .ok_or_else(|| CloudError::from(ErrorText::ServerSentNoSession))?;
     adopt(state, session, email, password)?;
     state.sync.config_changed();
     Ok(())
 }
 
-fn login_error(failure: AuthFailure) -> String {
+fn login_error(failure: AuthFailure, locale: Locale) -> String {
     match failure {
-        AuthFailure::Rejected(e) => {
-            format!("login failed — check the server URL, email, and password ({e})")
-        }
-        AuthFailure::Unreachable(e) => format!("Couldn't reach the server ({e})."),
+        AuthFailure::Rejected(e) => errors::login_failed(locale, &e),
+        AuthFailure::Unreachable(e) => errors::server_unreachable_because(locale, &e),
     }
 }
 
@@ -699,13 +727,14 @@ pub async fn cloud_login(
     email: String,
     password: String,
 ) -> Result<SignInStep, String> {
-    let base = super::cloud::read_base_url(&state).ok_or(NOT_CONFIGURED)?;
+    let locale = crate::interface_language::for_state(&state);
+    let base = super::cloud::read_base_url(&state).ok_or_else(|| NOT_CONFIGURED.get(locale).to_string())?;
     let email = email.trim();
     match (PocketBase { base: &base }).password_login(email, &password).await {
         Ok(login) => {
             Ok(finish_sign_in(app, state, base, login, email, Some(&password), false).await?)
         }
-        Err(failure) => Err(login_error(failure)),
+        Err(failure) => Err(login_error(failure, locale)),
     }
 }
 
@@ -747,19 +776,15 @@ pub(crate) async fn sign_in_new_account(
     match (PocketBase { base }).password_login(email, password).await {
         Ok(PasswordLogin::SignedIn(session)) => adopt(state, session, email, Some(password)),
         Ok(PasswordLogin::TwoFactor { .. }) => {
-            Err("The new account asked for a code. Sign in from Settings → Account.".into())
+            Err(ErrorText::NewAccountAskedForCode.get(crate::interface_language::for_state(state)).into())
         }
-        Err(failure) => Err(login_error(failure)),
+        Err(failure) => Err(login_error(failure, crate::interface_language::for_state(state))),
     }
 }
 
 fn challenge_expired(microsoft: bool) -> CloudError {
-    let message = if microsoft {
-        "That sign-in has expired. Sign in with Microsoft again."
-    } else {
-        "That sign-in has expired. Enter your password again."
-    };
-    CloudError { reason: "challenge_expired".into(), message: message.into() }
+    let text = if microsoft { ErrorText::SignInExpiredMicrosoft } else { ErrorText::SignInExpiredPassword };
+    CloudError::fixed("challenge_expired", text)
 }
 
 /// Finish a password sign-in that asked for a second factor: the code from the
@@ -771,27 +796,32 @@ pub async fn cloud_verify_two_factor(
     code: Option<String>,
     recovery_code: Option<String>,
 ) -> Result<CloudStatus, CloudError> {
-    let challenge = CHALLENGE.lock().clone().ok_or_else(|| challenge_expired(false))?;
-    let mut body = second_factor(code, recovery_code)?;
-    body["mfaId"] = serde_json::Value::String(challenge.mfa_id.clone());
-    let resp = http()
-        .post(format!("{}/api/humla/2fa/verify", challenge.base))
-        .json(&body)
-        .send()
-        .await
-        .map_err(unreachable)?;
-    let (status, body) = status_and_body(resp).await;
-    if !(200..300).contains(&status) {
-        let failure = two_factor_error(status, &body);
-        if failure.reason == "challenge_expired" {
-            *CHALLENGE.lock() = None;
-            return Err(challenge_expired(challenge.microsoft));
+    let locale = crate::interface_language::for_state(&state);
+    async {
+        let challenge = CHALLENGE.lock().clone().ok_or_else(|| challenge_expired(false))?;
+        let mut body = second_factor(code, recovery_code)?;
+        body["mfaId"] = serde_json::Value::String(challenge.mfa_id.clone());
+        let resp = http()
+            .post(format!("{}/api/humla/2fa/verify", challenge.base))
+            .json(&body)
+            .send()
+            .await
+            .map_err(unreachable)?;
+        let (status, body) = status_and_body(resp).await;
+        if !(200..300).contains(&status) {
+            let failure = two_factor_error(status, &body);
+            if failure.reason == "challenge_expired" {
+                *CHALLENGE.lock() = None;
+                return Err(challenge_expired(challenge.microsoft));
+            }
+            return Err(failure);
         }
-        return Err(failure);
+        adopt_response(&state, &body, &challenge.email, None)?;
+        *CHALLENGE.lock() = None;
+        Ok(super::cloud::cloud_status(app, state).await?)
     }
-    adopt_response(&state, &body, &challenge.email, None)?;
-    *CHALLENGE.lock() = None;
-    Ok(super::cloud::cloud_status(app, state).await?)
+    .await
+    .map_err(|e: CloudError| e.localized(locale))
 }
 
 // ---- managing two-factor authentication -------------------------------------
@@ -832,7 +862,7 @@ pub(crate) async fn authed_call(
             if attempt == 0 {
                 continue;
             }
-            return Err(CloudError { reason: "unauthorized".into(), message: SESSION_ENDED.into() });
+            return Err(CloudError::fixed("unauthorized", SESSION_ENDED));
         }
         if !(200..300).contains(&status) {
             return Err(route_error(path, status, &body));
@@ -874,11 +904,16 @@ pub async fn cloud_two_factor_setup(
     code: Option<String>,
     recovery_code: Option<String>,
 ) -> Result<TwoFactorSetup, CloudError> {
-    let mut body = second_factor(code, recovery_code).unwrap_or_else(|_| serde_json::json!({}));
-    body["password"] = serde_json::Value::String(password);
-    let val = authed_call(&state, Verb::Post, "/api/humla/2fa/setup", &body, &[]).await?;
-    let otpauth_uri = str_field(&val, "otpauth_uri");
-    Ok(TwoFactorSetup { secret: str_field(&val, "secret"), qr: qr_code(&otpauth_uri), otpauth_uri })
+    let locale = crate::interface_language::for_state(&state);
+    async {
+        let mut body = second_factor(code, recovery_code).unwrap_or_else(|_| serde_json::json!({}));
+        body["password"] = serde_json::Value::String(password);
+        let val = authed_call(&state, Verb::Post, "/api/humla/2fa/setup", &body, &[]).await?;
+        let otpauth_uri = str_field(&val, "otpauth_uri");
+        Ok(TwoFactorSetup { secret: str_field(&val, "secret"), qr: qr_code(&otpauth_uri), otpauth_uri })
+    }
+    .await
+    .map_err(|e: CloudError| e.localized(locale))
 }
 
 fn recovery_codes(val: &serde_json::Value) -> Vec<String> {
@@ -895,10 +930,15 @@ pub async fn cloud_two_factor_enable(
     state: State<'_, AppState>,
     code: String,
 ) -> Result<Vec<String>, CloudError> {
-    let body = second_factor(Some(code), None)?;
-    let val = authed_call(&state, Verb::Post, "/api/humla/2fa/enable", &body, &[]).await?;
-    adopt_response(&state, &val, "", None)?;
-    Ok(recovery_codes(val.pointer("/meta/recovery_codes").unwrap_or(&serde_json::Value::Null)))
+    let locale = crate::interface_language::for_state(&state);
+    async {
+        let body = second_factor(Some(code), None)?;
+        let val = authed_call(&state, Verb::Post, "/api/humla/2fa/enable", &body, &[]).await?;
+        adopt_response(&state, &val, "", None)?;
+        Ok(recovery_codes(val.pointer("/meta/recovery_codes").unwrap_or(&serde_json::Value::Null)))
+    }
+    .await
+    .map_err(|e: CloudError| e.localized(locale))
 }
 
 /// Replace the recovery codes; the old ones stop working.
@@ -909,10 +949,15 @@ pub async fn cloud_two_factor_recovery_codes(
     code: Option<String>,
     recovery_code: Option<String>,
 ) -> Result<Vec<String>, CloudError> {
-    let mut body = second_factor(code, recovery_code)?;
-    body["password"] = serde_json::Value::String(password);
-    let val = authed_call(&state, Verb::Post, "/api/humla/2fa/recovery-codes", &body, &[]).await?;
-    Ok(recovery_codes(val.get("recovery_codes").unwrap_or(&serde_json::Value::Null)))
+    let locale = crate::interface_language::for_state(&state);
+    async {
+        let mut body = second_factor(code, recovery_code)?;
+        body["password"] = serde_json::Value::String(password);
+        let val = authed_call(&state, Verb::Post, "/api/humla/2fa/recovery-codes", &body, &[]).await?;
+        Ok(recovery_codes(val.get("recovery_codes").unwrap_or(&serde_json::Value::Null)))
+    }
+    .await
+    .map_err(|e: CloudError| e.localized(locale))
 }
 
 /// Turn two-factor authentication off. Like enabling, it signs out every other
@@ -924,11 +969,15 @@ pub async fn cloud_two_factor_disable(
     code: Option<String>,
     recovery_code: Option<String>,
 ) -> Result<(), CloudError> {
-    let mut body = second_factor(code, recovery_code)?;
-    body["password"] = serde_json::Value::String(password.clone());
-    let val = authed_call(&state, Verb::Post, "/api/humla/2fa/disable", &body, &[]).await?;
-    adopt_response(&state, &val, "", Some(&password))
-
+    let locale = crate::interface_language::for_state(&state);
+    async {
+        let mut body = second_factor(code, recovery_code)?;
+        body["password"] = serde_json::Value::String(password.clone());
+        let val = authed_call(&state, Verb::Post, "/api/humla/2fa/disable", &body, &[]).await?;
+        adopt_response(&state, &val, "", Some(&password))
+    }
+    .await
+    .map_err(|e: CloudError| e.localized(locale))
 }
 
 /// Which members of a workspace have two-factor authentication, by user id.
@@ -938,45 +987,47 @@ pub async fn cloud_two_factor_members(
     state: State<'_, AppState>,
     workspace_id: String,
 ) -> Result<std::collections::HashMap<String, bool>, CloudError> {
-    let val = authed_call(
-        &state,
-        Verb::Get,
-        "/api/humla/2fa/members",
-        &serde_json::Value::Null,
-        &[("workspace_id", workspace_id.as_str())],
-    )
-    .await?;
-    Ok(val
-        .get("members")
-        .and_then(|m| m.as_object())
-        .map(|o| o.iter().map(|(id, on)| (id.clone(), on.as_bool().unwrap_or(false))).collect())
-        .unwrap_or_default())
+    let locale = crate::interface_language::for_state(&state);
+    async {
+        let val = authed_call(
+            &state,
+            Verb::Get,
+            "/api/humla/2fa/members",
+            &serde_json::Value::Null,
+            &[("workspace_id", workspace_id.as_str())],
+        )
+        .await?;
+        Ok(val
+            .get("members")
+            .and_then(|m| m.as_object())
+            .map(|o| o.iter().map(|(id, on)| (id.clone(), on.as_bool().unwrap_or(false))).collect())
+            .unwrap_or_default())
+    }
+    .await
+    .map_err(|e: CloudError| e.localized(locale))
 }
 
 /// The text file the recovery codes are saved as. Refuses anything that isn't a
 /// recovery code, so the command can't write arbitrary text.
-pub(crate) fn recovery_codes_file(codes: &[String]) -> Result<String, String> {
+pub(crate) fn recovery_codes_file(codes: &[String], locale: Locale) -> Result<String, String> {
     let well_formed = |c: &String| {
         (4..=40).contains(&c.len()) && c.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
     };
     if codes.is_empty() || codes.len() > 20 || !codes.iter().all(well_formed) {
-        return Err("Those aren't recovery codes.".into());
+        return Err(ErrorText::NotRecoveryCodes.get(locale).into());
     }
-    Ok(format!(
-        "Humla recovery codes\n\nEach code signs you in once, when you can't use your \
-         authenticator app.\n\n{}\n",
-        codes.join("\n")
-    ))
+    Ok(errors::recovery_codes_file(locale, &codes.join("\n")))
 }
 
 /// Save the recovery codes to a text file the user picked.
 #[tauri::command]
-pub fn cloud_save_recovery_codes(path: String, codes: Vec<String>) -> Result<(), String> {
+pub fn cloud_save_recovery_codes(state: State<'_, AppState>, path: String, codes: Vec<String>) -> Result<(), String> {
+    let locale = crate::interface_language::for_state(&state);
     if !path.ends_with(".txt") {
-        return Err("Recovery codes are saved as a .txt file.".into());
+        return Err(ErrorText::RecoveryCodesTxt.get(locale).into());
     }
-    std::fs::write(&path, recovery_codes_file(&codes)?)
-        .map_err(|e| format!("Couldn't save the recovery codes: {e}"))
+    std::fs::write(&path, recovery_codes_file(&codes, locale)?)
+        .map_err(|e| errors::recovery_codes_not_saved(locale, &e.to_string()))
 }
 
 /// Require two-factor authentication of every member. The server refuses unless
@@ -987,10 +1038,15 @@ pub async fn cloud_set_workspace_require_2fa(
     workspace_id: String,
     require: bool,
 ) -> Result<(), CloudError> {
-    let path = format!("/api/collections/workspaces/records/{workspace_id}");
-    authed_call(&state, Verb::Patch, &path, &serde_json::json!({ "require_2fa": require }), &[])
-        .await?;
-    Ok(())
+    let locale = crate::interface_language::for_state(&state);
+    async {
+        let path = format!("/api/collections/workspaces/records/{workspace_id}");
+        authed_call(&state, Verb::Patch, &path, &serde_json::json!({ "require_2fa": require }), &[])
+            .await?;
+        Ok(())
+    }
+    .await
+    .map_err(|e: CloudError| e.localized(locale))
 }
 
 #[cfg(test)]
@@ -1190,6 +1246,17 @@ mod tests {
         ));
     }
 
+    #[test]
+    fn humla_s_own_words_follow_the_interface_language_and_the_server_s_do_not() {
+        let locked = two_factor_error(429, &serde_json::json!({ "reason": "locked", "retry_after": 120 }));
+        assert_eq!(locked.message, "Too many wrong codes. Try again in 2 minutes.");
+        let nb = locked.localized(Locale::Nb);
+        assert_eq!(nb.reason, "locked");
+        assert!(nb.message.contains('2') && !nb.message.contains("Try again"), "{}", nb.message);
+        let server = serde_json::json!({ "message": "That code isn't right.", "reason": "invalid_code" });
+        assert_eq!(two_factor_error(400, &server).localized(Locale::ZhHans).message, "That code isn't right.");
+    }
+
     /// The reason survives for the UI to branch on (challenge_expired sends the
     /// sign-in back to the password); the message is what the user reads.
     #[test]
@@ -1197,7 +1264,7 @@ mod tests {
         let wrong = serde_json::json!({ "message": "That code isn't right.", "reason": "invalid_code" });
         assert_eq!(
             two_factor_error(400, &wrong),
-            CloudError { reason: "invalid_code".into(), message: "That code isn't right.".into() }
+            CloudError::raw("invalid_code", "That code isn't right.")
         );
 
         let locked = |secs: u64| {
@@ -1299,11 +1366,11 @@ mod tests {
     /// recovery code can be written through it.
     #[test]
     fn recovery_codes_are_saved_as_a_note_with_the_codes_and_nothing_else() {
-        let file = recovery_codes_file(&["ABCDE-12345".into(), "FGHIJ-67890".into()]).unwrap();
+        let file = recovery_codes_file(&["ABCDE-12345".into(), "FGHIJ-67890".into()], Locale::En).unwrap();
         assert!(file.starts_with("Humla recovery codes\n"));
         assert!(file.ends_with("\nABCDE-12345\nFGHIJ-67890\n"));
-        assert!(recovery_codes_file(&["#!/bin/sh".into()]).is_err());
-        assert!(recovery_codes_file(&[]).is_err());
+        assert!(recovery_codes_file(&["#!/bin/sh".into()], Locale::En).is_err());
+        assert!(recovery_codes_file(&[], Locale::En).is_err());
     }
 
     /// ISO/IEC 18004: every symbol starts with a 7×7 finder pattern, whose top

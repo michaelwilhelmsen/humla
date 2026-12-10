@@ -127,7 +127,9 @@ pub async fn provider_key_test(
     let id = canonical_provider_id(&provider)
         .ok_or_else(|| format!("unknown provider: {provider}"))?;
     let key = read_provider_api_key(&state, id)?
-        .ok_or_else(|| "No API key stored".to_string())?;
+        .ok_or_else(|| {
+            crate::interface_language::errors::ErrorText::NoApiKeyStored.get(crate::interface_language::for_state(&state)).to_string()
+        })?;
 
     let test = ProviderId::parse(id)
         .and_then(|p| p.spec().key_test)
@@ -146,7 +148,8 @@ pub async fn provider_key_test(
     }
     let body = r.text().await.unwrap_or_default();
     let error = if id == "anthropic" {
-        crate::anthropic::readable_error(status.as_u16(), &body)
+        let locale = crate::interface_language::for_state(&state);
+        crate::interface_language::errors::localize(locale, &crate::anthropic::readable_error(status.as_u16(), &body))
     } else {
         body.chars().take(300).collect()
     };
@@ -161,10 +164,11 @@ pub async fn custom_endpoint_test(
     state: State<'_, AppState>,
     model: Option<String>,
 ) -> Result<crate::custom_endpoint::Check, String> {
+    let locale = crate::interface_language::for_state(&state);
     let base_url = {
         let conn = state.db.lock();
-        crate::custom_endpoint::base_url(&conn).map_err(err)?
+        crate::custom_endpoint::base_url(&conn).map_err(super::user_err(locale))?
     };
     let key = read_provider_api_key(&state, "custom")?;
-    Ok(crate::custom_endpoint::check(&base_url, key.as_deref(), model.as_deref()).await)
+    Ok(crate::custom_endpoint::check(&base_url, key.as_deref(), model.as_deref(), locale).await)
 }

@@ -1136,7 +1136,8 @@ export type RecordingStatus = {
   index?: number;
   count?: number;
 };
-export type RecordingError = { noteId: string | null; message: string };
+// `settings`: the fix is in Settings. `notice`: news rather than a failure.
+export type RecordingError = { noteId: string | null; message: string; settings: boolean; notice: boolean };
 export type SummaryStatus = { noteId: string; active: boolean };
 // A title call is in flight for this note (#90). Brackets the model call only,
 // so it never fires for a note the backend declines to title.

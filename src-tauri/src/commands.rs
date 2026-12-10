@@ -168,6 +168,11 @@ fn check_llm_endpoint(
 }
 fn err<E: std::fmt::Display>(e: E) -> String { e.to_string() }
 
+/// An error from below the command boundary as the UI shows it, in `locale`.
+pub(crate) fn user_err(locale: crate::interface_language::Locale) -> impl Fn(anyhow::Error) -> String {
+    move |e| crate::interface_language::errors::localize(locale, &e)
+}
+
 /// A channel one chain's progress goes on.
 #[cfg(test)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -411,10 +416,19 @@ fn emit_diarize_status(app: &AppHandle, note_id: &str, active: bool) {
 }
 
 fn emit_error(app: &AppHandle, note_id: Option<&str>, message: &str) {
-    let _ = app.emit("recording_error", ErrorPayload {
-        note_id: note_id.map(|s| s.to_string()),
-        message: message.to_string(),
-    });
+    let _ = app.emit("recording_error", ErrorPayload::new(note_id.map(|s| s.to_string()), message.to_string()));
+}
+
+/// [`emit_error`] for an error fixed in Settings.
+fn emit_settings_error(app: &AppHandle, note_id: Option<&str>, message: &str) {
+    let payload = ErrorPayload { settings: true, ..ErrorPayload::new(note_id.map(|s| s.to_string()), message.to_string()) };
+    let _ = app.emit("recording_error", payload);
+}
+
+/// A heads-up on the error channel, which the UI shows as a notice.
+fn emit_notice(app: &AppHandle, note_id: Option<&str>, message: &str) {
+    let payload = ErrorPayload { notice: true, ..ErrorPayload::new(note_id.map(|s| s.to_string()), message.to_string()) };
+    let _ = app.emit("recording_error", payload);
 }
 
 /// Tell the sync observer a note changed via a backend-driven write — recording

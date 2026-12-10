@@ -1,4 +1,5 @@
 use anyhow::{anyhow, Result};
+use crate::interface_language::{self, errors, Locale};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
@@ -336,7 +337,7 @@ pub async fn recheck(app: &AppHandle, engine: Engine) -> Result<()> {
             withdraw_warm_markers(&models.join(NEMOTRON_MODELS_DIR));
         }
     }
-    outcome.map_err(|e| anyhow!("{}", step.failure(&e.to_string())))
+    outcome.map_err(|e| anyhow!("{}", step.failure(interface_language::for_app(app), &e.to_string())))
 }
 
 /// The toast for a run that fell back from `failed` to `used`.
@@ -770,10 +771,10 @@ impl DownloadStep {
         }
     }
 
-    fn failure(self, reason: &str) -> String {
+    fn failure(self, locale: Locale, reason: &str) -> String {
         match self {
-            Self::Fetch => format!("The download didn’t finish: {reason}"),
-            Self::Prepare => format!("Preparing the model for this Mac failed: {reason}"),
+            Self::Fetch => errors::model_download_failed(locale, reason),
+            Self::Prepare => errors::model_prepare_failed(locale, reason),
         }
     }
 }
@@ -799,7 +800,7 @@ pub async fn download(app: &AppHandle, engine: Engine) -> Result<()> {
     }
     let mut step = DownloadStep::Fetch;
     let outcome = run_download(app, engine, &mut step).await;
-    outcome.map_err(|e| anyhow!("{}", step.failure(&e.to_string())))
+    outcome.map_err(|e| anyhow!("{}", step.failure(interface_language::for_app(app), &e.to_string())))
 }
 
 /// Two sidecars fetching one model would write the same files.
@@ -1176,11 +1177,12 @@ mod tests {
     #[test]
     fn a_download_failure_is_worded_by_its_step() {
         assert_eq!(
-            DownloadStep::Fetch.failure("The Internet connection appears to be offline."),
+            DownloadStep::Fetch.failure(Locale::En, "The Internet connection appears to be offline."),
             "The download didn’t finish: The Internet connection appears to be offline."
         );
         assert_eq!(
             DownloadStep::Prepare.failure(
+                Locale::En,
                 "Output backing for feature named 'speaker_preds' is not compatible with the model's output feature description."
             ),
             "Preparing the model for this Mac failed: Output backing for feature named 'speaker_preds' is not compatible with the model's output feature description."

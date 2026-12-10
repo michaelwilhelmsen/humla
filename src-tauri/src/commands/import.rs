@@ -60,15 +60,17 @@ pub async fn import_audio(
     language: String,
     expected_speakers: Option<i64>,
 ) -> Result<db::Note, String> {
+    let locale = crate::interface_language::for_state(&state);
     let source_path = PathBuf::from(&path);
     if !source_path.exists() {
-        return Err(format!("File not found: {path}"));
+        return Err(crate::interface_language::errors::file_not_found(locale, &path));
     }
 
     // Import and live recording share the one capture slot, claimed the same
     // way `recording_start` claims it.
     let (claim, stale_child) =
-        StartClaim::take(&state.recording, "already recording or importing")?;
+        StartClaim::take(&state.recording, crate::interface_language::errors::ErrorText::AlreadyRecordingOrImporting)
+            .map_err(|e| e.get(locale).to_string())?;
     if let Some(c) = stale_child {
         stop_stale_child(c).await;
     }
@@ -161,10 +163,10 @@ pub async fn import_audio(
                 if trimmed.is_empty() { continue; }
                 eprintln!("audio-capture(import) stderr: {trimmed}");
                 if let Some(msg) = trimmed.strip_prefix("humla-error: ") {
-                    let _ = app_err.emit("recording_error", ErrorPayload {
-                        note_id: Some(note_id_err.clone()),
-                        message: format!("audio-capture: {msg}"),
-                    });
+                    let _ = app_err.emit(
+                        "recording_error",
+                        ErrorPayload::new(Some(note_id_err.clone()), format!("audio-capture: {msg}")),
+                    );
                 }
             }
         });

@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
 import { emit } from "@tauri-apps/api/event";
-import rust from "../../src-tauri/src/interface_language.rs?raw";
+import rust from "../../src-tauri/src/interface_language/mod.rs?raw";
 import { INTERFACE_LOCALES, activateLocale, useLocaleBoot, useLocaleStore } from "./locale";
 import { mockTauri } from "../test/tauri";
 

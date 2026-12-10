@@ -20,6 +20,7 @@ use crate::recording::{
     CaptureSink, ChunkRecord, ChunkSource, ErrorPayload, Inflight, ReplayProgress, ReplayTakeTimings,
     ReplayTimings, SidecarEvent, SinkMode, TakeWork,
 };
+use crate::interface_language::errors::{self, ErrorText};
 use crate::{db, sessions, AppState};
 use std::process::Stdio;
 use std::sync::Arc;
@@ -68,14 +69,15 @@ pub async fn transcribe_note(
     // same transcript from the same timelines, and two writers would race for
     // it. A recording on a different note is explicitly fine — not blocking
     // that is the whole reason this path avoids the capture slot.
+    let locale = crate::interface_language::for_state(&state);
     {
         let s = state.recording.lock();
         if s.note_id.as_deref() == Some(&note_id) {
-            return Err("This note is recording — stop the recording first.".into());
+            return Err(ErrorText::NoteIsRecording.get(locale).into());
         }
     }
     if replay_owed(&note_id) || !state.transcribing.lock().insert(note_id.clone()) {
-        return Err("Already transcribing this note.".into());
+        return Err(ErrorText::AlreadyTranscribing.get(locale).into());
     }
     // After joining `transcribing`, so a retention sweep can't purge the note
     // between this check and the replay.
@@ -429,6 +431,7 @@ async fn transcribe_take_sources(app: &AppHandle, note_id: &str, takes: Vec<Take
 
     let mut transcribed_chunks: Vec<ChunkRecord> = Vec::new();
     let mut failures: Vec<String> = Vec::new();
+    let locale = crate::interface_language::for_app(app);
     // Set when a take fails hard enough to abandon the rest of the run. Held
     // rather than returned so the tail below still runs for the takes that did
     // land — see the loop.
@@ -487,12 +490,9 @@ async fn transcribe_take_sources(app: &AppHandle, note_id: &str, takes: Vec<Take
             if pending_take_step(pending.is_some(), true) == PendingStep::Discard {
                 // Never in the manifest, and nothing of it to keep.
                 discard_empty_take(app, note_id, &entry.id).await;
-                failures.push("The recording produced no text.".to_string());
+                failures.push(ErrorText::RecordingProducedNoText.get(locale).to_string());
             } else {
-                failures.push(format!(
-                    "Recording {} produced no text. Its audio is still saved — try again.",
-                    entry.index
-                ));
+                failures.push(errors::take_produced_no_text(locale, entry.index));
             }
             continue;
         }
@@ -554,7 +554,7 @@ async fn transcribe_take_sources(app: &AppHandle, note_id: &str, takes: Vec<Take
                 // Nothing of it reached the transcript, so it leaves no row.
                 forget_pending_take(app, note_id, &entry.id).await;
             }
-            fatal = Some(format!("Recording {} failed to transcribe: {e}", entry.index));
+            fatal = Some(errors::take_failed(locale, entry.index, &errors::localize(locale, &e)));
             break;
         }
         record_transcribed_take(app, note_id, &entry.id).await;
@@ -827,10 +827,10 @@ async fn replay_retained_stream(
                 }
                 eprintln!("audio-capture(replay) stderr: {trimmed}");
                 if let Some(msg) = trimmed.strip_prefix("humla-error: ") {
-                    let _ = app_err.emit("recording_error", ErrorPayload {
-                        note_id: Some(note_id_err.clone()),
-                        message: format!("audio-capture: {msg}"),
-                    });
+                    let _ = app_err.emit(
+                        "recording_error",
+                        ErrorPayload::new(Some(note_id_err.clone()), format!("audio-capture: {msg}")),
+                    );
                 }
             }
         });

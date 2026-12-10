@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 
 use copilot_sdk::Client;
 
+use crate::interface_language::errors::ErrorText;
 use crate::keychain;
 
 pub use session::Runtime;
@@ -20,8 +21,8 @@ pub const CREDENTIALS_ACCOUNT: &str = "copilot_credentials";
 /// Used when no model is chosen: Copilot picks one the account may use.
 pub const DEFAULT_MODEL: &str = "auto";
 
-pub const SIGNED_OUT: &str = "GitHub Copilot is signed out. Sign in in Settings.";
-pub const NO_CLI: &str = "The Copilot CLI isn't installed. Download it in Settings.";
+pub const SIGNED_OUT: ErrorText = ErrorText::CopilotSignedOut;
+pub const NO_CLI: ErrorText = ErrorText::CopilotCliMissing;
 
 pub fn read_credentials(cache: &keychain::Cache) -> Result<Option<auth::Credentials>, String> {
     Ok(keychain::read(cache, CREDENTIALS_ACCOUNT)?.and_then(|json| serde_json::from_str(&json).ok()))
@@ -50,7 +51,7 @@ impl Runtime {
         }
         match result {
             Ok(token) => Ok(token),
-            Err(auth::TokenError::SignedOut) => anyhow::bail!(SIGNED_OUT),
+            Err(auth::TokenError::SignedOut) => Err(SIGNED_OUT.into()),
             Err(auth::TokenError::Unreachable(e)) => anyhow::bail!("{e}"),
         }
     }
@@ -72,7 +73,7 @@ impl Runtime {
     /// A running client signed in as the user.
     pub async fn ready_client(&self, cache: &keychain::Cache, app_data: &Path) -> anyhow::Result<Client> {
         let token = self.token(cache).await?;
-        let cli = self.cli(app_data).await.ok_or_else(|| anyhow::anyhow!(NO_CLI))?;
+        let cli = self.cli(app_data).await.ok_or_else(|| anyhow::Error::from(NO_CLI))?;
         self.client(&cli, &token).await
     }
 }
@@ -88,7 +89,7 @@ mod tests {
         let wrong = || anyhow::Error::new(session::WrongProtocol("version mismatch".into()));
         assert!(should_replace_cli(&wrong(), Some(own), pinned));
         assert!(!should_replace_cli(&wrong(), Some(pinned), pinned), "the download itself is never replaced");
-        assert!(!should_replace_cli(&anyhow::anyhow!(SIGNED_OUT), Some(own), pinned));
+        assert!(!should_replace_cli(&anyhow::Error::from(SIGNED_OUT), Some(own), pinned));
         assert!(!should_replace_cli(&anyhow::anyhow!("startup timeout"), Some(own), pinned));
     }
 }
