@@ -9,6 +9,8 @@ use super::DEFAULT_SUMMARY_MODEL;
 use crate::chat::{self, ChatCtx, ChatEvent, Citation, ToolScope};
 use crate::db::{self, ChatTarget, CHAT_TENANT_PERSONAL};
 use crate::embed::{self, EmbeddingAdapter, OLLAMA_EMBED_MODEL, OPENAI_EMBED_MODEL};
+use crate::interface_language::errors::{self, ErrorText, SettingsPath, UserError};
+use crate::interface_language::{self, Locale};
 use crate::openai;
 use crate::AppState;
 
@@ -74,7 +76,7 @@ fn chat_provider_id(
         .unwrap_or_else(|| "openai".into());
     let id = ProviderId::parse(&provider)
         .filter(|p| p.capabilities().chat)
-        .ok_or_else(|| anyhow::anyhow!("unknown chat provider “{provider}” — pick one in Settings → Chat."))?;
+        .ok_or_else(|| UserError::UnknownProvider { provider: provider.clone(), path: SettingsPath::Chat })?;
     let policy = super::check_llm_endpoint(conn, None, id)?;
     Ok((id, policy))
 }
@@ -224,7 +226,7 @@ pub fn chat_unembedded_note_count(state: State<AppState>) -> Result<usize, Strin
     let conn = state.db.lock();
     let Ok(resolved) = resolve_chat(&conn, key) else { return Ok(0) };
     let Some(cfg) = resolve_embed(&resolved) else { return Ok(0) };
-    notes_to_embed(&conn, &cfg.model, EmbedTarget::of(&resolved, &cfg)).map(|ids| ids.len()).map_err(super::err)
+    notes_to_embed(&conn, &cfg.model, EmbedTarget::of(&resolved, &cfg)).map(|ids| ids.len()).map_err(super::conn_command_err(&conn))
 }
 
 /// The notes missing vectors under `model` that the policy lets go to `to`.
@@ -244,7 +246,7 @@ pub async fn chat_embed_missing(app: AppHandle) -> Result<usize, String> {
         let conn = state.db.lock();
         let Ok(resolved) = resolve_chat(&conn, key) else { return Ok(0) };
         let Some(cfg) = resolve_embed(&resolved) else { return Ok(0) };
-        notes_to_embed(&conn, &cfg.model, EmbedTarget::of(&resolved, &cfg)).map_err(super::err)?.len()
+        notes_to_embed(&conn, &cfg.model, EmbedTarget::of(&resolved, &cfg)).map_err(super::conn_command_err(&conn))?.len()
     };
     embed_backfill(app).await;
     Ok(before)
@@ -260,7 +262,7 @@ pub async fn chat_embed_missing(app: AppHandle) -> Result<usize, String> {
 #[tauri::command]
 pub fn chat_stale_note_count(state: State<AppState>) -> Result<usize, String> {
     let conn = state.db.lock();
-    db::notes_with_stale_chunks(&conn).map_err(super::err)
+    db::notes_with_stale_chunks(&conn).map_err(super::conn_command_err(&conn))
 }
 
 /// Rebuild the retrieval index for the WHOLE library (issue #104).
@@ -295,7 +297,7 @@ pub async fn chat_rebuild_index(app: AppHandle) -> Result<usize, String> {
     };
     let rebuilt = tauri::async_runtime::spawn_blocking(move || {
         let mut conn = db.lock();
-        let ids = db::live_note_ids(&conn).map_err(super::err)?;
+        let ids = db::live_note_ids(&conn).map_err(super::conn_command_err(&conn))?;
         // `bump` hands the connection to any command waiting on it after each
         // note; without it a large library would stall every one of them until
         // the rebuild finishes.
@@ -348,7 +350,7 @@ fn heal_and_read_breadth(
 ) -> Result<String, String> {
     let breadth = chat::validate_breadth(stored)?;
     if breadth == "folder" && !note_has_folder(note) {
-        db::set_conversation_breadth(conn, conversation_id, "note").map_err(|e| e.to_string())?;
+        db::set_conversation_breadth(conn, conversation_id, "note").map_err(crate::commands::conn_command_err(conn))?;
         return Ok("note".into());
     }
     Ok(breadth.to_string())
@@ -370,7 +372,7 @@ fn heal_and_read_pinned_breadth(
     pinned: &'static str,
 ) -> Result<String, String> {
     if chat::validate_breadth(stored)? != pinned {
-        db::set_conversation_breadth(conn, conversation_id, pinned).map_err(|e| e.to_string())?;
+        db::set_conversation_breadth(conn, conversation_id, pinned).map_err(crate::commands::conn_command_err(conn))?;
     }
     Ok(pinned.into())
 }
@@ -405,16 +407,27 @@ fn anchor_note(
     target: &ChatTarget,
 ) -> Result<Option<db::Note>, String> {
     match target.note_id() {
-        Some(id) => db::get_note(conn, id).map(Some).map_err(|e| e.to_string()),
+        Some(id) => db::get_note(conn, id).map(Some).map_err(crate::commands::conn_command_err(conn)),
         None => Ok(None),
     }
+}
+
+/// A workspace chat route's failure as the command returns it.
+fn cloud_chat_err(state: &AppState) -> impl FnOnce(super::cloud::CloudReqError) -> String + '_ {
+    move |e| e.message(|r, m| chat::cloud::cloud_chat_error_message(interface_language::for_state(state), r, m))
+}
+
+/// A chat key route's failure as the command returns it.
+fn chat_key_err(state: &AppState) -> impl FnOnce(super::cloud::CloudReqError) -> String + '_ {
+    move |e| e.message(|r, m| chat::cloud::chat_key_error_message(interface_language::for_state(state), r, m))
 }
 
 /// Refuse a workspace turn anchored on a note whose own workspace keeps its
 /// content on this Mac.
 fn refuse_governed_anchor(conn: &rusqlite::Connection, note: Option<&db::Note>) -> Result<(), String> {
     match note {
-        Some(n) => crate::org_policy::check_leaves_mac(conn, Some(&n.workspace_id)).map_err(|e| e.to_string()),
+        Some(n) => crate::org_policy::check_leaves_mac(conn, Some(&n.workspace_id))
+            .map_err(super::conn_command_err(conn)),
         None => Ok(()),
     }
 }
@@ -454,6 +467,7 @@ fn resolve_scope(
     breadth: &str,
     note: Option<&db::Note>,
     target_folder: Option<&str>,
+    locale: Locale,
 ) -> Result<ToolScope, String> {
     match chat::validate_breadth(breadth)? {
         "all" => Ok(ToolScope::All),
@@ -463,7 +477,7 @@ fn resolve_scope(
                 .filter(|f| !f.is_empty());
             match folder {
                 Some(folder_id) => Ok(ToolScope::Folder(folder_id.to_string())),
-                None => Err("This note isn't in a folder, so \"Folder\" scope isn't available.".into()),
+                None => Err(ErrorText::FolderScopeUnavailable.get(locale).into()),
             }
         }
         // A "note" breadth with no note can only be a corrupt global row.
@@ -473,9 +487,7 @@ fn resolve_scope(
         // everything on the strength of a bad row. Loud, like every other arm.
         _ => match note {
             Some(n) => Ok(ToolScope::Note(n.id.clone())),
-            None => Err(
-                "This conversation has no anchor note, so only \"All notes\" scope applies.".into(),
-            ),
+            None => Err(ErrorText::AllNotesScopeOnly.get(locale).into()),
         },
     }
 }
@@ -547,17 +559,12 @@ fn resolve_chat(
             let think = db::get_setting(conn, "local_llm_think")?
                 .map(|s| s.trim().eq_ignore_ascii_case("true"))
                 .unwrap_or(false);
-            let model = model_setting.ok_or_else(|| {
-                anyhow::anyhow!("No chat model configured — pick one in Settings → Chat.")
-            })?;
+            let model = model_setting.ok_or(ErrorText::NoChatModel)?;
             // Defence in depth: an embedding model (e.g. embeddinggemma, pulled
             // for semantic search) can't do chat — Ollama 400s "does not support
             // chat". The pickers now exclude it, but guard a stale setting too.
             if is_embedding_model(&model) {
-                anyhow::bail!(
-                    "“{model}” is an embedding model and can't chat — pick a chat model in \
-                     Settings → Chat."
-                );
+                anyhow::bail!(errors::embedding_model_cant_chat(interface_language::current(conn), &model));
             }
             let embed = EmbedOverride {
                 base_url: setting("embed_base_url")?,
@@ -566,9 +573,7 @@ fn resolve_chat(
             Ok(ResolvedChat { provider: id, base_url, api_key: None, model, think, embed, policy })
         }
         ProviderId::OpenAi => {
-            let api_key = api_key.filter(|s| !s.is_empty()).ok_or_else(|| {
-                anyhow::anyhow!("OpenAI API key not set — add one in Settings → Chat.")
-            })?;
+            let api_key = api_key.filter(|s| !s.is_empty()).ok_or(ErrorText::OpenAiChatKeyMissing)?;
             // A fresh install may have a key but no explicit model yet; fall
             // back to the default chat-class model rather than erroring. So
             // does a model left behind by another provider — `chat_model` is
@@ -587,9 +592,7 @@ fn resolve_chat(
             })
         }
         ProviderId::Anthropic => {
-            let api_key = api_key.filter(|s| !s.is_empty()).ok_or_else(|| {
-                anyhow::anyhow!("Anthropic API key not set — add one in Settings → Chat.")
-            })?;
+            let api_key = api_key.filter(|s| !s.is_empty()).ok_or(ErrorText::AnthropicChatKeyMissing)?;
             let model = model_setting
                 .filter(|m| suits_provider(m, id))
                 .unwrap_or_else(|| crate::anthropic::DEFAULT_MODEL.to_string());
@@ -660,6 +663,21 @@ struct ChatErrorPayload {
     /// byok_key_unavailable / chat_not_activated). Empty when unknown.
     #[serde(default)]
     reason: String,
+    /// The fix is in Settings.
+    settings: bool,
+}
+
+impl ChatErrorPayload {
+    /// `message` may be a command's error text; its Settings mark becomes `settings`.
+    fn new(conversation_id: &str, message: &str, reason: &str) -> Self {
+        let (message, settings) = errors::unmark(message);
+        ChatErrorPayload {
+            conversation_id: conversation_id.to_string(),
+            message: message.to_string(),
+            reason: reason.to_string(),
+            settings,
+        }
+    }
 }
 
 /// Tool activity between steps — drives the "searching your notes…" progress
@@ -803,7 +821,7 @@ fn conversation_meta(
     c: &db::Conversation,
 ) -> Result<ConversationMeta, String> {
     let message_count =
-        db::conversation_message_count(conn, &c.id).map_err(|e| e.to_string())?;
+        db::conversation_message_count(conn, &c.id).map_err(crate::commands::conn_command_err(conn))?;
     Ok(ConversationMeta {
         id: c.id.clone(),
         title: resolved_title(c),
@@ -844,22 +862,21 @@ fn resolve_existing(
     explicit: Option<&str>,
 ) -> Result<Option<db::Conversation>, String> {
     if let Some(id) = explicit {
-        let Some(c) = db::get_conversation_by_id(conn, id).map_err(|e| e.to_string())? else {
+        let Some(c) = db::get_conversation_by_id(conn, id).map_err(crate::commands::conn_command_err(conn))? else {
             return Ok(None);
         };
         if c.tenant != tenant || c.scope != target.scope() || c.scope_id != target.scope_id() {
-            return Err(match target {
-                ChatTarget::Note(_) => "That chat session doesn't belong to this note.".into(),
-                ChatTarget::Folder(_) => {
-                    "That chat session doesn't belong to this folder.".to_string()
-                }
-                ChatTarget::Global => "That chat session isn't a library-wide one.".to_string(),
-            });
+            let text = match target {
+                ChatTarget::Note(_) => ErrorText::SessionNotThisNote,
+                ChatTarget::Folder(_) => ErrorText::SessionNotThisFolder,
+                ChatTarget::Global => ErrorText::SessionNotLibraryWide,
+            };
+            return Err(text.get(interface_language::current(conn)).into());
         }
         return Ok(Some(c));
     }
     db::latest_conversation(conn, tenant, target.scope(), target.scope_id())
-        .map_err(|e| e.to_string())
+        .map_err(crate::commands::conn_command_err(conn))
 }
 
 /// Whether opening this target's pane RESUMES its most-recent conversation, or
@@ -1023,14 +1040,14 @@ fn pinned_breadth(target: &ChatTarget) -> Option<&'static str> {
 /// Reject a breadth a pinned target may not hold. One owner for the rule, since
 /// both `chat_set_breadth` and `validated_draft` write the same column and would
 /// otherwise be free to disagree about it.
-fn check_pinned_breadth(target: &ChatTarget, breadth: &str) -> Result<(), String> {
+fn check_pinned_breadth(target: &ChatTarget, breadth: &str, locale: Locale) -> Result<(), String> {
     match pinned_breadth(target) {
         Some(pinned) if breadth != pinned => Err(match target {
-            ChatTarget::Folder(_) => {
-                "A folder chat always searches that folder.".to_string()
-            }
-            _ => "A library-wide chat always searches all notes.".to_string(),
-        }),
+            ChatTarget::Folder(_) => ErrorText::FolderChatPinned,
+            _ => ErrorText::LibraryChatPinned,
+        }
+        .get(locale)
+        .into()),
         _ => Ok(()),
     }
 }
@@ -1053,7 +1070,7 @@ fn validated_draft(
 ) -> Result<DraftSettings, String> {
     if let Some(b) = breadth.as_deref() {
         chat::validate_breadth(b)?;
-        check_pinned_breadth(target, b)?;
+        check_pinned_breadth(target, b, interface_language::for_state(state))?;
     }
     // An empty string is "no pin", not a pin on nobody — normalise it away rather
     // than storing it, so the created row reads the same as one that never had one.
@@ -1064,9 +1081,7 @@ fn validated_draft(
             matches!(ChatContext::load(&conn), ChatContext::Personal)
         };
         if personal {
-            return Err(
-                "Filtering by author needs a workspace — in Personal every note is yours.".into()
-            );
+            return Err(ErrorText::AuthorFilterNeedsWorkspace.get(interface_language::for_state(state)).into());
         }
     }
     // No context check for these two: unlike authorship, a Client and a speaker
@@ -1102,18 +1117,18 @@ fn resolve_or_create(
     // inheritance is unchanged.
     let breadth = draft.breadth.unwrap_or_else(|| inherited_breadth(conn, tenant, target));
     let conv = db::create_conversation(conn, tenant, target.scope(), target.scope_id(), &breadth)
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::commands::conn_command_err(conn))?;
     if let Some(client) = draft.client_filter.as_deref().and_then(non_empty) {
         db::set_conversation_client_filter(conn, &conv.id, Some(&client))
-            .map_err(|e| e.to_string())?;
+            .map_err(crate::commands::conn_command_err(conn))?;
     }
     if let Some(speaker) = draft.speaker_filter.as_deref().and_then(non_empty) {
         db::set_conversation_speaker_filter(conn, &conv.id, Some(&speaker))
-            .map_err(|e| e.to_string())?;
+            .map_err(crate::commands::conn_command_err(conn))?;
     }
     let reread = |conn: &rusqlite::Connection| {
         db::get_conversation_by_id(conn, &conv.id)
-            .map_err(|e| e.to_string())?
+            .map_err(crate::commands::conn_command_err(conn))?
             .ok_or_else(|| "conversation vanished after insert".to_string())
     };
     let pinned = draft.client_filter.is_some() || draft.speaker_filter.is_some();
@@ -1127,7 +1142,7 @@ fn resolve_or_create(
         // rare, and `create_conversation` is on every path that makes a row.
         Some(owner) if !owner.is_empty() => {
             db::set_conversation_owner_filter(conn, &conv.id, Some(owner))
-                .map_err(|e| e.to_string())?;
+                .map_err(crate::commands::conn_command_err(conn))?;
             reread(conn)
         }
         // A row that got either pin is re-read, or the handle would carry the
@@ -1147,9 +1162,9 @@ fn new_personal_conversation(
 ) -> Result<db::Conversation, String> {
     if let Some(latest) =
         db::latest_conversation(conn, CHAT_TENANT_PERSONAL, target.scope(), target.scope_id())
-            .map_err(|e| e.to_string())?
+            .map_err(crate::commands::conn_command_err(conn))?
     {
-        if db::conversation_message_count(conn, &latest.id).map_err(|e| e.to_string())? == 0 {
+        if db::conversation_message_count(conn, &latest.id).map_err(crate::commands::conn_command_err(conn))? == 0 {
             return Ok(latest);
         }
     }
@@ -1161,7 +1176,7 @@ fn new_personal_conversation(
         target.scope_id(),
         &breadth,
     )
-    .map_err(|e| e.to_string())
+    .map_err(crate::commands::conn_command_err(conn))
 }
 
 /// List a Note's chat sessions, most-recently-updated first (issue #61).
@@ -1193,7 +1208,7 @@ pub async fn chat_list_conversations(
                 page,
                 list_filter_for(&target),
             )
-            .map_err(|e| e.to_string())?;
+            .map_err(crate::commands::conn_command_err(&conn))?;
             convs.iter().map(|c| conversation_meta(&conn, c)).collect()
         }
         Some(ws) => {
@@ -1303,11 +1318,11 @@ pub async fn chat_delete_conversation(
             &[("workspace_id", workspace.as_str())],
         )
         .await
-        .map_err(|e| e.message(chat::cloud::cloud_chat_error_message))?;
+        .map_err(cloud_chat_err(&state))?;
     }
 
     let conn = state.db.lock();
-    db::delete_conversation(&conn, &conv.id).map_err(|e| e.to_string())
+    db::delete_conversation(&conn, &conv.id).map_err(crate::commands::conn_command_err(&conn))
 }
 
 /// Rename a conversation (issue #109) — the user's override of the title derived
@@ -1334,9 +1349,10 @@ pub async fn chat_rename_conversation(
         ChatContext::load(&conn)
     };
 
+    let locale = interface_language::for_state(&state);
     let trimmed = title.trim();
     if trimmed.is_empty() {
-        return Err("A conversation needs a name.".into());
+        return Err(ErrorText::ConversationNameEmpty.get(locale).into());
     }
     // Same cap the server applies, so a title written here can't be silently
     // truncated to a different value there. Sliced on a char boundary.
@@ -1347,7 +1363,7 @@ pub async fn chat_rename_conversation(
         resolve_existing(&conn, ctx.tenant(), &target, Some(&conversation_id))?
     };
     let Some(conv) = conv else {
-        return Err("That conversation no longer exists.".into());
+        return Err(ErrorText::ConversationGone.get(locale).into());
     };
 
     // No remote id yet: the local title rides up with the first turn's persist,
@@ -1360,14 +1376,14 @@ pub async fn chat_rename_conversation(
             &body,
         )
         .await
-        .map_err(|e| e.message(chat::cloud::cloud_chat_error_message))?;
+        .map_err(cloud_chat_err(&state))?;
     }
 
     let conn = state.db.lock();
-    db::rename_conversation(&conn, &conv.id, &capped).map_err(|e| e.to_string())?;
+    db::rename_conversation(&conn, &conv.id, &capped).map_err(crate::commands::conn_command_err(&conn))?;
     let updated = db::get_conversation_by_id(&conn, &conv.id)
-        .map_err(|e| e.to_string())?
-        .ok_or_else(|| "That conversation no longer exists.".to_string())?;
+        .map_err(crate::commands::conn_command_err(&conn))?
+        .ok_or_else(|| ErrorText::ConversationGone.get(locale).to_string())?;
     conversation_meta(&conn, &updated)
 }
 
@@ -1390,8 +1406,8 @@ pub fn chat_set_breadth(
     // A note-less target's identity IS its reach, so it holds exactly one breadth
     // and no picker can send another (#82, #110). Reject rather than store a value
     // `effective_breadth` would immediately undo.
-    check_pinned_breadth(&target, &breadth)?;
     let state: State<AppState> = app.state();
+    check_pinned_breadth(&target, &breadth, interface_language::for_state(&state))?;
     let conn = state.db.lock();
     let ctx = ChatContext::load(&conn);
     // A draft has nowhere to store this yet, and must not grow a row to hold it
@@ -1402,7 +1418,7 @@ pub fn chat_set_breadth(
     else {
         return Ok(());
     };
-    db::set_conversation_breadth(&conn, &conversation.id, &breadth).map_err(|e| e.to_string())
+    db::set_conversation_breadth(&conn, &conversation.id, &breadth).map_err(crate::commands::conn_command_err(&conn))
 }
 
 /// Pin (or clear) the conversation's authorship filter (#103) — the user whose
@@ -1433,7 +1449,7 @@ pub fn chat_set_owner_filter(
         // In Personal every note is the user's own, so a filter could only ever be
         // the identity function or a mistake. The control isn't rendered there;
         // reject rather than store a pin nothing would honour.
-        return Err("Filtering by author needs a workspace — in Personal every note is yours.".into());
+        return Err(ErrorText::AuthorFilterNeedsWorkspace.get(interface_language::current(&conn)).into());
     }
     // Same as breadth: a draft carries its pin in the pane until the first turn
     // creates the row (#120). Especially important here — an invisible row holding
@@ -1443,7 +1459,7 @@ pub fn chat_set_owner_filter(
         return Ok(());
     };
     db::set_conversation_owner_filter(&conn, &conversation.id, owner.as_deref())
-        .map_err(|e| e.to_string())
+        .map_err(crate::commands::conn_command_err(&conn))
 }
 
 /// Which pin a `chat_set_pin` / `chat_get_pin` call is about.
@@ -1488,7 +1504,7 @@ pub fn chat_set_pin(
         PinKind::Client => db::set_conversation_client_filter,
         PinKind::Speaker => db::set_conversation_speaker_filter,
     };
-    write(&conn, &conversation.id, value.as_deref()).map_err(|e| e.to_string())
+    write(&conn, &conversation.id, value.as_deref()).map_err(crate::commands::conn_command_err(&conn))
 }
 
 /// Read a persisted pin. `""` = off, and so is no session yet: a pin is only ever
@@ -1750,7 +1766,7 @@ pub async fn chat_key_meta(
         Ok(body) => body,
         // Route absent → "not activated" rather than an error.
         Err(e) if e.is_not_found() => return Ok(chat::cloud::ChatKeyMeta::default()),
-        Err(e) => return Err(e.message(chat::cloud::chat_key_error_message)),
+        Err(e) => return Err(chat_key_err(&state)(e)),
     };
     Ok(chat::cloud::parse_key_meta(&body))
 }
@@ -1767,7 +1783,7 @@ async fn chat_key_set_inner(
     let body = serde_json::json!({ "workspace_id": workspace_id, "api_key": api_key });
     let meta = super::cloud::cloud_post_json(state, "/api/humla/chat/key", &body)
         .await
-        .map_err(|e| e.message(chat::cloud::chat_key_error_message))?;
+        .map_err(chat_key_err(&state))?;
     Ok(chat::cloud::parse_key_meta(&meta))
 }
 
@@ -1795,7 +1811,7 @@ pub async fn chat_key_set_from_keychain(
 ) -> Result<chat::cloud::ChatKeyMeta, String> {
     let state: State<AppState> = app.state();
     let key = super::read_provider_api_key(&state, "openai")?
-        .ok_or("No OpenAI key is stored in Settings → Providers.")?;
+        .ok_or_else(|| ErrorText::NoOpenAiKeyForChat.for_command(interface_language::for_state(&state)))?;
     chat_key_set_inner(&state, &workspace_id, &key).await
 }
 
@@ -1813,7 +1829,7 @@ pub async fn chat_key_delete(
         &[("workspace_id", workspace_id.as_str())],
     )
     .await
-    .map_err(|e| e.message(chat::cloud::chat_key_error_message))?;
+    .map_err(chat_key_err(&state))?;
     Ok(chat::cloud::parse_key_meta(&body))
 }
 
@@ -1931,10 +1947,11 @@ pub async fn chat_send(
         // We branched to the Personal path above (no active workspace), so the
         // tenant is Personal and there's no workspace to scope tools to.
         let workspace = String::new();
-        let resolved = resolve_chat(&conn, chat_key).map_err(|e| e.to_string())?;
+        let locale = interface_language::current(&conn);
+        let resolved = resolve_chat(&conn, chat_key).map_err(super::command_err(locale))?;
         if let Some(note) = note.as_ref() {
             crate::org_policy::check_endpoint(&conn, Some(&note.workspace_id), resolved.provider, Some(&resolved.base_url))
-                .map_err(|e| e.to_string())?;
+                .map_err(super::command_err(locale))?;
         }
         // Resolve the target session (issue #61): an explicit id, else the
         // active/most-recent one, lazily creating the target's first session on
@@ -1972,7 +1989,7 @@ pub async fn chat_send(
             client: non_empty(&conversation.client_filter),
             speaker: non_empty(&conversation.speaker_filter),
         };
-        let tool_scope = resolve_scope(&breadth, note.as_ref(), target.folder_id())?;
+        let tool_scope = resolve_scope(&breadth, note.as_ref(), target.folder_id(), locale)?;
         (grounding, resolved, conversation.id, tool_scope, pins, workspace)
     };
 
@@ -1987,10 +2004,10 @@ pub async fn chat_send(
     }
 
     let adapter: Box<dyn chat::ChatAdapter> = if resolved.provider == ProviderId::Copilot {
-        let client = super::copilot_client(&app).await.map_err(|e| e.to_string())?;
+        let client = super::copilot_client(&app).await.map_err(super::command_err(interface_language::for_app(&app)))?;
         Box::new(chat::CopilotChatAdapter::new(client))
     } else {
-        chat::build_chat_adapter(resolved.provider).map_err(|e| e.to_string())?
+        chat::build_chat_adapter(resolved.provider).map_err(super::command_err(interface_language::for_app(&app)))?
     };
     let conv_for_sink = conversation_id.clone();
     let app_for_sink = app.clone();
@@ -2067,15 +2084,8 @@ pub async fn chat_send(
     match result {
         Ok(()) => Ok(ChatSendResult { conversation_id, truncated: grounding.truncated }),
         Err(e) => {
-            let message = e.to_string();
-            let _ = app.emit(
-                "chat_error",
-                ChatErrorPayload {
-                    conversation_id: conversation_id.clone(),
-                    message: message.clone(),
-                    reason: String::new(),
-                },
-            );
+            let message = errors::localize_for_command(interface_language::for_app(&app), &e);
+            let _ = app.emit("chat_error", ChatErrorPayload::new(&conversation_id, &message, ""));
             Err(message)
         }
     }
@@ -2124,11 +2134,12 @@ async fn chat_send_cloud(
         let conn = state.db.lock();
         let ctx = ChatContext::load(&conn);
         let Some(workspace) = ctx.workspace() else {
-            return Err("No workspace selected — switch to a workspace to use Team chat.".into());
+            return Err(ErrorText::NoWorkspaceForTeamChat.get(interface_language::current(&conn)).into());
         };
         // Workspace chat runs on the server's cloud AI, and the anchor note's
         // title goes with the turn, whichever workspace that note is in.
-        crate::org_policy::check_leaves_mac(&conn, Some(workspace)).map_err(|e| e.to_string())?;
+        crate::org_policy::check_leaves_mac(&conn, Some(workspace))
+            .map_err(super::conn_command_err(&conn))?;
         let note = anchor_note(&conn, &target)?;
         refuse_governed_anchor(&conn, note.as_ref())?;
         // Resolve the target workspace-handle session (issue #61): an explicit
@@ -2215,7 +2226,7 @@ async fn chat_send_cloud(
     let outcome = loop {
         let (base, token) = super::cloud_auth::cloud_session(&state).await?;
         let turn =
-            stream_cloud_turn(&app, &base, &token, &body, &conversation.id, turn_cancel.flag())
+            stream_cloud_turn(&app, &base, &token, &body, &conversation.id, turn_cancel.flag(), interface_language::for_app(&app))
                 .await;
         match turn {
             Ok(t) => {
@@ -2227,29 +2238,15 @@ async fn chat_send_cloud(
                 break t;
             }
             Err(e) => {
-                let _ = app.emit(
-                    "chat_error",
-                    ChatErrorPayload {
-                        conversation_id: conversation.id.clone(),
-                        message: e.clone(),
-                        reason: String::new(),
-                    },
-                );
+                let _ = app.emit("chat_error", ChatErrorPayload::new(&conversation.id, &e, ""));
                 return Err(e);
             }
         }
     };
 
     if let Some((_, reason, server_msg)) = outcome.preflight {
-        let text = chat::cloud::cloud_chat_error_message(&reason, &server_msg);
-        let _ = app.emit(
-            "chat_error",
-            ChatErrorPayload {
-                conversation_id: conversation.id.clone(),
-                message: text.clone(),
-                reason: reason.clone(),
-            },
-        );
+        let text = chat::cloud::cloud_chat_error_message(interface_language::for_app(&app), &reason, &server_msg);
+        let _ = app.emit("chat_error", ChatErrorPayload::new(&conversation.id, &text, &reason));
         return Err(text);
     }
 
@@ -2278,6 +2275,7 @@ async fn stream_cloud_turn(
     body: &serde_json::Value,
     local_conversation_id: &str,
     cancel: &chat::CancelFlag,
+    locale: Locale,
 ) -> Result<CloudTurn, String> {
     use futures_util::StreamExt;
     let resp = crate::http::client()
@@ -2286,7 +2284,7 @@ async fn stream_cloud_turn(
         .json(body)
         .send()
         .await
-        .map_err(|e| format!("Couldn't reach Team chat: {e}"))?;
+        .map_err(|e| errors::team_chat_unreachable(locale, &e.to_string()))?;
 
     let status = resp.status();
     if !status.is_success() {
@@ -2341,7 +2339,7 @@ async fn stream_cloud_turn(
         if cancel.is_cancelled() {
             break;
         }
-        let bytes = chunk.map_err(|e| format!("Team chat stream error: {e}"))?;
+        let bytes = chunk.map_err(|e| errors::team_chat_stream_failed(locale, &e.to_string()))?;
         buf.extend_from_slice(&bytes);
         while let Some((idx, delim)) = chat::cloud::find_event_end(&buf) {
             let frame: Vec<u8> = buf.drain(..idx + delim).collect();
@@ -2417,7 +2415,9 @@ pub async fn chat_history(
         };
         let messages = match handle.remote_id.as_deref() {
             Some(remote_id) => {
-                let records = super::cloud::fetch_chat_messages(&state, remote_id).await?;
+                let records = super::cloud::fetch_chat_messages(&state, remote_id)
+                    .await
+                    .map_err(super::cloud_auth::cloud_command_err(&state))?;
                 records.iter().filter_map(map_remote_message).collect()
             }
             None => Vec::new(),
@@ -2431,7 +2431,7 @@ pub async fn chat_history(
     else {
         return Ok(ChatHistoryResult { conversation_id: None, messages: Vec::new() });
     };
-    let messages = db::list_chat_messages(&conn, &conversation.id).map_err(|e| e.to_string())?;
+    let messages = db::list_chat_messages(&conn, &conversation.id).map_err(crate::commands::conn_command_err(&conn))?;
     let messages = messages
         .into_iter()
         .map(|m| ChatMessageDto {
@@ -2544,28 +2544,28 @@ fn ensure_workspace_handle(
     // for — a pin that doesn't propagate — is visible on the chip, where a pin
     // that undoes itself is not.
     if let Some(c) = db::get_conversation_by_remote_id(conn, workspace, remote_id)
-        .map_err(|e| e.to_string())?
+        .map_err(crate::commands::conn_command_err(conn))?
     {
         return Ok(c);
     }
     let breadth = chat::validate_breadth(breadth).unwrap_or_else(|_| chat::default_breadth(target));
     let handle =
         db::create_conversation(conn, workspace, target.scope(), target.scope_id(), breadth)
-            .map_err(|e| e.to_string())?;
-    db::set_conversation_remote_id(conn, &handle.id, remote_id).map_err(|e| e.to_string())?;
+            .map_err(crate::commands::conn_command_err(conn))?;
+    db::set_conversation_remote_id(conn, &handle.id, remote_id).map_err(crate::commands::conn_command_err(conn))?;
     let pin = pins.owner.unwrap_or_default();
     let client = pins.client.unwrap_or_default();
     let speaker = pins.speaker.unwrap_or_default();
     if !pin.is_empty() {
-        db::set_conversation_owner_filter(conn, &handle.id, Some(pin)).map_err(|e| e.to_string())?;
+        db::set_conversation_owner_filter(conn, &handle.id, Some(pin)).map_err(crate::commands::conn_command_err(conn))?;
     }
     if !client.is_empty() {
         db::set_conversation_client_filter(conn, &handle.id, Some(client))
-            .map_err(|e| e.to_string())?;
+            .map_err(crate::commands::conn_command_err(conn))?;
     }
     if !speaker.is_empty() {
         db::set_conversation_speaker_filter(conn, &handle.id, Some(speaker))
-            .map_err(|e| e.to_string())?;
+            .map_err(crate::commands::conn_command_err(conn))?;
     }
     Ok(db::Conversation {
         owner_filter: pin.to_string(),
@@ -2597,7 +2597,7 @@ fn cloud_conversation_meta(
     let remote_id = item
         .get("id")
         .and_then(|v| v.as_str())
-        .ok_or("Team chat returned a conversation without an id")?;
+        .ok_or_else(|| ErrorText::TeamChatNoConversationId.get(interface_language::for_state(state)).to_string())?;
     let breadth =
         item.get("breadth").and_then(|v| v.as_str()).unwrap_or_else(|| chat::default_breadth(target));
     // `None` is a server that doesn't know the field (pre-#39, or self-hosted and
@@ -2719,7 +2719,7 @@ async fn list_conversations_cloud(
         Err(e) if e.is_not_found() => {
             return legacy_workspace_sessions(state, workspace, target).await
         }
-        Err(e) => return Err(e.message(chat::cloud::cloud_chat_error_message)),
+        Err(e) => return Err(cloud_chat_err(&state)(e)),
     };
 
     let items = val.get("conversations").and_then(|c| c.as_array()).cloned().unwrap_or_default();
@@ -2764,7 +2764,7 @@ async fn list_conversations_cloud(
                 // that means anything for these rows.
                 db::ListFilter::All,
             )
-                .map_err(|e| e.to_string())?;
+            .map_err(crate::commands::conn_command_err(&conn))?;
         unlisted_legacy_handles(&server_remote_ids, &local_handles)
             .into_iter()
             .map(|h| {
@@ -2814,7 +2814,7 @@ async fn legacy_workspace_sessions(
     let handle = {
         let conn = state.db.lock();
         db::latest_conversation(&conn, workspace, target.scope(), target.scope_id())
-            .map_err(|e| e.to_string())?
+            .map_err(crate::commands::conn_command_err(&conn))?
     };
     let Some(handle) = handle else { return Ok(Vec::new()) };
     let message_count = match handle.remote_id.as_deref() {
@@ -2869,11 +2869,9 @@ async fn new_conversation_cloud(
     {
         Ok(val) => val,
         Err(e) if e.is_not_found() => {
-            return Err("Starting a new Team chat needs a newer server — this workspace's server \
-                        doesn't support multiple chat sessions yet."
-                .into())
+            return Err(ErrorText::TeamChatNeedsNewerServer.get(interface_language::for_state(state)).into())
         }
-        Err(e) => return Err(e.message(chat::cloud::cloud_chat_error_message)),
+        Err(e) => return Err(cloud_chat_err(&state)(e)),
     };
     cloud_conversation_meta(state, workspace, target, &val)
 }
@@ -2881,6 +2879,7 @@ async fn new_conversation_cloud(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::interface_language::errors::InEnglish;
     use super::super::DEFAULT_LOCAL_LLM_BASE_URL;
     // Production code derives the scope from a `ChatTarget`; the tests still name
     // it directly to assert the stored value is what we think it is.
@@ -2935,16 +2934,16 @@ mod tests {
         let with_folder = note_in_folder(&conn, Some(&folder.id));
         let no_folder = note_in_folder(&conn, None);
 
-        assert!(matches!(resolve_scope("all", Some(&no_folder), None).unwrap(), ToolScope::All));
-        assert!(matches!(resolve_scope("note", Some(&no_folder), None).unwrap(), ToolScope::Note(_)));
-        match resolve_scope("folder", Some(&with_folder), None).unwrap() {
+        assert!(matches!(resolve_scope("all", Some(&no_folder), None, Locale::En).unwrap(), ToolScope::All));
+        assert!(matches!(resolve_scope("note", Some(&no_folder), None, Locale::En).unwrap(), ToolScope::Note(_)));
+        match resolve_scope("folder", Some(&with_folder), None, Locale::En).unwrap() {
             ToolScope::Folder(id) => assert_eq!(id, folder.id),
             other => panic!("expected Folder scope, got {other:?}"),
         }
         // Unknown breadth is loud (issue #58) — the old `_ => Note` clamp is gone.
-        assert!(resolve_scope("everything", Some(&no_folder), None).is_err());
+        assert!(resolve_scope("everything", Some(&no_folder), None, Locale::En).is_err());
         // Folder breadth on a folder-less note errors rather than clamping.
-        assert!(resolve_scope("folder", Some(&no_folder), None).is_err());
+        assert!(resolve_scope("folder", Some(&no_folder), None, Locale::En).is_err());
     }
 
     // ── #93: library-wide (global) scope ────────────────────────────────────
@@ -2953,16 +2952,16 @@ mod tests {
     /// retrieval tools carry it alone (#82: no fallback note is substituted).
     #[test]
     fn resolve_scope_resolves_a_library_wide_turn_without_a_note() {
-        assert!(matches!(resolve_scope("all", None, None).unwrap(), ToolScope::All));
+        assert!(matches!(resolve_scope("all", None, None, Locale::En).unwrap(), ToolScope::All));
         // Every anchor-requiring breadth is LOUD without an anchor rather than
         // widening to the whole library — a corrupt global row must not silently
         // search everything. `heal_and_read_global_breadth` rewrites such rows to
         // "all" before a turn gets here, so these arms are belt-and-suspenders.
         for breadth in ["note", "folder"] {
-            assert!(resolve_scope(breadth, None, None).is_err(), "{breadth} should not widen silently");
+            assert!(resolve_scope(breadth, None, None, Locale::En).is_err(), "{breadth} should not widen silently");
         }
         // Garbage is still loud.
-        assert!(resolve_scope("everything", None, None).is_err());
+        assert!(resolve_scope("everything", None, None, Locale::En).is_err());
     }
 
     /// #93's proof is Rust tests, so the two cloud shapes are asserted directly
@@ -3038,13 +3037,13 @@ mod tests {
         // A Note is the one target with a real choice — that's what the picker is for.
         assert_eq!(pinned_breadth(&ChatTarget::Note("n1".into())), None);
 
-        assert!(check_pinned_breadth(&folder, "folder").is_ok());
+        assert!(check_pinned_breadth(&folder, "folder", Locale::En).is_ok());
         for widened in ["all", "note"] {
-            let err = check_pinned_breadth(&folder, widened).unwrap_err();
+            let err = check_pinned_breadth(&folder, widened, Locale::En).unwrap_err();
             assert!(err.contains("always searches that folder"), "{widened}: {err}");
         }
         for b in ["note", "folder", "all"] {
-            assert!(check_pinned_breadth(&ChatTarget::Note("n1".into()), b).is_ok());
+            assert!(check_pinned_breadth(&ChatTarget::Note("n1".into()), b, Locale::En).is_ok());
         }
     }
 
@@ -3056,7 +3055,7 @@ mod tests {
         let conn = db::open(&dir.path().join("folderscope.sqlite")).unwrap();
         let folder = db::create_folder(&conn, "Team", "").unwrap();
 
-        match resolve_scope("folder", None, Some(&folder.id)).unwrap() {
+        match resolve_scope("folder", None, Some(&folder.id), Locale::En).unwrap() {
             ToolScope::Folder(id) => assert_eq!(id, folder.id),
             other => panic!("expected Folder scope, got {other:?}"),
         }
@@ -3065,7 +3064,7 @@ mod tests {
         // precedence has to be stated somewhere and this is it.
         let elsewhere = db::create_folder(&conn, "Elsewhere", "").unwrap();
         let note = note_in_folder(&conn, Some(&elsewhere.id));
-        match resolve_scope("folder", Some(&note), Some(&folder.id)).unwrap() {
+        match resolve_scope("folder", Some(&note), Some(&folder.id), Locale::En).unwrap() {
             ToolScope::Folder(id) => assert_eq!(id, folder.id),
             other => panic!("expected the target's folder, got {other:?}"),
         }
@@ -3226,7 +3225,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let conn = db::open(&dir.path().join("t.sqlite")).unwrap();
         db::set_setting(&conn, "chat_provider", "mistral").unwrap();
-        let err = resolve_chat(&conn, Some("sk-test".into())).err().unwrap().to_string();
+        let err = resolve_chat(&conn, Some("sk-test".into())).err().unwrap().in_english();
         assert!(err.contains("mistral"), "{err}");
     }
 
@@ -3239,7 +3238,7 @@ mod tests {
         reload_managed();
         for id in ["openai", "anthropic", "copilot"] {
             db::set_setting(&conn, "chat_provider", id).unwrap();
-            let err = resolve_chat(&conn, Some("k".into())).err().unwrap().to_string();
+            let err = resolve_chat(&conn, Some("k".into())).err().unwrap().in_english();
             assert_eq!(err, format!("Blocked by {MANAGED_SOURCE}: processing stays on this Mac."), "{id}");
             assert!(chat_provider_id(&conn).is_err(), "no Keychain slot opens for {id}");
         }
@@ -3326,7 +3325,7 @@ mod tests {
         db::set_setting(&conn, "chat_model", "embeddinggemma:latest").unwrap();
         let res = resolve_chat(&conn, None);
         assert!(res.is_err());
-        let err = res.err().unwrap().to_string();
+        let err = res.err().unwrap().in_english();
         assert!(err.contains("embedding model"), "clear guidance, not a raw 400: {err}");
     }
 
@@ -3392,7 +3391,7 @@ mod tests {
         db::set_setting(&conn, "custom_base_url", "https://gateway.example/v1").unwrap();
         db::set_setting(&conn, "custom_model", "summary-model").unwrap();
         db::set_setting(&conn, "chat_model", "gpt-5.5").unwrap();
-        let err = resolve_chat(&conn, None).err().unwrap().to_string();
+        let err = resolve_chat(&conn, None).err().unwrap().in_english();
         assert!(err.contains("model"), "{err}");
 
         db::set_setting(&conn, "custom_chat_model", "deepseek-chat").unwrap();
@@ -3459,7 +3458,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let conn = db::open(&dir.path().join("anthropic-nokey.sqlite")).unwrap();
         db::set_setting(&conn, "chat_provider", "anthropic").unwrap();
-        let err = resolve_chat(&conn, None).err().unwrap().to_string();
+        let err = resolve_chat(&conn, None).err().unwrap().in_english();
         assert!(err.contains("Anthropic API key not set"), "{err}");
     }
 

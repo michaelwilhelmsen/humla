@@ -10,6 +10,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::copilot::{self, auth, cli};
+use crate::interface_language::{self, errors};
 use crate::AppState;
 
 /// Bumped by every sign-in start, cancel and sign-out, so an older poll stops itself.
@@ -37,7 +38,7 @@ pub struct CopilotStatus {
 #[tauri::command]
 pub async fn copilot_status(app: AppHandle, state: State<'_, AppState>) -> Result<CopilotStatus, String> {
     let login = copilot::read_credentials(&state.keychain_cache)?.map(|c| c.login);
-    let app_data = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let app_data = app.path().app_data_dir().map_err(crate::commands::err)?;
     let cli_path = state.copilot.cli(&app_data).await;
     let cli_version = match &cli_path {
         Some(p) => cli::version(p).await,
@@ -49,7 +50,10 @@ pub async fn copilot_status(app: AppHandle, state: State<'_, AppState>) -> Resul
         cli_is_download,
         cli_path: cli_path.map(|p| p.display().to_string()),
         cli_version,
-        cli_error: state.copilot.start_error(),
+        cli_error: state
+            .copilot
+            .start_error()
+            .map(|cause| errors::copilot_cli_didnt_start(interface_language::for_state(&state), &cause)),
         download_version: cli::VERSION,
     })
 }
@@ -74,9 +78,7 @@ struct SignInEvent {
 /// Start the device flow and poll for its answer in the background.
 #[tauri::command]
 pub async fn copilot_sign_in_start(app: AppHandle) -> Result<SignInCode, String> {
-    let code = auth::request_device_code().await.map_err(|e| match e {
-        auth::AuthFailure::Rejected(m) | auth::AuthFailure::Unreachable(m) => m,
-    })?;
+    let code = auth::request_device_code().await.map_err(|e| e.text(interface_language::for_app(&app)))?;
     let generation = SIGN_IN_GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
     let reply = SignInCode {
         user_code: code.user_code.clone(),
@@ -118,12 +120,12 @@ async fn poll_until_done(app: &AppHandle, code: &auth::DeviceCode, generation: u
             }
             Ok(auth::Poll::Denied) => return Some(SignInEvent { status: "denied", login: None, message: None }),
             Ok(auth::Poll::Expired) => return Some(SignInEvent { status: "expired", login: None, message: None }),
-            Err(auth::AuthFailure::Rejected(m)) => return Some(failed(m)),
+            Err(e @ auth::AuthFailure::Rejected(_)) => return Some(failed(e.text(interface_language::for_app(app)))),
             Ok(auth::Poll::Granted(grant)) => grant,
         };
         let login = match auth::fetch_login(&grant.access_token).await {
             Ok(login) => login,
-            Err(auth::AuthFailure::Rejected(m) | auth::AuthFailure::Unreachable(m)) => return Some(failed(m)),
+            Err(e) => return Some(failed(e.text(interface_language::for_app(app)))),
         };
         let creds = auth::Credentials {
             login: login.clone(),
@@ -222,6 +224,6 @@ pub(crate) async fn copilot_client(app: &AppHandle) -> anyhow::Result<copilot_sd
 
 #[tauri::command]
 pub async fn copilot_models(app: AppHandle) -> Result<Vec<copilot::session::ModelInfo>, String> {
-    let client = copilot_client(&app).await.map_err(|e| e.to_string())?;
-    copilot::session::list_models(&client).await.map_err(|e| e.to_string())
+    let client = copilot_client(&app).await.map_err(super::command_err(crate::interface_language::for_app(&app)))?;
+    copilot::session::list_models(&client).await.map_err(super::command_err(crate::interface_language::for_app(&app)))
 }

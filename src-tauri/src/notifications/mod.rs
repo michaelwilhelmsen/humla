@@ -99,13 +99,7 @@ pub(crate) fn notify_unasked(app: &AppHandle, id: &str, title: &str, body: &str,
 fn post(app: &AppHandle, id: &str, title: &str, body: &str, actions: &[Action], asking: Asking) {
     WAITING.lock().ask(id);
     let app = app.clone();
-    let notification = Notification {
-        id: id.to_owned(),
-        title: title.to_owned(),
-        body: body.to_owned(),
-        actions: actions.to_vec(),
-        asking,
-    };
+    let notification = Notification::new(id, title, body, actions, asking);
     tauri::async_runtime::spawn(async move { deliver(&app, notification).await });
 }
 
@@ -124,6 +118,15 @@ struct Notification {
     body: String,
     actions: Vec<Action>,
     asking: Asking,
+}
+
+impl Notification {
+    /// A command's error passed in as the body keeps its words, never the mark
+    /// meant for the UI.
+    fn new(id: &str, title: &str, body: &str, actions: &[Action], asking: Asking) -> Self {
+        let plain = |text: &str| crate::interface_language::errors::unmark(text).0.to_owned();
+        Notification { id: id.to_owned(), title: plain(title), body: plain(body), actions: actions.to_vec(), asking }
+    }
 }
 
 /// Whether a notification may raise macOS's prompt while nothing has been answered.
@@ -309,6 +312,17 @@ fn route(bundled: bool, authorization: Authorization, asking: Asking) -> Route {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_notification_never_carries_the_settings_mark() {
+        let marked = crate::interface_language::errors::ErrorText::MicPermissionRequired
+            .for_command(crate::interface_language::Locale::En);
+        assert!(marked.contains('\u{1f}'));
+        let n = Notification::new("id", &marked, &marked, &[], Asking::Allowed);
+        assert!(!n.body.contains('\u{1f}'), "{:?}", n.body);
+        assert!(!n.title.contains('\u{1f}'));
+        assert_eq!(n.body, crate::interface_language::errors::ErrorText::MicPermissionRequired.get(crate::interface_language::Locale::En));
+    }
 
     #[cfg(target_os = "macos")]
     #[test]

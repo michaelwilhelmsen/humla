@@ -6,6 +6,7 @@
 
 use super::err;
 use crate::diarize;
+use crate::interface_language::errors::{self, SettingsPath};
 use crate::local_whisper;
 use crate::AppState;
 use futures_util::StreamExt;
@@ -28,20 +29,20 @@ pub async fn diarize_status(
     app: AppHandle,
     engine: Option<String>,
 ) -> Result<diarize::ModelStatus, String> {
-    diarize::status(&app, parse_engine(engine)?).await.map_err(err)
+    diarize::status(&app, parse_engine(engine)?).await.map_err(super::command_err(crate::interface_language::for_app(&app)))
 }
 
 #[tauri::command]
 pub async fn diarize_download(app: AppHandle, engine: Option<String>) -> Result<(), String> {
     let engine = parse_engine(engine)?;
-    diarize::download(&app, engine).await.map_err(err)?;
+    diarize::download(&app, engine).await.map_err(super::command_err(crate::interface_language::for_app(&app)))?;
     engine.clear_demotion();
     Ok(())
 }
 
 #[tauri::command]
 pub async fn diarize_delete(app: AppHandle, engine: Option<String>) -> Result<(), String> {
-    diarize::delete(&app, parse_engine(engine)?).await.map_err(err)
+    diarize::delete(&app, parse_engine(engine)?).await.map_err(super::command_err(crate::interface_language::for_app(&app)))
 }
 
 // ---- Local Whisper model management ----------------------------------------
@@ -265,9 +266,10 @@ pub async fn local_whisper_delete(
 /// list; a failure there falls back to the shipped ids on the client.
 #[tauri::command]
 pub async fn anthropic_list_models(state: State<'_, AppState>) -> Result<Vec<String>, String> {
+    let locale = crate::interface_language::for_state(&state);
     let key = super::read_provider_api_key(&state, "anthropic")?
-        .ok_or_else(|| "No Anthropic API key stored".to_string())?;
-    crate::anthropic::list_models(&key).await.map_err(err)
+        .ok_or_else(|| errors::for_command(errors::api_key_not_set(locale, "Anthropic", SettingsPath::Summaries), true))?;
+    crate::anthropic::list_models(&key).await.map_err(super::command_err(locale))
 }
 
 /// The chat-capable OpenAI models this key can reach. Narrowed by
@@ -275,11 +277,12 @@ pub async fn anthropic_list_models(state: State<'_, AppState>) -> Result<Vec<Str
 /// transcribers and dated snapshots.
 #[tauri::command]
 pub async fn openai_list_models(state: State<'_, AppState>) -> Result<Vec<String>, String> {
+    let locale = crate::interface_language::for_state(&state);
     let key = super::read_provider_api_key(&state, "openai")?
-        .ok_or_else(|| "No OpenAI API key stored".to_string())?;
+        .ok_or_else(|| errors::for_command(errors::api_key_not_set(locale, "OpenAI", SettingsPath::Summaries), true))?;
     let ids = crate::openai::list_models_with_key(crate::openai::BASE, Some(&key))
         .await
-        .map_err(err)?;
+        .map_err(super::command_err(locale))?;
     Ok(crate::openai::chat_capable_models(ids))
 }
 
@@ -287,10 +290,11 @@ pub async fn openai_list_models(state: State<'_, AppState>) -> Result<Vec<String
 /// any typed id as well.
 #[tauri::command]
 pub async fn custom_list_models(state: State<'_, AppState>) -> Result<Vec<String>, String> {
+    let locale = crate::interface_language::for_state(&state);
     let base_url = {
         let conn = state.db.lock();
-        crate::custom_endpoint::base_url(&conn).map_err(err)?
+        crate::custom_endpoint::base_url(&conn).map_err(super::command_err(locale))?
     };
     let key = super::read_provider_api_key(&state, "custom")?;
-    crate::custom_endpoint::list_models(&base_url, key.as_deref()).await.map_err(err)
+    crate::custom_endpoint::list_models(&base_url, key.as_deref()).await.map_err(super::command_err(locale))
 }

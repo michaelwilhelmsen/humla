@@ -16,6 +16,7 @@
 //! any: `keep_audio` stays the only gate on audio (#24). humla.team/docs
 //! (`integrations/webhooks`) documents it for receivers.
 use super::{err, summary::note_language};
+use crate::interface_language::errors::{ErrorText, WebhookError, WebhookHint};
 use crate::{db, html_text::html_to_text, keychain, sessions, AppState};
 use chrono::{DateTime, SecondsFormat, Utc};
 use reqwest::{
@@ -32,7 +33,6 @@ use tauri::{AppHandle, Manager, State};
 const ACCOUNT: &str = "webhook_config";
 const ENABLED: &str = "webhook_enabled";
 const SCHEMA_VERSION: u32 = 1;
-const SETTINGS: &str = "Settings → General → Integrations";
 
 /// Where a note is sent: what the Keychain holds.
 #[derive(Default, Serialize, Deserialize)]
@@ -72,26 +72,24 @@ pub struct HeaderInput {
     value: Option<String>,
 }
 
-fn read_endpoint(state: &AppState) -> Result<Option<Endpoint>, String> {
+fn read_endpoint(state: &AppState) -> Result<Option<Endpoint>, WebhookError> {
     let Some(json) = keychain::read(&state.keychain_cache, ACCOUNT)? else {
         return Ok(None);
     };
-    serde_json::from_str(&json)
-        .map(Some)
-        .map_err(|_| format!("The saved webhook couldn't be read. Save it again in {SETTINGS}."))
+    serde_json::from_str(&json).map(Some).map_err(|_| WebhookError::Unreadable)
 }
 
 /// The endpoint to send to, or what the user has to do before there is one.
-fn saved_endpoint(state: &AppState) -> Result<Endpoint, String> {
+fn saved_endpoint(state: &AppState) -> Result<Endpoint, WebhookError> {
     read_endpoint(state)?
         .filter(|endpoint| !endpoint.url.is_empty())
-        .ok_or_else(|| format!("Add a webhook URL in {SETTINGS} first."))
+        .ok_or(WebhookError::AddUrl)
 }
 
 /// The endpoint `input` describes, with each header that came without a value
 /// keeping the one `stored` has under that name. Names match ignoring case,
 /// as they do in HTTP.
-fn merge(input: EndpointInput, stored: Option<&Endpoint>) -> Result<Endpoint, String> {
+fn merge(input: EndpointInput, stored: Option<&Endpoint>) -> Result<Endpoint, WebhookError> {
     let headers = input
         .headers
         .into_iter()
@@ -104,30 +102,29 @@ fn merge(input: EndpointInput, stored: Option<&Endpoint>) -> Result<Endpoint, St
                     .flat_map(|endpoint| &endpoint.headers)
                     .find(|old| old.name.eq_ignore_ascii_case(&name))
                     .map(|old| old.value.clone())
-                    .ok_or_else(|| format!("Enter a value for the {name} header."))?,
+                    .ok_or_else(|| WebhookError::HeaderValueMissing(name.clone()))?,
             };
             Ok(Header { name, value })
         })
-        .collect::<Result<_, String>>()?;
+        .collect::<Result<_, WebhookError>>()?;
     Ok(Endpoint {
         url: input.url.trim().to_string(),
         headers,
     })
 }
 
-fn validate(endpoint: &Endpoint) -> Result<(Url, HeaderMap), String> {
-    let url =
-        Url::parse(endpoint.url.trim()).map_err(|_| "Enter a valid webhook URL.".to_string())?;
+fn validate(endpoint: &Endpoint) -> Result<(Url, HeaderMap), ErrorText> {
+    let url = Url::parse(endpoint.url.trim()).map_err(|_| ErrorText::InvalidWebhookUrl)?;
     if !matches!(url.scheme(), "http" | "https") || url.host_str().is_none() {
-        return Err("Webhook URL must start with https:// or http://.".into());
+        return Err(ErrorText::WebhookScheme);
     }
     if !url.username().is_empty() || url.password().is_some() || url.fragment().is_some() {
-        return Err("Use headers for authentication and remove any URL fragment.".into());
+        return Err(ErrorText::WebhookCredentialsInUrl);
     }
     let mut headers = HeaderMap::new();
     for header in &endpoint.headers {
         let name = HeaderName::from_bytes(header.name.trim().as_bytes())
-            .map_err(|_| "Each header needs a valid name.".to_string())?;
+            .map_err(|_| ErrorText::WebhookHeaderName)?;
         if matches!(
             name.as_str(),
             "host"
@@ -139,14 +136,12 @@ fn validate(endpoint: &Endpoint) -> Result<(Url, HeaderMap), String> {
                 | "upgrade"
                 | "expect"
         ) {
-            return Err("Host, content type and transport headers are managed by Humla.".into());
+            return Err(ErrorText::WebhookManagedHeaders);
         }
-        let mut value = HeaderValue::from_str(&header.value).map_err(|_| {
-            "Header values cannot contain line breaks or invalid characters.".to_string()
-        })?;
+        let mut value = HeaderValue::from_str(&header.value).map_err(|_| ErrorText::WebhookHeaderValue)?;
         value.set_sensitive(true);
         if headers.insert(name, value).is_some() {
-            return Err("Header names must be unique (ignoring capitalization).".into());
+            return Err(ErrorText::WebhookHeadersUnique);
         }
     }
     Ok((url, headers))
@@ -155,10 +150,10 @@ fn validate(endpoint: &Endpoint) -> Result<(Url, HeaderMap), String> {
 /// Under `local_only` for notes in `workspace_id` a note may go only to a
 /// receiver on this Mac. Saving the receiver is checked against Personal: the
 /// managed profile alone.
-fn check_policy(conn: &rusqlite::Connection, workspace_id: Option<&str>, url: &Url) -> Result<(), String> {
+fn check_policy(conn: &rusqlite::Connection, workspace_id: Option<&str>, url: &Url) -> Result<(), WebhookError> {
     let policy = crate::org_policy::effective_for_or_strictest(conn, workspace_id);
     if policy.local_only && !crate::org_policy::is_loopback_url(url.as_str()) {
-        return Err(policy.blocked().to_string());
+        return Err(WebhookError::Blocked(policy.blocked_source().to_string()));
     }
     Ok(())
 }
@@ -174,9 +169,10 @@ fn destination(url: &Url) -> String {
     }
 }
 
+/// [`WebhookError::text`] in the interface language, looked up only on an error.
 #[tauri::command]
 pub fn webhook_get_endpoint(state: State<AppState>) -> Result<EndpointView, String> {
-    let endpoint = read_endpoint(&state)?.unwrap_or_default();
+    let endpoint = read_endpoint(&state).map_err(super::command_err_of::<WebhookError>(&state))?.unwrap_or_default();
     Ok(EndpointView {
         url: endpoint.url,
         headers: endpoint
@@ -190,24 +186,30 @@ pub fn webhook_get_endpoint(state: State<AppState>) -> Result<EndpointView, Stri
 /// Save the endpoint. An empty URL with no headers removes it.
 #[tauri::command]
 pub fn webhook_set_endpoint(state: State<AppState>, endpoint: EndpointInput) -> Result<(), String> {
-    // A stored endpoint that can't be read is no reason to refuse a new one;
-    // any header that needed its value then asks for it again.
-    let stored = read_endpoint(&state).ok().flatten();
-    let endpoint = merge(endpoint, stored.as_ref())?;
-    if endpoint.url.is_empty() && endpoint.headers.is_empty() {
-        return keychain::write(&state.keychain_cache, ACCOUNT, None);
-    }
-    let (url, _) = validate(&endpoint)?;
-    check_policy(&state.db.lock(), None, &url)?;
-    let json = serde_json::to_string(&endpoint).map_err(err)?;
-    keychain::write(&state.keychain_cache, ACCOUNT, Some(&json))
+    let save = || -> Result<(), WebhookError> {
+        // A stored endpoint that can't be read is no reason to refuse a new one;
+        // any header that needed its value then asks for it again.
+        let stored = read_endpoint(&state).ok().flatten();
+        let endpoint = merge(endpoint, stored.as_ref())?;
+        if endpoint.url.is_empty() && endpoint.headers.is_empty() {
+            return Ok(keychain::write(&state.keychain_cache, ACCOUNT, None)?);
+        }
+        let (url, _) = validate(&endpoint)?;
+        check_policy(&state.db.lock(), None, &url)?;
+        let json = serde_json::to_string(&endpoint).map_err(err)?;
+        Ok(keychain::write(&state.keychain_cache, ACCOUNT, Some(&json))?)
+    };
+    save().map_err(super::command_err_of::<WebhookError>(&state))
 }
 
 /// Where a send would go, for the confirmation to name.
 #[tauri::command]
 pub fn webhook_destination(state: State<AppState>) -> Result<String, String> {
-    let (url, _) = validate(&saved_endpoint(&state)?)?;
-    Ok(destination(&url))
+    let to = || -> Result<String, WebhookError> {
+        let (url, _) = validate(&saved_endpoint(&state)?)?;
+        Ok(destination(&url))
+    };
+    to().map_err(super::command_err_of::<WebhookError>(&state))
 }
 
 #[tauri::command]
@@ -216,33 +218,36 @@ pub async fn webhook_send_note(
     state: State<'_, AppState>,
     note_id: String,
 ) -> Result<(), String> {
+    send_note(&app, &state, &note_id).await.map_err(super::command_err_of::<WebhookError>(&state))
+}
+
+async fn send_note(app: &AppHandle, state: &AppState, note_id: &str) -> Result<(), WebhookError> {
     let (note, facts) = {
         let conn = state.db.lock();
-        if db::get_setting(&conn, ENABLED).map_err(err)?.as_deref() != Some("true") {
-            return Err(format!("Turn on the webhook in {SETTINGS} first."));
+        let db_err = |e: anyhow::Error| WebhookError::Other(format!("{e:#}"));
+        if db::get_setting(&conn, ENABLED).map_err(db_err)?.as_deref() != Some("true") {
+            return Err(WebhookError::TurnOn);
         }
-        let note = db::get_note(&conn, &note_id).map_err(err)?;
+        let note = db::get_note(&conn, note_id).map_err(db_err)?;
         if note.deleted_at.is_some() {
-            return Err("Restore this note before sending it.".into());
+            return Err(ErrorText::RestoreBeforeSending.into());
         }
         let facts = NoteFacts {
-            language: note_language(&conn, &note).map_err(err)?,
-            folder: named(note.folder_id.as_deref(), |id| db::folder_name(&conn, id))
-                .map_err(err)?,
-            client: named(note.client_id.as_deref(), |id| db::client_name(&conn, id))
-                .map_err(err)?,
+            language: note_language(&conn, &note).map_err(db_err)?,
+            folder: named(note.folder_id.as_deref(), |id| db::folder_name(&conn, id)).map_err(db_err)?,
+            client: named(note.client_id.as_deref(), |id| db::client_name(&conn, id)).map_err(db_err)?,
         };
         (note, facts)
     };
-    let endpoint = saved_endpoint(&state)?;
+    let endpoint = saved_endpoint(state)?;
     let (url, _) = validate(&endpoint)?;
     check_policy(&state.db.lock(), Some(&note.workspace_id), &url)?;
     let app_dir = app.path().app_data_dir().map_err(err)?;
-    let takes: Vec<_> = sessions::resolve_sessions(&sessions::recordings_dir(&app_dir, &note_id))
+    let takes: Vec<_> = sessions::resolve_sessions(&sessions::recordings_dir(&app_dir, note_id))
         .into_iter()
         .map(|(entry, _)| entry)
         .collect();
-    let in_progress = state.recording.lock().note_id.as_deref() == Some(note_id.as_str());
+    let in_progress = state.recording.lock().note_id.as_deref() == Some(note_id);
     let payload = build_payload(&note, &facts, recording(&takes, in_progress), Utc::now());
     deliver(&endpoint, &payload).await?;
     let format = crate::org_audit::Action::Export(crate::org_audit::Format::Webhook);
@@ -361,10 +366,9 @@ fn recording(entries: &[sessions::SessionEntry], in_progress: bool) -> Value {
 /// POST `payload` once: no retries, no redirects, bounded in time. No error
 /// carries the URL (reqwest's would, token and all) or anything the receiver
 /// answered, which could echo credentials or the meeting back.
-async fn deliver(endpoint: &Endpoint, payload: &Value) -> Result<(), String> {
+async fn deliver(endpoint: &Endpoint, payload: &Value) -> Result<(), WebhookError> {
     let (url, headers) = validate(endpoint)?;
-    let body = serde_json::to_vec(payload)
-        .map_err(|_| "Could not encode the webhook JSON.".to_string())?;
+    let body = serde_json::to_vec(payload).map_err(|_| ErrorText::WebhookEncode)?;
     let payload_bytes = body.len();
     let client = crate::http::client_builder()
         .user_agent(concat!("Humla/", env!("CARGO_PKG_VERSION")))
@@ -372,7 +376,7 @@ async fn deliver(endpoint: &Endpoint, payload: &Value) -> Result<(), String> {
         .connect_timeout(Duration::from_secs(10))
         .timeout(Duration::from_secs(30))
         .build()
-        .map_err(|_| "Could not create the webhook connection.".to_string())?;
+        .map_err(|_| ErrorText::WebhookConnection)?;
     let response = client
         .post(url)
         .headers(headers)
@@ -380,38 +384,28 @@ async fn deliver(endpoint: &Endpoint, payload: &Value) -> Result<(), String> {
         .body(body)
         .send()
         .await
-        .map_err(|e| {
-            if e.is_timeout() {
-                "The webhook timed out. It may still have received the note, so check the receiver before sending again.".to_string()
-            } else {
-                "Could not reach the webhook. Check its URL and your connection. It may still have received the note.".to_string()
-            }
-        })?;
+        .map_err(|e| if e.is_timeout() { ErrorText::WebhookTimedOut } else { ErrorText::WebhookUnreachable })?;
     let status = response.status();
     if status.is_success() {
         return Ok(());
     }
     if status == reqwest::StatusCode::PAYLOAD_TOO_LARGE {
-        return Err(format!(
-            "The webhook returned HTTP 413: the note ({payload_bytes} bytes of JSON) is larger than the receiver accepts. Raise its request body limit."
-        ));
+        return Err(WebhookError::TooLarge(payload_bytes));
     }
-    Err(format!(
-        "The webhook returned HTTP {}.{}",
-        status.as_u16(),
-        if status.is_redirection() {
-            " Redirects aren't followed, so use the final URL in Settings."
-        } else if matches!(status.as_u16(), 401 | 403) {
-            " Check its authentication headers in Settings."
-        } else {
-            " Check the receiver's logs."
-        }
-    ))
+    let hint = if status.is_redirection() {
+        WebhookHint::Redirect
+    } else if matches!(status.as_u16(), 401 | 403) {
+        WebhookHint::Authentication
+    } else {
+        WebhookHint::Logs
+    };
+    Err(WebhookError::Status(status.as_u16(), hint))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::interface_language::Locale;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
     fn endpoint(url: &str) -> Endpoint {
@@ -451,7 +445,7 @@ mod tests {
         let mut cfg = endpoint("http://127.0.0.1/hook");
         cfg.headers[0].value = "secret\r\nInjected: true".into();
         let error = validate(&cfg).unwrap_err();
-        assert!(!error.contains("secret"));
+        assert!(!error.get(Locale::En).contains("secret"));
         cfg.headers[0].value = "secret".into();
         cfg.headers.push(Header {
             name: "authorization".into(),
@@ -517,10 +511,10 @@ mod tests {
         ) else {
             panic!("a renamed header must be given a value");
         };
-        assert_eq!(error, "Enter a value for the X-Api-Key header.");
+        assert_eq!(error.text(Locale::En), "Enter a value for the X-Api-Key header.");
         assert!(merge(
             input("https://example.com", &[("Authorization", None)]),
-            None
+            None,
         )
         .is_err());
     }
@@ -549,7 +543,7 @@ mod tests {
         assert!(check_policy(&conn, ws, &url("https://hooks.example.com/x")).is_ok());
         crate::org_policy::cache_local_only(&conn, "Northwind");
         assert_eq!(
-            check_policy(&conn, ws, &url("https://hooks.example.com/x")).unwrap_err(),
+            check_policy(&conn, ws, &url("https://hooks.example.com/x")).unwrap_err().text(Locale::En),
             "Blocked by Northwind: processing stays on this Mac."
         );
         assert!(check_policy(&conn, ws, &url("http://192.168.1.20:8787/ingest")).is_err());
@@ -789,7 +783,7 @@ mod tests {
                 "Location: http://127.0.0.1:1/should-not-be-called\r\n",
             )
             .await;
-            let error = deliver(&endpoint(&url), &json!({})).await.unwrap_err();
+            let error = deliver(&endpoint(&url), &json!({})).await.unwrap_err().text(Locale::En);
             assert!(error.contains(&status[..3]));
             assert!(!error.contains("private-url-token"));
             match &status[..3] {
@@ -811,7 +805,8 @@ mod tests {
             &json!({}),
         )
         .await
-        .unwrap_err();
+        .unwrap_err()
+        .text(Locale::En);
         assert!(error.starts_with("Could not reach the webhook."));
         assert!(!error.contains("private-url-token") && !error.contains("127.0.0.1"));
     }

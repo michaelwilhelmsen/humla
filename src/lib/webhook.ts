@@ -2,6 +2,7 @@ import { t } from "@lingui/core/macro";
 import { create } from "zustand";
 import { ipc } from "./ipc";
 import { useRecordingStore } from "./store";
+import { failure } from "./commandError";
 
 // Send to webhook (#213): the one send path, from a note's ⋯ menu.
 
@@ -43,8 +44,7 @@ export async function sendNoteToWebhook(
     await ipc.webhookSendNote(noteId);
     pushFlash(t`Sent to ${destination}`);
   } catch (e) {
-    // The backend rejects with a plain string; only the flush above is an Error.
-    pushError({ noteId, message: e instanceof Error ? e.message : String(e), kind: "webhook" });
+    pushError({ noteId, ...failure(e), kind: "webhook" });
   } finally {
     setSending(noteId, false);
   }

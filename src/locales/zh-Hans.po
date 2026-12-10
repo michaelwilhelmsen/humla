@@ -3288,6 +3288,8 @@ msgstr "未决问题"
 msgid "Open retained audio folder in Finder"
 msgstr "在访达中打开保留的音频文件夹"
 
+#: src/components/ChatPanel.tsx
+#: src/components/OrgInviteCard.tsx
 #: src/components/Toaster.tsx
 #: src/pages/SendToWebhookModal.tsx
 msgid "Open Settings"

@@ -10,7 +10,7 @@ use super::diarization::{
     log_echo_check, note_diarize_settings, parse_chunks_json, EchoPass, HybridLabels,
     NoteDiarizeSettings,
 };
-use super::{emit_error, ChainProgress, StreamSteps};
+use super::{emit_notice, ChainProgress, StreamSteps};
 use crate::recording::{ChunkRecord, ChunkSource, Step, StepReport};
 use crate::{diarize, sessions, wav, AppState};
 use std::path::PathBuf;
@@ -243,7 +243,21 @@ fn build_unified_display_map(
 /// collisions the pass had to resolve.
 struct UnifyOutcome {
     timelines: Vec<(String, String)>,
-    notices: Vec<String>,
+    notices: Vec<MergedNames>,
+}
+
+/// Custom names the relabel found on one voice: `kept` won on speech time.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct MergedNames {
+    kept: String,
+    merged: Vec<String>,
+}
+
+impl MergedNames {
+    fn text(&self, locale: crate::interface_language::Locale) -> String {
+        let merged: Vec<&str> = self.merged.iter().map(String::as_str).collect();
+        crate::interface_language::messages::speakers_merged(locale, &self.kept, &merged)
+    }
 }
 
 /// Carry user renames from the old timelines onto the freshly clustered
@@ -256,7 +270,7 @@ struct UnifyOutcome {
 fn custom_name_map(
     new_per_session: &[Vec<LabelSpan>],
     old_per_session: &[Vec<LabelSpan>],
-) -> (std::collections::HashMap<String, String>, Vec<String>) {
+) -> (std::collections::HashMap<String, String>, Vec<MergedNames>) {
     let mut acc: std::collections::HashMap<String, std::collections::HashMap<String, u64>> =
         std::collections::HashMap::new();
     for (news, olds) in new_per_session.iter().zip(old_per_session) {
@@ -297,13 +311,8 @@ fn custom_name_map(
         let (winner, _) = ranked[0];
         map.insert(k.clone(), winner.clone());
         if ranked.len() >= 2 {
-            let losers: Vec<&str> = ranked[1..].iter().map(|(n, _)| n.as_str()).collect();
-            notices.push(format!(
-                "Speaker unification detected \"{}\" and \"{}\" as the same voice — kept \"{}\" (more speech time). Rename the speaker to adjust.",
-                winner,
-                losers.join("\" and \""),
-                winner
-            ));
+            let merged = ranked[1..].iter().map(|(n, _)| (*n).clone()).collect();
+            notices.push(MergedNames { kept: winner.clone(), merged });
         }
     }
     (map, notices)
@@ -689,8 +698,9 @@ async fn unify_apply(
     // Surface custom-name merges on the existing transient-toast channel
     // (recording_error doubles as the informational surface — the sidecar's
     // non-fatal Diagnostic notices already ride it).
+    let locale = crate::interface_language::for_app(app);
     for notice in &outcome.notices {
-        emit_error(app, Some(note_id), notice);
+        emit_notice(app, Some(note_id), &notice.text(locale));
     }
     eprintln!(
         "unify: relabelled {} session(s) from unified clustering ({} frozen)",
@@ -1187,8 +1197,8 @@ mod unify_tests {
         assert_eq!(entries_of(&out.timelines[0].1)[0].0, "Alice");
         assert_eq!(entries_of(&out.timelines[1].1)[0].0, "Alice");
         assert_eq!(out.notices.len(), 1);
-        assert!(out.notices[0].contains("Alice"), "{}", out.notices[0]);
-        assert!(out.notices[0].contains("Bob"), "{}", out.notices[0]);
+        let notice = out.notices[0].text(crate::interface_language::Locale::En);
+        assert!(notice.contains("Alice") && notice.contains("Bob"), "{notice}");
     }
 
     /// "You" is pipeline-generated, not a user rename — a hybrid take's old

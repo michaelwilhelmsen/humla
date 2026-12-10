@@ -133,6 +133,7 @@ export type AppError = {
   kind?: ErrorKind;
   sticky?: boolean;
   settings?: boolean;
+  notice?: boolean;
 };
 
 /**
@@ -494,7 +495,9 @@ export function bindBackendListeners() {
   onDiarizeStatus(({ noteId, active }) => {
     useRecordingStore.getState().setDiarizing(noteId, active);
   });
-  onRecordingError(({ noteId, message }) => useRecordingStore.getState().pushError({ noteId, message }));
+  onRecordingError(({ noteId, message, settings, notice }) =>
+    useRecordingStore.getState().pushError({ noteId, message, settings, notice }),
+  );
   onTranscriptionKeptLocal(({ source }) => useRecordingStore.getState().pushFlash(keptLocalMessage(source)));
   onRecordingDiagnostic((d) => {
     const st = useRecordingStore.getState();

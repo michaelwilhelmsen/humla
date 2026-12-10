@@ -8,6 +8,7 @@ import { ipc, type ExportFormat, type Note } from "../lib/ipc";
 import { hasParagraphs, parseTranscriptView, type TranscriptView } from "../lib/cleanView";
 import { useLiveSetting } from "../lib/settingsBus";
 import { useRecordingStore } from "../lib/store";
+import { failure } from "../lib/commandError";
 import { useCloudStore } from "../lib/cloud";
 import { Modal } from "./settings/components/Modal";
 import { Segmented } from "./settings/components/Segmented";
@@ -214,7 +215,7 @@ export function ExportModal({
       });
       onClose();
     } catch (e) {
-      pushError({ noteId: note.id, message: String(e), kind: "export" });
+      pushError({ noteId: note.id, ...failure(e), kind: "export" });
     } finally {
       setBusy(false);
     }

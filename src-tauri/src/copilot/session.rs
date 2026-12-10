@@ -24,22 +24,15 @@ use copilot_sdk::{
 };
 
 use crate::chat::adapter::{CancelFlag, ChatStep, ChatTurn, ToolCall, ToolSpec};
+use crate::interface_language::errors::{CopilotFailure, ErrorText, UserError};
 use crate::openai::StreamChunk;
+
+fn copilot_failed(failure: CopilotFailure, cause: impl std::fmt::Display) -> anyhow::Error {
+    UserError::Copilot { failure, cause: cause.to_string() }.into()
+}
 
 /// What every model call through Copilot may take before it is given up on.
 const CALL_TIMEOUT: Duration = Duration::from_secs(600);
-
-/// The CLI started but speaks a protocol version the SDK doesn't.
-#[derive(Debug)]
-pub struct WrongProtocol(pub String);
-
-impl std::fmt::Display for WrongProtocol {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.0)
-    }
-}
-
-impl std::error::Error for WrongProtocol {}
 
 pub fn is_version_mismatch(e: &copilot_sdk::Error) -> bool {
     matches!(
@@ -58,7 +51,7 @@ pub struct Runtime {
     /// Held across a token refresh: GitHub rotates the refresh token, so a
     /// second refresh with the same one is refused and would sign the user out.
     pub(super) refreshing: tokio::sync::Mutex<()>,
-    /// Why the CLI last failed to start, until it next starts.
+    /// Why the CLI last failed to start, in its own words, until it next starts.
     start_error: parking_lot::Mutex<Option<String>>,
 }
 
@@ -95,17 +88,10 @@ impl Runtime {
         let client = match Client::start(opts).await {
             Ok(client) => client,
             Err(e) => {
-                let message = format!("Couldn't start the Copilot CLI: {e}");
-                *self.start_error.lock() = Some(message.clone());
-                let advice = format!(
-                    "{message}. If it is an older or newer version than {}, download the one \
-                     Humla supports in Settings.",
-                    super::cli::VERSION
-                );
-                if is_version_mismatch(&e) {
-                    return Err(WrongProtocol(advice).into());
-                }
-                bail!(advice);
+                let cause = e.to_string();
+                *self.start_error.lock() = Some(cause.clone());
+                let wrong_protocol = is_version_mismatch(&e);
+                return Err(UserError::CopilotCliStart { cause, version: super::cli::VERSION, wrong_protocol }.into());
             }
         };
         *self.start_error.lock() = None;
@@ -285,18 +271,18 @@ impl Live {
         let session = client
             .create_session(cfg)
             .await
-            .map_err(|e| anyhow!("Copilot couldn't start a session: {e}"))?;
+            .map_err(|e| copilot_failed(CopilotFailure::Start, e))?;
         let events = session.subscribe();
         Ok(Live { client: client.clone(), session, events, pending: HashMap::new(), sent: 0 })
     }
 
     async fn send(&mut self, prompt: &str) -> anyhow::Result<()> {
-        self.session.send(prompt).await.map_err(|e| anyhow!("Copilot refused the message: {e}"))?;
+        self.session.send(prompt).await.map_err(|e| copilot_failed(CopilotFailure::Refused, e))?;
         Ok(())
     }
 
     async fn next_event(&mut self) -> anyhow::Result<SessionEvent> {
-        self.events.recv().await.map_err(|e| anyhow!("Copilot stopped answering: {e:?}"))
+        self.events.recv().await.map_err(|e| copilot_failed(CopilotFailure::Stopped, format!("{e:?}")))
     }
 
     /// Note a tool request's id if `ev` announces one.
@@ -320,7 +306,7 @@ impl Live {
                         let ev = self.next_event().await?;
                         self.note_request(&ev);
                     }
-                    None => bail!("Copilot never asked for tool call {call_id}"),
+                    None => return Err(copilot_failed(CopilotFailure::ToolCall, call_id)),
                 }
             };
             self.pending.remove(&call_id);
@@ -333,7 +319,7 @@ impl Live {
                     error: None,
                 })
                 .await
-                .map_err(|e| anyhow!("Copilot didn't take the tool result: {e}"))?;
+                .map_err(|e| copilot_failed(CopilotFailure::ToolResult, e))?;
         }
         Ok(())
     }
@@ -364,7 +350,7 @@ impl Live {
                 }
                 "assistant.message" => {
                     let msg: AssistantMessageData =
-                        ev.typed_data().context("Copilot sent a message Humla can't read")?;
+                        ev.typed_data().context(UserError::Text(ErrorText::CopilotUnreadableMessage))?;
                     let requests = msg.tool_requests.unwrap_or_default();
                     if !requests.is_empty() {
                         for r in &requests {
@@ -399,7 +385,7 @@ impl Live {
 async fn within_timeout<T>(work: impl std::future::Future<Output = anyhow::Result<T>>) -> anyhow::Result<T> {
     tokio::time::timeout(CALL_TIMEOUT, work)
         .await
-        .unwrap_or_else(|_| Err(anyhow!("Copilot took too long to answer.")))
+        .unwrap_or_else(|_| Err(ErrorText::CopilotTooSlow.into()))
 }
 
 /// A summary or a title.
@@ -426,7 +412,7 @@ pub async fn complete(
     live.close().await;
     let text = result?.text;
     if text.trim().is_empty() {
-        bail!("Copilot returned an empty answer.");
+        return Err(ErrorText::CopilotEmptyAnswer.into());
     }
     Ok(text)
 }

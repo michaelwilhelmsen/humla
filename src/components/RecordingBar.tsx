@@ -5,6 +5,7 @@ import { plural, t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { ipc, type RecordingPhase, type RecordingStatus, type Step } from "../lib/ipc";
 import { useRecordingStore, type ReplayRun } from "../lib/store";
+import { failure } from "../lib/commandError";
 import { STEP_LABELS, inProgress } from "../lib/recordingSteps";
 import { cn } from "../lib/cn";
 import { ProgressTrack } from "./ui/ProgressTrack";
@@ -533,15 +534,15 @@ export function RecordingBar({ noteId }: { noteId: string }) {
 
   async function pause() {
     try { await ipc.recordingPause(); }
-    catch (e) { useRecordingStore.getState().pushError({ noteId, message: String(e) }); }
+    catch (e) { useRecordingStore.getState().pushError({ noteId, ...failure(e) }); }
   }
   async function resume() {
     try { await ipc.recordingResume(); }
-    catch (e) { useRecordingStore.getState().pushError({ noteId, message: String(e) }); }
+    catch (e) { useRecordingStore.getState().pushError({ noteId, ...failure(e) }); }
   }
   async function stop() {
     try { await ipc.recordingStop(); }
-    catch (e) { useRecordingStore.getState().pushError({ noteId, message: String(e) }); }
+    catch (e) { useRecordingStore.getState().pushError({ noteId, ...failure(e) }); }
   }
 
   const recording = phase === "recording";

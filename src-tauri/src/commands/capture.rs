@@ -11,7 +11,7 @@ use super::transcribe::{record_detected_language, transcribe_chunk};
 use super::transcription_config::read_transcribe_config;
 use super::unify::unify_note_speakers;
 use super::{
-    cloud, deferred_transcription_enabled, emit_deferred_phase, emit_error, emit_status,
+    cloud, deferred_transcription_enabled, emit_deferred_phase, emit_error, emit_failure, emit_settings_error, emit_status,
     emit_stopping_progress, emit_transcribe_progress, err, keep_audio_enabled, keep_awake_enabled,
     note_changed_for_sync, notes, session_changed_for_sync, sidecar_path, title, ChainProgress,
     StreamSteps, DEFAULT_LANGUAGE,
@@ -20,6 +20,7 @@ use crate::recording::{
     CaptureSink, ChunkRecord, ChunkSource, DiagnosticPayload, ErrorPayload, Inflight, Phase,
     SidecarEvent, SinkMode, StartClaim, Step,
 };
+use crate::interface_language::{self, errors, errors::ErrorText};
 use crate::{db, local_whisper, sessions, AppState};
 use std::path::PathBuf;
 use std::process::Stdio;
@@ -186,7 +187,7 @@ pub(super) async fn finalize_session(
         )
     })
     .await;
-    if let Err(e) = res.map_err(|e| e.to_string()).and_then(|r| r.map_err(|e| e.to_string())) {
+    if let Err(e) = res.map_err(crate::commands::err).and_then(|r| r.map_err(crate::commands::err)) {
         eprintln!("sessions: finalize {note_id}: {e}");
     }
 }
@@ -331,8 +332,9 @@ pub(super) async fn write_chunks_json(target: &std::path::Path, chunks: &[ChunkR
 
 #[tauri::command]
 pub fn recording_pause(state: State<AppState>) -> Result<(), String> {
+    let locale = interface_language::for_state(&state);
     let s = state.recording.lock();
-    let child = s.child.as_ref().ok_or("not recording")?;
+    let child = s.child.as_ref().ok_or(ErrorText::NotRecording.get(locale))?;
     let pid = child.id().ok_or("no pid")? as i32;
     #[cfg(unix)]
     unsafe {
@@ -345,8 +347,9 @@ pub fn recording_pause(state: State<AppState>) -> Result<(), String> {
 
 #[tauri::command]
 pub fn recording_resume(state: State<AppState>) -> Result<(), String> {
+    let locale = interface_language::for_state(&state);
     let s = state.recording.lock();
-    let child = s.child.as_ref().ok_or("not recording")?;
+    let child = s.child.as_ref().ok_or(ErrorText::NotRecording.get(locale))?;
     let pid = child.id().ok_or("no pid")? as i32;
     #[cfg(unix)]
     unsafe {
@@ -393,7 +396,9 @@ pub async fn recording_start(
     // replace this one's. A stop in progress refuses too (#182), since the
     // self-heal reads a taken `child` as a dead one and would clear
     // `chunk_log` before that stop had snapshotted it.
-    let (claim, stale_child) = StartClaim::take(&state.recording, "already recording")?;
+    let locale = interface_language::for_state(&state);
+    let (claim, stale_child) =
+        StartClaim::take(&state.recording, ErrorText::AlreadyRecording).map_err(|e| e.get(locale).to_string())?;
     if let Some(c) = stale_child {
         stop_stale_child(c).await;
     }
@@ -405,7 +410,7 @@ pub async fn recording_start(
     // replaced. A replay on any *other* note is deliberately no obstacle —
     // that is why it never takes the capture slot.
     if state.transcribing.lock().contains(&note_id) || super::deferred::replay_owed(&note_id) {
-        let msg = "This note is being transcribed — wait for that to finish before recording it again.".to_string();
+        let msg = ErrorText::NoteBeingTranscribed.get(locale).to_string();
         emit_error(&app, Some(&note_id), &msg);
         return Err(msg);
     }
@@ -449,12 +454,11 @@ pub async fn recording_start(
     let mut sys_source = SystemAudioSource::ScreenCaptureKit;
     if let Ok(p) = capture_permissions(&app).await {
         if p.microphone != "granted" {
-            let msg = "Microphone permission required. Open Settings → Permissions to grant.".to_string();
-            emit_error(&app, Some(&note_id), &msg);
-            return Err(msg);
+            emit_settings_error(&app, Some(&note_id), ErrorText::MicPermissionRequired.get(locale));
+            return Err(ErrorText::MicPermissionRequired.for_command(locale));
         }
         if let Some(warning) = far_side_warning(&p) {
-            emit_error(&app, Some(&note_id), warning);
+            emit_settings_error(&app, Some(&note_id), warning.get(locale));
         }
         sys_source = system_audio_source(&p);
     }
@@ -466,9 +470,7 @@ pub async fn recording_start(
     // unreachable cloud return `Skipped` and record unlocked.
     let claimed_lock_id = match cloud::claim_recording_lock(&app, &note_id).await {
         cloud::LockClaim::Held(who) => {
-            let msg = format!(
-                "{who} is recording this note — only one person can record a shared note at a time."
-            );
+            let msg = errors::someone_else_is_recording(locale, &who);
             emit_error(&app, Some(&note_id), &msg);
             return Err(msg);
         }
@@ -542,10 +544,10 @@ pub async fn recording_start(
                 if trimmed.is_empty() { continue; }
                 eprintln!("audio-capture stderr: {trimmed}");
                 if let Some(msg) = trimmed.strip_prefix("humla-error: ") {
-                    let _ = app_err.emit("recording_error", ErrorPayload {
-                        note_id: Some(note_id_err.clone()),
-                        message: format!("audio-capture: {msg}"),
-                    });
+                    let _ = app_err.emit(
+                        "recording_error",
+                        ErrorPayload::new(Some(note_id_err.clone()), format!("audio-capture: {msg}")),
+                    );
                 }
             }
         });
@@ -654,10 +656,8 @@ pub async fn recording_start(
             // Through `emit_status`, not a bare emit: the sidecar dying is still
             // a phase change, and the tray has to stop claiming a live capture.
             emit_status(&app_clone, None, Phase::Idle);
-            let _ = app_clone.emit("recording_error", ErrorPayload {
-                note_id: Some(note_id_clone.clone()),
-                message: "Recording stopped unexpectedly. Try again.".to_string(),
-            });
+            let message = ErrorText::RecordingStoppedUnexpectedly.get(interface_language::for_app(&app_clone));
+            let _ = app_clone.emit("recording_error", ErrorPayload::new(Some(note_id_clone.clone()), message.to_string()));
         }
     });
 
@@ -689,6 +689,7 @@ pub async fn recording_stop(
     state: State<'_, AppState>,
 ) -> Result<(), String> {
     let stop_pressed = std::time::Instant::now();
+    let locale = interface_language::for_state(&state);
     let (child, note_id, temp_dir, inflight, reader, lock_id, lock_heartbeat, deferred) = {
         let mut s = state.recording.lock();
         // `note_id` deliberately stays set until the post-stop snapshot: it is
@@ -696,7 +697,7 @@ pub async fn recording_stop(
         // (#182). `StopState::Draining` is what makes a second capture refuse
         // in the meantime, and what tells the reader's EOF handler that this
         // shutdown was asked for rather than a sidecar crash.
-        let note_id = s.begin_stop().map_err(str::to_string)?;
+        let note_id = s.begin_stop().map_err(|e| e.get(locale).to_string())?;
         let child = s.child.take();
         let temp_dir = s.temp_dir.take();
         // The reader holds a clone of this same Arc, so chunks emitted during
@@ -1167,7 +1168,11 @@ async fn post_stop_chain_inner(
                 ));
             }
             Ok(None) => {}
-            Err(e) => emit_error(&app, Some(&note_id), &format!("This recording couldn't be transcribed: {e}")),
+            Err(e) => emit_error(
+                &app,
+                Some(&note_id),
+                &errors::recording_not_transcribed(interface_language::for_app(&app), &e.to_string()),
+            ),
         }
         clear_temp_dir(temp_dir, clock).await;
         return;
@@ -1246,11 +1251,9 @@ async fn post_stop_chain_inner(
     .await
     {
         eprintln!("diarize_and_apply: {e}");
-        emit_error(
-            &app,
-            Some(&note_id),
-            &format!("Diarization failed (transcript still saved): {e}"),
-        );
+        let locale = interface_language::for_app(&app);
+        let message = errors::speakers_failed_transcript_saved(locale, &errors::localize(locale, &e));
+        emit_failure(&app, Some(&note_id), &message, errors::in_settings(&e));
     }
 
     // An aborted press — Record, then Stop a second or two later — used to
@@ -1345,8 +1348,8 @@ pub(super) async fn ensure_provider_ready(
 ) -> Result<crate::stt::ProviderConfig, String> {
     let (cfg, kept_by) = check_provider_ready(app, state, note_id).await.map_err(|e| match e {
         NotReady::Missing(msg) => {
-            emit_error(app, Some(note_id), &msg);
-            msg
+            emit_settings_error(app, Some(note_id), &msg);
+            errors::for_command(msg, true)
         }
         NotReady::Failed(msg) => msg,
     })?;
@@ -1391,48 +1394,42 @@ pub(super) async fn check_provider_ready(
     // check and the prewarm use the resolved provider — otherwise a user with a
     // Norwegian override (Local) and an English default (Deepgram) would prewarm
     // the wrong model.
-    let transcribe_cfg = read_transcribe_config(state).map_err(|e| e.to_string())?;
+    let transcribe_cfg = read_transcribe_config(state).map_err(super::command_err(interface_language::for_state(state)))?;
     let language = {
         let conn = state.db.lock();
         let global = db::get_setting(&conn, "language")
-            .map_err(err)?
+            .map_err(super::conn_command_err(&conn))?
             .unwrap_or_else(|| DEFAULT_LANGUAGE.to_string());
         let note_lang = db::get_note(&conn, note_id)
             .map(|n| n.language)
             .unwrap_or_default();
         if note_lang.trim().is_empty() { global } else { note_lang }
     };
-    let (provider_cfg, kept_by) = {
+    let ((provider_cfg, kept_by), locale) = {
         let conn = state.db.lock();
         let resolved = super::transcription_config::resolve_for_note(&conn, &transcribe_cfg, note_id, &language);
-        super::transcription_config::check(&conn, note_id, &resolved.0).map_err(err)?;
-        resolved
+        let locale = interface_language::current(&conn);
+        super::transcription_config::check(&conn, note_id, &resolved.0).map_err(super::command_err(locale))?;
+        (resolved, locale)
     };
     // Each cloud provider has its own Keychain slot. Look up the right one so
     // the check doesn't pass when (e.g.) the user picked Deepgram but only saved
     // an OpenAI key.
     let pre_err: Option<String> = match &provider_cfg {
         crate::stt::ProviderConfig::Local(local_cfg) => {
-            let p = local_model_path(app, &language, &local_cfg.model_id)
-                .map_err(|e| e.to_string())?;
+            let p = local_model_path(app, &language, &local_cfg.model_id)?;
             if p.exists() {
                 None
             } else {
-                Some(
-                    "Local Whisper model not downloaded. Download it in Settings → Transcription."
-                        .to_string(),
-                )
+                Some(ErrorText::LocalWhisperModelMissing.get(locale).to_string())
             }
         }
         crate::stt::ProviderConfig::Custom(custom) => {
             let conn = state.db.lock();
             if crate::custom_endpoint::base_url(&conn).is_err() {
-                Some("The custom endpoint has no base URL. Add one in Settings → Transcription.".to_string())
+                Some(ErrorText::CustomEndpointNoBaseUrlForTranscription.get(locale).to_string())
             } else if custom.model.trim().is_empty() {
-                Some(
-                    "No transcription model is set for the custom endpoint. Type one in Settings → Transcription."
-                        .to_string(),
-                )
+                Some(ErrorText::CustomEndpointNoTranscriptionModel.get(locale).to_string())
             } else {
                 None
             }
@@ -1441,7 +1438,7 @@ pub(super) async fn check_provider_ready(
             let provider_id = other.provider_id();
             if read_provider_api_key(state, provider_id)?.is_none() {
                 let label = other.provider().label();
-                Some(format!("{label} API key not set. Add one in Settings → API keys."))
+                Some(errors::api_key_not_set(locale, label, errors::SettingsPath::Transcription))
             } else {
                 None
             }
@@ -1466,6 +1463,23 @@ pub(super) async fn check_provider_ready(
         }
     }
     Ok((provider_cfg, kept_by))
+}
+
+/// A sidecar error event as the UI shows it. An event whose code this build
+/// doesn't know, or that has none, shows its English `message` as it came.
+fn sidecar_error_payload(
+    locale: interface_language::Locale,
+    note_id: &str,
+    message: String,
+    code: Option<errors::SidecarCode>,
+    detail: Option<String>,
+    file: Option<String>,
+) -> ErrorPayload {
+    let rendered = code.and_then(|code| errors::sidecar_error(locale, code, detail.as_deref(), file.as_deref()));
+    match rendered {
+        Some(r) => ErrorPayload::failure(Some(note_id.to_string()), r.text, r.settings),
+        None => ErrorPayload::new(Some(note_id.to_string()), message),
+    }
 }
 
 /// Handle one decoded sidecar event during a live capture, an import, or a
@@ -1529,12 +1543,10 @@ pub(super) async fn dispatch_sidecar_event(
                     emit_transcribe_progress(&app2, &note_id2, snapshot);
                 }
                 if let Err(e) = outcome {
-                    let msg = format!("Transcription failed: {e}");
-                    eprintln!("{msg}");
-                    let _ = app2.emit("recording_error", ErrorPayload {
-                        note_id: Some(note_id2),
-                        message: msg,
-                    });
+                    eprintln!("Transcription failed: {e}");
+                    let locale = interface_language::for_app(&app2);
+                    let msg = errors::transcription_failed(locale, &errors::localize(locale, &e));
+                    let _ = app2.emit("recording_error", ErrorPayload::failure(Some(note_id2), msg, errors::in_settings(&e)));
                 }
             });
             inflight.lock().push(h);
@@ -1552,12 +1564,11 @@ pub(super) async fn dispatch_sidecar_event(
             *sink.full_wav_slot(source).lock() = Some(PathBuf::from(path));
             false
         }
-        SidecarEvent::Error { message } => {
+        SidecarEvent::Error { message, code, detail, file } => {
             eprintln!("sidecar error: {message}");
-            let _ = app.emit("recording_error", ErrorPayload {
-                note_id: Some(note_id.to_string()),
-                message,
-            });
+            let locale = interface_language::for_app(app);
+            let payload = sidecar_error_payload(locale, note_id, message, code, detail, file);
+            let _ = app.emit("recording_error", payload);
             false
         }
         SidecarEvent::Stopped => true,
@@ -1595,10 +1606,8 @@ pub(super) async fn dispatch_sidecar_event(
             // the fact the user needs and precisely the fact a log must not
             // keep, so the two strings deliberately differ.
             eprintln!("sidecar diagnostic: {message}");
-            let _ = app.emit("recording_error", ErrorPayload {
-                note_id: Some(note_id.to_string()),
-                message: recovery_toast(message, input_device),
-            });
+            let toast = recovery_toast(interface_language::for_app(app), input_device);
+            let _ = app.emit("recording_error", ErrorPayload::new(Some(note_id.to_string()), toast));
             false
         }
         SidecarEvent::CaptureTiming(timing) => {
@@ -1634,22 +1643,12 @@ fn clamp_device_name(name: &str) -> String {
     format!("{}…", head.trim_end())
 }
 
-/// Compose the user-facing device-change toast from the sidecar's device-free
-/// sentence and, when it reported one, the device it resumed on (#174).
-///
-/// Taking the two separately is the privacy guarantee, not a comment about one:
-/// the caller logs `message` to stderr and emits *this* to the UI, so a device
-/// name cannot reach the log by construction. The name is clamped exactly as the
-/// warning pill clamps it — see [`clamp_device_name`].
-fn recovery_toast(message: String, input_device: Option<String>) -> String {
-    match input_device {
-        Some(device) => format!(
-            "{} on {}.",
-            message.trim_end_matches('.'),
-            clamp_device_name(&device)
-        ),
-        None => message,
-    }
+/// The toast for the sidecar's diagnostic, its one notice: the microphone came
+/// back after a device change. Only the toast names the device, clamped as the
+/// warning pill clamps it; the log keeps the sidecar's device-free sentence.
+fn recovery_toast(locale: interface_language::Locale, input_device: Option<String>) -> String {
+    let device = input_device.as_deref().map(clamp_device_name);
+    crate::interface_language::messages::mic_resumed(locale, device.as_deref())
 }
 
 /// Stand-in for a redacted value in a logged sidecar line.
@@ -1744,30 +1743,21 @@ mod device_name_tests {
     }
 
     #[test]
-    fn a_recovery_toast_splices_the_device_before_the_full_stop() {
-        // The sidecar's sentence ends in a full stop; the device goes inside it
-        // rather than trailing after as a second fragment.
+    fn a_recovery_toast_names_the_device_in_each_language() {
+        use crate::interface_language::Locale;
         assert_eq!(
-            recovery_toast(
-                "Audio input device changed; microphone capture resumed.".into(),
-                Some("AirPods Pro".into()),
-            ),
+            recovery_toast(Locale::En, Some("AirPods Pro".into())),
             "Audio input device changed; microphone capture resumed on AirPods Pro.",
         );
-    }
-
-    #[test]
-    fn a_recovery_toast_without_a_device_is_the_message_unchanged() {
-        let msg = "Audio input device changed; microphone capture resumed.";
-        assert_eq!(recovery_toast(msg.into(), None), msg);
+        assert_eq!(recovery_toast(Locale::En, None), "Audio input device changed; microphone capture resumed.");
+        assert!(recovery_toast(Locale::Nb, Some("AirPods Pro".into())).ends_with("på AirPods Pro."));
+        assert!(recovery_toast(Locale::ZhHans, Some("AirPods Pro".into())).contains("在 AirPods Pro 上"));
     }
 
     #[test]
     fn a_recovery_toast_clamps_the_device_it_splices() {
-        // The toast and the warning pill clamp the same name the same way; an
-        // unclamped toast was the gap this closes.
         let long = format!("{}🎧🎧🎧", "a".repeat(38));
-        let toast = recovery_toast("Resumed.".into(), Some(long));
+        let toast = recovery_toast(crate::interface_language::Locale::En, Some(long));
         assert!(toast.contains(&format!("{}🎧…", "a".repeat(38))), "not clamped: {toast}");
     }
 
@@ -1829,6 +1819,21 @@ mod device_name_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_sidecar_error_without_a_known_code_shows_its_own_message() {
+        use interface_language::Locale;
+        let english = "mic engine: The operation couldn’t be completed.".to_string();
+        for code in [None, Some(errors::SidecarCode::Unknown)] {
+            let payload = sidecar_error_payload(Locale::Nb, "n1", english.clone(), code, Some("x".into()), None);
+            assert_eq!(payload.message, english);
+            assert!(!payload.settings);
+        }
+        let payload = sidecar_error_payload(Locale::Nb, "n1", english, Some(errors::SidecarCode::SystemAudioNotAllowed), None, None);
+        assert!(payload.message.starts_with("Systemlyd er ikke tillatt"));
+        assert!(payload.settings);
+        assert_eq!(payload.note_id.as_deref(), Some("n1"));
+    }
 
     fn mic(start_ms: u64, text: &str) -> ChunkRecord {
         ChunkRecord {

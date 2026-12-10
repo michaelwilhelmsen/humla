@@ -8,8 +8,9 @@
 //! per-provider stream mappers live here, converting to the normalized
 //! `ChatStep` the loop consumes.
 
+use crate::interface_language::errors::ErrorText;
 use super::adapter::{ChatAdapter, ChatCtx, ChatStep, ChatStreamEvent, ChatTurn, ToolCall, ToolSpec};
-use anyhow::{anyhow, Result};
+use anyhow::Result;
 use async_trait::async_trait;
 use serde_json::{json, Value};
 
@@ -201,7 +202,7 @@ impl ChatAdapter for OpenAiChatAdapter {
     ) -> Result<ChatStep> {
         let api_key = ctx
             .api_key
-            .ok_or_else(|| anyhow!("OpenAI chat needs an API key — add one in Settings → Chat."))?;
+            .ok_or(ErrorText::OpenAiChatKeyMissing)?;
         let wire_messages = lower_messages_openai(messages);
         let wire_tools = lower_tools(tools);
         let (text, raw) = crate::openai::openai_chat_step(
@@ -388,12 +389,10 @@ impl ChatAdapter for AnthropicChatAdapter {
         tools: &[ToolSpec],
         on_event: &mut (dyn FnMut(ChatStreamEvent) + Send),
     ) -> Result<ChatStep> {
-        let api_key = ctx.api_key.ok_or_else(|| {
-            anyhow!("Anthropic chat needs an API key — add one in Settings → Chat.")
-        })?;
+        let api_key = ctx.api_key.ok_or(ErrorText::AnthropicChatKeyMissing)?;
         let (system, wire_messages) = lower_messages_anthropic(messages);
         if wire_messages.is_empty() {
-            return Err(anyhow!("Nothing to send — the conversation has no content."));
+            return Err(ErrorText::NothingToSend.into());
         }
         let wire_tools = lower_tools_anthropic(tools);
         let mut tool_calls: Vec<ToolCall> = Vec::new();
@@ -645,6 +644,7 @@ mod local_compat_tests {
 #[cfg(test)]
 mod anthropic_tests {
     use super::*;
+    use crate::interface_language::errors::InEnglish;
     use crate::chat::adapter::CancelFlag;
     use crate::chat::test_server::serve_sse;
 
@@ -670,7 +670,7 @@ mod anthropic_tests {
             .step(ctx, &[ChatTurn::new("user", "")], &[], &mut |_| {})
             .await
             .expect_err("an empty turn list must not reach the wire")
-            .to_string();
+            .in_english();
         assert!(err.contains("Nothing to send"), "{err}");
     }
 

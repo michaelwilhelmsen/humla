@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
-import { cloudApi, cloudError, inviteGone, useCloudStore, type OrgInvite } from "../lib/cloud";
+import { useNavigate } from "react-router-dom";
+import { cloudApi, cloudError, inviteGone, useCloudStore, type CloudError, type OrgInvite } from "../lib/cloud";
 import { inviteConsent, inviteFrom } from "../lib/orgInvites";
 import { useNotesStore, useRecordingStore } from "../lib/store";
 
@@ -21,7 +22,8 @@ export function OrgInviteCard({
   const refreshNotes = useNotesStore((s) => s.refresh);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<{ reason: string; message: string } | null>(null);
+  const navigate = useNavigate();
+  const [error, setError] = useState<CloudError | null>(null);
   const consent = inviteConsent(invite);
   const workspace = invite.workspace_name;
 
@@ -110,7 +112,7 @@ export function OrgInviteCard({
       {error && (
         <div className="flex items-center gap-3 flex-wrap text-xs">
           <span className="text-[var(--color-danger)]">{error.message}</span>
-          {error.reason === "two_factor_required" && onOpenAccount && (
+          {error.reason === "two_factor_required" && onOpenAccount ? (
             <button
               type="button"
               onClick={onOpenAccount}
@@ -118,6 +120,16 @@ export function OrgInviteCard({
             >
               <Trans>Open Settings → Account</Trans>
             </button>
+          ) : (
+            error.settings && (
+              <button
+                type="button"
+                onClick={() => navigate("/settings")}
+                className="text-[var(--color-interactive)] hover:underline"
+              >
+                <Trans>Open Settings</Trans>
+              </button>
+            )
           )}
         </div>
       )}

@@ -14,11 +14,12 @@
 //! Roles are derived from a workspace's relation fields: `owner` (single) =
 //! owner, anyone in `admins` = admin, anyone else in `members` = member.
 
-use super::err;
 use crate::db;
+use crate::interface_language::errors::{self, ErrorText};
+use crate::interface_language::{self, Locale};
 use crate::AppState;
 use serde::{Deserialize, Serialize};
-use super::cloud_auth::{ensure_session, Session, TwoFactorStatus, WorkspaceRef};
+use super::cloud_auth::{ensure_session, cloud_command_err, signed_in, CloudError, Session, TwoFactorStatus, WorkspaceRef};
 use tauri::{Manager, State};
 
 // `pub(crate)` so the cloud-sync worker glue (`commands::cloud_worker`) can read
@@ -187,11 +188,9 @@ pub(crate) fn pin_server_url(conn: &rusqlite::Connection, managed: Option<&str>)
 }
 
 /// Refuse a server other than the one a managed configuration profile sets.
-fn check_configure(managed: Option<&str>, requested: &str) -> Result<(), String> {
+fn check_configure(managed: Option<&str>, requested: &str, locale: Locale) -> Result<(), String> {
     match managed {
-        Some(url) if url != requested => {
-            Err(format!("The server is set by {}.", crate::org_policy::MANAGED_SOURCE))
-        }
+        Some(url) if url != requested => Err(errors::server_is_set_by(locale, crate::org_policy::MANAGED_SOURCE)),
         _ => Ok(()),
     }
 }
@@ -214,7 +213,7 @@ pub(crate) fn active_workspace(conn: &rusqlite::Connection) -> String {
 
 // ---- HTTP helpers ----------------------------------------------------------
 
-async fn pb_json(resp: reqwest::Response) -> Result<serde_json::Value, String> {
+async fn pb_json(resp: reqwest::Response) -> Result<serde_json::Value, CloudError> {
     let status = resp.status();
     if status == reqwest::StatusCode::UNAUTHORIZED {
         // Stale/expired token — drop the cached session so the next command
@@ -231,14 +230,12 @@ async fn pb_json(resp: reqwest::Response) -> Result<serde_json::Value, String> {
     Ok(val)
 }
 
-/// A PATCH that would add someone to an organisation department: they have to
-/// be invited and accept.
-pub(crate) const INVITE_REQUIRED: &str = "They join this department by accepting an invite.";
-
-fn pb_failure(status: reqwest::StatusCode, val: &serde_json::Value) -> String {
+fn pb_failure(status: reqwest::StatusCode, val: &serde_json::Value) -> CloudError {
     match val.get("reason").and_then(|r| r.as_str()) {
-        Some("two_factor_required") => return super::cloud_auth::TWO_FACTOR_REQUIRED.to_string(),
-        Some("invite_required") => return INVITE_REQUIRED.to_string(),
+        Some(reason @ "two_factor_required") => {
+            return CloudError::fixed(reason, super::cloud_auth::TWO_FACTOR_REQUIRED)
+        }
+        Some(reason @ "invite_required") => return CloudError::fixed(reason, ErrorText::InviteRequired),
         _ => {}
     }
     let msg = val
@@ -246,7 +243,7 @@ fn pb_failure(status: reqwest::StatusCode, val: &serde_json::Value) -> String {
         .and_then(|m| m.as_str())
         .or_else(|| val.get("error").and_then(|m| m.as_str()))
         .unwrap_or("request failed");
-    format!("pocketbase {status}: {msg}")
+    CloudError::raw(status.as_u16().to_string(), format!("pocketbase {status}: {msg}"))
 }
 
 async fn authed_get(
@@ -254,14 +251,14 @@ async fn authed_get(
     token: &str,
     path: &str,
     query: &[(&str, &str)],
-) -> Result<serde_json::Value, String> {
+) -> Result<serde_json::Value, CloudError> {
     let resp = http()
         .get(format!("{base}{path}"))
         .bearer_auth(token)
         .query(query)
         .send()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::commands::err)?;
     pb_json(resp).await
 }
 
@@ -270,14 +267,14 @@ async fn authed_post(
     token: &str,
     path: &str,
     body: serde_json::Value,
-) -> Result<serde_json::Value, String> {
+) -> Result<serde_json::Value, CloudError> {
     let resp = http()
         .post(format!("{base}{path}"))
         .bearer_auth(token)
         .json(&body)
         .send()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::commands::err)?;
     pb_json(resp).await
 }
 
@@ -286,26 +283,26 @@ async fn authed_patch(
     token: &str,
     path: &str,
     body: serde_json::Value,
-) -> Result<serde_json::Value, String> {
+) -> Result<serde_json::Value, CloudError> {
     let resp = http()
         .patch(format!("{base}{path}"))
         .bearer_auth(token)
         .json(&body)
         .send()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::commands::err)?;
     pb_json(resp).await
 }
 
 /// DELETE a record. PocketBase returns 204 No Content on success (empty body),
 /// so this checks status directly instead of parsing JSON like `pb_json`.
-async fn authed_delete(base: &str, token: &str, path: &str) -> Result<(), String> {
+async fn authed_delete(base: &str, token: &str, path: &str) -> Result<(), CloudError> {
     let resp = http()
         .delete(format!("{base}{path}"))
         .bearer_auth(token)
         .send()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::commands::err)?;
     if resp.status().is_success() {
         return Ok(());
     }
@@ -315,7 +312,7 @@ async fn authed_delete(base: &str, token: &str, path: &str) -> Result<(), String
         .ok()
         .and_then(|v| v.get("message").and_then(|m| m.as_str()).map(String::from))
         .unwrap_or(body);
-    Err(format!("pocketbase {status}: {msg}"))
+    Err(format!("pocketbase {status}: {msg}").into())
 }
 
 // ---- direct endpoint requests (chat service + hook routes) ------------------
@@ -359,7 +356,7 @@ impl CloudReqError {
     /// Render with the caller's error taxonomy: a transport/session failure
     /// passes through verbatim, a server status maps its `{reason, error}` pair
     /// through `map` (e.g. `chat::cloud::cloud_chat_error_message`).
-    pub(crate) fn message(self, map: fn(&str, &str) -> String) -> String {
+    pub(crate) fn message(self, map: impl FnOnce(&str, &str) -> String) -> String {
         match self {
             Self::Unreachable(m) => m,
             Self::Status { reason, server_message, .. } => map(&reason, &server_message),
@@ -440,7 +437,10 @@ async fn request_json(
             .bearer_auth(&token)
             .send()
             .await
-            .map_err(|e| CloudReqError::Unreachable(format!("Couldn't reach Team chat: {e}")))?;
+            .map_err(|e| {
+                let locale = interface_language::for_state(state);
+                CloudReqError::Unreachable(errors::team_chat_unreachable(locale, &e.to_string()))
+            })?;
         let status = resp.status();
         if status == reqwest::StatusCode::UNAUTHORIZED && attempt == 0 {
             // Stale token — drop the cached session and retry once with a fresh one.
@@ -473,8 +473,8 @@ async fn request_json(
 pub(crate) async fn fetch_chat_messages(
     state: &State<'_, AppState>,
     conversation_id: &str,
-) -> Result<Vec<serde_json::Value>, String> {
-    let (base, session) = ensure_session(state).await?;
+) -> Result<Vec<serde_json::Value>, CloudError> {
+    let (base, session) = signed_in(state).await?;
     let filter = format!("conversation=\"{conversation_id}\"");
     let val = authed_get(
         &base,
@@ -524,7 +524,7 @@ fn parse_seats(sub: &serde_json::Value) -> Option<u32> {
     Some(n.round() as u32)
 }
 
-async fn list_workspaces_inner(base: &str, session: &Session) -> Result<Vec<CloudWorkspace>, String> {
+async fn list_workspaces_inner(base: &str, session: &Session) -> Result<Vec<CloudWorkspace>, CloudError> {
     // No client-side filter: the workspaces collection listRule is already
     // `members.id ?= @request.auth.id`, so the server returns exactly the
     // workspaces this user belongs to. Re-sending `members.id ?= '<id>'` as a
@@ -702,7 +702,7 @@ pub async fn cloud_status(
         // silently either — an empty list reads as "no workspaces" and hid a 400
         // here for a long time.
         Err(e) => {
-            eprintln!("cloud: failed to list workspaces: {e}");
+            eprintln!("cloud: failed to list workspaces: {}", e.text(Locale::En));
             vec![]
         }
     };
@@ -756,7 +756,7 @@ pub async fn cloud_billing_checkout(
     workspace_id: String,
     source: Option<String>,
 ) -> Result<String, String> {
-    let (base, session) = ensure_session(&state).await?;
+    let (base, session) = signed_in(&state).await?;
     let mut body = serde_json::json!({ "workspace_id": workspace_id });
     // Only send a non-empty source. The server allowlists /^[a-z0-9_]{1,40}$/ and
     // DROPS anything else rather than 400-ing, so a junk value here would fail
@@ -764,39 +764,39 @@ pub async fn cloud_billing_checkout(
     if let Some(s) = source.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
         body["source"] = serde_json::Value::String(s.to_string());
     }
-    let val = authed_post(&base, &session.token, "/api/humla/billing/checkout", body).await?;
+    let val = authed_post(&base, &session.token, "/api/humla/billing/checkout", body).await.map_err(cloud_command_err(&state))?;
     val.get("url")
         .and_then(|v| v.as_str())
         .map(String::from)
-        .ok_or_else(|| "No checkout URL returned.".to_string())
+        .ok_or_else(|| ErrorText::NoCheckoutUrl.get(interface_language::for_state(&state)).to_string())
 }
 
 /// Open the Stripe Customer Portal for a subscribed workspace (manage/cancel).
 /// Returns a hosted portal URL the client opens in the browser.
 #[tauri::command]
 pub async fn cloud_billing_portal(state: State<'_, AppState>, workspace_id: String) -> Result<String, String> {
-    let (base, session) = ensure_session(&state).await?;
+    let (base, session) = signed_in(&state).await?;
     let val = authed_post(
         &base,
         &session.token,
         "/api/humla/billing/portal",
         serde_json::json!({ "workspace_id": workspace_id }),
     )
-    .await?;
+    .await.map_err(cloud_command_err(&state))?;
     val.get("url")
         .and_then(|v| v.as_str())
         .map(String::from)
-        .ok_or_else(|| "No portal URL returned.".to_string())
+        .ok_or_else(|| ErrorText::NoPortalUrl.get(interface_language::for_state(&state)).to_string())
 }
 
 #[tauri::command]
 pub fn cloud_configure(state: State<'_, AppState>, base_url: String) -> Result<(), String> {
     let trimmed = base_url.trim().trim_end_matches('/').to_string();
-    check_configure(crate::org_policy::managed().server_url.as_deref(), &trimmed)?;
+    check_configure(crate::org_policy::managed().server_url.as_deref(), &trimmed, interface_language::for_state(&state))?;
     let moved = {
         let conn = state.db.lock();
         let moved = self::base_url(&conn).is_some_and(|old| old != trimmed);
-        db::set_setting(&conn, SETTING_BASE_URL, &trimmed).map_err(err)?;
+        db::set_setting(&conn, SETTING_BASE_URL, &trimmed).map_err(super::conn_command_err(&conn))?;
         moved
     };
     // Credentials for one server are never sent to another.
@@ -821,11 +821,12 @@ pub async fn cloud_signup(
     password: String,
     name: String,
 ) -> Result<CloudStatus, String> {
-    let base = read_base_url(&state).ok_or("Cloud isn't configured — set the server URL first.")?;
+    let locale = interface_language::for_state(&state);
+    let base = read_base_url(&state).ok_or_else(|| ErrorText::CloudNotConfigured.get(locale).to_string())?;
     let email = email.trim();
     let name = name.trim();
     if email.is_empty() || password.is_empty() {
-        return Err("Email and password are required.".into());
+        return Err(ErrorText::EmailAndPasswordRequired.get(locale).into());
     }
 
     let resp = http()
@@ -839,7 +840,7 @@ pub async fn cloud_signup(
         }))
         .send()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::commands::err)?;
     let status = resp.status();
     let val: serde_json::Value = resp
         .json()
@@ -870,22 +871,22 @@ pub async fn cloud_signup(
 /// already verified). Surfaced in the Account tab when the user is unverified.
 #[tauri::command]
 pub async fn cloud_resend_verification(state: State<'_, AppState>) -> Result<(), String> {
-    let (base, session) = ensure_session(&state).await?;
+    let (base, session) = signed_in(&state).await?;
     if session.email.is_empty() {
-        return Err("Not signed in.".into());
+        return Err(ErrorText::NotSignedIn.get(interface_language::for_state(&state)).into());
     }
     let resp = http()
         .post(format!("{base}/api/collections/users/request-verification"))
         .json(&serde_json::json!({ "email": session.email }))
         .send()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::commands::err)?;
     if resp.status().is_success() {
         return Ok(()); // 204 No Content
     }
     let status = resp.status();
     let body = resp.text().await.unwrap_or_default();
-    Err(format!("couldn't resend verification ({status}): {body}"))
+    Err(errors::verification_not_resent(interface_language::for_state(&state), &status.to_string(), &body))
 }
 
 /// Ask the server to email a password-reset link. Signed-out flow, so it needs
@@ -898,19 +899,19 @@ pub async fn cloud_request_password_reset(
     email: String,
 ) -> Result<(), String> {
     let base = read_base_url(&state)
-        .ok_or("Cloud isn't configured — set the server URL first.")?;
+        .ok_or_else(|| ErrorText::CloudNotConfigured.get(interface_language::for_state(&state)).to_string())?;
     let resp = http()
         .post(format!("{base}/api/collections/users/request-password-reset"))
         .json(&serde_json::json!({ "email": email.trim() }))
         .send()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::commands::err)?;
     if resp.status().is_success() {
         return Ok(()); // 204 No Content
     }
     let status = resp.status();
     let body = resp.text().await.unwrap_or_default();
-    Err(format!("couldn't request a password reset ({status}): {body}"))
+    Err(errors::password_reset_not_requested(interface_language::for_state(&state), &status.to_string(), &body))
 }
 
 #[tauri::command]
@@ -929,20 +930,20 @@ pub async fn cloud_create_workspace(
 ) -> Result<CloudWorkspace, String> {
     let name = name.trim().to_string();
     if name.is_empty() {
-        return Err("Workspace name cannot be empty".into());
+        return Err(ErrorText::WorkspaceNameEmpty.get(crate::interface_language::for_state(&state)).into());
     }
-    let (base, session) = ensure_session(&state).await?;
+    let (base, session) = signed_in(&state).await?;
     let body = serde_json::json!({
         "name": name,
         "owner": session.user_id,
         "members": [session.user_id],
         "admins": [session.user_id],
     });
-    let val = authed_post(&base, &session.token, "/api/collections/workspaces/records", body).await?;
+    let val = authed_post(&base, &session.token, "/api/collections/workspaces/records", body).await.map_err(cloud_command_err(&state))?;
     let id = val.get("id").and_then(|v| v.as_str()).unwrap_or_default().to_string();
     {
         let conn = state.db.lock();
-        db::set_setting(&conn, SETTING_WORKSPACE, &id).map_err(err)?;
+        db::set_setting(&conn, SETTING_WORKSPACE, &id).map_err(super::conn_command_err(&conn))?;
     }
     state.sync.config_changed(); // new workspace selected → (re)start the worker
     // A freshly created workspace has no subscription yet → no seat count.
@@ -960,7 +961,7 @@ pub async fn cloud_create_workspace(
 pub fn cloud_select_workspace(state: State<'_, AppState>, id: String) -> Result<(), String> {
     {
         let conn = state.db.lock();
-        db::set_setting(&conn, SETTING_WORKSPACE, &id).map_err(err)?;
+        db::set_setting(&conn, SETTING_WORKSPACE, &id).map_err(super::conn_command_err(&conn))?;
     }
     // Drop the db guard before notifying — the observer contract forbids
     // re-locking the db while a guard is held. Switching to "" (Personal) makes
@@ -980,7 +981,7 @@ pub async fn cloud_workspace_members(
     state: State<'_, AppState>,
     workspace_id: String,
 ) -> Result<Vec<CloudMember>, String> {
-    let roster = fetch_workspace_members(&state, &workspace_id).await?;
+    let roster = fetch_workspace_members(&state, &workspace_id).await.map_err(cloud_command_err(&state))?;
     // Refreshed on every successful fetch — which is workspace select and every
     // Organization load, the two points the roster can have changed.
     write_roster_cache(&state, &workspace_id, &roster);
@@ -1018,8 +1019,8 @@ pub async fn cloud_speaker_roster(state: State<'_, AppState>) -> Result<Vec<Stri
 async fn fetch_workspace_members(
     state: &State<'_, AppState>,
     workspace_id: &str,
-) -> Result<Vec<CloudMember>, String> {
-    let (base, session) = ensure_session(state).await?;
+) -> Result<Vec<CloudMember>, CloudError> {
+    let (base, session) = signed_in(state).await?;
     let path = format!("/api/collections/workspaces/records/{workspace_id}");
     let val = authed_get(&base, &session.token, &path, &[("expand", "members")]).await?;
 
@@ -1062,7 +1063,7 @@ async fn fetch_relations(
     base: &str,
     token: &str,
     workspace_id: &str,
-) -> Result<(Vec<String>, Vec<String>, Vec<String>), String> {
+) -> Result<(Vec<String>, Vec<String>, Vec<String>), CloudError> {
     let path = format!("/api/collections/workspaces/records/{workspace_id}");
     let val = authed_get(base, token, &path, &[]).await?;
     Ok((ids(&val, "members"), ids(&val, "admins"), ids(&val, "viewers")))
@@ -1090,8 +1091,8 @@ fn add_route(org_workspace: bool) -> AddRoute {
 }
 
 /// After a PATCH failed with `error`: whether to send an invite instead.
-fn falls_back_to_invite(error: &str) -> bool {
-    error == INVITE_REQUIRED
+fn falls_back_to_invite(error: &CloudError) -> bool {
+    error.reason == "invite_required"
 }
 
 /// Add an existing account by email. Returns the status the invite route
@@ -1103,7 +1104,7 @@ pub async fn cloud_add_member(
     workspace_id: String,
     email: String,
 ) -> Result<String, String> {
-    let (base, session) = ensure_session(&state).await?;
+    let (base, session) = signed_in(&state).await?;
     let email = email.trim();
 
     let org_workspace = {
@@ -1111,7 +1112,7 @@ pub async fn cloud_add_member(
         in_organisation(crate::org_policy::cached(&conn).ok().flatten().as_ref(), &workspace_id)
     };
     if add_route(org_workspace) == AddRoute::Invite {
-        return post_invite(&base, &session.token, &workspace_id, email, "member").await;
+        return post_invite(&base, &session.token, &workspace_id, email, "member").await.map_err(cloud_command_err(&state));
     }
 
     // Resolve email → user id via the server-side superuser hook, so the client
@@ -1127,12 +1128,10 @@ pub async fn cloud_add_member(
     .await
     {
         Ok(v) => v,
-        Err(e) if e.contains("404") => {
-            return Err(format!(
-                "No Humla account found for {email}. Email invites aren't wired up yet — ask them to sign up first."
-            ));
+        Err(e) if e.reason == "404" => {
+            return Err(errors::no_account_for(interface_language::for_state(&state), &email));
         }
-        Err(e) => return Err(e),
+        Err(e) => return Err(cloud_command_err(&state)(e)),
     };
     let user_id = found
         .get("id")
@@ -1140,16 +1139,16 @@ pub async fn cloud_add_member(
         .map(String::from)
         .ok_or("find-user returned no id")?;
 
-    let (mut members, _admins, _viewers) = fetch_relations(&base, &session.token, &workspace_id).await?;
+    let (mut members, _admins, _viewers) = fetch_relations(&base, &session.token, &workspace_id).await.map_err(cloud_command_err(&state))?;
     if !members.contains(&user_id) {
         members.push(user_id);
         let path = format!("/api/collections/workspaces/records/{workspace_id}");
         match authed_patch(&base, &session.token, &path, serde_json::json!({ "members": members })).await {
             Ok(_) => {}
             Err(e) if falls_back_to_invite(&e) => {
-                return post_invite(&base, &session.token, &workspace_id, email, "member").await;
+                return post_invite(&base, &session.token, &workspace_id, email, "member").await.map_err(cloud_command_err(&state));
             }
-            Err(e) => return Err(e),
+            Err(e) => return Err(cloud_command_err(&state)(e)),
         }
     }
     Ok("added".into())
@@ -1165,7 +1164,7 @@ pub(crate) fn invite_status(val: &serde_json::Value) -> String {
     val.get("status").and_then(|v| v.as_str()).unwrap_or("invited").to_string()
 }
 
-async fn post_invite(base: &str, token: &str, workspace_id: &str, email: &str, role: &str) -> Result<String, String> {
+async fn post_invite(base: &str, token: &str, workspace_id: &str, email: &str, role: &str) -> Result<String, CloudError> {
     let val = authed_post(base, token, "/api/humla/invite", invite_request(workspace_id, email, role)).await?;
     Ok(invite_status(&val))
 }
@@ -1181,8 +1180,8 @@ pub async fn cloud_invite_member(
     email: String,
     role: String,
 ) -> Result<String, String> {
-    let (base, session) = ensure_session(&state).await?;
-    post_invite(&base, &session.token, &workspace_id, &email, &role).await
+    let (base, session) = signed_in(&state).await?;
+    post_invite(&base, &session.token, &workspace_id, &email, &role).await.map_err(cloud_command_err(&state))
 }
 
 #[tauri::command]
@@ -1191,9 +1190,9 @@ pub async fn cloud_remove_member(
     workspace_id: String,
     user_id: String,
 ) -> Result<(), String> {
-    let (base, session) = ensure_session(&state).await?;
+    let (base, session) = signed_in(&state).await?;
     let (mut members, mut admins, mut viewers) =
-        fetch_relations(&base, &session.token, &workspace_id).await?;
+        fetch_relations(&base, &session.token, &workspace_id).await.map_err(cloud_command_err(&state))?;
     members.retain(|m| m != &user_id);
     admins.retain(|a| a != &user_id);
     viewers.retain(|v| v != &user_id);
@@ -1204,7 +1203,7 @@ pub async fn cloud_remove_member(
         &path,
         serde_json::json!({ "members": members, "admins": admins, "viewers": viewers }),
     )
-    .await?;
+    .await.map_err(cloud_command_err(&state))?;
     Ok(())
 }
 
@@ -1218,9 +1217,9 @@ pub async fn cloud_set_member_role(
     user_id: String,
     role: String,
 ) -> Result<(), String> {
-    let (base, session) = ensure_session(&state).await?;
+    let (base, session) = signed_in(&state).await?;
     let (members, mut admins, mut viewers) =
-        fetch_relations(&base, &session.token, &workspace_id).await?;
+        fetch_relations(&base, &session.token, &workspace_id).await.map_err(cloud_command_err(&state))?;
     match role.as_str() {
         "admin" => {
             if !admins.contains(&user_id) {
@@ -1254,7 +1253,7 @@ pub async fn cloud_set_member_role(
         &path,
         serde_json::json!({ "members": members, "admins": admins, "viewers": viewers }),
     )
-    .await?;
+    .await.map_err(cloud_command_err(&state))?;
     Ok(())
 }
 
@@ -1267,11 +1266,11 @@ pub async fn cloud_rename_workspace(
 ) -> Result<(), String> {
     let name = name.trim().to_string();
     if name.is_empty() {
-        return Err("Workspace name cannot be empty".into());
+        return Err(ErrorText::WorkspaceNameEmpty.get(crate::interface_language::for_state(&state)).into());
     }
-    let (base, session) = ensure_session(&state).await?;
+    let (base, session) = signed_in(&state).await?;
     let path = format!("/api/collections/workspaces/records/{workspace_id}");
-    authed_patch(&base, &session.token, &path, serde_json::json!({ "name": name })).await?;
+    authed_patch(&base, &session.token, &path, serde_json::json!({ "name": name })).await.map_err(cloud_command_err(&state))?;
     Ok(())
 }
 
@@ -1285,15 +1284,15 @@ pub async fn cloud_delete_workspace(
     state: State<'_, AppState>,
     workspace_id: String,
 ) -> Result<(), String> {
-    let (base, session) = ensure_session(&state).await?;
+    let (base, session) = signed_in(&state).await?;
     let path = format!("/api/collections/workspaces/records/{workspace_id}");
-    authed_delete(&base, &session.token, &path).await?;
+    authed_delete(&base, &session.token, &path).await.map_err(cloud_command_err(&state))?;
     clear_roster_cache(&state, &workspace_id); // the cache dies with the workspace (#116)
     discard_audit_queue(&state, &workspace_id);
     if read_workspace_id(&state).as_deref() == Some(workspace_id.as_str()) {
         {
             let conn = state.db.lock();
-            db::set_setting(&conn, SETTING_WORKSPACE, "").map_err(err)?;
+            db::set_setting(&conn, SETTING_WORKSPACE, "").map_err(super::conn_command_err(&conn))?;
         }
         state.sync.config_changed(); // deleted the active workspace → stop syncing
     }
@@ -1319,22 +1318,22 @@ pub async fn cloud_leave_workspace(
 ) -> Result<(), String> {
     // What was recorded while still a member is reported before leaving.
     crate::org_audit::flush(&state.db, &state.keychain_cache).await;
-    let (base, session) = ensure_session(&state).await?;
+    let (base, session) = signed_in(&state).await?;
     let resp = http()
         .post(format!("{base}/api/humla/leave-workspace"))
         .bearer_auth(&session.token)
         .json(&serde_json::json!({ "workspace_id": workspace_id }))
         .send()
         .await
-        .map_err(|e| e.to_string())?;
-    pb_json(resp).await?; // surfaces the hook's message (e.g. owner-can't-leave)
+        .map_err(crate::commands::err)?;
+    pb_json(resp).await.map_err(cloud_command_err(&state))?; // surfaces the hook's message (e.g. owner-can't-leave)
     clear_roster_cache(&state, &workspace_id); // the cache dies with the membership (#116)
     discard_audit_queue(&state, &workspace_id);
     super::org::refresh_org_config(&state.db, &app, &base, &session.token).await;
     if read_workspace_id(&state).as_deref() == Some(workspace_id.as_str()) {
         {
             let conn = state.db.lock();
-            db::set_setting(&conn, SETTING_WORKSPACE, "").map_err(err)?;
+            db::set_setting(&conn, SETTING_WORKSPACE, "").map_err(super::conn_command_err(&conn))?;
         }
         state.sync.config_changed(); // left the active workspace → stop syncing
     }
@@ -1354,15 +1353,15 @@ pub async fn cloud_transfer_workspace(
     workspace_id: String,
     new_owner_id: String,
 ) -> Result<(), String> {
-    let (base, session) = ensure_session(&state).await?;
+    let (base, session) = signed_in(&state).await?;
     let resp = http()
         .post(format!("{base}/api/humla/transfer-workspace"))
         .bearer_auth(&session.token)
         .json(&serde_json::json!({ "workspace_id": workspace_id, "new_owner_id": new_owner_id }))
         .send()
         .await
-        .map_err(|e| e.to_string())?;
-    pb_json(resp).await?; // surfaces the hook's message (e.g. owner-only, not-a-member)
+        .map_err(crate::commands::err)?;
+    pb_json(resp).await.map_err(cloud_command_err(&state))?; // surfaces the hook's message (e.g. owner-only, not-a-member)
     Ok(())
 }
 
@@ -1375,7 +1374,7 @@ async fn find_note_remote(
     token: &str,
     client_id: &str,
     workspace: &str,
-) -> Result<Option<(String, String)>, String> {
+) -> Result<Option<(String, String)>, CloudError> {
     let filter = format!("client_id='{client_id}' && workspace='{workspace}'");
     let val = authed_get(
         base,
@@ -1397,7 +1396,7 @@ async fn find_note_remote(
 /// slot, is read from and written to. For a note never recorded locally (no
 /// manifest) that is the flat `recordings/<note_id>/`, as before #16.
 fn latest_session(app: &tauri::AppHandle, note_id: &str) -> Result<std::path::PathBuf, String> {
-    let app_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let app_dir = app.path().app_data_dir().map_err(crate::commands::err)?;
     let recordings = crate::sessions::recordings_dir(&app_dir, note_id);
     Ok(crate::sessions::latest_session_dir(&recordings))
 }
@@ -1419,7 +1418,7 @@ pub(crate) async fn upload_note_audio(app: &tauri::AppHandle, note_id: &str) -> 
         if db::get_setting(&conn, "sync_audio").ok().flatten().as_deref() == Some("false") {
             return Ok(());
         }
-        db::get_note(&conn, note_id).map_err(err)?.workspace_id
+        db::get_note(&conn, note_id).map_err(super::conn_command_err(&conn))?.workspace_id
     };
     if workspace.is_empty() {
         return Ok(()); // Personal — never leaves the device
@@ -1442,13 +1441,13 @@ pub(crate) async fn upload_note_audio(app: &tauri::AppHandle, note_id: &str) -> 
     let Some(path) = found.filter(|p| p.ends_with("playback.wav")) else {
         return Ok(());
     };
-    let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
+    let bytes = std::fs::read(&path).map_err(crate::commands::err)?;
 
-    let (base, session) = ensure_session(&state).await?;
+    let (base, session) = signed_in(&state).await?;
     // The note record syncs asynchronously post-stop; wait for it to exist.
     let mut pb_id = None;
     for _ in 0..20 {
-        if let Some((id, _)) = find_note_remote(&base, &session.token, note_id, &workspace).await? {
+        if let Some((id, _)) = find_note_remote(&base, &session.token, note_id, &workspace).await.map_err(cloud_command_err(&state))? {
             pb_id = Some(id);
             break;
         }
@@ -1461,7 +1460,7 @@ pub(crate) async fn upload_note_audio(app: &tauri::AppHandle, note_id: &str) -> 
     let part = reqwest::multipart::Part::bytes(bytes)
         .file_name("playback.wav")
         .mime_str("audio/wav")
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::commands::err)?;
     let form = reqwest::multipart::Form::new().part("audio", part);
     let resp = http()
         .patch(format!("{base}/api/collections/notes/records/{pb_id}"))
@@ -1469,8 +1468,8 @@ pub(crate) async fn upload_note_audio(app: &tauri::AppHandle, note_id: &str) -> 
         .multipart(form)
         .send()
         .await
-        .map_err(|e| e.to_string())?;
-    pb_json(resp).await?;
+        .map_err(crate::commands::err)?;
+    pb_json(resp).await.map_err(cloud_command_err(&state))?;
     Ok(())
 }
 
@@ -1489,7 +1488,7 @@ pub(crate) async fn download_note_audio(app: &tauri::AppHandle, note_id: &str) -
     let state = app.state::<AppState>();
     let workspace = {
         let conn = state.db.lock();
-        db::get_note(&conn, note_id).map_err(err)?.workspace_id
+        db::get_note(&conn, note_id).map_err(super::conn_command_err(&conn))?.workspace_id
     };
     if workspace.is_empty() {
         return Ok(false);
@@ -1499,8 +1498,8 @@ pub(crate) async fn download_note_audio(app: &tauri::AppHandle, note_id: &str) -
         return Ok(true); // already local
     }
     let path = dir.join("playback.wav");
-    let (base, session) = ensure_session(&state).await?;
-    let Some((pb_id, filename)) = find_note_remote(&base, &session.token, note_id, &workspace).await?
+    let (base, session) = signed_in(&state).await?;
+    let Some((pb_id, filename)) = find_note_remote(&base, &session.token, note_id, &workspace).await.map_err(cloud_command_err(&state))?
     else {
         return Ok(false);
     };
@@ -1518,7 +1517,7 @@ pub(crate) async fn download_note_audio(app: &tauri::AppHandle, note_id: &str) -
         return Err("audio download: unexpected server file reference".into());
     }
     // Protected file → mint a short-lived file token, then fetch.
-    let tok = authed_post(&base, &session.token, "/api/files/token", serde_json::json!({})).await?;
+    let tok = authed_post(&base, &session.token, "/api/files/token", serde_json::json!({})).await.map_err(cloud_command_err(&state))?;
     let file_token = tok.get("token").and_then(|v| v.as_str()).unwrap_or_default();
     let resp = http()
         .get(format!("{base}/api/files/notes/{pb_id}/{filename}"))
@@ -1531,9 +1530,9 @@ pub(crate) async fn download_note_audio(app: &tauri::AppHandle, note_id: &str) -
     }
     let bytes = resp.bytes().await.map_err(|e| e.without_url().to_string())?;
     if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+        std::fs::create_dir_all(dir).map_err(crate::commands::err)?;
     }
-    std::fs::write(&path, &bytes).map_err(|e| e.to_string())?;
+    std::fs::write(&path, &bytes).map_err(crate::commands::err)?;
     Ok(true)
 }
 
@@ -1603,7 +1602,7 @@ async fn find_session_records(
     base: &str,
     token: &str,
     note_pb_id: &str,
-) -> Result<Vec<RemoteSession>, String> {
+) -> Result<Vec<RemoteSession>, CloudError> {
     let filter = format!("note='{note_pb_id}'");
     let val = authed_get(
         base,
@@ -1703,7 +1702,7 @@ pub(crate) async fn upload_note_sessions(
         let conn = state.db.lock();
         let sync_audio =
             db::get_setting(&conn, "sync_audio").ok().flatten().as_deref() != Some("false");
-        (db::get_note(&conn, note_id).map_err(err)?.workspace_id, sync_audio)
+        (db::get_note(&conn, note_id).map_err(super::conn_command_err(&conn))?.workspace_id, sync_audio)
     };
     if workspace.is_empty() {
         return Ok(()); // Personal — never leaves the device
@@ -1711,7 +1710,7 @@ pub(crate) async fn upload_note_sessions(
     // Audio recorded before `audio_forbidden` arrived stays on disk until the
     // sweep runs; it must not upload meanwhile.
     let sync_audio = sync_audio && !crate::commands::audio_forbidden(app, note_id);
-    let app_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let app_dir = app.path().app_data_dir().map_err(crate::commands::err)?;
     let recordings = crate::sessions::recordings_dir(&app_dir, note_id);
     // Only real (manifest-backed) sessions sync per-session; a legacy flat note
     // keeps using notes.audio until it gains a second take (which migrates it).
@@ -1724,14 +1723,14 @@ pub(crate) async fn upload_note_sessions(
         return Ok(());
     }
 
-    let (base, session) = ensure_session(&state).await?;
+    let (base, session) = signed_in(&state).await?;
     // A repair pass looks once and leaves; the post-recording pass waits, since
     // it is racing the sync worker that pushes the records it needs.
     let attempts = if missing_only { 1 } else { 20 };
     // The note record syncs asynchronously post-stop; wait for it to exist.
     let mut note_pb = None;
     for _ in 0..attempts {
-        if let Some((id, _)) = find_note_remote(&base, &session.token, note_id, &workspace).await? {
+        if let Some((id, _)) = find_note_remote(&base, &session.token, note_id, &workspace).await.map_err(cloud_command_err(&state))? {
             note_pb = Some(id);
             break;
         }
@@ -1747,7 +1746,7 @@ pub(crate) async fn upload_note_sessions(
         sessions.iter().map(|(e, _)| e.id.clone()).collect();
     let mut records: Vec<RemoteSession> = Vec::new();
     for _ in 0..attempts {
-        records = find_session_records(&base, &session.token, &note_pb).await?;
+        records = find_session_records(&base, &session.token, &note_pb).await.map_err(cloud_command_err(&state))?;
         let have: std::collections::HashSet<&str> =
             records.iter().map(|r| r.client_id.as_str()).collect();
         if wanted.iter().all(|w| have.contains(w.as_str())) {
@@ -1783,7 +1782,7 @@ pub(crate) async fn upload_note_sessions(
             let part = reqwest::multipart::Part::bytes(bytes)
                 .file_name(field.file_name())
                 .mime_str(field.mime())
-                .map_err(|e| e.to_string())?;
+                .map_err(crate::commands::err)?;
             form = form.part(field.field(), part);
             any = true;
         }
@@ -1796,8 +1795,8 @@ pub(crate) async fn upload_note_sessions(
             .multipart(form)
             .send()
             .await
-            .map_err(|e| e.to_string())?;
-        pb_json(resp).await?;
+            .map_err(crate::commands::err)?;
+        pb_json(resp).await.map_err(cloud_command_err(&state))?;
     }
     Ok(())
 }
@@ -1817,17 +1816,17 @@ pub(crate) async fn download_note_sessions(app: &tauri::AppHandle, note_id: &str
     let state = app.state::<AppState>();
     let workspace = {
         let conn = state.db.lock();
-        db::get_note(&conn, note_id).map_err(err)?.workspace_id
+        db::get_note(&conn, note_id).map_err(super::conn_command_err(&conn))?.workspace_id
     };
     if workspace.is_empty() {
         return Ok(false);
     }
-    let (base, session) = ensure_session(&state).await?;
-    let Some((note_pb, _)) = find_note_remote(&base, &session.token, note_id, &workspace).await?
+    let (base, session) = signed_in(&state).await?;
+    let Some((note_pb, _)) = find_note_remote(&base, &session.token, note_id, &workspace).await.map_err(cloud_command_err(&state))?
     else {
         return Ok(false);
     };
-    let records = find_session_records(&base, &session.token, &note_pb).await?;
+    let records = find_session_records(&base, &session.token, &note_pb).await.map_err(cloud_command_err(&state))?;
     // Trust boundary: `client_id` is server-controlled but becomes a local path
     // segment + a persisted manifest id below. Drop hostile ids before anything
     // touches the filesystem or `reconcile_manifest`.
@@ -1836,7 +1835,7 @@ pub(crate) async fn download_note_sessions(app: &tauri::AppHandle, note_id: &str
         return Ok(false); // no per-session data — caller falls back to notes.audio
     }
 
-    let app_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let app_dir = app.path().app_data_dir().map_err(crate::commands::err)?;
     let recordings = crate::sessions::recordings_dir(&app_dir, note_id);
 
     // Reconstruct the manifest from the remote metadata (tombstones drop entries,
@@ -1861,11 +1860,11 @@ pub(crate) async fn download_note_sessions(app: &tauri::AppHandle, note_id: &str
         let _manifest_guard = manifest_lock.lock().await;
         let existing = crate::sessions::read_manifest(&recordings);
         let manifest = crate::sessions::reconcile_manifest(existing, &remote_meta);
-        crate::sessions::write_manifest(&recordings, &manifest).map_err(|e| e.to_string())?;
+        crate::sessions::write_manifest(&recordings, &manifest).map_err(crate::commands::err)?;
     }
 
     // Mint one protected-file token and fetch each live session's core assets.
-    let tok = authed_post(&base, &session.token, "/api/files/token", serde_json::json!({})).await?;
+    let tok = authed_post(&base, &session.token, "/api/files/token", serde_json::json!({})).await.map_err(cloud_command_err(&state))?;
     let file_token = tok.get("token").and_then(|v| v.as_str()).unwrap_or_default().to_string();
 
     for rec in &records {
@@ -1877,7 +1876,7 @@ pub(crate) async fn download_note_sessions(app: &tauri::AppHandle, note_id: &str
         if !safe_path_seg(&rec.pb_id) {
             continue;
         }
-        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        std::fs::create_dir_all(&dir).map_err(crate::commands::err)?;
         for field in crate::sessions::session_download_plan(keep_audio, &remote_present_assets(rec)) {
             let filename = rec.files.get(field.field()).cloned().unwrap_or_default();
             if !filename.is_empty() && !safe_path_seg(&filename) {
@@ -1911,7 +1910,7 @@ pub(crate) async fn download_note_sessions(app: &tauri::AppHandle, note_id: &str
                 continue;
             }
             let bytes = resp.bytes().await.map_err(|e| e.without_url().to_string())?;
-            std::fs::write(&dest, &bytes).map_err(|e| e.to_string())?;
+            std::fs::write(&dest, &bytes).map_err(crate::commands::err)?;
             if field == crate::sessions::AssetField::PlaybackM4a {
                 // The take's WAV playback from an earlier pull is the same audio.
                 let _ = std::fs::remove_file(dir.join(crate::sessions::AssetField::Playback.file_name()));
@@ -2073,7 +2072,7 @@ async fn create_lock(
 }
 
 /// Fetch the current lock for a note (regardless of expiry), or `None`.
-async fn get_lock(base: &str, token: &str, note: &str) -> Result<Option<ExistingLock>, String> {
+async fn get_lock(base: &str, token: &str, note: &str) -> Result<Option<ExistingLock>, CloudError> {
     let filter = format!("note='{note}'");
     let v = authed_get(
         base,
@@ -2120,7 +2119,7 @@ async fn try_claim(
     note_id: &str,
     workspace: &str,
 ) -> Result<LockClaim, String> {
-    let (base, session) = ensure_session(state).await?;
+    let (base, session) = signed_in(state).await?;
     let holder_name = display_name(&session);
     match create_lock(&base, &session.token, note_id, workspace, &session.user_id, &holder_name)
         .await
@@ -2133,7 +2132,7 @@ async fn try_claim(
     // reap a stale one and retry once. The server's delete rule (`expires <
     // @now`) is what makes the reap safe: a still-valid lock won't delete, so
     // the retry conflicts again and we report the real holder.
-    let Some(existing) = get_lock(&base, &session.token, note_id).await? else {
+    let Some(existing) = get_lock(&base, &session.token, note_id).await.map_err(cloud_command_err(state))? else {
         // Vanished between the conflict and the lookup — race; one clean retry.
         return match create_lock(
             &base, &session.token, note_id, workspace, &session.user_id, &holder_name,
@@ -2220,7 +2219,7 @@ pub async fn cloud_note_recording_status(
     if workspace.is_empty() || read_base_url(&state).is_none() {
         return Ok(None);
     }
-    let (base, session) = ensure_session(&state).await?;
+    let (base, session) = signed_in(&state).await?;
     let filter = format!("note='{note_id}' && expires > @now");
     let v = authed_get(
         &base,
@@ -2228,7 +2227,7 @@ pub async fn cloud_note_recording_status(
         "/api/collections/note_locks/records",
         &[("filter", filter.as_str()), ("perPage", "1"), ("fields", "holder,holder_name")],
     )
-    .await?;
+    .await.map_err(cloud_command_err(&state))?;
     let item = v.get("items").and_then(|a| a.as_array()).and_then(|a| a.first());
     Ok(item.map(|it| RecordingLockStatus {
         holder_id: it.get("holder").and_then(|x| x.as_str()).unwrap_or_default().to_string(),
@@ -2285,12 +2284,12 @@ mod tests {
 
     #[test]
     fn only_the_managed_server_may_be_configured() {
-        assert!(check_configure(None, "https://anything.example").is_ok());
-        assert!(check_configure(None, "").is_ok());
-        assert!(check_configure(Some("https://sync.example.org"), "https://sync.example.org").is_ok());
-        let refused = check_configure(Some("https://sync.example.org"), "").unwrap_err();
+        assert!(check_configure(None, "https://anything.example", Locale::En).is_ok());
+        assert!(check_configure(None, "", Locale::En).is_ok());
+        assert!(check_configure(Some("https://sync.example.org"), "https://sync.example.org", Locale::En).is_ok());
+        let refused = check_configure(Some("https://sync.example.org"), "", Locale::En).unwrap_err();
         assert!(refused.contains("This Mac's configuration"), "{refused}");
-        assert!(check_configure(Some("https://sync.example.org"), "https://sync.humla.team").is_err());
+        assert!(check_configure(Some("https://sync.example.org"), "https://sync.humla.team", Locale::En).is_err());
     }
 
     /// #191 — the mutex exists for contention between members, and a private note
@@ -2484,13 +2483,13 @@ mod tests {
         assert!(falls_back_to_invite(&refused));
         let other = pb_failure(reqwest::StatusCode::FORBIDDEN, &serde_json::json!({ "message": "Only admins." }));
         assert!(!falls_back_to_invite(&other));
-        assert_eq!(other, "pocketbase 403 Forbidden: Only admins.");
+        assert_eq!(other.text(Locale::En), "pocketbase 403 Forbidden: Only admins.");
     }
 
     #[test]
     fn a_workspace_refused_for_two_factor_keeps_its_wording() {
         let refused = pb_failure(reqwest::StatusCode::FORBIDDEN, &serde_json::json!({ "reason": "two_factor_required" }));
-        assert_eq!(refused, super::super::cloud_auth::TWO_FACTOR_REQUIRED);
+        assert_eq!(refused.text(Locale::En), super::super::cloud_auth::TWO_FACTOR_REQUIRED.get(Locale::En));
     }
 
     #[test]

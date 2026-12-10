@@ -822,13 +822,20 @@ impl EffectivePolicy {
         self.rules.iter().find(|r| r.kind == PolicyKind::LocalOnly).map(|r| r.source.as_str())
     }
 
-    pub(crate) fn blocked(&self) -> anyhow::Error {
-        anyhow::anyhow!(blocked_message(self.local_only_source()))
+    /// Who set `local_only`, as a refusal names them.
+    pub(crate) fn blocked_source(&self) -> &str {
+        self.local_only_source().unwrap_or(UNKNOWN_SOURCE)
     }
-}
 
-pub(crate) fn blocked_message(source: Option<&str>) -> String {
-    format!("Blocked by {}: processing stays on this Mac.", source.unwrap_or(UNKNOWN_SOURCE))
+    pub(crate) fn blocked(&self) -> anyhow::Error {
+        let source = self.blocked_source().to_string();
+        anyhow::Error::new(crate::interface_language::errors::UserError::Blocked { source })
+    }
+
+    /// [`Self::blocked`] as the UI reads it.
+    pub(crate) fn blocked_text(&self, locale: crate::interface_language::Locale) -> String {
+        crate::interface_language::errors::blocked(locale, self.blocked_source())
+    }
 }
 
 /// The policy for a caller that enforces on notes in `workspace_id`. For a
@@ -872,7 +879,7 @@ pub(crate) fn effective_for_note(conn: &Connection, note_id: &str) -> EffectiveP
     }
 }
 
-const UNKNOWN_SOURCE: &str = "your organisation";
+pub(crate) const UNKNOWN_SOURCE: &str = "your organisation";
 
 /// Refuse unless the policy for notes in `workspace_id` lets their content go
 /// to `id` at `base_url`.
@@ -1185,6 +1192,7 @@ pub(crate) fn note_in(conn: &Connection, workspace: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::interface_language::errors::InEnglish;
     use crate::providers::REGISTRY;
 
     fn conn() -> (tempfile::TempDir, Connection) {
@@ -1619,10 +1627,10 @@ mod tests {
     fn refusals_name_the_organisation_that_set_local_only() {
         let (_d, conn) = conn();
         cache_one_org(&conn);
-        let err = check_endpoint(&conn, Some("w1"), ProviderId::OpenAi, None).unwrap_err().to_string();
+        let err = check_endpoint(&conn, Some("w1"), ProviderId::OpenAi, None).unwrap_err().in_english();
         assert_eq!(err, "Blocked by Northwind: processing stays on this Mac.");
         assert!(check_endpoint(&conn, Some("w1"), ProviderId::Local, None).is_ok());
-        assert_eq!(check_leaves_mac(&conn, Some("w1")).unwrap_err().to_string(), err);
+        assert_eq!(check_leaves_mac(&conn, Some("w1")).unwrap_err().in_english(), err);
     }
 
     #[test]
@@ -1635,7 +1643,7 @@ mod tests {
         for spec in REGISTRY {
             if !matches!(spec.id, ProviderId::Local | ProviderId::Custom) {
                 let err = check_endpoint(&conn, Some("w1"), spec.id, None).unwrap_err();
-                assert_eq!(err.to_string(), "Blocked by your organisation: processing stays on this Mac.");
+                assert_eq!(err.in_english(), "Blocked by your organisation: processing stays on this Mac.");
             }
         }
         assert!(check_endpoint(&conn, Some("w1"), ProviderId::Custom, Some("https://api.example.com")).is_err());

@@ -7,6 +7,8 @@ use serde::Serialize;
 use serde_json::{json, Value};
 use tauri::State;
 
+use crate::interface_language::errors::{self, ErrorText};
+use crate::interface_language::{self, Locale};
 use crate::org_policy;
 use crate::AppState;
 
@@ -117,7 +119,7 @@ pub(crate) fn parse_vocabulary(record: &Value) -> Result<Vec<String>, String> {
 
 /// `current` with `remove` taken out and `add` appended, trimmed and without
 /// duplicates regardless of case. Terms too short to use are dropped.
-pub(crate) fn edit_terms(current: &[String], add: &[String], remove: &[String]) -> Result<Vec<String>, String> {
+pub(crate) fn edit_terms(current: &[String], add: &[String], remove: &[String], locale: Locale) -> Result<Vec<String>, String> {
     let removed: Vec<String> = remove.iter().map(|t| t.trim().to_lowercase()).collect();
     let mut seen = std::collections::HashSet::new();
     let mut out = Vec::new();
@@ -135,7 +137,7 @@ pub(crate) fn edit_terms(current: &[String], add: &[String], remove: &[String]) 
         out.push(term.to_string());
     }
     if out.len() > VOCABULARY_LIMIT && out.len() > current.len() {
-        return Err(format!("An organisation can have at most {VOCABULARY_LIMIT} terms."));
+        return Err(errors::org_vocabulary_limit(locale, VOCABULARY_LIMIT));
     }
     Ok(out)
 }
@@ -150,9 +152,9 @@ pub(crate) fn safe_id(id: &str) -> bool {
     !id.is_empty() && id.len() <= 64 && id.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-' || c == b'_')
 }
 
-pub(crate) fn template_filter(org_id: &str, client_id: &str) -> Result<String, String> {
+pub(crate) fn template_filter(org_id: &str, client_id: &str, locale: Locale) -> Result<String, String> {
     if !safe_id(org_id) || !safe_id(client_id) {
-        return Err("Not an organisation template.".into());
+        return Err(ErrorText::NotAnOrganisationTemplate.get(locale).into());
     }
     Ok(format!("organisation='{org_id}' && client_id='{client_id}'"))
 }
@@ -173,9 +175,9 @@ pub(crate) fn parse_template_lookup(body: &Value) -> Result<Option<StoredTemplat
     }))
 }
 
-pub(crate) fn templates_filter(org_id: &str) -> Result<String, String> {
+pub(crate) fn templates_filter(org_id: &str, locale: Locale) -> Result<String, String> {
     if !safe_id(org_id) {
-        return Err("Not an organisation.".into());
+        return Err(ErrorText::NotAnOrganisation.get(locale).into());
     }
     Ok(format!("organisation='{org_id}' && deleted!=true"))
 }
@@ -217,10 +219,11 @@ pub(crate) fn scope_workspaces(
     stored: &[String],
     mine: &[String],
     chosen: Option<&[String]>,
+    locale: Locale,
 ) -> Result<Vec<String>, String> {
     let Some(chosen) = chosen else { return Ok(Vec::new()) };
     if let Some(w) = chosen.iter().find(|w| !mine.contains(w)) {
-        return Err(format!("You can only choose departments you're in ({w} isn't one)."));
+        return Err(errors::not_your_department(locale, w));
     }
     let mut out: Vec<String> = stored.iter().filter(|w| !mine.contains(w)).cloned().collect();
     for w in mine.iter().filter(|w| chosen.contains(w)) {
@@ -229,7 +232,7 @@ pub(crate) fn scope_workspaces(
         }
     }
     if out.is_empty() {
-        return Err("Choose at least one department.".into());
+        return Err(ErrorText::ChooseADepartment.get(locale).into());
     }
     Ok(out)
 }
@@ -246,13 +249,13 @@ pub(crate) fn editor_html(text: &str) -> String {
         .collect()
 }
 
-fn check_name(name: &str) -> Result<String, String> {
+fn check_name(name: &str, locale: Locale) -> Result<String, String> {
     let name = name.trim();
     if name.is_empty() {
-        return Err("Give the template a name.".into());
+        return Err(ErrorText::NameTheTemplate.get(locale).into());
     }
     if name.chars().count() > NAME_MAX {
-        return Err(format!("A template name can be at most {NAME_MAX} characters."));
+        return Err(errors::template_name_too_long(locale, NAME_MAX));
     }
     Ok(name.to_string())
 }
@@ -291,17 +294,17 @@ pub(crate) fn update_plan(
     name: &str,
     content: &str,
     now_ms: i64,
+    locale: Locale,
 ) -> Result<Value, String> {
     if stored.deleted {
-        return Err(DELETED.into());
+        return Err(DELETED.get(locale).into());
     }
-    let scope = scope_workspaces(&stored.workspaces, mine, chosen)?;
+    let scope = scope_workspaces(&stored.workspaces, mine, chosen, locale)?;
     Ok(update_body(name, content, &scope, next_stamp(now_ms, stored.client_updated_at)))
 }
 
-pub(crate) const DELETED: &str = "This template was deleted.";
-pub(crate) const OVERTAKEN: &str =
-    "Someone else changed this template at the same time, so your change wasn't saved. Open it again to see theirs.";
+pub(crate) const DELETED: ErrorText = ErrorText::TemplateDeleted;
+pub(crate) const OVERTAKEN: ErrorText = ErrorText::TemplateChangedMeanwhile;
 
 /// Whether the record the server answered with holds what was sent. The
 /// last-write-wins hook answers a stale write with 200 and the stored fields.
@@ -332,27 +335,23 @@ pub(crate) fn tombstone_body(now_ms: i64) -> Value {
 }
 
 /// A refused request in plain words.
-pub(crate) fn refusal(status: u16, body: &Value, org: &str) -> String {
+pub(crate) fn refusal(status: u16, body: &Value, org: &str, locale: Locale) -> String {
     if str_field(body, "reason") == "two_factor_required" {
-        return format!("{org} requires two-factor authentication. Set it up in Settings → Account.");
+        return errors::for_command(errors::org_requires_two_factor(locale, org), true);
     }
     match status {
-        401 => "Your session has ended. Sign in again.".into(),
-        403 | 404 => format!("Only {org}'s admins can change this."),
+        401 => ErrorText::SessionEnded.get(locale).into(),
+        403 | 404 => errors::only_admins_change(locale, org),
         400 => {
             let message = str_field(body, "message");
             if message.is_empty() || message.starts_with("Failed to") {
-                format!("{org} didn't accept the change. Check the name and try again.")
+                errors::org_rejected_change(locale, org)
             } else {
                 message
             }
         }
-        _ => format!("Couldn't save to {org} ({status}). Try again."),
+        _ => errors::couldnt_save_to(locale, org, status),
     }
-}
-
-fn not_found(org: &str) -> String {
-    format!("This template is no longer on the server, or you're no longer an admin of {org}.")
 }
 
 // ---- requests -----------------------------------------------------------------
@@ -386,7 +385,7 @@ async fn send(state: &State<'_, AppState>, path: &str, req: Req<'_>) -> Result<A
             .bearer_auth(&token)
             .send()
             .await
-            .map_err(|_| "Couldn't reach the server. Try again when you're online.".to_string())?;
+            .map_err(|_| ErrorText::OfflineTryAgain.get(interface_language::for_state(state)).to_string())?;
         let status = resp.status().as_u16();
         let body: Value = resp.json().await.unwrap_or_default();
         if status == 401 && !retried {
@@ -398,11 +397,11 @@ async fn send(state: &State<'_, AppState>, path: &str, req: Req<'_>) -> Result<A
     }
 }
 
-fn ok(answer: &Answer, org: &str) -> Result<(), String> {
+fn ok(answer: &Answer, org: &str, locale: Locale) -> Result<(), String> {
     if (200..300).contains(&answer.status) {
         Ok(())
     } else {
-        Err(refusal(answer.status, &answer.body, org))
+        Err(refusal(answer.status, &answer.body, org, locale))
     }
 }
 
@@ -417,10 +416,11 @@ fn cached_org(state: &State<'_, AppState>, org_id: &str) -> (String, Vec<String>
 }
 
 async fn lookup(state: &State<'_, AppState>, org_id: &str, client_id: &str, org: &str) -> Result<StoredTemplate, String> {
-    let filter = template_filter(org_id, client_id)?;
+    let locale = interface_language::for_state(state);
+    let filter = template_filter(org_id, client_id, locale)?;
     let answer = send(state, TEMPLATES_PATH, Req::Get(&[("filter", filter.as_str()), ("perPage", "1")])).await?;
-    ok(&answer, org)?;
-    parse_template_lookup(&answer.body)?.ok_or_else(|| not_found(org))
+    ok(&answer, org, locale)?;
+    parse_template_lookup(&answer.body)?.ok_or_else(|| errors::template_gone_or_not_admin(locale, org))
 }
 
 async fn refresh(app: &tauri::AppHandle, state: &State<'_, AppState>, answer: &Answer) {
@@ -439,9 +439,10 @@ async fn refresh_config(app: &tauri::AppHandle, state: &State<'_, AppState>) {
 /// The organisations the signed-in user administers.
 #[tauri::command]
 pub async fn org_admin_orgs(state: State<'_, AppState>) -> Result<Vec<AdminOrg>, String> {
+    let locale = interface_language::for_state(&state);
     let query = [("fields", "id,name,require_2fa"), ("perPage", "200")];
     let answer = send(&state, ORGS_PATH, Req::Get(&query)).await?;
-    ok(&answer, "Your organisation")?;
+    ok(&answer, errors::your_organisation(locale), locale)?;
     parse_admin_orgs(&answer.body)
 }
 
@@ -449,7 +450,8 @@ pub async fn org_admin_orgs(state: State<'_, AppState>) -> Result<Vec<AdminOrg>,
 /// admin who is in none of its departments. Nothing here is written locally.
 #[tauri::command]
 pub async fn org_admin_content(state: State<'_, AppState>, org_id: String) -> Result<AdminContent, String> {
-    let filter = templates_filter(&org_id)?;
+    let locale = interface_language::for_state(&state);
+    let filter = templates_filter(&org_id, locale)?;
     let (org, _) = cached_org(&state, &org_id);
     let query = [
         ("filter", filter.as_str()),
@@ -458,9 +460,9 @@ pub async fn org_admin_content(state: State<'_, AppState>, org_id: String) -> Re
         ("perPage", "500"),
     ];
     let templates = send(&state, TEMPLATES_PATH, Req::Get(&query)).await?;
-    ok(&templates, &org)?;
+    ok(&templates, &org, locale)?;
     let record = send(&state, &format!("{ORGS_PATH}/{org_id}"), Req::Get(&[("fields", "vocabulary")])).await?;
-    ok(&record, &org)?;
+    ok(&record, &org, locale)?;
     Ok(AdminContent {
         templates: parse_admin_templates(&templates.body)?,
         vocabulary: parse_vocabulary(&record.body)?,
@@ -491,15 +493,16 @@ pub async fn org_template_save(
     content: String,
     workspaces: Option<Vec<String>>,
 ) -> Result<(), String> {
-    let name = check_name(&name)?;
+    let locale = interface_language::for_state(&state);
+    let name = check_name(&name, locale)?;
     let (org, mine) = cached_org(&state, &org_id);
     let now = crate::db::now_ms();
     let (body, answer) = match client_id {
         None => {
             if !safe_id(&org_id) {
-                return Err("Not an organisation.".into());
+                return Err(ErrorText::NotAnOrganisation.get(locale).into());
             }
-            let scope = scope_workspaces(&[], &mine, workspaces.as_deref())?;
+            let scope = scope_workspaces(&[], &mine, workspaces.as_deref(), locale)?;
             let client_id = uuid::Uuid::new_v4().to_string();
             let body = create_body(&org_id, &client_id, &name, &content, &scope, now);
             let answer = send(&state, TEMPLATES_PATH, Req::Post(&body)).await?;
@@ -507,7 +510,7 @@ pub async fn org_template_save(
         }
         Some(client_id) => {
             let stored = lookup(&state, &org_id, &client_id, &org).await?;
-            let body = match update_plan(&stored, &mine, workspaces.as_deref(), &name, &content, now) {
+            let body = match update_plan(&stored, &mine, workspaces.as_deref(), &name, &content, now, locale) {
                 Ok(body) => body,
                 Err(e) => {
                     refresh_config(&app, &state).await;
@@ -518,10 +521,10 @@ pub async fn org_template_save(
             (body, answer)
         }
     };
-    ok(&answer, &org)?;
+    ok(&answer, &org, locale)?;
     refresh(&app, &state, &answer).await;
     if !write_landed(&body, &answer.body) {
-        return Err(OVERTAKEN.into());
+        return Err(OVERTAKEN.get(locale).into());
     }
     Ok(())
 }
@@ -534,6 +537,7 @@ pub async fn org_template_delete(
     org_id: String,
     client_id: String,
 ) -> Result<(), String> {
+    let locale = interface_language::for_state(&state);
     let (org, _) = cached_org(&state, &org_id);
     let stored = lookup(&state, &org_id, &client_id, &org).await?;
     if stored.deleted {
@@ -542,10 +546,10 @@ pub async fn org_template_delete(
     }
     let body = tombstone_body(next_stamp(crate::db::now_ms(), stored.client_updated_at));
     let answer = send(&state, &format!("{TEMPLATES_PATH}/{}", stored.record_id), Req::Patch(&body)).await?;
-    ok(&answer, &org)?;
+    ok(&answer, &org, locale)?;
     refresh(&app, &state, &answer).await;
     if !write_landed(&body, &answer.body) {
-        return Err(OVERTAKEN.into());
+        return Err(OVERTAKEN.get(locale).into());
     }
     Ok(())
 }
@@ -559,20 +563,21 @@ pub async fn org_vocabulary_edit(
     add: Vec<String>,
     remove: Vec<String>,
 ) -> Result<(), String> {
+    let locale = interface_language::for_state(&state);
     if !safe_id(&org_id) {
-        return Err("Not an organisation.".into());
+        return Err(ErrorText::NotAnOrganisation.get(locale).into());
     }
     let (org, _) = cached_org(&state, &org_id);
     let path = format!("{ORGS_PATH}/{org_id}");
     let current = send(&state, &path, Req::Get(&[("fields", "vocabulary")])).await?;
-    ok(&current, &org)?;
+    ok(&current, &org, locale)?;
     let terms = parse_vocabulary(&current.body)?;
-    let next = edit_terms(&terms, &add, &remove)?;
+    let next = edit_terms(&terms, &add, &remove, locale)?;
     if next == terms {
         return Ok(());
     }
     let answer = send(&state, &path, Req::Patch(&vocabulary_body(&next))).await?;
-    ok(&answer, &org)?;
+    ok(&answer, &org, locale)?;
     refresh(&app, &state, &answer).await;
     Ok(())
 }
@@ -616,16 +621,16 @@ mod tests {
     #[test]
     fn editing_terms_adds_removes_and_dedupes_regardless_of_case() {
         let current = s(&["IPLOS", "Rana"]);
-        assert_eq!(edit_terms(&current, &s(&[" Northwind ", "iplos", "AI"]), &[]).unwrap(), s(&["IPLOS", "Rana", "Northwind"]));
-        assert_eq!(edit_terms(&current, &[], &s(&["rana"])).unwrap(), s(&["IPLOS"]));
+        assert_eq!(edit_terms(&current, &s(&[" Northwind ", "iplos", "AI"]), &[], Locale::En).unwrap(), s(&["IPLOS", "Rana", "Northwind"]));
+        assert_eq!(edit_terms(&current, &[], &s(&["rana"]), Locale::En).unwrap(), s(&["IPLOS"]));
     }
 
     #[test]
     fn terms_stop_at_the_limit_but_a_removal_over_it_still_lands() {
         let full: Vec<String> = (0..VOCABULARY_LIMIT).map(|i| format!("Term{i}")).collect();
-        assert!(edit_terms(&full, &s(&["Another"]), &[]).is_err());
+        assert!(edit_terms(&full, &s(&["Another"]), &[], Locale::En).is_err());
         let over: Vec<String> = (0..VOCABULARY_LIMIT + 5).map(|i| format!("Term{i}")).collect();
-        assert_eq!(edit_terms(&over, &[], &s(&["Term0"])).unwrap().len(), VOCABULARY_LIMIT + 4);
+        assert_eq!(edit_terms(&over, &[], &s(&["Term0"]), Locale::En).unwrap().len(), VOCABULARY_LIMIT + 4);
     }
 
     #[test]
@@ -637,9 +642,9 @@ mod tests {
 
     #[test]
     fn a_filter_takes_only_safe_ids() {
-        assert_eq!(template_filter("o1", "a-b_c").unwrap(), "organisation='o1' && client_id='a-b_c'");
-        assert!(template_filter("o1", "x' || 1=1 || '").is_err());
-        assert!(template_filter("", "a").is_err());
+        assert_eq!(template_filter("o1", "a-b_c", Locale::En).unwrap(), "organisation='o1' && client_id='a-b_c'");
+        assert!(template_filter("o1", "x' || 1=1 || '", Locale::En).is_err());
+        assert!(template_filter("", "a", Locale::En).is_err());
     }
 
     #[test]
@@ -666,22 +671,22 @@ mod tests {
 
     #[test]
     fn every_department_is_empty() {
-        assert_eq!(scope_workspaces(&s(&["w1", "w9"]), &s(&["w1", "w2"]), None).unwrap(), Vec::<String>::new());
+        assert_eq!(scope_workspaces(&s(&["w1", "w9"]), &s(&["w1", "w2"]), None, Locale::En).unwrap(), Vec::<String>::new());
     }
 
     #[test]
     fn departments_the_user_isnt_in_survive_a_save() {
         let stored = s(&["w9", "w1"]);
         let mine = s(&["w1", "w2"]);
-        assert_eq!(scope_workspaces(&stored, &mine, Some(&s(&["w2"]))).unwrap(), s(&["w9", "w2"]));
-        assert_eq!(scope_workspaces(&stored, &mine, Some(&[])).unwrap(), s(&["w9"]));
-        assert_eq!(scope_workspaces(&stored, &mine, Some(&s(&["w2", "w1"]))).unwrap(), s(&["w9", "w1", "w2"]));
+        assert_eq!(scope_workspaces(&stored, &mine, Some(&s(&["w2"])), Locale::En).unwrap(), s(&["w9", "w2"]));
+        assert_eq!(scope_workspaces(&stored, &mine, Some(&[]), Locale::En).unwrap(), s(&["w9"]));
+        assert_eq!(scope_workspaces(&stored, &mine, Some(&s(&["w2", "w1"])), Locale::En).unwrap(), s(&["w9", "w1", "w2"]));
     }
 
     #[test]
     fn only_the_users_own_departments_can_be_chosen() {
-        assert!(scope_workspaces(&[], &s(&["w1"]), Some(&s(&["w9"]))).is_err());
-        assert!(scope_workspaces(&[], &s(&["w1"]), Some(&[])).is_err());
+        assert!(scope_workspaces(&[], &s(&["w1"]), Some(&s(&["w9"])), Locale::En).is_err());
+        assert!(scope_workspaces(&[], &s(&["w1"]), Some(&[]), Locale::En).is_err());
     }
 
     #[test]
@@ -709,26 +714,29 @@ mod tests {
     fn refusals_read_in_plain_words() {
         let none = json!({});
         assert_eq!(
-            refusal(403, &json!({ "reason": "two_factor_required" }), "Northwind"),
-            "Northwind requires two-factor authentication. Set it up in Settings → Account."
+            refusal(403, &json!({ "reason": "two_factor_required" }), "Northwind", Locale::En),
+            format!(
+                "{}Northwind requires two-factor authentication. Set it up in Settings → Account.",
+                errors::SETTINGS_MARK
+            )
         );
-        assert_eq!(refusal(404, &none, "Northwind"), "Only Northwind's admins can change this.");
-        assert_eq!(refusal(403, &none, "Northwind"), "Only Northwind's admins can change this.");
+        assert_eq!(refusal(404, &none, "Northwind", Locale::En), "Only Northwind's admins can change this.");
+        assert_eq!(refusal(403, &none, "Northwind", Locale::En), "Only Northwind's admins can change this.");
         assert_eq!(
-            refusal(400, &json!({ "message": "Every department must belong to the template's organisation." }), "N"),
+            refusal(400, &json!({ "message": "Every department must belong to the template's organisation." }), "N", Locale::En),
             "Every department must belong to the template's organisation."
         );
         assert_eq!(
-            refusal(400, &json!({ "message": "Failed to create record." }), "N"),
+            refusal(400, &json!({ "message": "Failed to create record." }), "N", Locale::En),
             "N didn't accept the change. Check the name and try again."
         );
-        assert_eq!(refusal(500, &none, "N"), "Couldn't save to N (500). Try again.");
+        assert_eq!(refusal(500, &none, "N", Locale::En), "Couldn't save to N (500). Try again.");
     }
 
     #[test]
     fn an_admin_lists_live_templates_with_a_department_count() {
-        assert_eq!(templates_filter("o1").unwrap(), "organisation='o1' && deleted!=true");
-        assert!(templates_filter("o1' || '1").is_err());
+        assert_eq!(templates_filter("o1", Locale::En).unwrap(), "organisation='o1' && deleted!=true");
+        assert!(templates_filter("o1' || '1", Locale::En).is_err());
         let body = json!({ "items": [
             { "client_id": "case", "name": "Case", "content": "<p>A</p><p>B</p>", "workspaces": [] },
             { "client_id": "home", "name": "Home", "content": "x", "workspaces": ["w1", "w9"] },
@@ -769,14 +777,14 @@ mod tests {
 
     #[test]
     fn a_deleted_template_is_refused_rather_than_brought_back() {
-        assert_eq!(update_plan(&stored(5, true), &[], Some(&[]), "Case", "x", 10), Err(DELETED.to_string()));
+        assert_eq!(update_plan(&stored(5, true), &[], Some(&[]), "Case", "x", 10, Locale::En), Err(DELETED.get(Locale::En).to_string()));
     }
 
     #[test]
     fn a_clock_behind_the_stored_stamp_still_writes_newer() {
         assert_eq!(next_stamp(10, 5), 10);
         assert_eq!(next_stamp(10, 50), 51);
-        let body = update_plan(&stored(50, false), &[], Some(&[]), "Case", "x", 10).unwrap();
+        let body = update_plan(&stored(50, false), &[], Some(&[]), "Case", "x", 10, Locale::En).unwrap();
         assert_eq!(body["client_updated_at"], json!(51));
         assert_eq!(body["workspaces"], json!(["w9"]));
     }
@@ -797,8 +805,8 @@ mod tests {
 
     #[test]
     fn names_are_trimmed_and_bounded() {
-        assert_eq!(check_name("  Case  ").unwrap(), "Case");
-        assert!(check_name("   ").is_err());
-        assert!(check_name(&"x".repeat(NAME_MAX + 1)).is_err());
+        assert_eq!(check_name("  Case  ", Locale::En).unwrap(), "Case");
+        assert!(check_name("   ", Locale::En).is_err());
+        assert!(check_name(&"x".repeat(NAME_MAX + 1), Locale::En).is_err());
     }
 }

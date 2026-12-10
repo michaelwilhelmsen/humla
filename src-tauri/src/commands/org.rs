@@ -9,6 +9,7 @@ use serde::Serialize;
 use tauri::{Emitter, Manager, State};
 use tokio::sync::Notify;
 
+use crate::interface_language::errors::{self, ErrorText};
 use crate::org_policy::{self, AudioSweep, EffectivePolicy, FetchOutcome, OrgSummary};
 use crate::{db, AppState};
 
@@ -71,7 +72,7 @@ pub fn audit_note_copied(state: State<'_, AppState>, note_id: String) -> Result<
 
 fn audit_note(state: &State<'_, AppState>, note_id: &str, action: crate::org_audit::Action) -> Result<(), String> {
     let conn = state.db.lock();
-    let note = db::get_note(&conn, note_id).map_err(|e| e.to_string())?;
+    let note = db::get_note(&conn, note_id).map_err(crate::commands::conn_command_err(&conn))?;
     crate::org_audit::record(&conn, action, &note.workspace_id, &note.id);
     Ok(())
 }
@@ -101,7 +102,7 @@ pub fn org_audio_sweep(app: tauri::AppHandle, state: State<'_, AppState>, org_id
 fn authorise_audio_sweep(conn: &rusqlite::Connection, org_id: &str) -> Result<AudioSweep, String> {
     match org_policy::audio_sweep_due(conn) {
         Some(due) if due.org_id == org_id => Ok(due),
-        _ => Err("No organisation asks for stored audio to be deleted.".into()),
+        _ => Err(ErrorText::NoAudioSweepAsked.get(crate::interface_language::current(conn)).into()),
     }
 }
 
@@ -505,10 +506,6 @@ pub(crate) fn purge_if_still_expired(conn: &rusqlite::Connection, id: &str, now_
     }
 }
 
-fn days_phrase(days: u32) -> String {
-    format!("{days} {}", if days == 1 { "day" } else { "days" })
-}
-
 /// Refuse to record into or transcribe a note past its organisation's
 /// retention: the next sweep purges it. Under retention a missing note is
 /// refused too, since a sweep may just have purged it; without retention a
@@ -518,11 +515,11 @@ pub(crate) fn refuse_past_retention(conn: &rusqlite::Connection, note_id: &str, 
         if org_policy::retention_in_force(conn).is_empty() {
             return Ok(());
         }
-        return Err("This note has been deleted.".into());
+        return Err(ErrorText::NoteDeleted.get(crate::interface_language::current(conn)).into());
     };
     let Some(rule) = org_policy::retention_rule(conn, &note.workspace_id) else { return Ok(()) };
     if org_policy::is_past(note.created_at, org_policy::retention_cutoff(now_ms, rule.days)) {
-        return Err(format!("This note is past {}'s retention and will be deleted.", rule.source));
+        return Err(errors::past_retention(crate::interface_language::current(conn), &rule.source));
     }
     Ok(())
 }
@@ -541,9 +538,9 @@ pub(crate) fn check_move(
     now_ms: i64,
 ) -> Result<(), String> {
     if !note.workspace_id.trim().is_empty() && note.workspace_id.trim() != to.trim() {
-        let leaving = |source: &str| Err(format!("Blocked by {source}: its notes can't move out of its departments."));
+        let leaving = |source: &str| Err(errors::move_out_blocked(crate::interface_language::current(conn), source));
         match org_policy::cached(conn) {
-            Err(_) => return leaving("your organisation"),
+            Err(_) => return leaving(org_policy::UNKNOWN_SOURCE),
             Ok(None) => {}
             Ok(Some(config)) => {
                 let staying: Vec<&str> = org_policy::orgs_for(&config, Some(to)).iter().map(|o| o.id.as_str()).collect();
@@ -556,8 +553,8 @@ pub(crate) fn check_move(
     }
     let Some(rule) = org_policy::retention_rule(conn, to) else { return Ok(()) };
     if org_policy::is_past(note.created_at, org_policy::retention_cutoff(now_ms, rule.days)) {
-        let name = to_name.map(str::trim).filter(|n| !n.is_empty()).unwrap_or("this workspace");
-        return Err(format!("Notes older than {} can't be moved to {name}.", days_phrase(rule.days)));
+        let name = to_name.map(str::trim).filter(|n| !n.is_empty());
+        return Err(errors::too_old_to_move(crate::interface_language::current(conn), rule.days, name));
     }
     Ok(())
 }
@@ -573,10 +570,10 @@ pub(crate) fn check_redate(
     let Some(rule) = org_policy::retention_rule(conn, &note.workspace_id) else { return Ok(()) };
     let (min, max) = org_policy::redate_bounds(rule.days, note.created_at, now_ms);
     if created_at > max {
-        return Err(format!("Blocked by {}: a note can't be dated later.", rule.source));
+        return Err(errors::redate_later_blocked(crate::interface_language::current(conn), &rule.source));
     }
     if created_at < min {
-        return Err(format!("Blocked by {}: notes are deleted after {}.", rule.source, days_phrase(rule.days)));
+        return Err(errors::redate_past_retention(crate::interface_language::current(conn), &rule.source, rule.days));
     }
     Ok(())
 }

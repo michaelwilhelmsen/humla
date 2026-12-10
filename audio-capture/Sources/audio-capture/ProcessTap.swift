@@ -196,7 +196,7 @@ final class SystemAudioTap {
                 // Retried from the 2 s poll; tell the app once, not every try.
                 self.failedRebuilds += 1
                 if self.failedRebuilds == 1 {
-                    emitError("system audio: rebuilding the tap failed: \(error)")
+                    emitError("system_audio_rebuild_failed", "system audio: rebuilding the tap failed: \(error)", detail: "\(error)")
                 } else {
                     FileHandle.standardError.write(Data("tap: rebuild failed again (\(self.failedRebuilds)): \(error)\n".utf8))
                 }
@@ -286,7 +286,7 @@ final class SystemAudioTap {
                 permissionConfirmed = true
                 return
             }
-            emitError("System audio not allowed — only your microphone is being recorded. Allow it in Settings → Permissions.")
+            emitError("system_audio_not_allowed", "System audio not allowed — only your microphone is being recorded. Allow it in Settings → Permissions.")
             shutDown()
         default:
             break

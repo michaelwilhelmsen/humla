@@ -177,7 +177,7 @@ pub async fn note_timeline_repair(
     let transcript = {
         let state: State<AppState> = app.state();
         let conn = state.db.lock();
-        db::get_note(&conn, &note_id).map_err(err)?.transcript
+        db::get_note(&conn, &note_id).map_err(super::conn_command_err(&conn))?.transcript
     };
     if transcript.trim().is_empty() {
         return Ok(clean);
@@ -612,7 +612,7 @@ pub(super) fn commit_rebuilt_transcript(app: &AppHandle, note_id: &str, transcri
                     .to_string(),
             );
         }
-        db::set_transcript(&conn, note_id, &transcript).map_err(err)?;
+        db::set_transcript(&conn, note_id, &transcript).map_err(super::conn_command_err(&conn))?;
     }
     note_changed_for_sync(app, note_id); // timeline edit rewrote the transcript
     let _ = app.emit(

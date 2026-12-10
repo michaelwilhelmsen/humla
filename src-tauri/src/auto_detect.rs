@@ -15,7 +15,7 @@ use parking_lot::Mutex;
 use serde::Deserialize;
 use tauri::{AppHandle, Emitter, Listener, Manager};
 
-use crate::interface_language::{self, tr, Text};
+use crate::interface_language::{self, errors::{self, ErrorText}, tr, Text};
 use crate::notifications::{self, Action};
 use crate::recording::Phase;
 use crate::{commands, db, menubar, sessions, AppState};
@@ -134,7 +134,7 @@ pub(crate) fn slept(app: &AppHandle) {
         return;
     }
     if let Err(e) = commands::recording_pause(app.state()) {
-        eprintln!("[auto-detect] couldn't pause for sleep: {e}");
+        eprintln!("[auto-detect] couldn't pause for sleep: {}", errors::unmark(&e).0);
         state.follow.lock().recording(&live);
         return;
     }
@@ -195,7 +195,7 @@ fn carry_out(app: &AppHandle, step: FollowStep) {
         }
         FollowStep::Pause => {
             if let Err(e) = commands::recording_pause(app.state()) {
-                eprintln!("[auto-detect] couldn't pause the ended meeting: {e}");
+                eprintln!("[auto-detect] couldn't pause the ended meeting: {}", errors::unmark(&e).0);
                 let live = Live::read(app);
                 app.state::<AutoDetect>().follow.lock().recording(&live);
                 return;
@@ -211,7 +211,7 @@ fn carry_out(app: &AppHandle, step: FollowStep) {
         FollowStep::Resume => {
             eprintln!("[auto-detect] the meeting app is back; resuming");
             if let Err(e) = commands::recording_resume(app.state()) {
-                eprintln!("[auto-detect] couldn't resume: {e}");
+                eprintln!("[auto-detect] couldn't resume: {}", errors::unmark(&e).0);
             }
         }
         FollowStep::Finish(next) => {
@@ -294,13 +294,13 @@ fn take_notes(app: &AppHandle, id: &str) {
 /// The window's answer to [`TAKE_NOTES_EVENT`]: `open` is the note on screen.
 pub(crate) async fn record_accepted(app: &AppHandle, open: Option<String>) -> Result<db::Note, String> {
     let accepted = app.state::<AutoDetect>().accepted.lock().take();
-    let origin = accepted.ok_or("The meeting prompt has expired.")?;
+    let origin = accepted.ok_or_else(|| ErrorText::MeetingPromptExpired.get(interface_language::for_app(app)).to_string())?;
     record(app, origin, open).await
 }
 
 async fn record(app: &AppHandle, origin: Origin, open: Option<String>) -> Result<db::Note, String> {
     if !menubar::claim_start(app) {
-        return Err("Already recording.".into());
+        return Err(ErrorText::AlreadyRecording.get(interface_language::for_app(app)).into());
     }
     let note_id = match destination(open.and_then(|id| open_note(app, &id))) {
         Destination::Open(id) => id,
@@ -313,7 +313,9 @@ async fn record(app: &AppHandle, origin: Origin, open: Option<String>) -> Result
         let on_mic = state.mic.lock().app_on_mic(origin);
         state.follow.lock().start(take, on_mic);
     }
-    db::get_note(&app.state::<AppState>().db.lock(), &note_id).map_err(|e| e.to_string())
+    let state = app.state::<AppState>();
+    let conn = state.db.lock();
+    db::get_note(&conn, &note_id).map_err(crate::commands::conn_command_err(&conn))
 }
 
 fn open_note(app: &AppHandle, id: &str) -> Option<OpenNote> {

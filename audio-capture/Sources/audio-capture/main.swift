@@ -195,7 +195,15 @@ func emit(_ obj: [String: Any]) {
     stdoutLock.unlock()
 }
 
-func emitError(_ msg: String) { emit(["event": "error", "message": msg]) }
+/// An error event. The app renders `code` in its own language and logs the
+/// English `message`. `detail` (a system error's text) and `file` (a name the
+/// user chose) are spliced in as they came.
+func emitError(_ code: String, _ msg: String, detail: String? = nil, file: String? = nil) {
+    var payload: [String: Any] = ["event": "error", "code": code, "message": msg]
+    if let detail { payload["detail"] = detail }
+    if let file { payload["file"] = file }
+    emit(payload)
+}
 
 // MARK: - Target format: 16 kHz mono Float32 (in memory) → Int16 WAV on disk
 
@@ -292,7 +300,7 @@ final class ChunkWriter {
                     try rotate()
                 }
             } catch {
-                emitError("\(source) write: \(error.localizedDescription)")
+                emitError("chunk_write_failed", "\(source) write: \(error.localizedDescription)", detail: error.localizedDescription)
             }
         }
     }
@@ -419,7 +427,7 @@ final class FullRecordingWriter {
                 written += buffer.frameLength
                 return true
             } catch {
-                emitError("\(source) full write: \(error.localizedDescription)")
+                emitError("recording_write_failed", "\(source) full write: \(error.localizedDescription)", detail: error.localizedDescription)
                 return false
             }
         }
@@ -963,7 +971,7 @@ do {
     // the diarize (the echo pass).
     let inFormat = input.inputFormat(forBus: 0)
     if inFormat.sampleRate == 0 || inFormat.channelCount == 0 {
-        emitError("Microphone input format invalid (sampleRate=\(inFormat.sampleRate), channels=\(inFormat.channelCount)). Dev binaries without an Info.plist may be silently denied audio. Try running 'pnpm tauri build --debug' and launching the .app instead of 'pnpm tauri dev'.")
+        emitError("mic_format_invalid", "Microphone input format invalid (sampleRate=\(inFormat.sampleRate), channels=\(inFormat.channelCount)). Dev binaries without an Info.plist may be silently denied audio. Try running 'pnpm tauri build --debug' and launching the .app instead of 'pnpm tauri dev'.")
         throw NSError(domain: "audio-capture", code: 1, userInfo: [NSLocalizedDescriptionKey: "invalid input format"])
     }
     installMicTap(input, format: inFormat)
@@ -977,7 +985,7 @@ do {
     // no-audio warning latches at 10s, so it should be able to say which device
     // it isn't hearing here too.
     inputDevice.set(resolveDefaultInputDeviceName())
-    emitError("mic engine: \(error.localizedDescription)")
+    emitError("mic_failed", "mic engine: \(error.localizedDescription)", detail: error.localizedDescription)
 }
 } // if !isImport
 
@@ -985,7 +993,7 @@ do {
 
 final class StreamDelegate: NSObject, SCStreamDelegate {
     func stream(_ stream: SCStream, didStopWithError error: Error) {
-        emitError("screen capture stopped: \(error.localizedDescription)")
+        emitError("screen_capture_stopped", "screen capture stopped: \(error.localizedDescription)", detail: error.localizedDescription)
     }
     func outputVideoEffectDidStart(for stream: SCStream) {
         FileHandle.standardError.write(Data("scstream: video effect started\n".utf8))
@@ -1217,7 +1225,7 @@ func startSystemAudio() async {
         } catch {
             // ScreenCaptureKit without its permission would prompt mid-meeting.
             guard screenStatusString() == "granted" else {
-                emitError("system audio: \(error)")
+                emitError("system_audio_failed", "system audio: \(error)", detail: "\(error)")
                 return
             }
             FileHandle.standardError.write(Data("tap: \(error); falling back to ScreenCaptureKit\n".utf8))
@@ -1237,7 +1245,7 @@ func startScreenCaptureAudio() async {
     do {
         let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
         guard let display = content.displays.first else {
-            emitError("no display")
+            emitError("no_display", "no display")
             return
         }
         // Filter excludes our own process so we don't capture our own output.
@@ -1265,7 +1273,7 @@ func startScreenCaptureAudio() async {
         holdSystemAwake()
         FileHandle.standardError.write(Data("scstream: capture started successfully\n".utf8))
     } catch {
-        emitError("screen capture: \(error.localizedDescription)")
+        emitError("screen_capture_failed", "screen capture: \(error.localizedDescription)", detail: error.localizedDescription)
     }
 }
 
@@ -1341,7 +1349,7 @@ func resumeCapture() {
     do {
         try engine.start()
     } catch {
-        emitError("resume mic: \(error.localizedDescription)")
+        emitError("mic_resume_failed", "resume mic: \(error.localizedDescription)", detail: error.localizedDescription)
     }
     Task { await startSystemAudio() }
     emit(["event": "resumed"])
@@ -1386,7 +1394,7 @@ func reconfigureMicAfterDeviceChange() {
         // clear it either: the system default is a *fresh* answer, and it names
         // the device the user actually has to go and change.
         inputDevice.set(resolveDefaultInputDeviceName())
-        emitError("Audio device changed but the new microphone format is unavailable; mic capture did not resume.")
+        emitError("mic_not_resumed", "Audio device changed but the new microphone format is unavailable; mic capture did not resume.")
         return
     }
     micTiming.openInterval("device_change")
@@ -1399,7 +1407,7 @@ func reconfigureMicAfterDeviceChange() {
             engine.prepare()
             try engine.start()
         } catch {
-            emitError("Failed to restart microphone after device change: \(error.localizedDescription)")
+            emitError("mic_restart_failed", "Failed to restart microphone after device change: \(error.localizedDescription)", detail: error.localizedDescription)
             return
         }
     }
@@ -1528,7 +1536,7 @@ func runImport(_ path: String) {
     do {
         file = try AVAudioFile(forReading: url)
     } catch {
-        emitError("import open \(url.lastPathComponent): \(error.localizedDescription)")
+        emitError("import_open_failed", "import open \(url.lastPathComponent): \(error.localizedDescription)", detail: error.localizedDescription, file: url.lastPathComponent)
         emit(["event": "stopped"])
         exit(1)
     }
@@ -1536,7 +1544,7 @@ func runImport(_ path: String) {
     let inFormat = file.processingFormat
     // A surround file keeps its centre channel, where the dialogue is.
     guard let converter = monoConverter(from: inFormat, firstChannel: !hasPlacedMonoSource(inFormat)) else {
-        emitError("import: could not build converter from \(inFormat)")
+        emitError("import_format_unsupported", "import: could not build converter from \(inFormat)", detail: "\(inFormat)")
         emit(["event": "stopped"])
         exit(1)
     }
@@ -1566,7 +1574,7 @@ func runImport(_ path: String) {
             // Surface those as a real error; keep the tail quirk silent.
             let atTail = file.framePosition >= file.length - Int64(blockFrames)
             if readAnyFrames && atTail { break } // tail-read quirk → EOF
-            emitError("import read: \(error.localizedDescription)")
+            emitError("import_read_failed", "import read: \(error.localizedDescription)", detail: error.localizedDescription)
             break
         }
         if inBuf.frameLength == 0 { break } // EOF
@@ -1584,7 +1592,7 @@ func runImport(_ path: String) {
             return inBuf
         }
         if status == .error {
-            emitError("import convert: \(convErr?.localizedDescription ?? "unknown")")
+            emitError("import_convert_failed", "import convert: \(convErr?.localizedDescription ?? "unknown")", detail: convErr?.localizedDescription)
             break
         }
         if out.frameLength > 0, let chans = out.floatChannelData {

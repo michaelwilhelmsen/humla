@@ -79,6 +79,7 @@ fn status(e: &anyhow::Error) -> Option<u16> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::interface_language::errors::InEnglish;
     use crate::chat::test_server::serve;
 
     fn chunk() -> (tempfile::TempDir, std::path::PathBuf) {
@@ -168,7 +169,7 @@ mod tests {
         let model = "elevenlabs/scribe-v2-unrelated-400-test";
         let (_dir, wav) = chunk();
         let adapter = CustomAdapter::new();
-        let err = adapter.transcribe(ctx(&base, model, None), &wav).await.unwrap_err().to_string();
+        let err = adapter.transcribe(ctx(&base, model, None), &wav).await.unwrap_err().in_english();
         assert!(err.contains("bad language"), "{err}");
         adapter.transcribe(ctx(&base, model, None), &wav).await.unwrap();
 
@@ -187,7 +188,7 @@ mod tests {
             .transcribe(ctx(&base, "whisper-large-v3", Some("k")), &wav)
             .await
             .unwrap_err()
-            .to_string();
+            .in_english();
         assert!(err.contains(&format!("{base}/audio/transcriptions")), "{err}");
         assert!(err.contains("API key"), "{err}");
     }
@@ -202,7 +203,7 @@ mod tests {
             .transcribe(ctx(&base, "elevenlabs/scribe-v2", None), &wav)
             .await
             .unwrap_err()
-            .to_string();
+            .in_english();
         assert!(err.contains("no API key is saved"), "{err}");
     }
 
@@ -211,7 +212,7 @@ mod tests {
         let (_dir, wav) = chunk();
         let mut c = ctx("", "m", None);
         c.base_url = None;
-        let err = CustomAdapter::new().transcribe(c, &wav).await.unwrap_err().to_string();
+        let err = CustomAdapter::new().transcribe(c, &wav).await.unwrap_err().in_english();
         assert!(err.contains("base URL"), "{err}");
     }
 }

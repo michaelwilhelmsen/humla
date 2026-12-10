@@ -209,10 +209,8 @@ fn ensure_loaded(
         }
     }
     if !model_path.exists() {
-        return Err(anyhow!(
-            "Local Whisper model not found at {}",
-            model_path.display()
-        ));
+        eprintln!("local whisper: no model at {}", model_path.display());
+        return Err(crate::interface_language::errors::ErrorText::LocalWhisperModelMissing.into());
     }
     // Drop the previously loaded model BEFORE allocating the new one.
     // Metal contexts share unified memory and a freshly constructed

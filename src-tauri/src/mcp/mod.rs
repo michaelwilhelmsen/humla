@@ -21,6 +21,8 @@
 pub mod server;
 pub mod tools;
 
+use crate::interface_language::errors;
+use crate::interface_language::Locale;
 use rusqlite::Connection;
 use std::path::{Path, PathBuf};
 
@@ -128,7 +130,7 @@ pub fn refusal(conn: &Connection) -> Option<String> {
     crate::org_policy::reload_managed();
     let managed = crate::org_policy::effective_managed();
     if managed.local_only {
-        return Some(managed.blocked().to_string());
+        return Some(managed.blocked_text(Locale::En));
     }
     (!is_switched_on(conn)).then(disabled_message)
 }
@@ -137,7 +139,7 @@ pub fn refusal(conn: &Connection) -> Option<String> {
 /// the organisation owning that department keeps its notes on this Mac, or when
 /// that can't be read. Personal and other workspaces answer as usual.
 pub fn workspace_refusal(conn: &Connection, workspace: &str) -> Option<String> {
-    crate::org_policy::check_leaves_mac(conn, Some(workspace)).err().map(|e| e.to_string())
+    crate::org_policy::check_leaves_mac(conn, Some(workspace)).err().map(|e| errors::localize(Locale::En, &e))
 }
 
 /// Whether the user's switch is on, policy aside.

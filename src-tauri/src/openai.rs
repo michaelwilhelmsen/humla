@@ -1,4 +1,5 @@
 use anyhow::{anyhow, Result};
+use crate::interface_language::errors::{LlmFailure, LlmServer, UserError};
 use serde::{Deserialize, Serialize};
 
 pub const BASE: &str = "https://api.openai.com/v1";
@@ -394,40 +395,23 @@ impl<'a> Endpoint<'a> {
         }
     }
 
-    fn timeout_error(&self, secs: u64) -> anyhow::Error {
-        let base = self.base();
+    /// Which server this is, and the address its errors name.
+    fn server(&self) -> (LlmServer, String) {
         match self {
-            Self::Cloud => anyhow!(
-                "Timed out after {secs}s waiting for {base}. \
-                 OpenAI's response was unusually slow — try again, \
-                 or switch the summary provider to Local."
-            ),
-            Self::Local(_) => anyhow!(
-                "Timed out after {secs}s waiting for {base}. \
-                 The local model may be stuck — restart your \
-                 local-LLM server (e.g. `pkill ollama && ollama serve`)."
-            ),
-            Self::Custom(_) => anyhow!(
-                "Timed out after {secs}s waiting for {}. Try again, or pick a faster model.",
-                self.url()
-            ),
+            Self::Cloud => (LlmServer::OpenAi, self.base().to_string()),
+            Self::Local(_) => (LlmServer::Local, self.base().to_string()),
+            Self::Custom(_) => (LlmServer::Custom, self.url()),
         }
     }
 
+    fn timeout_error(&self, secs: u64) -> anyhow::Error {
+        let (server, url) = self.server();
+        UserError::Llm { server, url, failure: LlmFailure::Timeout { secs: Some(secs) } }.into()
+    }
+
     fn connect_error(&self) -> anyhow::Error {
-        let base = self.base();
-        match self {
-            Self::Cloud => anyhow!(
-                "Couldn't reach {base}. Check your internet connection and try again."
-            ),
-            Self::Local(_) => anyhow!(
-                "Couldn't reach {base}. Is your local-LLM server running? (ollama serve, etc.)"
-            ),
-            Self::Custom(_) => anyhow!(
-                "Couldn't reach {}. Check the base URL in Settings and your connection.",
-                self.url()
-            ),
-        }
+        let (server, url) = self.server();
+        UserError::Llm { server, url, failure: LlmFailure::Unreachable }.into()
     }
 
     /// Attach the key. A custom endpoint's key is optional, and one that takes
@@ -444,23 +428,13 @@ impl<'a> Endpoint<'a> {
             Self::Custom(_) => {
                 crate::custom_endpoint::status_error(status.as_u16(), &self.url(), body, !api_key.is_empty())
             }
-            _ => anyhow!("HTTP {status} from {}: {body}", self.base()),
+            _ => UserError::HttpStatus { status: status.as_u16(), from: self.base().to_string(), hint: None, body: body.to_string() }.into(),
         }
     }
 
     fn network_error(&self, cause: &str) -> anyhow::Error {
-        let base = self.base();
-        match self {
-            Self::Cloud => anyhow!(
-                "Network error talking to OpenAI: {cause}. \
-                 Check your internet connection (DNS / VPN / proxy) and try again."
-            ),
-            Self::Local(_) => anyhow!(
-                "Network error talking to {base}: {cause}. \
-                 Check that your local-LLM server is reachable."
-            ),
-            Self::Custom(_) => anyhow!("Network error talking to {}: {cause}.", self.url()),
-        }
+        let (server, url) = self.server();
+        UserError::Llm { server, url, failure: LlmFailure::Network { cause: cause.to_string() } }.into()
     }
 }
 
@@ -1026,9 +1000,9 @@ where
             );
             if e.is_timeout() {
                 let secs = started.elapsed().as_secs();
-                anyhow!("Timed out after {secs}s waiting for {url}. Restart Ollama and try again.")
+                anyhow::Error::from(UserError::Llm { server: LlmServer::Ollama, url: url.to_string(), failure: LlmFailure::Timeout { secs: Some(secs) } })
             } else if e.is_connect() {
-                anyhow!("Couldn't reach {url}. Is `ollama serve` running?")
+                UserError::Llm { server: LlmServer::Ollama, url: url.to_string(), failure: LlmFailure::Unreachable }.into()
             } else {
                 anyhow!("network error talking to {url}: {e}")
             }
@@ -1038,7 +1012,7 @@ where
     if !status.is_success() {
         let body = r.text().await.unwrap_or_default();
         eprintln!("[llm] ollama error body: {body}");
-        return Err(anyhow!("HTTP {status} from {url}: {body}"));
+        return Err(UserError::HttpStatus { status: status.as_u16(), from: url.to_string(), hint: None, body }.into());
     }
 
     // Ollama streams newline-delimited JSON. Each chunk frame can land at any
@@ -1634,9 +1608,9 @@ where
         .await
         .map_err(|e| {
             if e.is_timeout() {
-                anyhow!("Timed out waiting for {url}. Restart Ollama and try again.")
+                anyhow::Error::from(UserError::Llm { server: LlmServer::Ollama, url: url.clone(), failure: LlmFailure::Timeout { secs: None } })
             } else if e.is_connect() {
-                anyhow!("Couldn't reach {url}. Is `ollama serve` running?")
+                UserError::Llm { server: LlmServer::Ollama, url: url.clone(), failure: LlmFailure::Unreachable }.into()
             } else {
                 anyhow!("network error talking to {url}: {e}")
             }
@@ -1644,7 +1618,7 @@ where
     let status = r.status();
     if !status.is_success() {
         let body = r.text().await.unwrap_or_default();
-        return Err(anyhow!("HTTP {status} from {url}: {body}"));
+        return Err(UserError::HttpStatus { status: status.as_u16(), from: url.to_string(), hint: None, body }.into());
     }
     let resp: OllamaToolResponse = r
         .json()
@@ -1776,7 +1750,7 @@ pub async fn list_models_with_key(base_url: &str, api_key: Option<&str>) -> Resu
     let r = req.send().await?;
     if !r.status().is_success() {
         let s = r.status();
-        return Err(anyhow!("HTTP {s} from {base_url}/models"));
+        return Err(UserError::HttpStatus { status: s.as_u16(), from: format!("{base_url}/models"), hint: None, body: String::new() }.into());
     }
     let body: ListResponse = r.json().await?;
     Ok(body.data.into_iter().map(|m| m.id).collect())
@@ -1827,9 +1801,9 @@ pub(crate) async fn openai_embed(
     }
     let r = req.send().await.map_err(|e| {
         if e.is_timeout() {
-            anyhow!("Timed out waiting for embeddings from {url}.")
+            anyhow::Error::from(UserError::Llm { server: LlmServer::Embeddings, url: url.clone(), failure: LlmFailure::Timeout { secs: None } })
         } else if e.is_connect() {
-            anyhow!("Couldn't reach {url} for embeddings.")
+            UserError::Llm { server: LlmServer::Embeddings, url: url.clone(), failure: LlmFailure::Unreachable }.into()
         } else {
             anyhow!("network error requesting embeddings from {url}: {}", error_chain(&e))
         }
@@ -1837,7 +1811,7 @@ pub(crate) async fn openai_embed(
     let status = r.status();
     if !status.is_success() {
         let body = r.text().await.unwrap_or_default();
-        return Err(anyhow!("HTTP {status} from {url}: {body}"));
+        return Err(UserError::HttpStatus { status: status.as_u16(), from: url.to_string(), hint: None, body }.into());
     }
     let mut body: EmbedResponse = r
         .json()
@@ -1942,12 +1916,13 @@ mod tests {
         let err = fold
             .feed(&json!({"type":"response.failed","response":{"status":"failed","error":{"code":"server_error","message":"The server had an error"}}}))
             .unwrap_err()
-            .to_string();
+            .in_english();
         assert!(err.contains("The server had an error"), "{err}");
-        assert!(fold.feed(&json!({"type":"error","message":"rate limited"})).unwrap_err().to_string().contains("rate limited"));
+        assert!(fold.feed(&json!({"type":"error","message":"rate limited"})).unwrap_err().in_english().contains("rate limited"));
     }
 
     use super::*;
+    use crate::interface_language::errors::InEnglish;
     use serde_json::json;
 
     #[test]
@@ -2250,7 +2225,7 @@ data: [DONE]
                 json!({"choices":[{"delta":{"tool_calls":null},"finish_reason":"length"}]}),
             ]);
             let (port, _server) = serve(vec![(200, "text/event-stream", body)]).await;
-            let err = step(&base(port)).await.unwrap_err().to_string();
+            let err = step(&base(port)).await.unwrap_err().in_english();
             assert!(err.contains("output limit"), "{err}");
             assert!(err.contains("reasoning"), "{err}");
         }
@@ -2261,7 +2236,7 @@ data: [DONE]
                 "role":"assistant","content":null,"reasoning":"Thinking"}}]})
             .to_string();
             let (port, server) = serve(vec![(200, "application/json", body)]).await;
-            let err = summarize(&base(port)).await.unwrap_err().to_string();
+            let err = summarize(&base(port)).await.unwrap_err().in_english();
             assert!(err.contains("output limit"), "{err}");
             let sent = request_json(&server.await.unwrap()[0]);
             assert_eq!(sent["max_tokens"], LOCAL_MAX_TOKENS);
@@ -2348,7 +2323,7 @@ data: [DONE]
             let err = summarize_custom(&root, Some("k"), "m", "sys", "t", |_| {})
                 .await
                 .unwrap_err()
-                .to_string();
+                .in_english();
             assert!(err.contains(&format!("{root}/chat/completions")), "{err}");
             assert!(err.contains("404"), "{err}");
             assert!(err.contains("base URL"), "{err}");
@@ -2361,7 +2336,7 @@ data: [DONE]
             let err = summarize_custom(&base(port), Some("k"), "m", "sys", "t", |_| {})
                 .await
                 .unwrap_err()
-                .to_string();
+                .in_english();
             assert!(err.contains("API key"), "{err}");
             assert!(err.contains("bad key"), "{err}");
         }

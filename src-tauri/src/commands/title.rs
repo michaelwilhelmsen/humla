@@ -24,6 +24,7 @@
 //!   not be told one failed, and a local-only user with no LLM configured
 //!   would otherwise be toasted after every recording.
 
+use crate::interface_language::errors::ErrorText;
 use super::summary::{
     language_directive, note_language, resolve_provider, summary_provider_id, use_light_model, LightJob,
 };
@@ -287,7 +288,7 @@ async fn try_generate_note_title(
         // Regenerate is owed the real reason. `None` would reach it as "the
         // model gave back nothing usable" about a model that was never asked.
         if force {
-            anyhow::bail!("This note has nothing to title yet. Type some notes or record first.");
+            return Err(ErrorText::NothingToTitle.into());
         }
         return Ok(None);
     }
@@ -384,9 +385,10 @@ pub async fn note_generate_title(
     note_id: String,
     force: bool,
 ) -> Result<Option<String>, String> {
+    let locale = crate::interface_language::for_app(&app);
     try_generate_note_title(&app, &note_id, force)
         .await
-        .map_err(|e| e.to_string())
+        .map_err(super::command_err(locale))
 }
 
 #[cfg(test)]

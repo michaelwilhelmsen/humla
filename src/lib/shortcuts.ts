@@ -4,6 +4,7 @@ import { createNoteForRoute } from "./createNote";
 import { ipc, onMeetingTakeNotes, onToggleRecord } from "./ipc";
 import { resolveHotkeyAction } from "./hotkey";
 import { useNotesStore, useRecordingStore } from "./store";
+import { failure } from "./commandError";
 import { useCloudStore } from "./cloud";
 import { useZoomStore } from "./zoom";
 import { focusSearch } from "./searchFocus";
@@ -111,7 +112,7 @@ export function useGlobalShortcuts() {
           await ipc.recordingStart(note.id);
         }
       } catch (e) {
-        useRecordingStore.getState().pushError({ noteId: null, message: String(e) });
+        useRecordingStore.getState().pushError({ noteId: null, ...failure(e) });
       }
     }).then((u) => {
       // Tauri's listen() is async and can resolve after a StrictMode remount
@@ -138,7 +139,7 @@ export function useGlobalShortcuts() {
           navigate(`/note/${note.id}`);
         }
       } catch (e) {
-        useRecordingStore.getState().pushError({ noteId: null, message: String(e) });
+        useRecordingStore.getState().pushError({ noteId: null, ...failure(e) });
       }
     }).then((u) => {
       if (cancelled) u();

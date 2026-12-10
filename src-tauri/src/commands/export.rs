@@ -12,6 +12,9 @@ use super::err;
 use crate::db;
 use crate::export_doc::{self, Block};
 use crate::html_text::html_to_text;
+use crate::interface_language::errors::ErrorText;
+use crate::interface_language::export::{export_labels, ExportLabels};
+use crate::interface_language::Locale;
 use crate::AppState;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -69,14 +72,20 @@ impl Content {
     }
 }
 
-fn display_title(title: &str) -> &str {
-    if title.trim().is_empty() { "Untitled note" } else { title.trim() }
+fn display_title<'a>(title: &'a str, labels: &ExportLabels) -> &'a str {
+    if title.trim().is_empty() { labels.untitled } else { title.trim() }
 }
 
-fn sections(summary: &str, transcript: &str, body_html: &str, spec: &ExportSpec) -> Vec<(&'static str, Content)> {
+fn sections(
+    summary: &str,
+    transcript: &str,
+    body_html: &str,
+    spec: &ExportSpec,
+    labels: &ExportLabels,
+) -> Vec<(&'static str, Content)> {
     let mut out = Vec::new();
     if spec.include_summary {
-        out.push(("Summary", Content::Markdown(summary.trim().to_string())));
+        out.push((labels.summary, Content::Markdown(summary.trim().to_string())));
     }
     if spec.include_transcript {
         let body = if spec.include_speaker_labels {
@@ -90,10 +99,10 @@ fn sections(summary: &str, transcript: &str, body_html: &str, spec: &ExportSpec)
                 .trim()
                 .to_string()
         };
-        out.push(("Transcript", Content::Transcript(body)));
+        out.push((labels.transcript, Content::Transcript(body)));
     }
     if spec.include_notes {
-        out.push(("Notes", Content::Notes(html_to_text(body_html).trim().to_string())));
+        out.push((labels.notes, Content::Notes(html_to_text(body_html).trim().to_string())));
     }
     out
 }
@@ -113,20 +122,22 @@ fn heading(markdown: bool, level: u8, text: &str) -> String {
 /// content contract is unit-testable without a database or a filesystem.
 /// `body_html` is the raw Tiptap HTML. A checked-but-empty section still
 /// emits its heading with an explicit empty marker, so the user sees it was
-/// included and had no content.
+/// included and had no content. Headings are in `locale`.
 pub(crate) fn build_export_document(
     title: &str,
     summary: &str,
     transcript: &str,
     body_html: &str,
     spec: &ExportSpec,
+    locale: Locale,
 ) -> String {
+    let labels = export_labels(locale);
     let markdown = spec.format == ExportFormat::Markdown;
-    let rendered: Vec<String> = sections(summary, transcript, body_html, spec)
+    let rendered: Vec<String> = sections(summary, transcript, body_html, spec, &labels)
         .into_iter()
         .map(|(name, content)| {
             let body = if content.raw().is_empty() {
-                if markdown { "_(empty)_" } else { "(empty)" }.to_string()
+                if markdown { format!("_{}_", labels.empty) } else { labels.empty.to_string() }
             } else if markdown || matches!(content, Content::Transcript(_)) {
                 content.raw().to_string()
             } else {
@@ -136,7 +147,7 @@ pub(crate) fn build_export_document(
         })
         .collect();
 
-    let mut doc = heading(markdown, 1, display_title(title));
+    let mut doc = heading(markdown, 1, display_title(title, &labels));
     if !rendered.is_empty() {
         doc.push_str("\n\n");
         doc.push_str(&rendered.join("\n\n"));
@@ -152,31 +163,33 @@ pub(crate) fn build_export_pdf(
     transcript: &str,
     body_html: &str,
     spec: &ExportSpec,
+    locale: Locale,
 ) -> Result<Vec<u8>, String> {
-    let sections: Vec<export_doc::Section> = sections(summary, transcript, body_html, spec)
+    let labels = export_labels(locale);
+    let sections: Vec<export_doc::Section> = sections(summary, transcript, body_html, spec, &labels)
         .into_iter()
         .map(|(name, content)| export_doc::Section {
             name: name.to_string(),
             blocks: content.blocks(spec.include_speaker_labels),
         })
         .collect();
-    export_doc::render_pdf(display_title(title), &sections)
+    export_doc::render_pdf(display_title(title, &labels), &sections, labels.empty)
 }
 
 /// Export a note to the path chosen in the native save panel.
 #[tauri::command]
 pub fn export_note(app: AppHandle, note_id: String, spec: ExportSpec) -> Result<(), String> {
     let state: tauri::State<AppState> = app.state();
-    let note = {
+    let (note, locale) = {
         let conn = state.db.lock();
-        db::get_note(&conn, &note_id).map_err(err)?
+        (db::get_note(&conn, &note_id).map_err(super::conn_command_err(&conn))?, crate::interface_language::current(&conn))
     };
     let clean = spec.clean_transcript.then(|| super::clean::clean_text(&app, &note_id, &note.transcript)).flatten();
     let transcript = clean.as_deref().unwrap_or(&note.transcript);
     let bytes = match spec.format {
-        ExportFormat::Pdf => build_export_pdf(&note.title, &note.summary, transcript, &note.body, &spec)?,
+        ExportFormat::Pdf => build_export_pdf(&note.title, &note.summary, transcript, &note.body, &spec, locale)?,
         ExportFormat::Markdown | ExportFormat::Txt => {
-            build_export_document(&note.title, &note.summary, transcript, &note.body, &spec).into_bytes()
+            build_export_document(&note.title, &note.summary, transcript, &note.body, &spec, locale).into_bytes()
         }
     };
     std::fs::write(&spec.path, bytes).map_err(|e| format!("write export file: {e}"))?;
@@ -298,9 +311,9 @@ impl Drop for Scratch {
 /// Join `sources` into one file at `dest`. It is built in a scratch dir and
 /// only copied over `dest` once it is whole, so a failure never leaves a
 /// half-written file where the user asked for one.
-pub(crate) fn write_note_audio(sources: &[PathBuf], format: AudioFormat, dest: &Path) -> Result<(), String> {
+pub(crate) fn write_note_audio(sources: &[PathBuf], format: AudioFormat, dest: &Path, locale: Locale) -> Result<(), String> {
     if sources.is_empty() {
-        return Err("This note has no audio stored on this device.".into());
+        return Err(ErrorText::NoAudioStored.get(locale).into());
     }
     let scratch = Scratch(std::env::temp_dir().join(format!("humla-audio-{}", uuid::Uuid::new_v4())));
     std::fs::create_dir_all(&scratch.0).map_err(|e| format!("prepare audio: {e}"))?;
@@ -380,13 +393,13 @@ fn without_audio_if(forbidden: bool, takes: Vec<TakeAudio>) -> Vec<TakeAudio> {
 /// let this device store, at the user's request, to a place the user chose.
 #[tauri::command]
 pub async fn export_note_audio(app: AppHandle, note_id: String, spec: AudioExportSpec) -> Result<(), String> {
+    let locale = crate::interface_language::for_app(&app);
     if super::audio_forbidden(&app, &note_id) {
-        return Err("Your organisation doesn't allow saving audio.".into());
+        return Err(ErrorText::OrgForbidsSavingAudio.get(locale).into());
     }
     let recordings = note_recordings(&app, &note_id)?;
     tauri::async_runtime::spawn_blocking(move || {
-        let sources = note_audio_sources(&recordings);
-        write_note_audio(&sources, spec.format, Path::new(&spec.path))
+        write_note_audio(&note_audio_sources(&recordings), spec.format, Path::new(&spec.path), locale)
     })
     .await
     .map_err(|e| format!("save audio task failed: {e}"))??;
@@ -471,7 +484,7 @@ mod tests {
         let dest = dir.path().join("Weekly sync.wav");
         // Saving over a file the panel already confirmed replacing.
         std::fs::write(&dest, b"old").unwrap();
-        write_note_audio(&sources, AudioFormat::Wav, &dest).unwrap();
+        write_note_audio(&sources, AudioFormat::Wav, &dest, Locale::En).unwrap();
         let saved = crate::wav::read_i16_mono_16k(&dest).await.unwrap();
         assert!(saved == [vec![1i16; 16_000], vec![3i16; 8_000]].concat());
     }
@@ -499,7 +512,7 @@ mod tests {
         let sources = note_audio_sources(&recordings);
         assert_eq!(sources[1], third.join("playback.m4a"));
         let dest = dir.path().join("out.wav");
-        write_note_audio(&sources, AudioFormat::Wav, &dest).unwrap();
+        write_note_audio(&sources, AudioFormat::Wav, &dest, Locale::En).unwrap();
         let saved = crate::wav::read_i16_mono_16k(&dest).await.unwrap();
         assert_eq!(saved.len(), 16_000 + 8_000, "the AAC take decodes to its own length");
         assert!(saved[..16_000].iter().all(|&s| s == 1));
@@ -520,14 +533,14 @@ mod tests {
     fn audio_save_with_nothing_stored_writes_nothing() {
         let dir = tempfile::tempdir().unwrap();
         let dest = dir.path().join("out.wav");
-        let e = write_note_audio(&[], AudioFormat::Wav, &dest).unwrap_err();
+        let e = write_note_audio(&[], AudioFormat::Wav, &dest, Locale::En).unwrap_err();
         assert!(e.contains("no audio"), "{e}");
         assert!(!dest.exists());
         // A source that isn't the format the join copies through fails before
         // anything reaches the destination.
         let bad = dir.path().join("bad.wav");
         std::fs::write(&bad, b"not audio").unwrap();
-        assert!(write_note_audio(&[bad], AudioFormat::Wav, &dest).is_err());
+        assert!(write_note_audio(&[bad], AudioFormat::Wav, &dest, Locale::En).is_err());
         assert!(!dest.exists());
     }
 
@@ -540,6 +553,7 @@ mod tests {
             "You: hello\nSpeaker 1: hi",
             "",
             &s,
+            Locale::En,
         );
         assert!(out.starts_with("# Weekly sync\n"), "title heading: {out:?}");
         assert!(out.contains("## Summary\n\n- Ship v1"));
@@ -550,7 +564,7 @@ mod tests {
     #[test]
     fn plain_text_underlines_headings() {
         let s = spec(ExportFormat::Txt);
-        let out = build_export_document("Sync", "Done", "You: hey", "", &s);
+        let out = build_export_document("Sync", "Done", "You: hey", "", &s, Locale::En);
         assert!(out.starts_with("Sync\n====\n"), "title underline: {out:?}");
         assert!(out.contains("Summary\n-------\n\nDone"));
     }
@@ -565,6 +579,7 @@ mod tests {
             "You: hey",
             "<ul><li>typed</li></ul>",
             &s,
+            Locale::En,
         );
         assert!(
             out.contains("Summary\n-------\n\nBeslutninger\n\n• Eier: Hege\n• Frist fredag\n\n"),
@@ -579,7 +594,7 @@ mod tests {
     fn pdf_export_is_a_pdf() {
         let mut s = spec(ExportFormat::Pdf);
         s.include_notes = true;
-        let pdf = build_export_pdf("Sync", "- **Ship** v1", "You: hey", "<p>typed</p>", &s).unwrap();
+        let pdf = build_export_pdf("Sync", "- **Ship** v1", "You: hey", "<p>typed</p>", &s, Locale::En).unwrap();
         assert!(pdf.starts_with(b"%PDF-"));
     }
 
@@ -594,6 +609,7 @@ mod tests {
             "Speaker 1: hello there\nMichael: how are you",
             "",
             &s,
+            Locale::En,
         );
         assert!(out.contains("## Transcript\n\nhello there\nhow are you"), "{out:?}");
         assert!(!out.contains("Speaker 1:"));
@@ -605,7 +621,7 @@ mod tests {
         let mut s = spec(ExportFormat::Markdown);
         s.include_summary = false;
         s.include_speaker_labels = true;
-        let out = build_export_document("T", "", "Speaker 1: hello", "", &s);
+        let out = build_export_document("T", "", "Speaker 1: hello", "", &s, Locale::En);
         assert!(out.contains("Speaker 1: hello"));
     }
 
@@ -618,7 +634,7 @@ mod tests {
         let mut s = spec(ExportFormat::Markdown);
         s.include_summary = false;
         s.include_speaker_labels = false;
-        let out = build_export_document("T", "", "You: the plan is: ship it", "", &s);
+        let out = build_export_document("T", "", "You: the plan is: ship it", "", &s, Locale::En);
         assert!(out.contains("the plan is: ship it"), "{out:?}");
     }
 
@@ -634,6 +650,7 @@ mod tests {
             "",
             "<p>First para</p><ul><li>one</li><li>two</li></ul>",
             &s,
+            Locale::En,
         );
         assert!(out.contains("## Notes"));
         assert!(out.contains("First para"));
@@ -650,16 +667,16 @@ mod tests {
         s.include_summary = false;
         s.include_transcript = false;
         s.include_notes = true;
-        let md = build_export_document("T", "", "", body, &s);
+        let md = build_export_document("T", "", "", body, &s, Locale::En);
         assert!(md.contains("| Action | Owner |\n| --- | --- |\n| Send quote | Alice |"), "{md:?}");
 
         s.format = ExportFormat::Txt;
-        let txt = build_export_document("T", "", "", body, &s);
+        let txt = build_export_document("T", "", "", body, &s, Locale::En);
         assert!(!txt.contains('|'), "the text export pads columns: {txt:?}");
         assert!(txt.contains("Send quote") && txt.contains("Alice"), "{txt:?}");
 
         // The PDF draws from the same blocks.
-        let blocks: Vec<_> = sections("", "", body, &s).iter().flat_map(|(_, c)| c.blocks(true)).collect();
+        let blocks: Vec<_> = sections("", "", body, &s, &export_labels(Locale::En)).iter().flat_map(|(_, c)| c.blocks(true)).collect();
         assert!(matches!(blocks.as_slice(), [Block::Table { rows, .. }] if rows.len() == 1), "{blocks:?}");
     }
 
@@ -668,14 +685,43 @@ mod tests {
         let mut s = spec(ExportFormat::Markdown);
         s.include_transcript = false;
         // summary included but empty
-        let out = build_export_document("T", "   ", "", "", &s);
+        let out = build_export_document("T", "   ", "", "", &s, Locale::En);
         assert!(out.contains("## Summary\n\n_(empty)_"), "{out:?}");
+    }
+
+    #[test]
+    fn headings_follow_the_interface_language() {
+        let mut s = spec(ExportFormat::Markdown);
+        s.include_notes = true;
+        let nb = build_export_document("", "", "You: hei", "", &s, Locale::Nb);
+        assert!(nb.starts_with("# Notat uten navn\n"), "{nb:?}");
+        assert!(nb.contains("## Sammendrag\n\n_(tomt)_"), "{nb:?}");
+        assert!(nb.contains("## Transkripsjon\n\nYou: hei"), "speaker labels stay: {nb:?}");
+        assert!(nb.contains("## Notater"), "{nb:?}");
+
+        s.format = ExportFormat::Txt;
+        let zh = build_export_document("周会", "", "Speaker 1: 你好", "", &s, Locale::ZhHans);
+        assert!(zh.contains("摘要\n--\n\n（空）"), "{zh:?}");
+        assert!(zh.contains("转录\n--\n\nSpeaker 1: 你好"), "{zh:?}");
+        assert!(zh.contains("笔记\n--"), "{zh:?}");
+
+        s.format = ExportFormat::Pdf;
+        assert!(build_export_pdf("", "", "", "", &s, Locale::ZhHans).unwrap().starts_with(b"%PDF-"));
+    }
+
+    #[test]
+    fn a_chinese_note_exports_as_a_pdf() {
+        let mut s = spec(ExportFormat::Pdf);
+        s.include_notes = true;
+        let summary = "## 决定\n\n我们决定在周五发布新的导出功能，海格会先检查版式。".repeat(4);
+        let pdf = build_export_pdf("产品周会", &summary, "Speaker 1: 你好，大家好。", "<p>记得测试</p>", &s, Locale::ZhHans).unwrap();
+        assert!(pdf.starts_with(b"%PDF-"));
     }
 
     #[test]
     fn empty_title_falls_back() {
         let s = spec(ExportFormat::Markdown);
-        let out = build_export_document("", "s", "t", "", &s);
+        let out = build_export_document("", "s", "t", "", &s, Locale::En);
         assert!(out.starts_with("# Untitled note"));
     }
 
@@ -685,7 +731,7 @@ mod tests {
         s.include_summary = false;
         s.include_transcript = false;
         s.include_notes = false;
-        let out = build_export_document("Solo", "s", "t", "b", &s);
+        let out = build_export_document("Solo", "s", "t", "b", &s, Locale::En);
         assert_eq!(out, "# Solo\n");
     }
 

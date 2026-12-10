@@ -3,6 +3,7 @@
 
 use super::{err, DEFAULT_LANGUAGE};
 use crate::db::{self, Note, NotePatch};
+use crate::interface_language::errors::ErrorText;
 use crate::AppState;
 use std::path::Path;
 use tauri::{AppHandle, Manager, State};
@@ -13,7 +14,7 @@ pub fn notes_list(state: State<AppState>) -> Result<Vec<Note>, String> {
     // Scope to the active workspace ("" = Personal) so one workspace's notes
     // never bleed into another's view.
     let workspace = super::cloud::active_workspace(&conn);
-    db::list_notes(&conn, &workspace).map_err(err)
+    db::list_notes(&conn, &workspace).map_err(super::conn_command_err(&conn))
 }
 
 /// Every distinct speaker label in the active workspace, with usage counters —
@@ -25,13 +26,13 @@ pub fn notes_list(state: State<AppState>) -> Result<Vec<Note>, String> {
 pub fn speaker_label_stats(state: State<AppState>) -> Result<Vec<db::SpeakerLabelStat>, String> {
     let conn = state.db.lock();
     let workspace = super::cloud::active_workspace(&conn);
-    db::speaker_label_stats(&conn, &workspace).map_err(err)
+    db::speaker_label_stats(&conn, &workspace).map_err(super::conn_command_err(&conn))
 }
 
 #[tauri::command]
 pub fn notes_get(state: State<AppState>, id: String) -> Result<Note, String> {
     let conn = state.db.lock();
-    db::get_note(&conn, &id).map_err(err)
+    db::get_note(&conn, &id).map_err(super::conn_command_err(&conn))
 }
 
 /// Where the sticky visibility default is stored, per workspace (#191).
@@ -68,10 +69,10 @@ pub fn notes_create(state: State<AppState>, folder_id: Option<String>) -> Result
     let note = {
         let conn = state.db.lock();
         let default_language = db::get_setting(&conn, "language")
-            .map_err(err)?
+            .map_err(super::conn_command_err(&conn))?
             .unwrap_or_else(|| DEFAULT_LANGUAGE.to_string());
         let default_preset = db::get_setting(&conn, "default_summary_preset")
-            .map_err(err)?
+            .map_err(super::conn_command_err(&conn))?
             .filter(|s| !s.trim().is_empty())
             .unwrap_or_else(|| "meeting".to_string());
         // Stamp the note with the active workspace so it syncs there (and only
@@ -85,10 +86,10 @@ pub fn notes_create(state: State<AppState>, folder_id: Option<String>) -> Result
             &workspace,
             folder,
         )
-        .map_err(err)?;
+        .map_err(super::conn_command_err(&conn))?;
         if default_private(&conn, &workspace) {
-            db::set_note_private(&conn, &note.id, true).map_err(err)?;
-            db::get_note(&conn, &note.id).map_err(err)?
+            db::set_note_private(&conn, &note.id, true).map_err(super::conn_command_err(&conn))?;
+            db::get_note(&conn, &note.id).map_err(super::conn_command_err(&conn))?
         } else {
             note
         }
@@ -101,7 +102,7 @@ pub fn notes_create(state: State<AppState>, folder_id: Option<String>) -> Result
 pub fn notes_update(state: State<AppState>, id: String, patch: NotePatch) -> Result<(), String> {
     {
         let conn = state.db.lock();
-        db::update_note(&conn, &id, &patch).map_err(err)?;
+        db::update_note(&conn, &id, &patch).map_err(super::conn_command_err(&conn))?;
     }
     state.sync.note_upserted(&id);
     Ok(())
@@ -111,7 +112,7 @@ pub fn notes_update(state: State<AppState>, id: String, patch: NotePatch) -> Res
 pub fn notes_delete(state: State<AppState>, id: String) -> Result<(), String> {
     {
         let conn = state.db.lock();
-        db::delete_note(&conn, &id).map_err(err)?;
+        db::delete_note(&conn, &id).map_err(super::conn_command_err(&conn))?;
     }
     // Soft-delete (Trash): the row stays for restore, but the sync layer records
     // a tombstone so the deletion still propagates to other devices.
@@ -124,7 +125,7 @@ pub fn notes_delete(state: State<AppState>, id: String) -> Result<(), String> {
 pub fn notes_list_trash(state: State<AppState>) -> Result<Vec<Note>, String> {
     let conn = state.db.lock();
     let workspace = super::cloud::active_workspace(&conn);
-    db::list_trashed_notes(&conn, &workspace).map_err(err)
+    db::list_trashed_notes(&conn, &workspace).map_err(super::conn_command_err(&conn))
 }
 
 /// Restore a note from the Trash. Re-pushes it (un-tombstone) so it also
@@ -133,8 +134,8 @@ pub fn notes_list_trash(state: State<AppState>) -> Result<Vec<Note>, String> {
 pub fn notes_restore(state: State<AppState>, id: String) -> Result<Note, String> {
     let note = {
         let conn = state.db.lock();
-        db::restore_note(&conn, &id).map_err(err)?;
-        db::get_note(&conn, &id).map_err(err)?
+        db::restore_note(&conn, &id).map_err(super::conn_command_err(&conn))?;
+        db::get_note(&conn, &id).map_err(super::conn_command_err(&conn))?
     };
     state.sync.note_upserted(&id);
     Ok(note)
@@ -150,7 +151,7 @@ pub fn notes_restore(state: State<AppState>, id: String) -> Result<Note, String>
 pub fn notes_purge(app: AppHandle, state: State<AppState>, id: String) -> Result<(), String> {
     {
         let conn = state.db.lock();
-        db::purge_note(&conn, &id).map_err(err)?;
+        db::purge_note(&conn, &id).map_err(super::conn_command_err(&conn))?;
     } // drop the db guard before touching the filesystem
     purge_note_assets_best_effort(&app, &id);
     Ok(())
@@ -198,7 +199,7 @@ pub(crate) fn purge_note_assets(app_data_dir: &Path, note_id: &str) -> std::io::
 #[tauri::command]
 pub fn notes_revisions(state: State<AppState>, id: String) -> Result<Vec<db::NoteRevision>, String> {
     let conn = state.db.lock();
-    db::list_note_revisions(&conn, &id).map_err(err)
+    db::list_note_revisions(&conn, &id).map_err(super::conn_command_err(&conn))
 }
 
 /// Restore a note to a saved revision; the current state is snapshotted first so
@@ -211,8 +212,8 @@ pub fn notes_restore_revision(
 ) -> Result<Note, String> {
     let note = {
         let conn = state.db.lock();
-        db::restore_note_revision(&conn, &id, &revision_id).map_err(err)?;
-        db::get_note(&conn, &id).map_err(err)?
+        db::restore_note_revision(&conn, &id, &revision_id).map_err(super::conn_command_err(&conn))?;
+        db::get_note(&conn, &id).map_err(super::conn_command_err(&conn))?
     };
     state.sync.note_upserted(&id);
     Ok(note)
@@ -226,7 +227,7 @@ pub fn notes_move(
 ) -> Result<(), String> {
     {
         let conn = state.db.lock();
-        db::move_note(&conn, &id, folder_id.as_deref()).map_err(err)?;
+        db::move_note(&conn, &id, folder_id.as_deref()).map_err(super::conn_command_err(&conn))?;
     }
     state.sync.note_upserted(&id); // move bumps updated_at; treat as an upsert
     Ok(())
@@ -239,13 +240,13 @@ pub fn notes_set_date(
     id: String,
     created_at: i64,
 ) -> Result<(), String> {
-    check_note_date(created_at, db::now_ms())?;
+    check_note_date(created_at, db::now_ms()).map_err(|e| e.get(crate::interface_language::for_state(&state)).to_string())?;
     {
         let conn = state.db.lock();
         if let Ok(note) = db::get_note(&conn, &id) {
             super::org::check_redate(&conn, &note, created_at, db::now_ms())?;
         }
-        db::set_note_created_at(&conn, &id, created_at).map_err(err)?;
+        db::set_note_created_at(&conn, &id, created_at).map_err(super::conn_command_err(&conn))?;
     }
     state.sync.note_upserted(&id);
     Ok(())
@@ -253,12 +254,12 @@ pub fn notes_set_date(
 
 /// A note records something that happened, so it can't be dated after now.
 /// The minute of slack covers the picker's own clock reading a moment earlier.
-fn check_note_date(created_at: i64, now_ms: i64) -> Result<(), String> {
+fn check_note_date(created_at: i64, now_ms: i64) -> Result<(), ErrorText> {
     if created_at <= 0 {
-        return Err("That isn't a valid date.".into());
+        return Err(ErrorText::InvalidDate);
     }
     if created_at > now_ms + 60_000 {
-        return Err("A note can't be dated in the future.".into());
+        return Err(ErrorText::FutureDate);
     }
     Ok(())
 }
@@ -280,12 +281,12 @@ pub fn notes_set_workspace(
 ) -> Result<(), String> {
     let (from, drop_audio) = {
         let conn = state.db.lock();
-        let note = db::get_note(&conn, &id).map_err(err)?;
+        let note = db::get_note(&conn, &id).map_err(super::conn_command_err(&conn))?;
         if note.workspace_id == workspace_id {
             return Ok(()); // already there — nothing to do
         }
         super::org::check_move(&conn, &note, &workspace_id, workspace_name.as_deref(), db::now_ms())?;
-        db::set_note_workspace(&conn, &id, &workspace_id).map_err(err)?;
+        db::set_note_workspace(&conn, &id, &workspace_id).map_err(super::conn_command_err(&conn))?;
         (note.workspace_id, crate::org_policy::forbids_audio(&conn, &workspace_id))
     };
     if drop_audio && crate::sessions::is_safe_session_id(&id) {
@@ -359,19 +360,19 @@ pub fn notes_set_access(
 ) -> Result<(), String> {
     let narrowed = {
         let conn = state.db.lock();
-        let note = db::get_note(&conn, &id).map_err(err)?;
+        let note = db::get_note(&conn, &id).map_err(super::conn_command_err(&conn))?;
         // A Personal note is private already and has no workspace to be private
         // from; letting the flag be set there would only bank a default that the
         // next Personal note ignores.
         if note.workspace_id.is_empty() {
-            return Err("A note outside a workspace is already private.".into());
+            return Err(ErrorText::PersonalAlreadyPrivate.get(crate::interface_language::current(&conn)).into());
         }
         let me = super::cloud_auth::current_user_id();
         // The server refuses a non-author's write too; refusing here keeps the local
         // row from disagreeing with it until the next pull, and keeps a revocation
         // the server will reject out of the outbox, where it would retry forever.
         if !may_change_visibility(&note.owner, &me) {
-            return Err("Only the note's author can change who can read it.".into());
+            return Err(ErrorText::OnlyAuthorSetsVisibility.get(crate::interface_language::current(&conn)).into());
         }
         // Banked BEFORE the no-op check: the default follows what the user CHOSE,
         // and choosing the answer a note already has is still choosing it.
@@ -380,13 +381,13 @@ pub fn notes_set_access(
             &visibility_default_key(&note.workspace_id),
             if private { "1" } else { "0" },
         )
-        .map_err(err)?;
+        .map_err(super::conn_command_err(&conn))?;
         let shared_with = normalize_shared_with(private, shared_with, &me);
         if note.private == private && note.shared_with == shared_with {
             return Ok(());
         }
-        db::set_note_private(&conn, &id, private).map_err(err)?;
-        db::set_note_shared_with(&conn, &id, &shared_with).map_err(err)?;
+        db::set_note_private(&conn, &id, private).map_err(super::conn_command_err(&conn))?;
+        db::set_note_shared_with(&conn, &id, &shared_with).map_err(super::conn_command_err(&conn))?;
         access_narrowed(note.private, &note.shared_with, private, &shared_with)
     };
     if narrowed {

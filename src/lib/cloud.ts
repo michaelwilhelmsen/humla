@@ -7,7 +7,7 @@
 
 import { t } from "@lingui/core/macro";
 import { create } from "zustand";
-import { invoke } from "@tauri-apps/api/core";
+import { CommandError, invokeCommand as invoke, readFailure } from "./commandError";
 import { listen } from "@tauri-apps/api/event";
 import type { SyncStatus } from "./ipc";
 import { intlLocale } from "./locale";
@@ -108,18 +108,20 @@ export type TwoFactorSetup = {
   qr: { size: number; path: string } | null;
 };
 
-/** How the two-factor commands fail: `reason` is the server's code to branch
- *  on (empty when there is none), `message` what the user reads. */
-export type CloudError = { reason: string; message: string };
+/** How a cloud command fails: `reason` is the server's code to branch on
+ *  (empty when there is none), `message` what the user reads, `settings`
+ *  whether the fix is in Settings. */
+export type CloudError = { reason: string; message: string; settings: boolean };
 
 /** Read any command's rejection as a CloudError. Most commands reject with a
- *  plain string; the two-factor ones with `{ reason, message }`. */
+ *  `CommandError`; the cloud ones with `{ reason, message, settings }`. */
 export function cloudError(e: unknown): CloudError {
+  if (e instanceof CommandError) return { reason: "", message: e.message, settings: e.settings };
   if (e && typeof e === "object" && "message" in e) {
-    const { reason, message } = e as { reason?: unknown; message?: unknown };
-    return { reason: typeof reason === "string" ? reason : "", message: String(message) };
+    const { reason, message, settings } = e as { reason?: unknown; message?: unknown; settings?: unknown };
+    return { reason: typeof reason === "string" ? reason : "", message: String(message), settings: settings === true };
   }
-  return { reason: "", message: String(e) };
+  return { reason: "", ...readFailure(String(e)) };
 }
 
 /** "Acme", "Acme and Beta", "Acme, Beta and Gamma". */

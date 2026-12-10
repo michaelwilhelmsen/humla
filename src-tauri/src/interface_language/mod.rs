@@ -8,6 +8,13 @@ use crate::{db, org_policy, AppState};
 use rusqlite::Connection;
 use tauri::{AppHandle, Manager};
 
+pub mod errors;
+pub mod export;
+mod lists;
+pub mod messages;
+pub mod recovery_codes;
+mod spacing;
+
 /// The `settings` key; unset means match macOS.
 pub const SETTING: &str = "interface_language";
 
@@ -68,6 +75,12 @@ pub fn for_app(app: &AppHandle) -> Locale {
         Some(state) => current(&state.db.lock()),
         None => Locale::En,
     }
+}
+
+/// The interface language for a command holding `AppState`. Takes the
+/// database lock, so never call it while holding that lock.
+pub fn for_state(state: &AppState) -> Locale {
+    current(&state.db.lock())
 }
 
 /// `text` in the interface language. Takes the database lock, so never call it
@@ -238,8 +251,9 @@ pub fn link_started(locale: Locale, title: &str) -> String {
     }
 }
 
-/// The Mac's preferred languages, most preferred first.
-#[cfg(target_os = "macos")]
+/// The Mac's preferred languages, most preferred first. Tests see none, so
+/// they read English whatever the Mac running them prefers.
+#[cfg(all(target_os = "macos", not(test)))]
 fn preferred_languages() -> Vec<String> {
     use core_foundation::array::CFArray;
     use core_foundation::base::TCFType;
@@ -257,7 +271,7 @@ fn preferred_languages() -> Vec<String> {
     langs.iter().map(|s| s.to_string()).collect()
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(any(not(target_os = "macos"), test))]
 fn preferred_languages() -> Vec<String> {
     Vec::new()
 }

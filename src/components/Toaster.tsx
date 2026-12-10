@@ -27,13 +27,7 @@ export function Toaster() {
   return (
     <div className="no-drag fixed bottom-24 right-6 z-[60] flex flex-col gap-2 max-w-sm">
       {errors.map((e) => {
-        // The backend routes some informational notices through the
-        // recording_error channel (it has no severity field yet). The
-        // cross-session speaker-unification notice is one of them — it's a
-        // "heads up, here's what I merged; rename to adjust", not a failure.
-        // Detect it by message shape and render it neutrally rather than as a
-        // red error. (A backend severity field would be the cleaner fix.)
-        const isNotice = /^Speaker unification detected/.test(e.message);
+        const isNotice = e.notice === true;
         return (
         <div
           key={`err-${e.id}`}
@@ -50,9 +44,7 @@ export function Toaster() {
               {isNotice ? t`Speakers merged` : i18n._(HEADING[e.kind ?? "recording"])}
             </div>
             <div className="text-[var(--color-text)]">{e.message}</div>
-            {/* The backend's recording errors are English and name Settings or
-                a permission when that's where the fix is. */}
-            {(e.settings || /permission|settings/i.test(e.message)) && (
+            {e.settings && (
               <button
                 onClick={() => { navigate("/settings"); dismissError(e.id); }}
                 className="mt-2 text-xs underline text-[var(--color-text-muted)] hover:text-[var(--color-text)]"

@@ -43,10 +43,19 @@ describe("Toaster", () => {
     expect(screen.getByRole("button", { name: "Open Settings" })).toBeInTheDocument();
   });
 
-  it("offers Settings for a backend error that names them", () => {
+  it("offers no Settings for an error that only mentions them", () => {
     renderToaster();
     act(() => useRecordingStore.getState().pushError({ noteId: "n1", message: "Grant the permission in System Settings." }));
-    expect(screen.getByRole("button", { name: "Open Settings" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Open Settings" })).not.toBeInTheDocument();
+  });
+
+  it("shows a notice from the backend as news, whatever language it is in", () => {
+    renderToaster();
+    act(() =>
+      useRecordingStore.getState().pushError({ noteId: "n1", message: "«Hege» og «Kari» er samme stemme.", notice: true }),
+    );
+    expect(screen.getByText("Speakers merged")).toBeInTheDocument();
+    expect(screen.queryByText("Recording issue")).not.toBeInTheDocument();
   });
 
   it("offers nothing for other errors", () => {

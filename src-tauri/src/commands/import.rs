@@ -2,6 +2,7 @@
 //! the sidecar's `--import` replay through the live chunk pipeline, and the
 //! completion path into the shared post-stop chain.
 
+use crate::interface_language::errors::ErrorText;
 use super::capture::{
     dispatch_sidecar_event, drain_inflight, ensure_provider_ready, ms_since, redact_sidecar_line,
     run_post_stop_chain, stop_stale_child, take_post_stop_snapshot, StopClock,
@@ -60,15 +61,17 @@ pub async fn import_audio(
     language: String,
     expected_speakers: Option<i64>,
 ) -> Result<db::Note, String> {
+    let locale = crate::interface_language::for_state(&state);
     let source_path = PathBuf::from(&path);
     if !source_path.exists() {
-        return Err(format!("File not found: {path}"));
+        return Err(crate::interface_language::errors::file_not_found(locale, &path));
     }
 
     // Import and live recording share the one capture slot, claimed the same
     // way `recording_start` claims it.
     let (claim, stale_child) =
-        StartClaim::take(&state.recording, "already recording or importing")?;
+        StartClaim::take(&state.recording, ErrorText::AlreadyRecordingOrImporting)
+            .map_err(|e| e.get(locale).to_string())?;
     if let Some(c) = stale_child {
         stop_stale_child(c).await;
     }
@@ -82,16 +85,16 @@ pub async fn import_audio(
         // only if the caller sent an empty string (defensive / older frontend).
         let language = if language.trim().is_empty() {
             db::get_setting(&conn, "language")
-                .map_err(err)?
+                .map_err(super::conn_command_err(&conn))?
                 .unwrap_or_else(|| DEFAULT_LANGUAGE.to_string())
         } else {
             language.clone()
         };
         let default_preset = db::get_setting(&conn, "default_summary_preset")
-            .map_err(err)?
+            .map_err(super::conn_command_err(&conn))?
             .filter(|s| !s.trim().is_empty())
             .unwrap_or_else(|| "meeting".to_string());
-        let mut note = db::create_note(&conn, &language, &default_preset, "").map_err(err)?;
+        let mut note = db::create_note(&conn, &language, &default_preset, "").map_err(super::conn_command_err(&conn))?;
         let title = title_from_filename(&source_path);
         db::update_note(
             &conn,
@@ -104,9 +107,9 @@ pub async fn import_audio(
                 ..Default::default()
             },
         )
-        .map_err(err)?;
+        .map_err(super::conn_command_err(&conn))?;
         if let Some(recorded) = crate::import_date::recording_date(&source_path, db::now_ms()) {
-            db::set_note_created_at(&conn, &note.id, recorded).map_err(err)?;
+            db::set_note_created_at(&conn, &note.id, recorded).map_err(super::conn_command_err(&conn))?;
             note.created_at = recorded;
         }
         note.title = title;
@@ -161,10 +164,10 @@ pub async fn import_audio(
                 if trimmed.is_empty() { continue; }
                 eprintln!("audio-capture(import) stderr: {trimmed}");
                 if let Some(msg) = trimmed.strip_prefix("humla-error: ") {
-                    let _ = app_err.emit("recording_error", ErrorPayload {
-                        note_id: Some(note_id_err.clone()),
-                        message: format!("audio-capture: {msg}"),
-                    });
+                    let _ = app_err.emit(
+                        "recording_error",
+                        ErrorPayload::new(Some(note_id_err.clone()), format!("audio-capture: {msg}")),
+                    );
                 }
             }
         });

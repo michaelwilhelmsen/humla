@@ -13,13 +13,14 @@ use super::playback::PlaybackAudio;
 use super::transcribe::record_detected_language;
 use super::unify::unify_note_speakers;
 use super::{
-    chat, emit_error, emit_transcribe_progress, err, notes, session_changed_for_sync,
+    chat, emit_error, emit_failure, emit_transcribe_progress, err, notes, session_changed_for_sync,
     sidecar_path, title, ChainProgress, IMPORT_BACKLOG_PERMITS,
 };
 use crate::recording::{
     CaptureSink, ChunkRecord, ChunkSource, ErrorPayload, Inflight, ReplayProgress, ReplayTakeTimings,
     ReplayTimings, SidecarEvent, SinkMode, TakeWork,
 };
+use crate::interface_language::errors::{self, ErrorText};
 use crate::{db, sessions, AppState};
 use std::process::Stdio;
 use std::sync::Arc;
@@ -68,14 +69,15 @@ pub async fn transcribe_note(
     // same transcript from the same timelines, and two writers would race for
     // it. A recording on a different note is explicitly fine — not blocking
     // that is the whole reason this path avoids the capture slot.
+    let locale = crate::interface_language::for_state(&state);
     {
         let s = state.recording.lock();
         if s.note_id.as_deref() == Some(&note_id) {
-            return Err("This note is recording — stop the recording first.".into());
+            return Err(ErrorText::NoteIsRecording.get(locale).into());
         }
     }
     if replay_owed(&note_id) || !state.transcribing.lock().insert(note_id.clone()) {
-        return Err("Already transcribing this note.".into());
+        return Err(ErrorText::AlreadyTranscribing.get(locale).into());
     }
     // After joining `transcribing`, so a retention sweep can't purge the note
     // between this check and the replay.
@@ -428,11 +430,13 @@ async fn transcribe_take_sources(app: &AppHandle, note_id: &str, takes: Vec<Take
     };
 
     let mut transcribed_chunks: Vec<ChunkRecord> = Vec::new();
-    let mut failures: Vec<String> = Vec::new();
+    // Each with whether its fix is in Settings.
+    let mut failures: Vec<(String, bool)> = Vec::new();
+    let locale = crate::interface_language::for_app(app);
     // Set when a take fails hard enough to abandon the rest of the run. Held
     // rather than returned so the tail below still runs for the takes that did
     // land — see the loop.
-    let mut fatal: Option<String> = None;
+    let mut fatal: Option<(String, bool)> = None;
     // What the run cost, per take and per half. Filled as the loop runs and
     // reported once below, so a take abandoned mid-run is still measured.
     let run_started = std::time::Instant::now();
@@ -487,12 +491,9 @@ async fn transcribe_take_sources(app: &AppHandle, note_id: &str, takes: Vec<Take
             if pending_take_step(pending.is_some(), true) == PendingStep::Discard {
                 // Never in the manifest, and nothing of it to keep.
                 discard_empty_take(app, note_id, &entry.id).await;
-                failures.push("The recording produced no text.".to_string());
+                failures.push((ErrorText::RecordingProducedNoText.get(locale).to_string(), false));
             } else {
-                failures.push(format!(
-                    "Recording {} produced no text. Its audio is still saved — try again.",
-                    entry.index
-                ));
+                failures.push((errors::take_produced_no_text(locale, entry.index), false));
             }
             continue;
         }
@@ -554,7 +555,7 @@ async fn transcribe_take_sources(app: &AppHandle, note_id: &str, takes: Vec<Take
                 // Nothing of it reached the transcript, so it leaves no row.
                 forget_pending_take(app, note_id, &entry.id).await;
             }
-            fatal = Some(format!("Recording {} failed to transcribe: {e}", entry.index));
+            fatal = Some((errors::take_failed(locale, entry.index, &errors::localize(locale, &e)), errors::in_settings(&e)));
             break;
         }
         record_transcribed_take(app, note_id, &entry.id).await;
@@ -574,13 +575,15 @@ async fn transcribe_take_sources(app: &AppHandle, note_id: &str, takes: Vec<Take
         return if failures.is_empty() {
             Ok(())
         } else {
-            Err(failures.join(" "))
+            let in_settings = failures.iter().any(|(_, settings)| *settings);
+            let text: Vec<&str> = failures.iter().map(|(text, _)| text.as_str()).collect();
+            Err(errors::for_command(text.join(" "), in_settings))
         };
     }
     // A partial run: some takes landed, some didn't. Those are notices rather
     // than the command's outcome, since the note did gain text.
-    for msg in &failures {
-        emit_error(app, Some(note_id), msg);
+    for (msg, settings) in &failures {
+        emit_failure(app, Some(note_id), msg, *settings);
     }
 
     // Content-settled checkpoints the live path runs post-stop, in the same
@@ -648,8 +651,8 @@ async fn transcribe_take_sources(app: &AppHandle, note_id: &str, takes: Vec<Take
     }
     // Only now, with everything the successful takes earned committed and
     // pushed, does a mid-run failure become the run's outcome.
-    if let Some(msg) = fatal {
-        return Err(msg);
+    if let Some((msg, in_settings)) = fatal {
+        return Err(errors::for_command(msg, in_settings));
     }
     Ok(())
 }
@@ -772,7 +775,7 @@ async fn record_transcribed_take(app: &AppHandle, note_id: &str, session_id: &st
         sessions::record_transcribed_take(&recordings, &session_id)
     })
     .await;
-    match res.map_err(|e| e.to_string()).and_then(|r| r.map_err(|e| e.to_string())) {
+    match res.map_err(crate::commands::err).and_then(|r| r.map_err(crate::commands::err)) {
         Ok(true) => {}
         Ok(false) => eprintln!("transcribe: no manifest entry to record for {note_id}"),
         Err(e) => eprintln!("transcribe: record transcribed take {note_id}: {e}"),
@@ -827,10 +830,10 @@ async fn replay_retained_stream(
                 }
                 eprintln!("audio-capture(replay) stderr: {trimmed}");
                 if let Some(msg) = trimmed.strip_prefix("humla-error: ") {
-                    let _ = app_err.emit("recording_error", ErrorPayload {
-                        note_id: Some(note_id_err.clone()),
-                        message: format!("audio-capture: {msg}"),
-                    });
+                    let _ = app_err.emit(
+                        "recording_error",
+                        ErrorPayload::new(Some(note_id_err.clone()), format!("audio-capture: {msg}")),
+                    );
                 }
             }
         });

@@ -76,6 +76,10 @@ Use the same word for the same thing everywhere. A term not listed here gets add
 | turn (chat usage quota) | spørsmål | 轮 |
 | sidebar | sidepanelet | 边栏 |
 | per month (prices) | /mnd. | 每月 |
+| Team chat (a workspace's chat) | teamchat | 团队聊天 |
+| speaker model (diarization) | talermodell | 说话人模型 |
+| header (webhook, HTTP) | header | 标头 |
+| base URL | basis-URL | 基础 URL |
 
 ## Style
 

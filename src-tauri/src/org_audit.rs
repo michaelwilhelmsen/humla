@@ -530,7 +530,7 @@ async fn send(db: &Arc<Mutex<Connection>>, cache: &crate::keychain::Cache, accou
     for attempt in 0..2 {
         let (base, session) = match cloud_auth::ensure_session_from(db, cache).await {
             Ok(s) => s,
-            Err(e) => return Reply::Later(String::from(e)),
+            Err(e) => return Reply::Later(e.text(crate::interface_language::Locale::En)),
         };
         if session.user_id.trim() != account {
             return Reply::Later("the signed-in account changed".into());

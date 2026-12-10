@@ -1,4 +1,5 @@
 use anyhow::{anyhow, Result};
+use crate::interface_language::{self, errors, Locale};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
@@ -336,30 +337,17 @@ pub async fn recheck(app: &AppHandle, engine: Engine) -> Result<()> {
             withdraw_warm_markers(&models.join(NEMOTRON_MODELS_DIR));
         }
     }
-    outcome.map_err(|e| anyhow!("{}", step.failure(&e.to_string())))
+    outcome.map_err(|e| anyhow!("{}", step.failure(interface_language::for_app(app), &e.to_string())))
 }
 
 /// The toast for a run that fell back from `failed` to `used`.
-pub fn fell_back_message(failed: Engine, used: Engine, reason: &str) -> String {
-    let recheck = if failed.has_warm_marker() {
-        format!(" Humla is checking {} again in the background.", failed.label())
-    } else {
-        String::new()
-    };
-    format!(
-        "{} failed on this Mac ({reason}), so speakers were identified with {} instead, and will be until Humla restarts.{recheck}",
-        failed.label(),
-        used.label()
-    )
+pub fn fell_back_message(locale: Locale, failed: Engine, used: Engine, reason: &str) -> String {
+    errors::diarize_fell_back(locale, failed.label(), used.label(), reason, failed.has_warm_marker())
 }
 
 /// The toast for a re-check that failed too.
-pub fn recheck_failed_message(engine: Engine, reason: &str) -> String {
-    format!(
-        "{} can't run on this Mac right now ({reason}). Speakers are identified with {} until you prepare it again in Settings → Transcription → Speaker labels.",
-        engine.label(),
-        engine.other().label()
-    )
+pub fn recheck_failed_message(locale: Locale, engine: Engine, reason: &str) -> String {
+    errors::diarize_recheck_failed(locale, engine.label(), engine.other().label(), reason)
 }
 
 /// FluidAudio's folder for Nemotron 3 under its `Models` root.
@@ -770,10 +758,10 @@ impl DownloadStep {
         }
     }
 
-    fn failure(self, reason: &str) -> String {
+    fn failure(self, locale: Locale, reason: &str) -> String {
         match self {
-            Self::Fetch => format!("The download didn’t finish: {reason}"),
-            Self::Prepare => format!("Preparing the model for this Mac failed: {reason}"),
+            Self::Fetch => errors::model_download_failed(locale, reason),
+            Self::Prepare => errors::model_prepare_failed(locale, reason),
         }
     }
 }
@@ -799,7 +787,7 @@ pub async fn download(app: &AppHandle, engine: Engine) -> Result<()> {
     }
     let mut step = DownloadStep::Fetch;
     let outcome = run_download(app, engine, &mut step).await;
-    outcome.map_err(|e| anyhow!("{}", step.failure(&e.to_string())))
+    outcome.map_err(|e| anyhow!("{}", step.failure(interface_language::for_app(app), &e.to_string())))
 }
 
 /// Two sidecars fetching one model would write the same files.
@@ -1176,11 +1164,12 @@ mod tests {
     #[test]
     fn a_download_failure_is_worded_by_its_step() {
         assert_eq!(
-            DownloadStep::Fetch.failure("The Internet connection appears to be offline."),
+            DownloadStep::Fetch.failure(Locale::En, "The Internet connection appears to be offline."),
             "The download didn’t finish: The Internet connection appears to be offline."
         );
         assert_eq!(
             DownloadStep::Prepare.failure(
+                Locale::En,
                 "Output backing for feature named 'speaker_preds' is not compatible with the model's output feature description."
             ),
             "Preparing the model for this Mac failed: Output backing for feature named 'speaker_preds' is not compatible with the model's output feature description."
@@ -1312,13 +1301,13 @@ mod tests {
     #[test]
     fn the_fallback_toast_says_how_long_the_other_engine_stands_in() {
         assert_eq!(
-            fell_back_message(Engine::Nemotron3, Engine::Community1, "Output backing is not compatible"),
+            fell_back_message(Locale::En, Engine::Nemotron3, Engine::Community1, "Output backing is not compatible"),
             "Nemotron 3 failed on this Mac (Output backing is not compatible), so speakers were \
              identified with Community-1 instead, and will be until Humla restarts. Humla is \
              checking Nemotron 3 again in the background."
         );
         assert_eq!(
-            fell_back_message(Engine::Community1, Engine::Nemotron3, "boom"),
+            fell_back_message(Locale::En, Engine::Community1, Engine::Nemotron3, "boom"),
             "Community-1 failed on this Mac (boom), so speakers were identified with Nemotron 3 \
              instead, and will be until Humla restarts."
         );
@@ -1328,6 +1317,7 @@ mod tests {
     fn a_failed_recheck_points_at_settings() {
         assert_eq!(
             recheck_failed_message(
+                Locale::En,
                 Engine::Nemotron3,
                 "Preparing the model for this Mac failed: Output backing is not compatible"
             ),

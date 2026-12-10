@@ -134,7 +134,7 @@ describe("ExportModal", () => {
     await waitFor(() =>
       expect(useRecordingStore.getState().errors.at(-1)).toMatchObject({
         kind: "export",
-        message: "Error: database is locked",
+        message: "database is locked",
       }),
     );
     expect(exportSpy).not.toHaveBeenCalled();

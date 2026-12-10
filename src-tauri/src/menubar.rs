@@ -22,7 +22,7 @@
 //! in order to name it in the "saved to …" notification.
 
 use parking_lot::Mutex;
-use crate::interface_language::{self, tr, Text};
+use crate::interface_language::{self, errors::ErrorText, tr, Text};
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{TrayIcon, TrayIconBuilder};
@@ -464,10 +464,10 @@ fn close_to_tray_enabled(app: &AppHandle) -> bool {
 /// job; the extra rule here is that a global hotkey needs a real modifier —
 /// bare `H` (or `Shift+H`, which is just how you type a capital H) would
 /// swallow that key in every other app on the Mac.
-pub(crate) fn validate_accel(accel: &str) -> Result<(), String> {
+pub(crate) fn validate_accel(accel: &str) -> Result<(), ErrorText> {
     let tokens: Vec<&str> = accel.split('+').map(str::trim).collect();
     if tokens.iter().any(|t| t.is_empty()) {
-        return Err(format!("{accel:?} isn't a valid shortcut"));
+        return Err(ErrorText::ShortcutInvalid);
     }
     let has_real_modifier = tokens.iter().any(|t| {
         matches!(
@@ -486,7 +486,7 @@ pub(crate) fn validate_accel(accel: &str) -> Result<(), String> {
         )
     });
     if !has_real_modifier {
-        return Err("A global shortcut needs ⌘, ⌃ or ⌥ — otherwise it would swallow that key in every app.".into());
+        return Err(ErrorText::ShortcutNeedsModifier);
     }
     Ok(())
 }
@@ -510,7 +510,7 @@ fn register_hotkey(app: &AppHandle, accel: &str) -> Result<(), String> {
     // order looks tidier and is a trap: the caller reports the failure and
     // keeps the old value on screen, but nothing is listening for it any more.
     if !accel.is_empty() {
-        validate_accel(accel)?;
+        validate_accel(accel).map_err(|e| e.get(crate::interface_language::for_app(app)).to_string())?;
         shortcuts
             .on_shortcut(accel, |app, _shortcut, event| {
                 // Fires on both press and release; acting on both would toggle
