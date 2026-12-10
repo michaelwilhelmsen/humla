@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { PanelLeft } from "lucide-react";
@@ -23,6 +24,7 @@ export type LayoutOutletContext = { sidebarCollapsed: boolean };
 const NARROW_VIEWPORT_PX = 900;
 
 export function Layout() {
+  const { t } = useLingui();
   const location = useLocation();
   const navigate = useNavigate();
   // null means "no manual override — follow the auto-collapse rule".
@@ -100,8 +102,8 @@ export function Layout() {
             type="button"
             onClick={() => setManualCollapsed(false)}
             data-tauri-drag-region="false"
-            aria-label="Open sidebar"
-            title="Open sidebar"
+            aria-label={t`Open sidebar`}
+            title={t`Open sidebar`}
             className="no-drag absolute top-1.5 left-[72px] z-40 grid place-items-center w-9 h-9 rounded-full text-[var(--color-text-muted)] hover:bg-[var(--color-pill-hover)] hover:text-[var(--color-text)] transition-colors"
           >
             <PanelLeft size={17} strokeWidth={1.7} />

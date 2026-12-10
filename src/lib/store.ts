@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { t } from "@lingui/core/macro";
 import { ipc, onRecordingDiagnostic, onRecordingError, onTranscriptionKeptLocal, onRecordingStatus, onSummary, onSummaryStatus, onTitleStatus, onCleanStatus, onTranscribeStatus, onDiarizeStatus, onTranscript, onTranscriptReplaced, onNotesChanged, onSyncStatus, onSyncConflict, onLocalWhisperProgress, onLocalWhisperDownloadError, type Client, type Folder, type Note, type RecordingDiagnostic, type RecordingStatus, type Step } from "./ipc";
 import { onOrgInvitesChanged, useCloudStore } from "./cloud";
 
@@ -401,7 +402,9 @@ let recordingNoteId: string | null = null;
 // when it finishes we can tell the user if the file yielded no transcript.
 let importingNoteId: string | null = null;
 export function keptLocalMessage(source: string): string {
-  return `Transcription stays on this Mac for ${source || "your organisation"}.`;
+  return source
+    ? t`Transcription stays on this Mac for ${source}.`
+    : t`Transcription stays on this Mac for your organisation.`;
 }
 
 export function bindBackendListeners() {
@@ -452,7 +455,7 @@ export function bindBackendListeners() {
         if (note && !note.transcript.trim()) {
           useRecordingStore
             .getState()
-            .pushFlash("No speech detected in the imported file.");
+            .pushFlash(t`No speech detected in the imported file.`);
         }
       }
     } else if (s.phase === "importing") {
@@ -510,7 +513,10 @@ export function bindBackendListeners() {
   onSyncConflict((title) =>
     useRecordingStore.getState().pushError({
       noteId: null,
-      message: `"${title}" changed on the server — your unsynced edits were saved as a "(conflict copy)" note.`,
+      message: t({
+        message: `"${title}" changed on the server — your unsynced edits were saved as a "(conflict copy)" note.`,
+        comment: "\"(conflict copy)\" is the suffix on the copy's title, which stays in English",
+      }),
     }),
   );
   // Global whisper-download tracking (WP-E). Feeds the sidebar nag chip + the
@@ -532,7 +538,7 @@ export function bindBackendListeners() {
     useDownloadStore.getState().fail({ modelId, message });
     useRecordingStore.getState().pushError({
       noteId: null,
-      message: `Transcription model download failed: ${message}`,
+      message: t`Transcription model download failed: ${message}`,
     });
   });
   // "Added to a workspace" notification. Watch the cloud status for workspaces
@@ -554,7 +560,7 @@ export function bindBackendListeners() {
     }
     for (const w of s.status.workspaces) {
       if (!knownWorkspaceIds.has(w.id) && w.role !== "owner") {
-        useRecordingStore.getState().pushFlash(`Added to "${w.name}"`);
+        useRecordingStore.getState().pushFlash(t`Added to "${w.name}"`);
       }
     }
     knownWorkspaceIds = ids;

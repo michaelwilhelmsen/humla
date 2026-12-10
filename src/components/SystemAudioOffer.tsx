@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { MonitorSpeaker } from "lucide-react";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { ipc } from "../lib/ipc";
 import { offersSystemAudioSwitch } from "../lib/systemAudio";
 
@@ -21,6 +22,7 @@ export function resetSystemAudioOffer() {
 // Home's card moving a Screen Recording user to System Audio Recording. Until
 // they allow it, recordings keep using Screen Recording.
 export function SystemAudioOffer() {
+  const { t } = useLingui();
   const [show, setShow] = useState(false);
   const [asking, setAsking] = useState(false);
 
@@ -61,7 +63,7 @@ export function SystemAudioOffer() {
     <section className="home-offer" aria-labelledby="system-audio-offer-heading">
       <h2 id="system-audio-offer-heading">
         <MonitorSpeaker size={16} strokeWidth={1.7} className="home-offer-icon" />
-        Record calls without Screen Recording
+        <Trans>Record calls without Screen Recording</Trans>
       </h2>
       <div className="home-offer-actions">
         <button
@@ -70,10 +72,10 @@ export function SystemAudioOffer() {
           disabled={asking}
           onClick={() => void allow()}
         >
-          {asking ? "Waiting for macOS…" : "Allow system audio"}
+          {asking ? t`Waiting for macOS…` : t`Allow system audio`}
         </button>
         <button type="button" className="nd-btn no-drag" disabled={asking} onClick={decline}>
-          Not now
+          <Trans>Not now</Trans>
         </button>
       </div>
     </section>

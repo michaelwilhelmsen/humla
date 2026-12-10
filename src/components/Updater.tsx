@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { check, type Update } from "@tauri-apps/plugin-updater";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { ipc } from "../lib/ipc";
+import { intlLocale } from "../lib/locale";
 
 type Phase =
   | { kind: "idle" }
@@ -13,6 +15,7 @@ type Phase =
   | { kind: "error"; message: string };
 
 export function Updater() {
+  const { t } = useLingui();
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
 
   useEffect(() => {
@@ -78,46 +81,56 @@ export function Updater() {
     <div className="no-drag fixed bottom-6 right-6 z-[60] max-w-sm">
       <div className="px-4 py-3 rounded-lg bg-[var(--color-surface)] border border-[var(--color-line)] shadow-md text-sm">
         {phase.kind === "checking" && (
-          <div className="text-[var(--color-text-muted)]">Checking for updates…</div>
+          <div className="text-[var(--color-text-muted)]">
+            <Trans>Checking for updates…</Trans>
+          </div>
         )}
         {phase.kind === "up-to-date" && (
-          <div className="text-[var(--color-text)]">You're up to date.</div>
+          <div className="text-[var(--color-text)]">
+            <Trans>You're up to date.</Trans>
+          </div>
         )}
         {phase.kind === "available" && (
           <div>
-            <div className="font-medium mb-1">Update available</div>
+            <div className="font-medium mb-1">
+              <Trans>Update available</Trans>
+            </div>
             <div className="text-[var(--color-text-muted)] mb-3">
-              Humla {phase.update.version} is ready to install.
+              {t`Humla ${phase.update.version} is ready to install.`}
             </div>
             <div className="flex gap-2">
               <button
                 onClick={() => install(phase.update)}
                 className="px-3 py-1.5 rounded-md bg-[var(--color-text)] text-[var(--color-surface)] hover:opacity-90"
               >
-                Install &amp; Restart
+                <Trans>Install &amp; Restart</Trans>
               </button>
               <button
                 onClick={() => setPhase({ kind: "idle" })}
                 className="px-3 py-1.5 rounded-md hover:bg-[var(--color-pill-hover)] text-[var(--color-text-muted)]"
               >
-                Later
+                <Trans>Later</Trans>
               </button>
             </div>
           </div>
         )}
         {phase.kind === "downloading" && (
           <div>
-            <div className="font-medium mb-2">Downloading update…</div>
+            <div className="font-medium mb-2">
+              <Trans>Downloading update…</Trans>
+            </div>
             <DownloadBar downloaded={phase.downloaded} total={phase.total} />
           </div>
         )}
         {phase.kind === "installing" && (
-          <div className="text-[var(--color-text)]">Installing — restarting Humla…</div>
+          <div className="text-[var(--color-text)]">
+            <Trans>Installing — restarting Humla…</Trans>
+          </div>
         )}
         {phase.kind === "error" && (
           <div>
             <div className="font-medium text-red-600 dark:text-red-400 mb-1">
-              Update failed
+              <Trans>Update failed</Trans>
             </div>
             <div className="text-[var(--color-text-muted)] mb-2 break-words">
               {phase.message}
@@ -126,7 +139,7 @@ export function Updater() {
               onClick={() => setPhase({ kind: "idle" })}
               className="text-xs underline text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
             >
-              Dismiss
+              <Trans>Dismiss</Trans>
             </button>
           </div>
         )}
@@ -156,6 +169,10 @@ function DownloadBar({ downloaded, total }: { downloaded: number; total: number 
 
 function formatBytes(n: number): string {
   if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
-  return `${(n / 1024 / 1024).toFixed(1)} MB`;
+  const oneDecimal = new Intl.NumberFormat(intlLocale(), {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  if (n < 1024 * 1024) return `${oneDecimal.format(n / 1024)} KB`;
+  return `${oneDecimal.format(n / 1024 / 1024)} MB`;
 }

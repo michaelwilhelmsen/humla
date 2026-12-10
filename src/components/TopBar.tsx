@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Moon, Plus, Sun } from "lucide-react";
 import { createNoteForRoute } from "../lib/createNote";
@@ -15,6 +16,7 @@ function resolveEffectiveTheme(theme: "system" | "light" | "dark"): "light" | "d
 // own centred New note CTA, and Note/Settings have their own toolbars — all
 // would conflict, so we skip them.
 export function TopBar() {
+  const { t } = useLingui();
   const location = useLocation();
   const navigate = useNavigate();
   const theme = useThemeStore((s) => s.theme);
@@ -42,8 +44,8 @@ export function TopBar() {
       <button
         type="button"
         onClick={flipTheme}
-        aria-label={effective === "dark" ? "Switch to light" : "Switch to dark"}
-        title={effective === "dark" ? "Switch to light" : "Switch to dark"}
+        aria-label={effective === "dark" ? t`Switch to light` : t`Switch to dark`}
+        title={effective === "dark" ? t`Switch to light` : t`Switch to dark`}
         className="no-drag w-9 h-9 flex items-center justify-center rounded-full text-[var(--color-text-muted)] hover:bg-[var(--color-pill-hover)] hover:text-[var(--color-text)] transition-colors"
       >
         {effective === "dark" ? (
@@ -59,7 +61,9 @@ export function TopBar() {
         className="nd-btn nd-btn-primary no-drag"
       >
         <Plus size={15} strokeWidth={1.8} />
-        <span>New note</span>
+        <span>
+          <Trans>New note</Trans>
+        </span>
       </button>
     </div>
   );

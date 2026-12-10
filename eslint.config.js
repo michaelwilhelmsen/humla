@@ -61,6 +61,8 @@ export default tseslint.config(
             // One "word" not starting with a capital: keys, ids, CSS, paths.
             "^(?![A-Z])\\S+$",
             "^[A-Z0-9_:-]+$",
+            // Crash diagnostics.
+            "^\\s*Component stack:$",
             // No letters at all: separators, symbols, numbers.
             "^[^A-Za-z]*$",
             // Markdown shown as syntax.
@@ -80,6 +82,8 @@ export default tseslint.config(
             "prompt_no",
             "prompt_en",
             "LANGUAGE_LABELS",
+            // Month names matched against stored titles.
+            "MONTHS",
             "value",
             "name",
             "fill",
@@ -92,6 +96,8 @@ export default tseslint.config(
           ],
           ignoreFunctions: [
             "console.*",
+            // Accelerator tokens for the backend.
+            "mods.push",
             "Error",
             "invoke",
             "listen",

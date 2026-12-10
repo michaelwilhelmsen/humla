@@ -2,6 +2,8 @@ import { Fragment, type MouseEvent, type KeyboardEvent, useRef } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { Link, useLocation } from "react-router-dom";
 import { Building2, Check, Folder as FolderIcon, Lock, Users } from "lucide-react";
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { type Client, type Folder, type Note } from "../lib/ipc";
 import { formatNoteDate, noteExcerpt, noteState, NOTE_STATE_LABEL, type NoteState } from "../lib/noteList";
 import { cn } from "../lib/cn";
@@ -79,10 +81,11 @@ export function NoteCard({
   /** On a search result: the terms to mark, and the passage the match was found in. */
   search?: { terms: string[]; snippet: SearchHit["snippet"] };
 }) {
-  const title = note.title.trim() || "Untitled";
+  const { t, i18n } = useLingui();
+  const title = note.title.trim() || t`Untitled`;
   const excerpt = noteExcerpt(note);
   const key = noteState(note, recorded);
-  const state = { label: NOTE_STATE_LABEL[key], color: STATE_COLOR[key] };
+  const state = { label: i18n._(NOTE_STATE_LABEL[key]), color: STATE_COLOR[key] };
   // `useShallow` because the helper builds a fresh object each call: without it
   // every card re-renders on every store tick.
   const activity = useRecordingStore(useShallow((s) => noteActivity(note.id, s)));
@@ -141,7 +144,7 @@ export function NoteCard({
           <p className="mt-2 text-[13.5px] leading-[1.55] text-[var(--color-text-muted)] line-clamp-4">
             {search?.snippet ? (
               <>
-                <span className="font-medium">{SNIPPET_FIELD_LABEL[search.snippet.field]} · </span>
+                <span className="font-medium">{i18n._(SNIPPET_FIELD_LABEL[search.snippet.field])} · </span>
                 <Marked segments={search.snippet.segments} />
               </>
             ) : search ? (
@@ -174,12 +177,14 @@ export function NoteCard({
               {note.shared_with?.length ? (
                 <>
                   <Users size={12} strokeWidth={1.7} aria-hidden className="shrink-0 opacity-70" />
-                  <span>{note.shared_with.length + 1} people</span>
+                  <span>{t`${plural(note.shared_with.length + 1, { one: "# person", other: "# people" })}`}</span>
                 </>
               ) : (
                 <>
                   <Lock size={12} strokeWidth={1.7} aria-hidden className="shrink-0 opacity-70" />
-                  <span>Private</span>
+                  <span>
+                    <Trans>Private</Trans>
+                  </span>
                 </>
               )}
             </span>
@@ -214,7 +219,7 @@ export function NoteCard({
           <input
             type="checkbox"
             checked={selected}
-            aria-label={`Select ${title}`}
+            aria-label={t`Select ${title}`}
             data-shown={checkboxShown ? "true" : "false"}
             onClick={handleCheckboxClick}
             onChange={handleCheckboxChange}

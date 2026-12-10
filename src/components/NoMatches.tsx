@@ -1,12 +1,19 @@
+import { t } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react";
+import { Trans } from "@lingui/react/macro";
 import { Files, X } from "lucide-react";
 
 /** Where the grid searched: every note, or one folder's. */
 export type NoMatchesScope = "all" | "folder";
 
 function noMatchesMessage(query: string, filtered: boolean, scope: NoMatchesScope): string {
-  if (!query) return "No notes match these filters.";
-  const notes = scope === "folder" ? "No notes in this folder" : "No notes";
-  return `${notes} match “${query}”${filtered ? " with these filters" : ""}.`;
+  if (!query) return t`No notes match these filters.`;
+  if (scope === "folder") {
+    return filtered
+      ? t`No notes in this folder match “${query}” with these filters.`
+      : t`No notes in this folder match “${query}”.`;
+  }
+  return filtered ? t`No notes match “${query}” with these filters.` : t`No notes match “${query}”.`;
 }
 
 /**
@@ -29,23 +36,24 @@ export function NoMatches({
   onClearQuery: () => void;
   onSearchAll?: () => void;
 }) {
+  useLingui();
   return (
     <div className="max-w-[1180px] mx-auto w-full px-8 pt-16 flex flex-col items-center gap-4 text-center text-sm text-[var(--color-text-muted)]">
       <p>{noMatchesMessage(query, filtered, scope)}</p>
       {filtered ? (
         <button type="button" className="nd-btn no-drag" onClick={onClearFilters}>
           <X size={15} strokeWidth={1.8} />
-          Clear filters
+          <Trans>Clear filters</Trans>
         </button>
       ) : onSearchAll ? (
         <button type="button" className="nd-btn no-drag" onClick={onSearchAll}>
           <Files size={15} strokeWidth={1.6} />
-          Search all notes
+          <Trans>Search all notes</Trans>
         </button>
       ) : (
         <button type="button" className="nd-btn no-drag" onClick={onClearQuery}>
           <X size={15} strokeWidth={1.8} />
-          Clear search
+          <Trans>Clear search</Trans>
         </button>
       )}
     </div>

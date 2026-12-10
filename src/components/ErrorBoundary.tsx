@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro";
 import React from "react";
 
 type Props = { children: React.ReactNode };
@@ -22,10 +23,10 @@ export class ErrorBoundary extends React.Component<Props, State> {
     return (
       <div className="h-full w-full overflow-auto p-8 font-mono text-sm">
         <h1 className="text-xl font-bold mb-2 text-red-600 dark:text-red-400">
-          Something crashed
+          <Trans>Something crashed</Trans>
         </h1>
         <p className="mb-4 text-[var(--color-text-muted)]">
-          The UI hit an error. Copy this and share it so it can be fixed.
+          <Trans>The UI hit an error. Copy this and share it so it can be fixed.</Trans>
         </p>
         <pre className="whitespace-pre-wrap p-4 rounded-md border border-[var(--color-line)] bg-[var(--color-surface-raised)] text-[var(--color-text)]">
 {this.state.error.name}: {this.state.error.message}
@@ -37,7 +38,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
           onClick={this.reset}
           className="mt-4 px-3 py-1.5 rounded-md bg-[var(--color-surface)] border border-[var(--color-line)] hover:bg-[var(--color-pill-hover)]"
         >
-          Try again
+          <Trans>Try again</Trans>
         </button>
       </div>
     );

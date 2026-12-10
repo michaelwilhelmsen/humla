@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 
@@ -7,7 +8,7 @@ import { Check, Copy } from "lucide-react";
 // its own inline variant (staged card layout); this is the settings-row one.
 export function CommandSnippet({
   command,
-  ariaLabel = "Copy command",
+  ariaLabel,
   block = false,
 }: {
   command: string;
@@ -18,6 +19,7 @@ export function CommandSnippet({
    *  has to paste. */
   block?: boolean;
 }) {
+  const { t } = useLingui();
   const [copied, setCopied] = useState(false);
 
   function copy() {
@@ -44,16 +46,16 @@ export function CommandSnippet({
       >
         {command}
       </code>
-      <button type="button" onClick={copy} className="nd-btn shrink-0" aria-label={ariaLabel}>
+      <button type="button" onClick={copy} className="nd-btn shrink-0" aria-label={ariaLabel ?? t`Copy command`}>
         {copied ? (
           <>
             <Check size={13} strokeWidth={2.5} />
-            Copied
+            <Trans>Copied</Trans>
           </>
         ) : (
           <>
             <Copy size={13} strokeWidth={2} />
-            Copy
+            <Trans comment="Button: copies the command">Copy</Trans>
           </>
         )}
       </button>

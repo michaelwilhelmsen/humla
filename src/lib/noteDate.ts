@@ -1,5 +1,7 @@
 // A note's date: the meta bar chip and the calendar behind it, both in the
 // viewer's local time.
+import { t } from "@lingui/core/macro";
+import { intlLocale } from "./locale";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -29,10 +31,10 @@ export function formatDateChip(ts: number, now: number = Date.now()): string {
   const start = new Date(d);
   start.setHours(0, 0, 0, 0);
   const diff = Math.round((today.getTime() - start.getTime()) / 86400000);
-  if (diff === 0) return "Today";
-  if (diff === 1) return "Yesterday";
+  if (diff === 0) return t`Today`;
+  if (diff === 1) return t`Yesterday`;
   const sameYear = d.getFullYear() === today.getFullYear();
-  return d.toLocaleDateString(undefined, {
+  return d.toLocaleDateString(intlLocale(), {
     month: "short",
     day: "numeric",
     ...(sameYear ? {} : { year: "numeric" }),

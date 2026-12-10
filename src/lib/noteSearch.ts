@@ -1,3 +1,5 @@
+import { msg } from "@lingui/core/macro";
+import type { MessageDescriptor } from "@lingui/core";
 import { type Note } from "./ipc";
 import { htmlToText } from "./noteList";
 
@@ -12,10 +14,10 @@ import { htmlToText } from "./noteList";
 export const SNIPPET_FIELDS = ["notes", "summary", "transcript"] as const;
 export type SnippetField = (typeof SNIPPET_FIELDS)[number];
 
-export const SNIPPET_FIELD_LABEL: Record<SnippetField, string> = {
-  notes: "Notes",
-  summary: "Summary",
-  transcript: "Transcript",
+export const SNIPPET_FIELD_LABEL: Record<SnippetField, MessageDescriptor> = {
+  notes: msg({ message: "Notes", comment: "The text a user typed in a note" }),
+  summary: msg`Summary`,
+  transcript: msg`Transcript`,
 };
 
 export type Segment = { text: string; hit: boolean };

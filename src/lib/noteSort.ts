@@ -1,4 +1,6 @@
 import { create } from "zustand";
+import { msg } from "@lingui/core/macro";
+import type { MessageDescriptor } from "@lingui/core";
 import { type Note } from "./ipc";
 
 /** How the note grids are ordered: one choice for All notes and every folder,
@@ -8,11 +10,11 @@ export type NoteSort = "newest" | "oldest" | "edited" | "title";
 
 export const NOTE_SORTS: NoteSort[] = ["newest", "oldest", "edited", "title"];
 
-export const NOTE_SORT_LABEL: Record<NoteSort, string> = {
-  newest: "Newest first",
-  oldest: "Oldest first",
-  edited: "Recently edited",
-  title: "Title",
+export const NOTE_SORT_LABEL: Record<NoteSort, MessageDescriptor> = {
+  newest: msg`Newest first`,
+  oldest: msg`Oldest first`,
+  edited: msg`Recently edited`,
+  title: msg({ message: "Title", comment: "Sort order: by note title" }),
 };
 
 const KEY = "humla.noteSort";

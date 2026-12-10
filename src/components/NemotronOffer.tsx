@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Check, Users, X } from "lucide-react";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { downloadProgress } from "../lib/diarizeEngine";
 import type { DiarizeDownloadProgress } from "../lib/ipc";
 import {
@@ -13,6 +14,7 @@ import { ProgressTrack } from "./ui/ProgressTrack";
 
 // Home's card offering an upgraded install the switch to Nemotron 3.
 export function NemotronOffer() {
+  const { t } = useLingui();
   const offer = useNemotronOffer((s) => s.offer);
 
   useEffect(() => {
@@ -23,15 +25,17 @@ export function NemotronOffer() {
 
   if (offer.stage === "done") {
     return (
-      <section className="home-offer" aria-label="Nemotron 3 speaker labels">
+      <section className="home-offer" aria-label={t`Nemotron 3 speaker labels`}>
         <div className="home-offer-done" role="status">
           <Check size={16} strokeWidth={1.8} className="home-offer-icon" />
-          <p>Nemotron 3 is ready. New recordings get their speaker labels from it.</p>
+          <p>
+            <Trans>Nemotron 3 is ready. New recordings get their speaker labels from it.</Trans>
+          </p>
           <button
             type="button"
             className="nd-btn-icon-sm no-drag"
             onClick={closeNemotronOffer}
-            aria-label="Close"
+            aria-label={t`Close`}
           >
             <X size={14} />
           </button>
@@ -44,18 +48,20 @@ export function NemotronOffer() {
     <section className="home-offer" aria-labelledby="home-offer-heading">
       <h2 id="home-offer-heading">
         <Users size={16} strokeWidth={1.7} className="home-offer-icon" />
-        Make it clearer who said what
+        <Trans>Make it clearer who said what</Trans>
       </h2>
       <p>
-        <strong>Nemotron 3</strong> is better at telling voices apart, especially when several people
-        share a microphone.
+        <Trans>
+          <strong>Nemotron 3</strong> is better at telling voices apart, especially when several
+          people share a microphone.
+        </Trans>
       </p>
       {offer.stage === "downloading" ? (
         <DownloadProgress fraction={offer.fraction} phase={offer.phase} />
       ) : (
         <>
           <p className="home-offer-meta">
-            One-time setup: 193 MB download and about 2 minutes to prepare.
+            <Trans>One-time setup: 193 MB download and about 2 minutes to prepare.</Trans>
           </p>
           {offer.error && (
             <p className="home-offer-error" role="alert">
@@ -68,14 +74,14 @@ export function NemotronOffer() {
               className="nd-btn nd-btn-primary no-drag"
               onClick={() => void acceptNemotronOffer()}
             >
-              Upgrade speaker labels
+              <Trans>Upgrade speaker labels</Trans>
             </button>
             <button
               type="button"
               className="nd-btn no-drag"
               onClick={() => void declineNemotronOffer()}
             >
-              Not now
+              <Trans>Not now</Trans>
             </button>
           </div>
         </>

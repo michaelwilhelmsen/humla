@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useLocation } from "react-router-dom";
+import { useLingui } from "@lingui/react/macro";
 import { type Note } from "../lib/ipc";
 import { useNotesStore } from "../lib/store";
 import { useCloudStore } from "../lib/cloud";
@@ -59,10 +60,12 @@ export type NoteGrid = ReturnType<typeof useNoteGrid>;
 
 /** "12", or "3 of 12" while filters or a search hide some. */
 export function NoteGridCount({ grid }: { grid: NoteGrid }) {
+  const { t } = useLingui();
   const shown = grid.hits.length;
+  const total = grid.total;
   return (
     <span className="text-[14px] text-[var(--color-text-muted)] tabular-nums shrink-0">
-      {shown === grid.total ? grid.total : `${shown} of ${grid.total}`}
+      {shown === total ? total : t`${shown} of ${total}`}
     </span>
   );
 }

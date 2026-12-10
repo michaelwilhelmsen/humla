@@ -19,10 +19,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AlertCircle, Download } from "lucide-react";
+import { useLingui } from "@lingui/react/macro";
 import { useDownloadStore } from "../lib/store";
 import { computeSetupStatus, type SetupStatus } from "../lib/setupStatus";
 
 export function SetupNag() {
+  const { t } = useLingui();
   const navigate = useNavigate();
   const [status, setStatus] = useState<SetupStatus | null>(null);
   const download = useDownloadStore((s) => s.active);
@@ -68,15 +70,15 @@ export function SetupNag() {
   const downloading = !!dl;
   const label = downloading
     ? pct != null
-      ? `Downloading model — ${pct}%`
-      : "Downloading model…"
-    : "Finish setup";
+      ? t`Downloading model — ${pct}%`
+      : t`Downloading model…`
+    : t`Finish setup`;
 
   return (
     <button
       type="button"
       onClick={() => navigate("/onboarding")}
-      title={downloading ? "Model downloading — finish setup" : "Finish setting up Humla"}
+      title={downloading ? t`Model downloading — finish setup` : t`Finish setting up Humla`}
       className="no-drag mt-1 flex items-center gap-2.5 px-2.5 py-2 rounded-[var(--radius)] text-[13px] font-medium transition-colors"
       style={{
         color: "var(--color-warning-text)",

@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Folder as FolderIcon } from "lucide-react";
+import { Trans } from "@lingui/react/macro";
 import { useNotesStore } from "../lib/store";
 import { listSearch } from "../lib/noteListParams";
 import { NoteBulkActions } from "../components/NoteSelection";
@@ -24,9 +25,11 @@ export function Folder() {
   if (!folder) {
     return (
       <div className="h-full flex flex-col items-center justify-center gap-3">
-        <div className="text-[var(--color-text-muted)]">Folder not found</div>
+        <div className="text-[var(--color-text-muted)]">
+          <Trans>Folder not found</Trans>
+        </div>
         <button onClick={() => navigate("/")} className="nd-btn no-drag">
-          Go home
+          <Trans>Go home</Trans>
         </button>
       </div>
     );
@@ -57,7 +60,7 @@ export function Folder() {
 
         {empty ? (
           <div className="max-w-[1180px] mx-auto w-full px-8 pt-16 text-center text-sm text-[var(--color-text-muted)]">
-            No notes in this folder yet.
+            <Trans>No notes in this folder yet.</Trans>
           </div>
         ) : (
           <NoteGridResults grid={grid} scope="folder" onSearchAll={searchAll} />

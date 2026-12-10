@@ -1,5 +1,6 @@
 import { ArrowDownUp, Building2, CircleDot, Files, FolderOpen, Search, User, X } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { type Client } from "../lib/ipc";
 import { useCloudStore } from "../lib/cloud";
 import {
@@ -46,6 +47,7 @@ export function NoteFilters({
   onSort: (sort: NoteSort) => void;
 }) {
   // `useShallow` because `Object.values` builds a fresh array each call.
+  const { t, i18n } = useLingui();
   const members = useCloudStore(useShallow((s) => Object.values(s.members)));
   const myId = useCloudStore((s) => s.status.user?.id ?? null);
   // A Personal library has one author, so the picker would offer a single name
@@ -58,8 +60,8 @@ export function NoteFilters({
       {query && (
         <button
           type="button"
-          aria-label={`Clear search “${query}”`}
-          title="Clear search"
+          aria-label={t`Clear search “${query}”`}
+          title={t`Clear search`}
           className="nd-meta is-interactive is-selected no-drag"
           onClick={onClearQuery}
         >
@@ -71,24 +73,24 @@ export function NoteFilters({
       {query && onSearchAll && (
         <button type="button" className="nd-meta is-interactive no-drag" onClick={onSearchAll}>
           <Files size={14} strokeWidth={1.6} />
-          Search all notes
+          <Trans>Search all notes</Trans>
         </button>
       )}
       <FilterPicker
-        ariaLabel="Status"
+        ariaLabel={t`Status`}
         icon={<CircleDot size={14} strokeWidth={1.6} />}
-        allLabel="Any status"
-        items={STATES.map((s) => ({ id: s, label: NOTE_FILTER_LABEL[s] }))}
+        allLabel={t`Any status`}
+        items={STATES.map((s) => ({ id: s, label: i18n._(NOTE_FILTER_LABEL[s]) }))}
         active={value.state}
         onSelect={(state) => onChange({ ...value, state: state as NoteState | null })}
       />
       {clients.length > 0 && (
         <FilterPicker
-          ariaLabel="Client"
+          ariaLabel={t`Client`}
           icon={<Building2 size={14} strokeWidth={1.6} />}
-          allLabel="Any client"
+          allLabel={t`Any client`}
           items={[
-            { id: UNASSIGNED, label: "No client" },
+            { id: UNASSIGNED, label: t`No client` },
             ...clients.map((c) => ({ id: c.id, label: c.name })),
           ]}
           active={value.client}
@@ -97,14 +99,14 @@ export function NoteFilters({
       )}
       {showOwner && (
         <FilterPicker
-          ariaLabel="Created by"
+          ariaLabel={t`Created by`}
           icon={<User size={14} strokeWidth={1.6} />}
-          allLabel="Anyone"
+          allLabel={t`Anyone`}
           // `owner` is who RECORDED a note, not who attended it — the same
           // wording the chat pin carries, so the two read as one idea.
           items={members.map((m) => ({
             id: m.id,
-            label: m.id === myId ? "Me" : m.name || m.email,
+            label: m.id === myId ? t({ message: "Me", comment: "Filter: notes created by the signed-in user" }) : m.name || m.email,
           }))}
           active={value.owner}
           onSelect={(owner) => onChange({ ...value, owner })}
@@ -120,7 +122,7 @@ export function NoteFilters({
         onClick={() => onChange({ ...value, folder: unfiled ? null : UNASSIGNED })}
       >
         <FolderOpen size={14} strokeWidth={1.6} />
-        No folder
+        <Trans>No folder</Trans>
       </button>
       )}
       {filterActive(value) && (
@@ -130,20 +132,20 @@ export function NoteFilters({
           onClick={() => onChange(NO_FILTER)}
         >
           <X size={14} strokeWidth={1.8} />
-          Clear
+          <Trans comment="Button: clears every filter">Clear</Trans>
         </button>
       )}
       <div className="ml-auto">
         <SelectablePopover
-          ariaLabel="Sort"
+          ariaLabel={t({ message: "Sort", comment: "Menu: how the notes are ordered" })}
           align="end"
           trigger={
             <span className="nd-meta is-interactive no-drag">
               <ArrowDownUp size={14} strokeWidth={1.6} />
-              {NOTE_SORT_LABEL[sort]}
+              {i18n._(NOTE_SORT_LABEL[sort])}
             </span>
           }
-          items={NOTE_SORTS.map((s) => ({ id: s, label: NOTE_SORT_LABEL[s] }))}
+          items={NOTE_SORTS.map((s) => ({ id: s, label: i18n._(NOTE_SORT_LABEL[s]) }))}
           activeId={sort}
           onSelect={(id) => {
             if (id) onSort(id as NoteSort);

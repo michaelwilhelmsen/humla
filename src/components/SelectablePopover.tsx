@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Pencil, Trash2, Plus } from "lucide-react";
+import { useLingui } from "@lingui/react/macro";
 import {
   Menu,
   MenuContent,
@@ -66,11 +67,14 @@ export function SelectablePopover({
   onCreate,
   onRename,
   onDelete,
-  createLabel = "New",
-  createPlaceholder = "Name",
+  createLabel: createLabelProp,
+  createPlaceholder: createPlaceholderProp,
   ariaLabel,
   align = "start",
 }: Props) {
+  const { t } = useLingui();
+  const createLabel = createLabelProp ?? t({ message: "New", comment: "Menu row: create a new item" });
+  const createPlaceholder = createPlaceholderProp ?? t`Name`;
   const [open, setOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -152,7 +156,7 @@ export function SelectablePopover({
                     if (e.key === "Enter") void commitRename(item.id);
                   }}
                   onBlur={() => void commitRename(item.id)}
-                  aria-label="Rename"
+                  aria-label={t`Rename`}
                   className={inputClass}
                 />
               );
@@ -188,8 +192,8 @@ export function SelectablePopover({
                     {onRename && (
                       <button
                         type="button"
-                        title="Rename"
-                        aria-label={`Rename ${item.label}`}
+                        title={t`Rename`}
+                        aria-label={t`Rename ${item.label}`}
                         onClick={(e) => {
                           e.stopPropagation();
                           setEditingId(item.id);
@@ -203,8 +207,8 @@ export function SelectablePopover({
                     {onDelete && (
                       <button
                         type="button"
-                        title="Delete"
-                        aria-label={`Delete ${item.label}`}
+                        title={t`Delete`}
+                        aria-label={t`Delete ${item.label}`}
                         onClick={(e) => {
                           e.stopPropagation();
                           void onDelete(item.id);

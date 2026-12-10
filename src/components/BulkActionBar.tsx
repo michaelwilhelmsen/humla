@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { FolderInput, Trash2, X } from "lucide-react";
 import { type Folder } from "../lib/ipc";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "./ui/Menu";
@@ -21,6 +22,7 @@ export function BulkActionBar({
   onMove: (folderId: string | null) => void;
   onCancel: () => void;
 }) {
+  const { t } = useLingui();
   return (
     <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 no-drag">
       <div className="flex items-center gap-1 pl-4 pr-1.5 py-1.5 rounded-full bg-[var(--color-surface-raised)] border border-[var(--color-line-visible)] shadow-xl">
@@ -28,7 +30,7 @@ export function BulkActionBar({
           aria-live="polite"
           className="text-[13px] text-[var(--color-text-muted)] tabular-nums whitespace-nowrap pr-1"
         >
-          {count} selected
+          <Trans>{count} selected</Trans>
         </span>
 
         <button
@@ -37,7 +39,7 @@ export function BulkActionBar({
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] text-[var(--color-text)] hover:text-[var(--color-danger)] hover:bg-[var(--color-pill-hover)] transition-colors disabled:opacity-50"
         >
           <Trash2 size={14} strokeWidth={1.7} />
-          Delete
+          <Trans>Delete</Trans>
         </button>
 
         <Menu>
@@ -46,18 +48,18 @@ export function BulkActionBar({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] text-[var(--color-text)] hover:bg-[var(--color-pill-hover)] transition-colors disabled:opacity-50"
           >
             <FolderInput size={14} strokeWidth={1.7} />
-            Move to folder
+            <Trans>Move to folder</Trans>
           </MenuTrigger>
           <MenuContent
             side="top"
             align="center"
             sideOffset={8}
             maxHeight={256}
-            aria-label="Move to folder"
+            aria-label={t`Move to folder`}
             className="min-w-[12rem] shadow-xl py-1"
           >
             <MenuItem className="px-3 text-[13px]" onSelect={() => onMove(null)}>
-              No folder
+              <Trans>No folder</Trans>
             </MenuItem>
             {folders.map((f) => (
               <MenuItem
@@ -74,7 +76,7 @@ export function BulkActionBar({
         <button
           onClick={onCancel}
           disabled={busy}
-          aria-label="Cancel"
+          aria-label={t`Cancel`}
           className="grid place-items-center w-8 h-8 rounded-full text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-pill-hover)] transition-colors disabled:opacity-50"
         >
           <X size={15} strokeWidth={1.8} />
