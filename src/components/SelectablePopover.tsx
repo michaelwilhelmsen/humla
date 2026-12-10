@@ -73,7 +73,7 @@ export function SelectablePopover({
   align = "start",
 }: Props) {
   const { t } = useLingui();
-  const createLabel = createLabelProp ?? t({ message: "New", comment: "Menu row: create a new item" });
+  const createLabel = createLabelProp ?? t({ message: "New", context: "create", comment: "Menu row: create a new item" });
   const createPlaceholder = createPlaceholderProp ?? t`Name`;
   const [open, setOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);

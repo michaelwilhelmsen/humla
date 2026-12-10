@@ -205,7 +205,7 @@ export function policyRows(policy: EffectivePolicy, orgs: OrgSummary[] = []): Po
     .map((o) => ({
       key: `audit_reads:${o.id}`,
       label: t`Opening notes`,
-      value: t({ message: "Recorded", comment: "A policy's value: opening notes is logged" }),
+      value: t({ message: "Recorded", context: "logged", comment: "A policy's value: opening notes is logged" }),
       source: o.name,
       reason: o.reason,
     }));

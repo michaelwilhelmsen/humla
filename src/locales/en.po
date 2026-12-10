@@ -284,15 +284,13 @@ msgstr "{org} doesn't allow stored audio. Audio of its notes on this Mac will be
 msgid "{org} doesn't allow stored audio. Audio on this Mac will be deleted."
 msgstr "{org} doesn't allow stored audio. Audio on this Mac will be deleted."
 
-#: src/pages/settings/tabs/Vocabulary.tsx
-msgid "{orgName}\n"
-" terms"
-msgstr "{orgName}\n"
-" terms"
-
 #: src/pages/settings/tabs/Templates.tsx
 msgid "{orgName} requires two-factor authentication to edit its templates. Set it up in Settings → Account."
 msgstr "{orgName} requires two-factor authentication to edit its templates. Set it up in Settings → Account."
+
+#: src/pages/settings/tabs/Vocabulary.tsx
+msgid "{orgName} terms"
+msgstr "{orgName} terms"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "{others, plural, one {# department} other {# departments}}"
@@ -471,10 +469,8 @@ msgid "Add a term"
 msgstr "Add a term"
 
 #: src/pages/settings/tabs/Vocabulary.tsx
-msgid "Add a term for {orgName}\n"
-""
-msgstr "Add a term for {orgName}\n"
-""
+msgid "Add a term for {orgName}"
+msgstr "Add a term for {orgName}"
 
 #: src/pages/settings/components/LocalModelManager.tsx
 msgid "Add as {overrideLanguage} override"
@@ -2840,9 +2836,13 @@ msgid "Nemotron 3 speaker labels"
 msgstr "Nemotron 3 speaker labels"
 
 #. Badge on the newest release
-#. Menu row: create a new item
 #: src/components/ReleaseNotes.tsx
+msgid "New"
+msgstr "New"
+
+#. Menu row: create a new item
 #: src/components/SelectablePopover.tsx
+msgctxt "create"
 msgid "New"
 msgstr "New"
 
@@ -3730,11 +3730,15 @@ msgstr "Record calls without Screen Recording"
 msgid "Record shortcut"
 msgstr "Record shortcut"
 
-#. A policy's value: opening notes is logged
 #. Note status
 #. Note status
 #: src/lib/noteList.ts
+msgid "Recorded"
+msgstr "Recorded"
+
+#. A policy's value: opening notes is logged
 #: src/lib/orgPolicy.ts
+msgctxt "logged"
 msgid "Recorded"
 msgstr "Recorded"
 
@@ -3800,10 +3804,8 @@ msgid "Remove {term}"
 msgstr "Remove {term}"
 
 #: src/pages/settings/tabs/Vocabulary.tsx
-msgid "Remove {term} from {orgName}\n"
-""
-msgstr "Remove {term} from {orgName}\n"
-""
+msgid "Remove {term} from {orgName}"
+msgstr "Remove {term} from {orgName}"
 
 #: src/components/NoteAccess.tsx
 msgid "Remove {who}"

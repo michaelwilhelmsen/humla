@@ -284,13 +284,12 @@ msgstr ""
 msgid "{org} doesn't allow stored audio. Audio on this Mac will be deleted."
 msgstr ""
 
-#: src/pages/settings/tabs/Vocabulary.tsx
-msgid "{orgName}\n"
-" terms"
-msgstr ""
-
 #: src/pages/settings/tabs/Templates.tsx
 msgid "{orgName} requires two-factor authentication to edit its templates. Set it up in Settings → Account."
+msgstr ""
+
+#: src/pages/settings/tabs/Vocabulary.tsx
+msgid "{orgName} terms"
 msgstr ""
 
 #: src/pages/settings/tabs/Templates.tsx
@@ -470,8 +469,7 @@ msgid "Add a term"
 msgstr ""
 
 #: src/pages/settings/tabs/Vocabulary.tsx
-msgid "Add a term for {orgName}\n"
-""
+msgid "Add a term for {orgName}"
 msgstr ""
 
 #: src/pages/settings/components/LocalModelManager.tsx
@@ -2838,9 +2836,13 @@ msgid "Nemotron 3 speaker labels"
 msgstr ""
 
 #. Badge on the newest release
-#. Menu row: create a new item
 #: src/components/ReleaseNotes.tsx
+msgid "New"
+msgstr ""
+
+#. Menu row: create a new item
 #: src/components/SelectablePopover.tsx
+msgctxt "create"
 msgid "New"
 msgstr ""
 
@@ -3728,11 +3730,15 @@ msgstr ""
 msgid "Record shortcut"
 msgstr ""
 
-#. A policy's value: opening notes is logged
 #. Note status
 #. Note status
 #: src/lib/noteList.ts
+msgid "Recorded"
+msgstr ""
+
+#. A policy's value: opening notes is logged
 #: src/lib/orgPolicy.ts
+msgctxt "logged"
 msgid "Recorded"
 msgstr ""
 
@@ -3798,8 +3804,7 @@ msgid "Remove {term}"
 msgstr ""
 
 #: src/pages/settings/tabs/Vocabulary.tsx
-msgid "Remove {term} from {orgName}\n"
-""
+msgid "Remove {term} from {orgName}"
 msgstr ""
 
 #: src/components/NoteAccess.tsx
