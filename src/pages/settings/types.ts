@@ -5,6 +5,8 @@
 // they're tightly coupled to how the form is shaped — moving them out
 // would create a layer of indirection without buying us reuse.
 
+import { msg } from "@lingui/core/macro";
+import type { MessageDescriptor } from "@lingui/core";
 import type { DiarizeDownloadProgress, DiarizeModelStatus, LocalWhisperModelStatus, SettingsKey } from "../../lib/ipc";
 import { DEFAULT_DIARIZE_ENGINE } from "../../lib/diarizeEngine";
 import { SUMMARY_PRESETS, presetPromptForLang } from "../../lib/presets";
@@ -119,15 +121,15 @@ export const WHISPER_PRESETS = [
   { value: "quality", label: "Quality — slowest, best for meetings" },
 ];
 
-export const THEMES: { value: Theme; label: string }[] = [
-  { value: "system", label: "System" },
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
+export const THEMES: { value: Theme; label: MessageDescriptor }[] = [
+  { value: "system", label: msg`System` },
+  { value: "light", label: msg`Light` },
+  { value: "dark", label: msg`Dark` },
 ];
 
 // Derived from the theme registry rather than restated: a new theme file plus a
 // registry row is all it takes to appear here.
-export const PALETTES: { value: Palette; label: string; description: string }[] =
+export const PALETTES: { value: Palette; label: string; description: MessageDescriptor }[] =
   PALETTE_REGISTRY.map((p) => ({
     value: p.id,
     label: p.label,

@@ -2,6 +2,7 @@ import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 import reactHooks from "eslint-plugin-react-hooks";
 import globals from "globals";
+import lingui from "eslint-plugin-lingui";
 
 // Lint config for the frontend, added after a hook placed below an early return
 // shipped and broke the whole note view ("Rendered more hooks than during the
@@ -42,6 +43,82 @@ export default tseslint.config(
       "@typescript-eslint/no-unused-vars": [
         "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_", caughtErrors: "none" },
+      ],
+    },
+  },
+  {
+    // Interface text goes through Lingui (#274), so every language has it. A
+    // string the rule flags that no person reads (a key, a CSS value, a
+    // command) gets its name or pattern added below, not a translation.
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/**/*.test.{ts,tsx}", "src/test/**", "src/mock*", "src/content/**", "src/locales/**"],
+    plugins: { lingui },
+    rules: {
+      "lingui/no-unlocalized-strings": [
+        "error",
+        {
+          ignore: [
+            // One "word" not starting with a capital: keys, ids, CSS, paths.
+            "^(?![A-Z])\\S+$",
+            "^[A-Z0-9_:-]+$",
+            // Tailwind/CSS class lists and values.
+            "^[a-z0-9:/\\[\\]().%#,_ -]+$",
+          ],
+          ignoreNames: [
+            { regex: { pattern: "className|class$|style|color|variant|key$|id$|Id$|href|src|type|role|tone|kind|mode|icon|cmd|command|path|url|Url|mime|accept", flags: "i" } },
+            { regex: { pattern: "^[A-Z0-9_]+$" } },
+            "displayName",
+            "value",
+            "name",
+            "fill",
+            "d",
+            "viewBox",
+            "transform",
+            "inputMode",
+            "autoComplete",
+            "lang",
+          ],
+          ignoreFunctions: [
+            "console.*",
+            "Error",
+            "invoke",
+            "listen",
+            "emit",
+            "*.setAttribute",
+            "*.getAttribute",
+            "*.querySelector",
+            "*.querySelectorAll",
+            "*.closest",
+            "*.addEventListener",
+            "*.removeEventListener",
+            "*.getItem",
+            "*.setItem",
+            "*.includes",
+            "*.startsWith",
+            "*.endsWith",
+            "*.split",
+            "*.join",
+            "*.replace",
+            "*.match",
+            "*.test",
+            "*.getSetting",
+            "*.setSetting",
+            "writeSetting",
+            "useLiveSetting",
+            "update",
+            "navigate",
+            "matchMedia",
+            "new URL",
+            "URLSearchParams",
+            "RegExp",
+            "Intl.*",
+            "*.toLocaleDateString",
+            "*.toLocaleTimeString",
+            "*.toLocaleString",
+            "document.*",
+            "window.*",
+          ],
+        },
       ],
     },
   },

@@ -563,7 +563,8 @@ pub(crate) fn governed_workspaces(config: Option<&OrgConfig>) -> BTreeMap<String
 pub(crate) const MANAGED_SOURCE: &str = "This Mac's configuration";
 const MANAGED_FLAGS: [&str; 3] = ["local_only", "telemetry_off", "audio_forbidden"];
 #[cfg(target_os = "macos")]
-const MANAGED_KEYS: [&str; 5] = ["local_only", "telemetry_off", "audio_forbidden", "policy_reason", "server_url"];
+const MANAGED_KEYS: [&str; 6] =
+    ["local_only", "telemetry_off", "audio_forbidden", "policy_reason", "server_url", "interface_language"];
 
 /// A forced preference value, as far as the profile's keys care.
 #[derive(Clone, Debug, PartialEq)]
@@ -583,6 +584,8 @@ pub(crate) struct Managed {
     /// `audio_forbidden` is forced to `true` itself, not read as on from a
     /// value of the wrong type: only then may it delete stored audio.
     pub sweeps_audio: bool,
+    /// The interface language for users who haven't picked one; never overrides their choice.
+    pub interface_language: Option<String>,
 }
 
 /// Read the forced values of the profile's keys. A flag forced to anything but
@@ -616,7 +619,11 @@ pub(crate) fn parse_managed(forced: &BTreeMap<String, ManagedValue>) -> Managed 
         }
     };
     let sweeps_audio = forced.get("audio_forbidden") == Some(&ManagedValue::Bool(true));
-    Managed { layer, server_url, sweeps_audio }
+    let interface_language = match forced.get("interface_language") {
+        Some(ManagedValue::Text(s)) if !s.trim().is_empty() => Some(s.trim().to_string()),
+        _ => None,
+    };
+    Managed { layer, server_url, sweeps_audio, interface_language }
 }
 
 fn is_server_url(s: &str) -> bool {
@@ -1468,6 +1475,16 @@ mod tests {
         }
         let m = parse_managed(&forced(&[("audio_forbidden", ManagedValue::Bool(true)), ("policy_reason", ManagedValue::Bool(true))]));
         assert_eq!(m.layer.unwrap().reason, "");
+    }
+
+    #[test]
+    fn an_interface_language_sets_no_policy() {
+        let m = parse_managed(&forced(&[("interface_language", ManagedValue::Text(" nb ".into()))]));
+        assert_eq!(m.interface_language.as_deref(), Some("nb"));
+        assert_eq!(m.layer, None);
+        for bad in [ManagedValue::Bool(true), ManagedValue::Other, ManagedValue::Text("  ".into())] {
+            assert_eq!(parse_managed(&forced(&[("interface_language", bad)])), Managed::default());
+        }
     }
 
     #[test]

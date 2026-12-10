@@ -1,0 +1,56 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-10 18:49+0100\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#: src/pages/settings/tabs/General.tsx
+msgid "Appearance"
+msgstr "Appearance"
+
+#: src/pages/settings/types.ts
+msgid "Dark"
+msgstr "Dark"
+
+#: src/pages/settings/tabs/General.tsx
+msgid "Design"
+msgstr "Design"
+
+#: src/lib/palette.ts
+msgid "Humla's own: cream paper, Hanken Grotesk, gold accent."
+msgstr "Humla's own: cream paper, Hanken Grotesk, gold accent."
+
+#: src/pages/settings/tabs/General.tsx
+msgid "Interface language"
+msgstr "Interface language"
+
+#: src/pages/settings/tabs/General.tsx
+msgid "Language"
+msgstr "Language"
+
+#: src/pages/settings/types.ts
+msgid "Light"
+msgstr "Light"
+
+#: src/pages/settings/tabs/General.tsx
+msgid "Match macOS"
+msgstr "Match macOS"
+
+#: src/lib/palette.ts
+msgid "SF Pro on white, DM Mono commands, compact ink chrome."
+msgstr "SF Pro on white, DM Mono commands, compact ink chrome."
+
+#: src/pages/settings/types.ts
+msgid "System"
+msgstr "System"
+
+#: src/pages/settings/tabs/General.tsx
+msgid "Theme"
+msgstr "Theme"
+
+#: src/pages/settings/tabs/General.tsx
+msgid "Typeface, type scale and colours."
+msgstr "Typeface, type scale and colours."

@@ -10,6 +10,7 @@ mod local_whisper;
 mod diarize;
 mod echo;
 mod languages;
+mod interface_language;
 mod presets;
 mod wav;
 mod playback_mix;
@@ -400,6 +401,8 @@ where
             commands::notes_set_client,
             commands::settings_get,
             commands::settings_set,
+            commands::interface_language_get,
+            commands::interface_language_set,
             commands::meeting_detection_supported,
             commands::meeting_record,
             commands::webhook_get_endpoint,

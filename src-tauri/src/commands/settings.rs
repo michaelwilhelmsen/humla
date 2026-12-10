@@ -3,7 +3,8 @@
 //! setting the meeting monitor reads restarts it.
 
 use super::err;
-use crate::{db, mic_monitor, AppState};
+use crate::{db, interface_language, mic_monitor, AppState};
+use serde::Serialize;
 use tauri::{AppHandle, State};
 
 #[tauri::command]
@@ -19,4 +20,36 @@ pub fn settings_set(app: AppHandle, state: State<AppState>, key: String, value: 
         mic_monitor::refresh(&app);
     }
     Ok(())
+}
+
+/// The interface language: what the user picked (`None` = match macOS) and the
+/// language that resolves to.
+#[derive(Serialize)]
+pub struct InterfaceLanguage {
+    choice: Option<String>,
+    locale: &'static str,
+}
+
+fn interface_language_now(conn: &rusqlite::Connection) -> Result<InterfaceLanguage, String> {
+    let choice = db::get_setting(conn, interface_language::SETTING).map_err(err)?;
+    Ok(InterfaceLanguage { choice, locale: interface_language::current(conn).tag() })
+}
+
+#[tauri::command]
+pub fn interface_language_get(state: State<AppState>) -> Result<InterfaceLanguage, String> {
+    interface_language_now(&state.db.lock())
+}
+
+/// An empty `choice` goes back to matching macOS.
+#[tauri::command]
+pub fn interface_language_set(state: State<AppState>, choice: String) -> Result<InterfaceLanguage, String> {
+    let conn = state.db.lock();
+    if choice.is_empty() {
+        db::delete_setting(&conn, interface_language::SETTING).map_err(err)?;
+    } else if interface_language::Locale::from_tag(&choice).is_some() {
+        db::set_setting(&conn, interface_language::SETTING, &choice).map_err(err)?;
+    } else {
+        return Err(format!("unknown interface language {choice:?}"));
+    }
+    interface_language_now(&conn)
 }
