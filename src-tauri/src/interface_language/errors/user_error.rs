@@ -41,7 +41,21 @@ pub enum UserError {
     AnthropicDropped { chars: usize, cause: String },
     ApiKeyNotSet { provider: &'static str, path: SettingsPath },
     Copilot { failure: CopilotFailure, cause: String },
+    /// The Copilot CLI didn't start. `wrong_protocol` when it speaks another
+    /// protocol than the SDK, which downloading `version` fixes.
+    CopilotCliStart { cause: String, version: &'static str, wrong_protocol: bool },
+    GitHub(GitHubProblem),
     UnknownProvider { provider: String, path: SettingsPath },
+}
+
+/// GitHub gave no answer worth acting on while signing in to Copilot.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum GitHubProblem {
+    /// The request didn't get through; the HTTP client's own words.
+    Network(String),
+    Status(u16),
+    Unreadable,
+    NoAccountName,
 }
 
 /// Where a Copilot session broke.
@@ -67,12 +81,13 @@ impl UserError {
             UserError::Text(text) => text.fixed_in_settings(),
             UserError::Llm { server: LlmServer::Custom, failure: LlmFailure::Unreachable, .. } => true,
             UserError::HttpStatus { hint, .. } => hint.is_some_and(ErrorText::fixed_in_settings),
-            UserError::ApiKeyNotSet { .. } | UserError::UnknownProvider { .. } => true,
+            UserError::ApiKeyNotSet { .. } | UserError::UnknownProvider { .. } | UserError::CopilotCliStart { .. } => true,
             UserError::Blocked { .. }
             | UserError::Llm { .. }
             | UserError::AnthropicServerError { .. }
             | UserError::AnthropicDropped { .. }
-            | UserError::Copilot { .. } => false,
+            | UserError::Copilot { .. }
+            | UserError::GitHub(_) => false,
         }
     }
 
@@ -120,6 +135,34 @@ impl UserError {
                 };
                 if cause.is_empty() { what.to_string() } else { join(locale, what.to_string(), cause) }
             }
+            UserError::CopilotCliStart { cause, version, .. } => {
+                let advice = match locale {
+                    En => format!("If it's older or newer than version {version}, download the one Humla supports in Settings."),
+                    Nb => format!("Hvis den er eldre eller nyere enn versjon {version}, last ned den Humla støtter i Innstillinger."),
+                    Zh => format!("如果它的版本早于或晚于 {version}，请在设置中下载 Humla 支持的版本。"),
+                };
+                let first = copilot_cli_didnt_start(locale, cause);
+                let first = match locale {
+                    Zh => format!("{first}。"),
+                    _ if first.ends_with('.') => first,
+                    _ => format!("{first}."),
+                };
+                join(locale, first, &advice)
+            }
+            UserError::GitHub(problem) => match problem {
+                GitHubProblem::Network(e) => match locale {
+                    En => format!("Couldn't reach GitHub: {e}"),
+                    Nb => format!("Fikk ikke kontakt med GitHub: {e}"),
+                    Zh => format!("无法连接 GitHub：{e}"),
+                },
+                GitHubProblem::Status(status) => match locale {
+                    En => format!("GitHub answered HTTP {status}."),
+                    Nb => format!("GitHub svarte med HTTP {status}."),
+                    Zh => format!("GitHub 返回了 HTTP {status}。"),
+                },
+                GitHubProblem::Unreadable => ErrorText::GitHubAnswerUnreadable.get(locale).to_string(),
+                GitHubProblem::NoAccountName => ErrorText::GitHubNoAccountName.get(locale).to_string(),
+            },
             UserError::ApiKeyNotSet { provider, path } => api_key_not_set(locale, provider, *path),
             UserError::UnknownProvider { provider, path } => unknown_provider(locale, provider, *path),
             UserError::AnthropicDropped { chars, cause } => match locale {
@@ -225,6 +268,15 @@ impl LlmServer {
     }
 }
 
+/// Why the Copilot CLI didn't start, as Settings shows it.
+pub fn copilot_cli_didnt_start(locale: Locale, cause: &str) -> String {
+    match locale {
+        Locale::En => format!("Couldn't start the Copilot CLI: {cause}"),
+        Locale::Nb => format!("Kunne ikke starte Copilot CLI: {cause}"),
+        Locale::ZhHans => format!("无法启动 Copilot CLI：{cause}"),
+    }
+}
+
 fn join(locale: Locale, first: String, hint: &str) -> String {
     match (hint.is_empty(), locale) {
         (true, _) => first,
@@ -233,12 +285,40 @@ fn join(locale: Locale, first: String, hint: &str) -> String {
     }
 }
 
-/// The variant and its values, never a sentence: the UI renders a
-/// `UserError` only through [`UserError::text`] or [`super::localize`].
+/// A short diagnostic for logs: what failed and where, by host only. Never a
+/// response body or a server's own words, so none of a provider's answer lands
+/// in a log. The UI renders a `UserError` only through [`UserError::text`].
 impl fmt::Display for UserError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{self:?}")
+        match self {
+            UserError::Text(text) => write!(f, "{text:?}"),
+            UserError::Blocked { source } => write!(f, "blocked by {source}"),
+            UserError::Llm { server, url, failure } => {
+                let what = match failure {
+                    LlmFailure::Timeout { .. } => "timed out",
+                    LlmFailure::Unreachable => "unreachable",
+                    LlmFailure::Network { .. } => "network error",
+                };
+                write!(f, "{server:?} at {}: {what}", host(url))
+            }
+            UserError::HttpStatus { status, from, .. } => write!(f, "{} answered HTTP {status}", host(from)),
+            UserError::AnthropicServerError { status, .. } => write!(f, "Anthropic answered HTTP {status}"),
+            UserError::AnthropicDropped { chars, .. } => write!(f, "Anthropic dropped after {chars} chars"),
+            UserError::ApiKeyNotSet { provider, .. } => write!(f, "no {provider} API key"),
+            UserError::Copilot { failure, .. } => write!(f, "Copilot {failure:?}"),
+            UserError::CopilotCliStart { wrong_protocol, .. } => {
+                write!(f, "Copilot CLI didn't start (wrong protocol: {wrong_protocol})")
+            }
+            UserError::GitHub(GitHubProblem::Status(status)) => write!(f, "GitHub answered HTTP {status}"),
+            UserError::GitHub(problem) => write!(f, "GitHub {problem:?}"),
+            UserError::UnknownProvider { provider, .. } => write!(f, "unknown provider {provider:?}"),
+        }
     }
+}
+
+/// `url`'s host, or `url` itself when it isn't one (a service's name).
+fn host(url: &str) -> String {
+    reqwest::Url::parse(url).ok().and_then(|u| u.host_str().map(str::to_string)).unwrap_or_else(|| url.to_string())
 }
 
 impl std::error::Error for UserError {}
@@ -288,6 +368,35 @@ mod tests {
     #[test]
     fn display_is_never_a_sentence() {
         let e = UserError::Text(ErrorText::NoAudioStored);
-        assert_eq!(e.to_string(), "Text(NoAudioStored)");
+        assert_eq!(e.to_string(), "NoAudioStored");
+    }
+
+    #[test]
+    fn display_keeps_a_providers_answer_out_of_logs() {
+        let e = UserError::HttpStatus {
+            status: 500,
+            from: "https://user:secret@x.ai/v1/chat?key=abc".into(),
+            hint: None,
+            body: "the whole meeting transcript".into(),
+        };
+        assert_eq!(e.to_string(), "x.ai answered HTTP 500");
+        let e = UserError::AnthropicServerError { status: 529, detail: "overloaded: transcript".into() };
+        assert!(!e.to_string().contains("transcript"));
+        let e = llm(LlmServer::Custom, "https://x.ai/v1?key=abc", LlmFailure::Network { cause: "dns".into() });
+        assert_eq!(e.to_string(), "Custom at x.ai: network error");
+        let e = UserError::Copilot { failure: CopilotFailure::Refused, cause: "said the summary".into() };
+        assert!(!e.to_string().contains("summary"));
+    }
+
+    #[test]
+    fn a_copilot_cli_that_wont_start_points_to_settings() {
+        let e = UserError::CopilotCliStart { cause: "spawn failed".into(), version: "1.0.4", wrong_protocol: false };
+        assert!(e.fixed_in_settings());
+        assert_eq!(
+            e.text(Locale::En),
+            "Couldn't start the Copilot CLI: spawn failed. If it's older or newer than version 1.0.4, download the one Humla supports in Settings."
+        );
+        assert!(e.text(Locale::ZhHans).starts_with("无法启动 Copilot CLI：spawn failed。"));
+        assert!(e.text(Locale::Nb).contains("Innstillinger"));
     }
 }

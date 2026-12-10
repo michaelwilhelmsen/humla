@@ -226,7 +226,7 @@ pub fn chat_unembedded_note_count(state: State<AppState>) -> Result<usize, Strin
     let conn = state.db.lock();
     let Ok(resolved) = resolve_chat(&conn, key) else { return Ok(0) };
     let Some(cfg) = resolve_embed(&resolved) else { return Ok(0) };
-    notes_to_embed(&conn, &cfg.model, EmbedTarget::of(&resolved, &cfg)).map(|ids| ids.len()).map_err(super::conn_err(&conn))
+    notes_to_embed(&conn, &cfg.model, EmbedTarget::of(&resolved, &cfg)).map(|ids| ids.len()).map_err(super::conn_command_err(&conn))
 }
 
 /// The notes missing vectors under `model` that the policy lets go to `to`.
@@ -246,7 +246,7 @@ pub async fn chat_embed_missing(app: AppHandle) -> Result<usize, String> {
         let conn = state.db.lock();
         let Ok(resolved) = resolve_chat(&conn, key) else { return Ok(0) };
         let Some(cfg) = resolve_embed(&resolved) else { return Ok(0) };
-        notes_to_embed(&conn, &cfg.model, EmbedTarget::of(&resolved, &cfg)).map_err(super::conn_err(&conn))?.len()
+        notes_to_embed(&conn, &cfg.model, EmbedTarget::of(&resolved, &cfg)).map_err(super::conn_command_err(&conn))?.len()
     };
     embed_backfill(app).await;
     Ok(before)
@@ -262,7 +262,7 @@ pub async fn chat_embed_missing(app: AppHandle) -> Result<usize, String> {
 #[tauri::command]
 pub fn chat_stale_note_count(state: State<AppState>) -> Result<usize, String> {
     let conn = state.db.lock();
-    db::notes_with_stale_chunks(&conn).map_err(super::conn_err(&conn))
+    db::notes_with_stale_chunks(&conn).map_err(super::conn_command_err(&conn))
 }
 
 /// Rebuild the retrieval index for the WHOLE library (issue #104).
@@ -297,7 +297,7 @@ pub async fn chat_rebuild_index(app: AppHandle) -> Result<usize, String> {
     };
     let rebuilt = tauri::async_runtime::spawn_blocking(move || {
         let mut conn = db.lock();
-        let ids = db::live_note_ids(&conn).map_err(super::conn_err(&conn))?;
+        let ids = db::live_note_ids(&conn).map_err(super::conn_command_err(&conn))?;
         // `bump` hands the connection to any command waiting on it after each
         // note; without it a large library would stall every one of them until
         // the rebuild finishes.
@@ -350,7 +350,7 @@ fn heal_and_read_breadth(
 ) -> Result<String, String> {
     let breadth = chat::validate_breadth(stored)?;
     if breadth == "folder" && !note_has_folder(note) {
-        db::set_conversation_breadth(conn, conversation_id, "note").map_err(crate::commands::conn_err(conn))?;
+        db::set_conversation_breadth(conn, conversation_id, "note").map_err(crate::commands::conn_command_err(conn))?;
         return Ok("note".into());
     }
     Ok(breadth.to_string())
@@ -372,7 +372,7 @@ fn heal_and_read_pinned_breadth(
     pinned: &'static str,
 ) -> Result<String, String> {
     if chat::validate_breadth(stored)? != pinned {
-        db::set_conversation_breadth(conn, conversation_id, pinned).map_err(crate::commands::conn_err(conn))?;
+        db::set_conversation_breadth(conn, conversation_id, pinned).map_err(crate::commands::conn_command_err(conn))?;
     }
     Ok(pinned.into())
 }
@@ -407,9 +407,19 @@ fn anchor_note(
     target: &ChatTarget,
 ) -> Result<Option<db::Note>, String> {
     match target.note_id() {
-        Some(id) => db::get_note(conn, id).map(Some).map_err(crate::commands::conn_err(conn)),
+        Some(id) => db::get_note(conn, id).map(Some).map_err(crate::commands::conn_command_err(conn)),
         None => Ok(None),
     }
+}
+
+/// A workspace chat route's failure as the command returns it.
+fn cloud_chat_err(state: &AppState) -> impl FnOnce(super::cloud::CloudReqError) -> String + '_ {
+    move |e| e.message(|r, m| chat::cloud::cloud_chat_error_message(interface_language::for_state(state), r, m))
+}
+
+/// A chat key route's failure as the command returns it.
+fn chat_key_err(state: &AppState) -> impl FnOnce(super::cloud::CloudReqError) -> String + '_ {
+    move |e| e.message(|r, m| chat::cloud::chat_key_error_message(interface_language::for_state(state), r, m))
 }
 
 /// Refuse a workspace turn anchored on a note whose own workspace keeps its
@@ -417,7 +427,7 @@ fn anchor_note(
 fn refuse_governed_anchor(conn: &rusqlite::Connection, note: Option<&db::Note>) -> Result<(), String> {
     match note {
         Some(n) => crate::org_policy::check_leaves_mac(conn, Some(&n.workspace_id))
-            .map_err(super::user_err(interface_language::current(conn))),
+            .map_err(super::conn_command_err(conn)),
         None => Ok(()),
     }
 }
@@ -653,6 +663,21 @@ struct ChatErrorPayload {
     /// byok_key_unavailable / chat_not_activated). Empty when unknown.
     #[serde(default)]
     reason: String,
+    /// The fix is in Settings.
+    settings: bool,
+}
+
+impl ChatErrorPayload {
+    /// `message` may be a command's error text; its Settings mark becomes `settings`.
+    fn new(conversation_id: &str, message: &str, reason: &str) -> Self {
+        let (message, settings) = errors::unmark(message);
+        ChatErrorPayload {
+            conversation_id: conversation_id.to_string(),
+            message: message.to_string(),
+            reason: reason.to_string(),
+            settings,
+        }
+    }
 }
 
 /// Tool activity between steps — drives the "searching your notes…" progress
@@ -796,7 +821,7 @@ fn conversation_meta(
     c: &db::Conversation,
 ) -> Result<ConversationMeta, String> {
     let message_count =
-        db::conversation_message_count(conn, &c.id).map_err(crate::commands::conn_err(conn))?;
+        db::conversation_message_count(conn, &c.id).map_err(crate::commands::conn_command_err(conn))?;
     Ok(ConversationMeta {
         id: c.id.clone(),
         title: resolved_title(c),
@@ -837,7 +862,7 @@ fn resolve_existing(
     explicit: Option<&str>,
 ) -> Result<Option<db::Conversation>, String> {
     if let Some(id) = explicit {
-        let Some(c) = db::get_conversation_by_id(conn, id).map_err(crate::commands::conn_err(conn))? else {
+        let Some(c) = db::get_conversation_by_id(conn, id).map_err(crate::commands::conn_command_err(conn))? else {
             return Ok(None);
         };
         if c.tenant != tenant || c.scope != target.scope() || c.scope_id != target.scope_id() {
@@ -851,7 +876,7 @@ fn resolve_existing(
         return Ok(Some(c));
     }
     db::latest_conversation(conn, tenant, target.scope(), target.scope_id())
-        .map_err(crate::commands::conn_err(conn))
+        .map_err(crate::commands::conn_command_err(conn))
 }
 
 /// Whether opening this target's pane RESUMES its most-recent conversation, or
@@ -1092,18 +1117,18 @@ fn resolve_or_create(
     // inheritance is unchanged.
     let breadth = draft.breadth.unwrap_or_else(|| inherited_breadth(conn, tenant, target));
     let conv = db::create_conversation(conn, tenant, target.scope(), target.scope_id(), &breadth)
-        .map_err(crate::commands::conn_err(conn))?;
+        .map_err(crate::commands::conn_command_err(conn))?;
     if let Some(client) = draft.client_filter.as_deref().and_then(non_empty) {
         db::set_conversation_client_filter(conn, &conv.id, Some(&client))
-            .map_err(crate::commands::conn_err(conn))?;
+            .map_err(crate::commands::conn_command_err(conn))?;
     }
     if let Some(speaker) = draft.speaker_filter.as_deref().and_then(non_empty) {
         db::set_conversation_speaker_filter(conn, &conv.id, Some(&speaker))
-            .map_err(crate::commands::conn_err(conn))?;
+            .map_err(crate::commands::conn_command_err(conn))?;
     }
     let reread = |conn: &rusqlite::Connection| {
         db::get_conversation_by_id(conn, &conv.id)
-            .map_err(crate::commands::conn_err(conn))?
+            .map_err(crate::commands::conn_command_err(conn))?
             .ok_or_else(|| "conversation vanished after insert".to_string())
     };
     let pinned = draft.client_filter.is_some() || draft.speaker_filter.is_some();
@@ -1117,7 +1142,7 @@ fn resolve_or_create(
         // rare, and `create_conversation` is on every path that makes a row.
         Some(owner) if !owner.is_empty() => {
             db::set_conversation_owner_filter(conn, &conv.id, Some(owner))
-                .map_err(crate::commands::conn_err(conn))?;
+                .map_err(crate::commands::conn_command_err(conn))?;
             reread(conn)
         }
         // A row that got either pin is re-read, or the handle would carry the
@@ -1137,9 +1162,9 @@ fn new_personal_conversation(
 ) -> Result<db::Conversation, String> {
     if let Some(latest) =
         db::latest_conversation(conn, CHAT_TENANT_PERSONAL, target.scope(), target.scope_id())
-            .map_err(crate::commands::conn_err(conn))?
+            .map_err(crate::commands::conn_command_err(conn))?
     {
-        if db::conversation_message_count(conn, &latest.id).map_err(crate::commands::conn_err(conn))? == 0 {
+        if db::conversation_message_count(conn, &latest.id).map_err(crate::commands::conn_command_err(conn))? == 0 {
             return Ok(latest);
         }
     }
@@ -1151,7 +1176,7 @@ fn new_personal_conversation(
         target.scope_id(),
         &breadth,
     )
-    .map_err(crate::commands::conn_err(conn))
+    .map_err(crate::commands::conn_command_err(conn))
 }
 
 /// List a Note's chat sessions, most-recently-updated first (issue #61).
@@ -1183,7 +1208,7 @@ pub async fn chat_list_conversations(
                 page,
                 list_filter_for(&target),
             )
-            .map_err(crate::commands::conn_err(&conn))?;
+            .map_err(crate::commands::conn_command_err(&conn))?;
             convs.iter().map(|c| conversation_meta(&conn, c)).collect()
         }
         Some(ws) => {
@@ -1293,11 +1318,11 @@ pub async fn chat_delete_conversation(
             &[("workspace_id", workspace.as_str())],
         )
         .await
-        .map_err(|e| e.message(|r, m| chat::cloud::cloud_chat_error_message(interface_language::for_state(&state), r, m)))?;
+        .map_err(cloud_chat_err(&state))?;
     }
 
     let conn = state.db.lock();
-    db::delete_conversation(&conn, &conv.id).map_err(crate::commands::conn_err(&conn))
+    db::delete_conversation(&conn, &conv.id).map_err(crate::commands::conn_command_err(&conn))
 }
 
 /// Rename a conversation (issue #109) — the user's override of the title derived
@@ -1351,13 +1376,13 @@ pub async fn chat_rename_conversation(
             &body,
         )
         .await
-        .map_err(|e| e.message(|r, m| chat::cloud::cloud_chat_error_message(interface_language::for_state(&state), r, m)))?;
+        .map_err(cloud_chat_err(&state))?;
     }
 
     let conn = state.db.lock();
-    db::rename_conversation(&conn, &conv.id, &capped).map_err(crate::commands::conn_err(&conn))?;
+    db::rename_conversation(&conn, &conv.id, &capped).map_err(crate::commands::conn_command_err(&conn))?;
     let updated = db::get_conversation_by_id(&conn, &conv.id)
-        .map_err(crate::commands::conn_err(&conn))?
+        .map_err(crate::commands::conn_command_err(&conn))?
         .ok_or_else(|| ErrorText::ConversationGone.get(locale).to_string())?;
     conversation_meta(&conn, &updated)
 }
@@ -1393,7 +1418,7 @@ pub fn chat_set_breadth(
     else {
         return Ok(());
     };
-    db::set_conversation_breadth(&conn, &conversation.id, &breadth).map_err(crate::commands::conn_err(&conn))
+    db::set_conversation_breadth(&conn, &conversation.id, &breadth).map_err(crate::commands::conn_command_err(&conn))
 }
 
 /// Pin (or clear) the conversation's authorship filter (#103) — the user whose
@@ -1434,7 +1459,7 @@ pub fn chat_set_owner_filter(
         return Ok(());
     };
     db::set_conversation_owner_filter(&conn, &conversation.id, owner.as_deref())
-        .map_err(crate::commands::conn_err(&conn))
+        .map_err(crate::commands::conn_command_err(&conn))
 }
 
 /// Which pin a `chat_set_pin` / `chat_get_pin` call is about.
@@ -1479,7 +1504,7 @@ pub fn chat_set_pin(
         PinKind::Client => db::set_conversation_client_filter,
         PinKind::Speaker => db::set_conversation_speaker_filter,
     };
-    write(&conn, &conversation.id, value.as_deref()).map_err(crate::commands::conn_err(&conn))
+    write(&conn, &conversation.id, value.as_deref()).map_err(crate::commands::conn_command_err(&conn))
 }
 
 /// Read a persisted pin. `""` = off, and so is no session yet: a pin is only ever
@@ -1741,7 +1766,7 @@ pub async fn chat_key_meta(
         Ok(body) => body,
         // Route absent → "not activated" rather than an error.
         Err(e) if e.is_not_found() => return Ok(chat::cloud::ChatKeyMeta::default()),
-        Err(e) => return Err(e.message(|r, m| chat::cloud::chat_key_error_message(interface_language::for_state(&state), r, m))),
+        Err(e) => return Err(chat_key_err(&state)(e)),
     };
     Ok(chat::cloud::parse_key_meta(&body))
 }
@@ -1758,7 +1783,7 @@ async fn chat_key_set_inner(
     let body = serde_json::json!({ "workspace_id": workspace_id, "api_key": api_key });
     let meta = super::cloud::cloud_post_json(state, "/api/humla/chat/key", &body)
         .await
-        .map_err(|e| e.message(|r, m| chat::cloud::chat_key_error_message(interface_language::for_state(&state), r, m)))?;
+        .map_err(chat_key_err(&state))?;
     Ok(chat::cloud::parse_key_meta(&meta))
 }
 
@@ -1804,7 +1829,7 @@ pub async fn chat_key_delete(
         &[("workspace_id", workspace_id.as_str())],
     )
     .await
-    .map_err(|e| e.message(|r, m| chat::cloud::chat_key_error_message(interface_language::for_state(&state), r, m)))?;
+    .map_err(chat_key_err(&state))?;
     Ok(chat::cloud::parse_key_meta(&body))
 }
 
@@ -1923,10 +1948,10 @@ pub async fn chat_send(
         // tenant is Personal and there's no workspace to scope tools to.
         let workspace = String::new();
         let locale = interface_language::current(&conn);
-        let resolved = resolve_chat(&conn, chat_key).map_err(super::user_err(locale))?;
+        let resolved = resolve_chat(&conn, chat_key).map_err(super::command_err(locale))?;
         if let Some(note) = note.as_ref() {
             crate::org_policy::check_endpoint(&conn, Some(&note.workspace_id), resolved.provider, Some(&resolved.base_url))
-                .map_err(super::user_err(locale))?;
+                .map_err(super::command_err(locale))?;
         }
         // Resolve the target session (issue #61): an explicit id, else the
         // active/most-recent one, lazily creating the target's first session on
@@ -1979,10 +2004,10 @@ pub async fn chat_send(
     }
 
     let adapter: Box<dyn chat::ChatAdapter> = if resolved.provider == ProviderId::Copilot {
-        let client = super::copilot_client(&app).await.map_err(super::user_err(interface_language::for_app(&app)))?;
+        let client = super::copilot_client(&app).await.map_err(super::command_err(interface_language::for_app(&app)))?;
         Box::new(chat::CopilotChatAdapter::new(client))
     } else {
-        chat::build_chat_adapter(resolved.provider).map_err(super::user_err(interface_language::for_app(&app)))?
+        chat::build_chat_adapter(resolved.provider).map_err(super::command_err(interface_language::for_app(&app)))?
     };
     let conv_for_sink = conversation_id.clone();
     let app_for_sink = app.clone();
@@ -2059,15 +2084,8 @@ pub async fn chat_send(
     match result {
         Ok(()) => Ok(ChatSendResult { conversation_id, truncated: grounding.truncated }),
         Err(e) => {
-            let message = errors::localize(interface_language::for_app(&app), &e);
-            let _ = app.emit(
-                "chat_error",
-                ChatErrorPayload {
-                    conversation_id: conversation_id.clone(),
-                    message: message.clone(),
-                    reason: String::new(),
-                },
-            );
+            let message = errors::localize_for_command(interface_language::for_app(&app), &e);
+            let _ = app.emit("chat_error", ChatErrorPayload::new(&conversation_id, &message, ""));
             Err(message)
         }
     }
@@ -2121,7 +2139,7 @@ async fn chat_send_cloud(
         // Workspace chat runs on the server's cloud AI, and the anchor note's
         // title goes with the turn, whichever workspace that note is in.
         crate::org_policy::check_leaves_mac(&conn, Some(workspace))
-            .map_err(super::user_err(interface_language::current(&conn)))?;
+            .map_err(super::conn_command_err(&conn))?;
         let note = anchor_note(&conn, &target)?;
         refuse_governed_anchor(&conn, note.as_ref())?;
         // Resolve the target workspace-handle session (issue #61): an explicit
@@ -2220,14 +2238,7 @@ async fn chat_send_cloud(
                 break t;
             }
             Err(e) => {
-                let _ = app.emit(
-                    "chat_error",
-                    ChatErrorPayload {
-                        conversation_id: conversation.id.clone(),
-                        message: e.clone(),
-                        reason: String::new(),
-                    },
-                );
+                let _ = app.emit("chat_error", ChatErrorPayload::new(&conversation.id, &e, ""));
                 return Err(e);
             }
         }
@@ -2235,14 +2246,7 @@ async fn chat_send_cloud(
 
     if let Some((_, reason, server_msg)) = outcome.preflight {
         let text = chat::cloud::cloud_chat_error_message(interface_language::for_app(&app), &reason, &server_msg);
-        let _ = app.emit(
-            "chat_error",
-            ChatErrorPayload {
-                conversation_id: conversation.id.clone(),
-                message: text.clone(),
-                reason: reason.clone(),
-            },
-        );
+        let _ = app.emit("chat_error", ChatErrorPayload::new(&conversation.id, &text, &reason));
         return Err(text);
     }
 
@@ -2413,7 +2417,7 @@ pub async fn chat_history(
             Some(remote_id) => {
                 let records = super::cloud::fetch_chat_messages(&state, remote_id)
                     .await
-                    .map_err(super::cloud_auth::in_language(&state))?;
+                    .map_err(super::cloud_auth::cloud_command_err(&state))?;
                 records.iter().filter_map(map_remote_message).collect()
             }
             None => Vec::new(),
@@ -2427,7 +2431,7 @@ pub async fn chat_history(
     else {
         return Ok(ChatHistoryResult { conversation_id: None, messages: Vec::new() });
     };
-    let messages = db::list_chat_messages(&conn, &conversation.id).map_err(crate::commands::conn_err(&conn))?;
+    let messages = db::list_chat_messages(&conn, &conversation.id).map_err(crate::commands::conn_command_err(&conn))?;
     let messages = messages
         .into_iter()
         .map(|m| ChatMessageDto {
@@ -2540,28 +2544,28 @@ fn ensure_workspace_handle(
     // for — a pin that doesn't propagate — is visible on the chip, where a pin
     // that undoes itself is not.
     if let Some(c) = db::get_conversation_by_remote_id(conn, workspace, remote_id)
-        .map_err(crate::commands::conn_err(conn))?
+        .map_err(crate::commands::conn_command_err(conn))?
     {
         return Ok(c);
     }
     let breadth = chat::validate_breadth(breadth).unwrap_or_else(|_| chat::default_breadth(target));
     let handle =
         db::create_conversation(conn, workspace, target.scope(), target.scope_id(), breadth)
-            .map_err(crate::commands::conn_err(conn))?;
-    db::set_conversation_remote_id(conn, &handle.id, remote_id).map_err(crate::commands::conn_err(conn))?;
+            .map_err(crate::commands::conn_command_err(conn))?;
+    db::set_conversation_remote_id(conn, &handle.id, remote_id).map_err(crate::commands::conn_command_err(conn))?;
     let pin = pins.owner.unwrap_or_default();
     let client = pins.client.unwrap_or_default();
     let speaker = pins.speaker.unwrap_or_default();
     if !pin.is_empty() {
-        db::set_conversation_owner_filter(conn, &handle.id, Some(pin)).map_err(crate::commands::conn_err(conn))?;
+        db::set_conversation_owner_filter(conn, &handle.id, Some(pin)).map_err(crate::commands::conn_command_err(conn))?;
     }
     if !client.is_empty() {
         db::set_conversation_client_filter(conn, &handle.id, Some(client))
-            .map_err(crate::commands::conn_err(conn))?;
+            .map_err(crate::commands::conn_command_err(conn))?;
     }
     if !speaker.is_empty() {
         db::set_conversation_speaker_filter(conn, &handle.id, Some(speaker))
-            .map_err(crate::commands::conn_err(conn))?;
+            .map_err(crate::commands::conn_command_err(conn))?;
     }
     Ok(db::Conversation {
         owner_filter: pin.to_string(),
@@ -2715,7 +2719,7 @@ async fn list_conversations_cloud(
         Err(e) if e.is_not_found() => {
             return legacy_workspace_sessions(state, workspace, target).await
         }
-        Err(e) => return Err(e.message(|r, m| chat::cloud::cloud_chat_error_message(interface_language::for_state(&state), r, m))),
+        Err(e) => return Err(cloud_chat_err(&state)(e)),
     };
 
     let items = val.get("conversations").and_then(|c| c.as_array()).cloned().unwrap_or_default();
@@ -2760,7 +2764,7 @@ async fn list_conversations_cloud(
                 // that means anything for these rows.
                 db::ListFilter::All,
             )
-            .map_err(crate::commands::conn_err(&conn))?;
+            .map_err(crate::commands::conn_command_err(&conn))?;
         unlisted_legacy_handles(&server_remote_ids, &local_handles)
             .into_iter()
             .map(|h| {
@@ -2810,7 +2814,7 @@ async fn legacy_workspace_sessions(
     let handle = {
         let conn = state.db.lock();
         db::latest_conversation(&conn, workspace, target.scope(), target.scope_id())
-            .map_err(crate::commands::conn_err(&conn))?
+            .map_err(crate::commands::conn_command_err(&conn))?
     };
     let Some(handle) = handle else { return Ok(Vec::new()) };
     let message_count = match handle.remote_id.as_deref() {
@@ -2867,7 +2871,7 @@ async fn new_conversation_cloud(
         Err(e) if e.is_not_found() => {
             return Err(ErrorText::TeamChatNeedsNewerServer.get(interface_language::for_state(state)).into())
         }
-        Err(e) => return Err(e.message(|r, m| chat::cloud::cloud_chat_error_message(interface_language::for_state(&state), r, m))),
+        Err(e) => return Err(cloud_chat_err(&state)(e)),
     };
     cloud_conversation_meta(state, workspace, target, &val)
 }

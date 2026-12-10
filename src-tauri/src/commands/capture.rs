@@ -11,7 +11,7 @@ use super::transcribe::{record_detected_language, transcribe_chunk};
 use super::transcription_config::read_transcribe_config;
 use super::unify::unify_note_speakers;
 use super::{
-    cloud, deferred_transcription_enabled, emit_deferred_phase, emit_error, emit_settings_error, emit_status,
+    cloud, deferred_transcription_enabled, emit_deferred_phase, emit_error, emit_failure, emit_settings_error, emit_status,
     emit_stopping_progress, emit_transcribe_progress, err, keep_audio_enabled, keep_awake_enabled,
     note_changed_for_sync, notes, session_changed_for_sync, sidecar_path, title, ChainProgress,
     StreamSteps, DEFAULT_LANGUAGE,
@@ -470,9 +470,7 @@ pub async fn recording_start(
     // unreachable cloud return `Skipped` and record unlocked.
     let claimed_lock_id = match cloud::claim_recording_lock(&app, &note_id).await {
         cloud::LockClaim::Held(who) => {
-            let msg = format!(
-                "{who} is recording this note — only one person can record a shared note at a time."
-            );
+            let msg = errors::someone_else_is_recording(locale, &who);
             emit_error(&app, Some(&note_id), &msg);
             return Err(msg);
         }
@@ -1254,7 +1252,8 @@ async fn post_stop_chain_inner(
     {
         eprintln!("diarize_and_apply: {e}");
         let locale = interface_language::for_app(&app);
-        emit_error(&app, Some(&note_id), &errors::speakers_failed_transcript_saved(locale, &errors::localize(locale, &e)));
+        let message = errors::speakers_failed_transcript_saved(locale, &errors::localize(locale, &e));
+        emit_failure(&app, Some(&note_id), &message, errors::in_settings(&e));
     }
 
     // An aborted press — Record, then Stop a second or two later — used to
@@ -1395,11 +1394,11 @@ pub(super) async fn check_provider_ready(
     // check and the prewarm use the resolved provider — otherwise a user with a
     // Norwegian override (Local) and an English default (Deepgram) would prewarm
     // the wrong model.
-    let transcribe_cfg = read_transcribe_config(state).map_err(super::user_err(interface_language::for_state(state)))?;
+    let transcribe_cfg = read_transcribe_config(state).map_err(super::command_err(interface_language::for_state(state)))?;
     let language = {
         let conn = state.db.lock();
         let global = db::get_setting(&conn, "language")
-            .map_err(super::conn_err(&conn))?
+            .map_err(super::conn_command_err(&conn))?
             .unwrap_or_else(|| DEFAULT_LANGUAGE.to_string());
         let note_lang = db::get_note(&conn, note_id)
             .map(|n| n.language)
@@ -1410,7 +1409,7 @@ pub(super) async fn check_provider_ready(
         let conn = state.db.lock();
         let resolved = super::transcription_config::resolve_for_note(&conn, &transcribe_cfg, note_id, &language);
         let locale = interface_language::current(&conn);
-        super::transcription_config::check(&conn, note_id, &resolved.0).map_err(super::user_err(locale))?;
+        super::transcription_config::check(&conn, note_id, &resolved.0).map_err(super::command_err(locale))?;
         (resolved, locale)
     };
     // Each cloud provider has its own Keychain slot. Look up the right one so
@@ -1472,13 +1471,13 @@ fn sidecar_error_payload(
     locale: interface_language::Locale,
     note_id: &str,
     message: String,
-    code: Option<String>,
+    code: Option<errors::SidecarCode>,
     detail: Option<String>,
     file: Option<String>,
 ) -> ErrorPayload {
-    let rendered = code.as_deref().and_then(|code| errors::sidecar_error(locale, code, detail.as_deref(), file.as_deref()));
+    let rendered = code.and_then(|code| errors::sidecar_error(locale, code, detail.as_deref(), file.as_deref()));
     match rendered {
-        Some(r) => ErrorPayload { settings: r.settings, ..ErrorPayload::new(Some(note_id.to_string()), r.text) },
+        Some(r) => ErrorPayload::failure(Some(note_id.to_string()), r.text, r.settings),
         None => ErrorPayload::new(Some(note_id.to_string()), message),
     }
 }
@@ -1547,7 +1546,7 @@ pub(super) async fn dispatch_sidecar_event(
                     eprintln!("Transcription failed: {e}");
                     let locale = interface_language::for_app(&app2);
                     let msg = errors::transcription_failed(locale, &errors::localize(locale, &e));
-                    let _ = app2.emit("recording_error", ErrorPayload::new(Some(note_id2), msg));
+                    let _ = app2.emit("recording_error", ErrorPayload::failure(Some(note_id2), msg, errors::in_settings(&e)));
                 }
             });
             inflight.lock().push(h);
@@ -1825,12 +1824,12 @@ mod tests {
     fn a_sidecar_error_without_a_known_code_shows_its_own_message() {
         use interface_language::Locale;
         let english = "mic engine: The operation couldn’t be completed.".to_string();
-        for code in [None, Some("from_a_newer_sidecar".to_string())] {
+        for code in [None, Some(errors::SidecarCode::Unknown)] {
             let payload = sidecar_error_payload(Locale::Nb, "n1", english.clone(), code, Some("x".into()), None);
             assert_eq!(payload.message, english);
             assert!(!payload.settings);
         }
-        let payload = sidecar_error_payload(Locale::Nb, "n1", english, Some("system_audio_not_allowed".into()), None, None);
+        let payload = sidecar_error_payload(Locale::Nb, "n1", english, Some(errors::SidecarCode::SystemAudioNotAllowed), None, None);
         assert!(payload.message.starts_with("Systemlyd er ikke tillatt"));
         assert!(payload.settings);
         assert_eq!(payload.note_id.as_deref(), Some("n1"));

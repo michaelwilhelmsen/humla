@@ -72,7 +72,7 @@ pub fn audit_note_copied(state: State<'_, AppState>, note_id: String) -> Result<
 
 fn audit_note(state: &State<'_, AppState>, note_id: &str, action: crate::org_audit::Action) -> Result<(), String> {
     let conn = state.db.lock();
-    let note = db::get_note(&conn, note_id).map_err(crate::commands::conn_err(&conn))?;
+    let note = db::get_note(&conn, note_id).map_err(crate::commands::conn_command_err(&conn))?;
     crate::org_audit::record(&conn, action, &note.workspace_id, &note.id);
     Ok(())
 }

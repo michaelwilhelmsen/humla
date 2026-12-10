@@ -16,8 +16,7 @@
 //! any: `keep_audio` stays the only gate on audio (#24). humla.team/docs
 //! (`integrations/webhooks`) documents it for receivers.
 use super::{err, summary::note_language};
-use crate::interface_language::errors::{self, ErrorText, WebhookError, WebhookHint};
-use crate::interface_language;
+use crate::interface_language::errors::{ErrorText, WebhookError, WebhookHint};
 use crate::{db, html_text::html_to_text, keychain, sessions, AppState};
 use chrono::{DateTime, SecondsFormat, Utc};
 use reqwest::{
@@ -171,13 +170,9 @@ fn destination(url: &Url) -> String {
 }
 
 /// [`WebhookError::text`] in the interface language, looked up only on an error.
-fn in_language(state: &AppState) -> impl FnOnce(WebhookError) -> String + '_ {
-    move |e| errors::for_command(e.text(interface_language::for_state(state)), e.fixed_in_settings())
-}
-
 #[tauri::command]
 pub fn webhook_get_endpoint(state: State<AppState>) -> Result<EndpointView, String> {
-    let endpoint = read_endpoint(&state).map_err(in_language(&state))?.unwrap_or_default();
+    let endpoint = read_endpoint(&state).map_err(super::command_err_of::<WebhookError>(&state))?.unwrap_or_default();
     Ok(EndpointView {
         url: endpoint.url,
         headers: endpoint
@@ -204,7 +199,7 @@ pub fn webhook_set_endpoint(state: State<AppState>, endpoint: EndpointInput) -> 
         let json = serde_json::to_string(&endpoint).map_err(err)?;
         Ok(keychain::write(&state.keychain_cache, ACCOUNT, Some(&json))?)
     };
-    save().map_err(in_language(&state))
+    save().map_err(super::command_err_of::<WebhookError>(&state))
 }
 
 /// Where a send would go, for the confirmation to name.
@@ -214,7 +209,7 @@ pub fn webhook_destination(state: State<AppState>) -> Result<String, String> {
         let (url, _) = validate(&saved_endpoint(&state)?)?;
         Ok(destination(&url))
     };
-    to().map_err(in_language(&state))
+    to().map_err(super::command_err_of::<WebhookError>(&state))
 }
 
 #[tauri::command]
@@ -223,24 +218,24 @@ pub async fn webhook_send_note(
     state: State<'_, AppState>,
     note_id: String,
 ) -> Result<(), String> {
-    send_note(&app, &state, &note_id).await.map_err(in_language(&state))
+    send_note(&app, &state, &note_id).await.map_err(super::command_err_of::<WebhookError>(&state))
 }
 
 async fn send_note(app: &AppHandle, state: &AppState, note_id: &str) -> Result<(), WebhookError> {
     let (note, facts) = {
         let conn = state.db.lock();
-        let conn_err = |e| WebhookError::Other(super::conn_err(&conn)(e));
-        if db::get_setting(&conn, ENABLED).map_err(conn_err)?.as_deref() != Some("true") {
+        let db_err = |e: anyhow::Error| WebhookError::Other(format!("{e:#}"));
+        if db::get_setting(&conn, ENABLED).map_err(db_err)?.as_deref() != Some("true") {
             return Err(WebhookError::TurnOn);
         }
-        let note = db::get_note(&conn, note_id).map_err(conn_err)?;
+        let note = db::get_note(&conn, note_id).map_err(db_err)?;
         if note.deleted_at.is_some() {
             return Err(ErrorText::RestoreBeforeSending.into());
         }
         let facts = NoteFacts {
-            language: note_language(&conn, &note).map_err(conn_err)?,
-            folder: named(note.folder_id.as_deref(), |id| db::folder_name(&conn, id)).map_err(conn_err)?,
-            client: named(note.client_id.as_deref(), |id| db::client_name(&conn, id)).map_err(conn_err)?,
+            language: note_language(&conn, &note).map_err(db_err)?,
+            folder: named(note.folder_id.as_deref(), |id| db::folder_name(&conn, id)).map_err(db_err)?,
+            client: named(note.client_id.as_deref(), |id| db::client_name(&conn, id)).map_err(db_err)?,
         };
         (note, facts)
     };

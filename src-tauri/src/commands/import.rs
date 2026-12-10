@@ -85,16 +85,16 @@ pub async fn import_audio(
         // only if the caller sent an empty string (defensive / older frontend).
         let language = if language.trim().is_empty() {
             db::get_setting(&conn, "language")
-                .map_err(super::conn_err(&conn))?
+                .map_err(super::conn_command_err(&conn))?
                 .unwrap_or_else(|| DEFAULT_LANGUAGE.to_string())
         } else {
             language.clone()
         };
         let default_preset = db::get_setting(&conn, "default_summary_preset")
-            .map_err(super::conn_err(&conn))?
+            .map_err(super::conn_command_err(&conn))?
             .filter(|s| !s.trim().is_empty())
             .unwrap_or_else(|| "meeting".to_string());
-        let mut note = db::create_note(&conn, &language, &default_preset, "").map_err(super::conn_err(&conn))?;
+        let mut note = db::create_note(&conn, &language, &default_preset, "").map_err(super::conn_command_err(&conn))?;
         let title = title_from_filename(&source_path);
         db::update_note(
             &conn,
@@ -107,9 +107,9 @@ pub async fn import_audio(
                 ..Default::default()
             },
         )
-        .map_err(super::conn_err(&conn))?;
+        .map_err(super::conn_command_err(&conn))?;
         if let Some(recorded) = crate::import_date::recording_date(&source_path, db::now_ms()) {
-            db::set_note_created_at(&conn, &note.id, recorded).map_err(super::conn_err(&conn))?;
+            db::set_note_created_at(&conn, &note.id, recorded).map_err(super::conn_command_err(&conn))?;
             note.created_at = recorded;
         }
         note.title = title;

@@ -15,7 +15,7 @@ use parking_lot::Mutex;
 use serde::Deserialize;
 use tauri::{AppHandle, Emitter, Listener, Manager};
 
-use crate::interface_language::{self, errors::ErrorText, tr, Text};
+use crate::interface_language::{self, errors::{self, ErrorText}, tr, Text};
 use crate::notifications::{self, Action};
 use crate::recording::Phase;
 use crate::{commands, db, menubar, sessions, AppState};
@@ -134,7 +134,7 @@ pub(crate) fn slept(app: &AppHandle) {
         return;
     }
     if let Err(e) = commands::recording_pause(app.state()) {
-        eprintln!("[auto-detect] couldn't pause for sleep: {e}");
+        eprintln!("[auto-detect] couldn't pause for sleep: {}", errors::unmark(&e).0);
         state.follow.lock().recording(&live);
         return;
     }
@@ -195,7 +195,7 @@ fn carry_out(app: &AppHandle, step: FollowStep) {
         }
         FollowStep::Pause => {
             if let Err(e) = commands::recording_pause(app.state()) {
-                eprintln!("[auto-detect] couldn't pause the ended meeting: {e}");
+                eprintln!("[auto-detect] couldn't pause the ended meeting: {}", errors::unmark(&e).0);
                 let live = Live::read(app);
                 app.state::<AutoDetect>().follow.lock().recording(&live);
                 return;
@@ -211,7 +211,7 @@ fn carry_out(app: &AppHandle, step: FollowStep) {
         FollowStep::Resume => {
             eprintln!("[auto-detect] the meeting app is back; resuming");
             if let Err(e) = commands::recording_resume(app.state()) {
-                eprintln!("[auto-detect] couldn't resume: {e}");
+                eprintln!("[auto-detect] couldn't resume: {}", errors::unmark(&e).0);
             }
         }
         FollowStep::Finish(next) => {
@@ -315,7 +315,7 @@ async fn record(app: &AppHandle, origin: Origin, open: Option<String>) -> Result
     }
     let state = app.state::<AppState>();
     let conn = state.db.lock();
-    db::get_note(&conn, &note_id).map_err(crate::commands::conn_err(&conn))
+    db::get_note(&conn, &note_id).map_err(crate::commands::conn_command_err(&conn))
 }
 
 fn open_note(app: &AppHandle, id: &str) -> Option<OpenNote> {

@@ -15,7 +15,7 @@ use super::transcript::{
 use super::unify::unify_note_speakers;
 use super::capture::{ms_since, record_timing, PostStopSnapshot, StopClock};
 use super::{
-    chat, emit_error, emit_settings_error, err, notes, selected_diarize_engine, session_changed_for_sync,
+    chat, emit_error, emit_failure, emit_settings_error, err, notes, selected_diarize_engine, session_changed_for_sync,
     ChainProgress, StreamSteps, DEFAULT_COMMUNITY1_THRESHOLD,
 };
 use crate::recording::{ChunkRecord, ChunkSource, Step, TranscriptPayload};
@@ -101,7 +101,7 @@ async fn rediarize_note_inner(app: AppHandle, note_id: String) -> Result<(), Str
         return Err(ErrorText::NoSavedAudio.for_command(locale));
     }
 
-    let chunks = read_chunks_for_note(&app, &note_id).map_err(super::user_err(locale))?;
+    let chunks = read_chunks_for_note(&app, &note_id).map_err(super::command_err(locale))?;
     if chunks.is_empty() {
         return Err(ErrorText::NoChunkTimings.for_command(locale));
     }
@@ -126,7 +126,7 @@ async fn rediarize_note_inner(app: AppHandle, note_id: String) -> Result<(), Str
     )
     .await
     .map(|_| ())
-    .map_err(super::user_err(locale))
+    .map_err(super::command_err(locale))
 }
 
 /// Parse chunk records from a single JSON file matching the shape
@@ -316,14 +316,14 @@ pub(super) async fn rediarize_apply_to_chunks(
         (true, false) => {
             let mut diarize_steps =
                 StreamSteps::new(&app, progress, Step::Diarizing, &[mic_wav.is_some()]);
-            let outcome: Result<Vec<diarize::Segment>, String> = match mic_wav.clone() {
-                None => Err("mic chunks present but no saved mic.wav".to_string()),
+            let outcome: anyhow::Result<Vec<diarize::Segment>> = match mic_wav.clone() {
+                None => Err(anyhow::anyhow!("mic chunks present but no saved mic.wav")),
                 Some(wav) => {
                     diarize_steps.begin();
                     match diarize_and_maybe_clean(&app, &note_id, &wav, expected_speakers, &mut engine, thresholds)
                         .await
                     {
-                        Err(e) => Err(format!("mic diarize failed: {e}")),
+                        Err(e) => Err(e.context("mic diarize failed")),
                         Ok(segs) if segs.is_empty() => {
                             // No splitter to build → write the bare diagnostic
                             // (no pieces) so the user can still inspect
@@ -333,17 +333,17 @@ pub(super) async fn rediarize_apply_to_chunks(
                                 None, None,
                             )
                             .await;
-                            Err("diarize returned no segments".to_string())
+                            Err(anyhow::anyhow!("diarize returned no segments"))
                         }
                         Ok(segs) => Ok(segs),
                     }
                 }
             };
             match outcome {
-                Err(why) if fallback == LabelFallback::Unlabelled => unlabelled_stage(&why),
+                Err(why) if fallback == LabelFallback::Unlabelled => unlabelled_stage(&format!("{why:#}")),
                 Err(why) => {
                     progress.finished(&app);
-                    return Err(anyhow::anyhow!(why));
+                    return Err(why);
                 }
                 Ok(segments) => {
                     let segments_for_dump = segments.clone();
@@ -364,31 +364,31 @@ pub(super) async fn rediarize_apply_to_chunks(
         (false, true) => {
             let mut diarize_steps =
                 StreamSteps::new(&app, progress, Step::Diarizing, &[sys_wav.is_some()]);
-            let outcome: Result<Vec<diarize::Segment>, String> = match sys_wav.clone() {
-                None => Err("sys chunks present but no saved sys.wav".to_string()),
+            let outcome: anyhow::Result<Vec<diarize::Segment>> = match sys_wav.clone() {
+                None => Err(anyhow::anyhow!("sys chunks present but no saved sys.wav")),
                 Some(wav) => {
                     diarize_steps.begin();
                     match diarize_and_maybe_clean(&app, &note_id, &wav, expected_speakers, &mut engine, thresholds)
                         .await
                     {
-                        Err(e) => Err(format!("sys diarize failed: {e}")),
+                        Err(e) => Err(e.context("sys diarize failed")),
                         Ok(segs) if segs.is_empty() => {
                             write_diagnostics_json(
                                 &app, &note_id, engine, "sys", &[], &segs, &chunks, &thresholds,
                                 None, None,
                             )
                             .await;
-                            Err("diarize returned no segments".to_string())
+                            Err(anyhow::anyhow!("diarize returned no segments"))
                         }
                         Ok(segs) => Ok(segs),
                     }
                 }
             };
             match outcome {
-                Err(why) if fallback == LabelFallback::Unlabelled => unlabelled_stage(&why),
+                Err(why) if fallback == LabelFallback::Unlabelled => unlabelled_stage(&format!("{why:#}")),
                 Err(why) => {
                     progress.finished(&app);
-                    return Err(anyhow::anyhow!(why));
+                    return Err(why);
                 }
                 Ok(segments) => {
                     let segments_for_dump = segments.clone();
@@ -660,17 +660,14 @@ pub(super) async fn diarize_and_maybe_clean(
                     diarize::demote(failed);
                     *engine = other;
                     let locale = interface_language::for_app(app);
-                    emit_error(
-                        app,
-                        Some(note_id),
-                        &diarize::fell_back_message(locale, failed, other, &errors::localize(locale, &e)),
-                    );
+                    let message = diarize::fell_back_message(locale, failed, other, &errors::localize(locale, &e));
+                    emit_failure(app, Some(note_id), &message, errors::in_settings(&e));
                     let app = app.clone();
                     tauri::async_runtime::spawn(async move {
                         if let Err(e) = diarize::recheck(&app, failed).await {
                             let locale = interface_language::for_app(&app);
                             let message = diarize::recheck_failed_message(locale, failed, &errors::localize(locale, &e));
-                            emit_error(&app, None, &message);
+                            emit_settings_error(&app, None, &message);
                         }
                     });
                     raw
@@ -1205,7 +1202,7 @@ pub(super) async fn diarize_and_apply(
                         Err(e) => {
                             eprintln!("diarize: mic diarize failed ({e}), falling back to single-speaker labels");
                             let locale = interface_language::for_app(&app);
-                            emit_error(&app, Some(&note_id), &errors::speakers_failed_one_speaker(locale, &errors::localize(locale, &e)));
+                            emit_failure(&app, Some(&note_id), &errors::speakers_failed_one_speaker(locale, &errors::localize(locale, &e)), errors::in_settings(&e));
                             single_speaker_fallback()
                         }
                         Ok(segments) if segments.is_empty() => {
@@ -1250,7 +1247,7 @@ pub(super) async fn diarize_and_apply(
                         Err(e) => {
                             eprintln!("diarize: sys diarize failed ({e}), falling back to single-speaker labels");
                             let locale = interface_language::for_app(&app);
-                            emit_error(&app, Some(&note_id), &errors::speakers_failed_one_speaker(locale, &errors::localize(locale, &e)));
+                            emit_failure(&app, Some(&note_id), &errors::speakers_failed_one_speaker(locale, &errors::localize(locale, &e)), errors::in_settings(&e));
                             single_speaker_fallback()
                         }
                         Ok(segments) if segments.is_empty() => {
@@ -1319,7 +1316,7 @@ pub(super) async fn diarize_and_apply(
                         .unwrap_or_else(|e| {
                             eprintln!("diarize: sys diarize failed ({e})");
                             let locale = interface_language::for_app(&app);
-                            emit_error(&app, Some(&note_id), &errors::remote_speakers_failed(locale, &errors::localize(locale, &e)));
+                            emit_failure(&app, Some(&note_id), &errors::remote_speakers_failed(locale, &errors::localize(locale, &e)), errors::in_settings(&e));
                             Vec::new()
                         })
                 }

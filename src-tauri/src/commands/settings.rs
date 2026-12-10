@@ -9,14 +9,14 @@ use tauri::{AppHandle, State};
 #[tauri::command]
 pub fn settings_get(state: State<AppState>, key: String) -> Result<Option<String>, String> {
     let conn = state.db.lock();
-    db::get_setting(&conn, &key).map_err(super::conn_err(&conn))
+    db::get_setting(&conn, &key).map_err(super::conn_command_err(&conn))
 }
 
 #[tauri::command]
 pub fn settings_set(app: AppHandle, state: State<AppState>, key: String, value: String) -> Result<(), String> {
     {
         let conn = state.db.lock();
-        db::set_setting(&conn, &key, &value).map_err(super::conn_err(&conn))?;
+        db::set_setting(&conn, &key, &value).map_err(super::conn_command_err(&conn))?;
     }
     if mic_monitor::watches(&key) {
         mic_monitor::refresh(&app);
@@ -35,7 +35,7 @@ pub struct InterfaceLanguage {
 }
 
 fn interface_language_now(conn: &rusqlite::Connection) -> Result<InterfaceLanguage, String> {
-    let choice = db::get_setting(conn, interface_language::SETTING).map_err(super::conn_err(conn))?;
+    let choice = db::get_setting(conn, interface_language::SETTING).map_err(super::conn_command_err(conn))?;
     let managed = crate::org_policy::managed()
         .interface_language
         .and_then(|tag| interface_language::Locale::from_tag(&tag))
@@ -62,9 +62,9 @@ pub fn interface_language_set(
 
 fn set_interface_language(conn: &rusqlite::Connection, choice: &str) -> Result<InterfaceLanguage, String> {
     if choice.is_empty() {
-        db::delete_setting(conn, interface_language::SETTING).map_err(super::conn_err(conn))?;
+        db::delete_setting(conn, interface_language::SETTING).map_err(super::conn_command_err(conn))?;
     } else if interface_language::Locale::from_tag(choice).is_some() {
-        db::set_setting(conn, interface_language::SETTING, choice).map_err(super::conn_err(conn))?;
+        db::set_setting(conn, interface_language::SETTING, choice).map_err(super::conn_command_err(conn))?;
     } else {
         return Err(format!("unknown interface language {choice:?}"));
     }

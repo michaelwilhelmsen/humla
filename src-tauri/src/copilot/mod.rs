@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 
 use copilot_sdk::Client;
 
-use crate::interface_language::errors::ErrorText;
+use crate::interface_language::errors::{ErrorText, UserError};
 use crate::keychain;
 
 pub use session::Runtime;
@@ -36,7 +36,8 @@ pub fn write_credentials(cache: &keychain::Cache, creds: Option<&auth::Credentia
 /// Whether a failed start is answered by downloading the pinned CLI: only when
 /// the CLI spoke another protocol and isn't that download already.
 pub fn should_replace_cli(e: &anyhow::Error, cli: Option<&Path>, pinned: &Path) -> bool {
-    e.downcast_ref::<session::WrongProtocol>().is_some() && cli != Some(pinned)
+    let wrong_protocol = matches!(e.downcast_ref::<UserError>(), Some(UserError::CopilotCliStart { wrong_protocol: true, .. }));
+    wrong_protocol && cli != Some(pinned)
 }
 
 impl Runtime {
@@ -52,7 +53,7 @@ impl Runtime {
         match result {
             Ok(token) => Ok(token),
             Err(auth::TokenError::SignedOut) => Err(SIGNED_OUT.into()),
-            Err(auth::TokenError::Unreachable(e)) => anyhow::bail!("{e}"),
+            Err(auth::TokenError::Unreachable(problem)) => Err(UserError::GitHub(problem).into()),
         }
     }
 
@@ -86,7 +87,9 @@ mod tests {
     fn only_a_cli_on_another_protocol_that_isnt_the_download_is_replaced() {
         let pinned = Path::new("/data/copilot/1.0.114/copilot");
         let own = Path::new("/opt/homebrew/bin/copilot");
-        let wrong = || anyhow::Error::new(session::WrongProtocol("version mismatch".into()));
+        let wrong = || {
+            anyhow::Error::new(UserError::CopilotCliStart { cause: "version mismatch".into(), version: "1", wrong_protocol: true })
+        };
         assert!(should_replace_cli(&wrong(), Some(own), pinned));
         assert!(!should_replace_cli(&wrong(), Some(pinned), pinned), "the download itself is never replaced");
         assert!(!should_replace_cli(&anyhow::Error::from(SIGNED_OUT), Some(own), pinned));

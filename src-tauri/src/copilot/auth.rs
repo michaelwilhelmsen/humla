@@ -6,6 +6,9 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::interface_language::errors::{ErrorText, GitHubProblem, UserError};
+use crate::interface_language::Locale;
+
 /// Humla's OAuth app. Public by design: the device flow has no secret.
 pub const CLIENT_ID: &str = "Ov23li0tjvtZ2DAfOFUu";
 pub const GITHUB: &str = "https://github.com";
@@ -59,16 +62,36 @@ pub enum Poll {
 #[derive(Clone, Debug, PartialEq)]
 pub enum AuthFailure {
     /// GitHub answered and said no: the grant is gone.
-    Rejected(String),
+    Rejected(Refusal),
     /// No answer worth acting on: offline, 5xx, a page that isn't JSON.
-    Unreachable(String),
+    Unreachable(GitHubProblem),
+}
+
+/// How GitHub said no.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Refusal {
+    /// GitHub's own description.
+    Said(String),
+    SignInRefused,
+    TokenNotAccepted,
+}
+
+impl AuthFailure {
+    pub fn text(&self, locale: Locale) -> String {
+        match self {
+            AuthFailure::Rejected(Refusal::Said(description)) => description.clone(),
+            AuthFailure::Rejected(Refusal::SignInRefused) => ErrorText::GitHubRefusedSignIn.get(locale).to_string(),
+            AuthFailure::Rejected(Refusal::TokenNotAccepted) => ErrorText::GitHubTokenNotAccepted.get(locale).to_string(),
+            AuthFailure::Unreachable(problem) => UserError::GitHub(problem.clone()).text(locale),
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum TokenError {
     /// Nothing usable is left; the user has to sign in again.
     SignedOut,
-    Unreachable(String),
+    Unreachable(GitHubProblem),
 }
 
 /// Read an answer from `login/oauth/access_token`. GitHub reports device-flow
@@ -95,13 +118,13 @@ pub fn parse_token_response(json: &serde_json::Value, now_ms: i64) -> Result<Pol
         )),
         "access_denied" => Ok(Poll::Denied),
         "expired_token" => Ok(Poll::Expired),
-        "" => Err(AuthFailure::Unreachable("GitHub sent an answer Humla can't read.".into())),
-        other => Err(AuthFailure::Rejected(
+        "" => Err(AuthFailure::Unreachable(GitHubProblem::Unreadable)),
+        other => Err(AuthFailure::Rejected(Refusal::Said(
             json.get("error_description")
                 .and_then(|v| v.as_str())
                 .unwrap_or(other)
                 .to_string(),
-        )),
+        ))),
     }
 }
 
@@ -171,7 +194,7 @@ fn client() -> reqwest::Client {
 }
 
 fn unreachable(e: reqwest::Error) -> AuthFailure {
-    AuthFailure::Unreachable(format!("Couldn't reach GitHub: {e}"))
+    AuthFailure::Unreachable(GitHubProblem::Network(e.to_string()))
 }
 
 pub fn now_ms() -> i64 {
@@ -189,12 +212,10 @@ pub async fn request_device_code() -> Result<DeviceCode, AuthFailure> {
         .map_err(unreachable)?;
     let json: serde_json::Value = r.json().await.map_err(unreachable)?;
     serde_json::from_value(json.clone()).map_err(|_| {
-        AuthFailure::Rejected(
-            json.get("error_description")
-                .and_then(|v| v.as_str())
-                .unwrap_or("GitHub refused to start the sign-in.")
-                .to_string(),
-        )
+        AuthFailure::Rejected(match json.get("error_description").and_then(|v| v.as_str()) {
+            Some(description) => Refusal::Said(description.to_string()),
+            None => Refusal::SignInRefused,
+        })
     })
 }
 
@@ -208,7 +229,7 @@ async fn token_request(form: &[(&str, &str)]) -> Result<Poll, AuthFailure> {
         .await
         .map_err(unreachable)?;
     if r.status().is_server_error() {
-        return Err(AuthFailure::Unreachable(format!("GitHub answered {}", r.status())));
+        return Err(AuthFailure::Unreachable(GitHubProblem::Status(r.status().as_u16())));
     }
     let json: serde_json::Value = r.json().await.map_err(unreachable)?;
     parse_token_response(&json, now_ms())
@@ -234,13 +255,13 @@ pub async fn fetch_login(access_token: &str) -> Result<String, AuthFailure> {
         .await
         .map_err(unreachable)?;
     if r.status() == reqwest::StatusCode::UNAUTHORIZED {
-        return Err(AuthFailure::Rejected("GitHub didn't accept the new token.".into()));
+        return Err(AuthFailure::Rejected(Refusal::TokenNotAccepted));
     }
     let json: serde_json::Value = r.json().await.map_err(unreachable)?;
     json.get("login")
         .and_then(|v| v.as_str())
         .map(str::to_string)
-        .ok_or_else(|| AuthFailure::Unreachable("GitHub sent no account name.".into()))
+        .ok_or(AuthFailure::Unreachable(GitHubProblem::NoAccountName))
 }
 
 pub struct GitHub;
@@ -255,7 +276,7 @@ impl OAuthServer for GitHub {
         .await?
         {
             Poll::Granted(grant) => Ok(grant),
-            other => Err(AuthFailure::Rejected(format!("unexpected refresh answer: {other:?}"))),
+            other => Err(AuthFailure::Rejected(Refusal::Said(format!("unexpected refresh answer: {other:?}")))),
         }
     }
 }
@@ -361,7 +382,7 @@ mod tests {
                 &json!({ "error": "bad_refresh_token", "error_description": "The refresh token passed is incorrect or expired." }),
                 NOW
             ),
-            Err(AuthFailure::Rejected("The refresh token passed is incorrect or expired.".into()))
+            Err(AuthFailure::Rejected(Refusal::Said("The refresh token passed is incorrect or expired.".into())))
         );
         assert!(matches!(
             parse_token_response(&json!({ "message": "Not Found" }), NOW),
@@ -371,7 +392,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_token_with_time_left_is_used_as_it_is() {
-        let server = FakeServer::new(Err(AuthFailure::Unreachable("not called".into())));
+        let server = FakeServer::new(Err(AuthFailure::Unreachable(GitHubProblem::Network("not called".into()))));
         let mut stored = Some(creds(Some(NOW + HOUR), Some(("ghr", NOW + 1000 * HOUR))));
         assert_eq!(fresh_token(&server, &mut stored, NOW).await, Ok("old".into()));
         assert!(server.calls().is_empty());
@@ -393,7 +414,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_rejected_refresh_signs_the_user_out() {
-        let server = FakeServer::new(Err(AuthFailure::Rejected("bad_refresh_token".into())));
+        let server = FakeServer::new(Err(AuthFailure::Rejected(Refusal::Said("bad_refresh_token".into()))));
         let mut stored = Some(creds(Some(NOW - HOUR), Some(("ghr", NOW + 1000 * HOUR))));
         assert_eq!(fresh_token(&server, &mut stored, NOW).await, Err(TokenError::SignedOut));
         assert_eq!(stored, None);
@@ -401,12 +422,12 @@ mod tests {
 
     #[tokio::test]
     async fn an_unreachable_github_keeps_the_credentials() {
-        let server = FakeServer::new(Err(AuthFailure::Unreachable("offline".into())));
+        let server = FakeServer::new(Err(AuthFailure::Unreachable(GitHubProblem::Network("offline".into()))));
         let before = creds(Some(NOW - HOUR), Some(("ghr", NOW + 1000 * HOUR)));
         let mut stored = Some(before.clone());
         assert_eq!(
             fresh_token(&server, &mut stored, NOW).await,
-            Err(TokenError::Unreachable("offline".into()))
+            Err(TokenError::Unreachable(GitHubProblem::Network("offline".into())))
         );
         assert_eq!(stored, Some(before));
     }

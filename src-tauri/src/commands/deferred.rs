@@ -13,7 +13,7 @@ use super::playback::PlaybackAudio;
 use super::transcribe::record_detected_language;
 use super::unify::unify_note_speakers;
 use super::{
-    chat, emit_error, emit_transcribe_progress, err, notes, session_changed_for_sync,
+    chat, emit_error, emit_failure, emit_transcribe_progress, err, notes, session_changed_for_sync,
     sidecar_path, title, ChainProgress, IMPORT_BACKLOG_PERMITS,
 };
 use crate::recording::{
@@ -430,12 +430,13 @@ async fn transcribe_take_sources(app: &AppHandle, note_id: &str, takes: Vec<Take
     };
 
     let mut transcribed_chunks: Vec<ChunkRecord> = Vec::new();
-    let mut failures: Vec<String> = Vec::new();
+    // Each with whether its fix is in Settings.
+    let mut failures: Vec<(String, bool)> = Vec::new();
     let locale = crate::interface_language::for_app(app);
     // Set when a take fails hard enough to abandon the rest of the run. Held
     // rather than returned so the tail below still runs for the takes that did
     // land — see the loop.
-    let mut fatal: Option<String> = None;
+    let mut fatal: Option<(String, bool)> = None;
     // What the run cost, per take and per half. Filled as the loop runs and
     // reported once below, so a take abandoned mid-run is still measured.
     let run_started = std::time::Instant::now();
@@ -490,9 +491,9 @@ async fn transcribe_take_sources(app: &AppHandle, note_id: &str, takes: Vec<Take
             if pending_take_step(pending.is_some(), true) == PendingStep::Discard {
                 // Never in the manifest, and nothing of it to keep.
                 discard_empty_take(app, note_id, &entry.id).await;
-                failures.push(ErrorText::RecordingProducedNoText.get(locale).to_string());
+                failures.push((ErrorText::RecordingProducedNoText.get(locale).to_string(), false));
             } else {
-                failures.push(errors::take_produced_no_text(locale, entry.index));
+                failures.push((errors::take_produced_no_text(locale, entry.index), false));
             }
             continue;
         }
@@ -554,7 +555,7 @@ async fn transcribe_take_sources(app: &AppHandle, note_id: &str, takes: Vec<Take
                 // Nothing of it reached the transcript, so it leaves no row.
                 forget_pending_take(app, note_id, &entry.id).await;
             }
-            fatal = Some(errors::take_failed(locale, entry.index, &errors::localize(locale, &e)));
+            fatal = Some((errors::take_failed(locale, entry.index, &errors::localize(locale, &e)), errors::in_settings(&e)));
             break;
         }
         record_transcribed_take(app, note_id, &entry.id).await;
@@ -574,13 +575,15 @@ async fn transcribe_take_sources(app: &AppHandle, note_id: &str, takes: Vec<Take
         return if failures.is_empty() {
             Ok(())
         } else {
-            Err(failures.join(" "))
+            let in_settings = failures.iter().any(|(_, settings)| *settings);
+            let text: Vec<&str> = failures.iter().map(|(text, _)| text.as_str()).collect();
+            Err(errors::for_command(text.join(" "), in_settings))
         };
     }
     // A partial run: some takes landed, some didn't. Those are notices rather
     // than the command's outcome, since the note did gain text.
-    for msg in &failures {
-        emit_error(app, Some(note_id), msg);
+    for (msg, settings) in &failures {
+        emit_failure(app, Some(note_id), msg, *settings);
     }
 
     // Content-settled checkpoints the live path runs post-stop, in the same
@@ -648,8 +651,8 @@ async fn transcribe_take_sources(app: &AppHandle, note_id: &str, takes: Vec<Take
     }
     // Only now, with everything the successful takes earned committed and
     // pushed, does a mid-run failure become the run's outcome.
-    if let Some(msg) = fatal {
-        return Err(msg);
+    if let Some((msg, in_settings)) = fatal {
+        return Err(errors::for_command(msg, in_settings));
     }
     Ok(())
 }

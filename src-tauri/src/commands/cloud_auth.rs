@@ -169,6 +169,8 @@ enum CloudText {
 pub struct ShownCloudError {
     pub reason: String,
     pub message: String,
+    /// The fix is in Settings.
+    pub settings: bool,
 }
 
 impl CloudError {
@@ -192,7 +194,7 @@ impl CloudError {
     }
 
     pub(crate) fn shown(self, locale: Locale) -> ShownCloudError {
-        ShownCloudError { message: self.text(locale), reason: self.reason }
+        ShownCloudError { message: self.text(locale), reason: self.reason, settings: self.in_settings }
     }
 }
 
@@ -218,22 +220,31 @@ pub(crate) async fn shown<T>(
     out.map_err(|e| e.shown(crate::interface_language::for_state(state)))
 }
 
-/// [`CloudError::text`] in the interface language, looked up only on an error.
-pub(crate) fn in_language<E: Into<CloudError>>(state: &AppState) -> impl FnOnce(E) -> String + '_ {
-    move |e| {
-        let e = e.into();
-        errors::for_command(e.text(crate::interface_language::for_state(state)), e.in_settings)
+impl errors::Shown for CloudError {
+    fn text(&self, locale: Locale) -> String {
+        CloudError::text(self, locale)
     }
+    fn fixed_in_settings(&self) -> bool {
+        self.in_settings
+    }
+}
+
+/// [`super::command_err_of`] for anything that becomes a [`CloudError`].
+pub(crate) fn cloud_command_err<E: Into<CloudError>>(state: &AppState) -> impl FnOnce(E) -> String + '_ {
+    let to_text = super::command_err_of::<CloudError>(state);
+    move |e| to_text(e.into())
 }
 
 /// [`ensure_session`] for a command whose errors are text.
 pub(crate) async fn signed_in(state: &State<'_, AppState>) -> Result<(String, Session), String> {
-    ensure_session(state).await.map_err(in_language(state))
+    ensure_session(state).await.map_err(cloud_command_err(state))
 }
 
+/// A command's error text, whose Settings mark becomes `in_settings`.
 impl From<String> for CloudError {
     fn from(message: String) -> Self {
-        Self::raw("", message)
+        let (text, in_settings) = errors::unmark(&message);
+        Self { in_settings, ..Self::raw("", text) }
     }
 }
 
@@ -1068,6 +1079,15 @@ pub async fn cloud_set_workspace_require_2fa(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_commands_marked_text_becomes_a_flag_on_the_cloud_error() {
+        let marked = ErrorText::WorkspaceRequiresTwoFactor.for_command(Locale::En);
+        let shown = CloudError::from(marked).shown(Locale::En);
+        assert!(!shown.message.contains('\u{1f}'), "{:?}", shown.message);
+        assert!(shown.settings);
+        assert!(!CloudError::from("offline".to_string()).shown(Locale::En).settings);
+    }
     use std::sync::Mutex;
 
     #[test]

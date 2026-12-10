@@ -46,6 +46,15 @@ impl WebhookError {
     }
 }
 
+impl Shown for WebhookError {
+    fn text(&self, locale: Locale) -> String {
+        WebhookError::text(self, locale)
+    }
+    fn fixed_in_settings(&self) -> bool {
+        WebhookError::fixed_in_settings(self)
+    }
+}
+
 impl From<ErrorText> for WebhookError {
     fn from(text: ErrorText) -> Self {
         WebhookError::Text(text)

@@ -10,7 +10,7 @@ use crate::openai;
 // vLLM) implement this exact OpenAI-compatible shape.
 #[tauri::command]
 pub async fn local_llm_list_models(app: tauri::AppHandle, base_url: String) -> Result<Vec<String>, String> {
-    openai::list_models(&base_url).await.map_err(super::user_err(crate::interface_language::for_app(&app)))
+    openai::list_models(&base_url).await.map_err(super::command_err(crate::interface_language::for_app(&app)))
 }
 
 // Ask a local server for one embedding and report its dimensionality (#179).
@@ -22,6 +22,6 @@ pub async fn local_llm_list_models(app: tauri::AppHandle, base_url: String) -> R
 pub async fn local_llm_embed_probe(app: tauri::AppHandle, base_url: String, model: String) -> Result<usize, String> {
     let vectors = openai::openai_embed(&base_url, None, &model, &["humla".to_string()])
         .await
-        .map_err(super::user_err(crate::interface_language::for_app(&app)))?;
+        .map_err(super::command_err(crate::interface_language::for_app(&app)))?;
     vectors.first().map(|v| v.len()).ok_or_else(|| "the server returned no vector".to_string())
 }

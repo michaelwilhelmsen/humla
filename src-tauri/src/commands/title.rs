@@ -388,7 +388,7 @@ pub async fn note_generate_title(
     let locale = crate::interface_language::for_app(&app);
     try_generate_note_title(&app, &note_id, force)
         .await
-        .map_err(super::user_err(locale))
+        .map_err(super::command_err(locale))
 }
 
 #[cfg(test)]

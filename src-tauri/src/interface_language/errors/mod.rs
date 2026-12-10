@@ -17,9 +17,9 @@ pub use cloud::*;
 pub use org_admin::*;
 pub use policy::*;
 pub use providers::*;
-pub use sidecar::sidecar_error;
+pub use sidecar::{sidecar_error, SidecarCode};
 pub use text::ErrorText;
-pub use user_error::{CopilotFailure, LlmFailure, LlmServer, UserError};
+pub use user_error::{copilot_cli_didnt_start, CopilotFailure, GitHubProblem, LlmFailure, LlmServer, UserError};
 pub use webhook::*;
 
 use super::Locale;
@@ -39,6 +39,8 @@ pub enum SettingsPath {
     Chat,
     SpeakerLabels,
     Integrations,
+    /// Written out in the permission rows of `text.rs`, which a test checks.
+    #[cfg(test)]
     Permissions,
 }
 
@@ -60,8 +62,11 @@ impl SettingsPath {
             (SettingsPath::Integrations, Locale::En) => "Settings → General → Integrations",
             (SettingsPath::Integrations, Locale::Nb) => "Innstillinger → Generelt → Integrasjoner",
             (SettingsPath::Integrations, Locale::ZhHans) => "“设置”→“通用”→“集成”",
+            #[cfg(test)]
             (SettingsPath::Permissions, Locale::En) => "Settings → Recording → Permissions",
+            #[cfg(test)]
             (SettingsPath::Permissions, Locale::Nb) => "Innstillinger → Opptak → Tillatelser",
+            #[cfg(test)]
             (SettingsPath::Permissions, Locale::ZhHans) => "“设置”→“录音”→“权限”",
         }
     }
@@ -69,7 +74,7 @@ impl SettingsPath {
 
 /// Starts a command's error whose fix is in Settings. The UI takes it off and
 /// offers Settings, so it never reads the error's words to decide.
-/// `SETTINGS_MARK` in `src/lib/ipc.ts` mirrors it.
+/// `SETTINGS_MARK` in `src/lib/commandError.ts` mirrors it.
 pub const SETTINGS_MARK: &str = "\u{1f}settings\u{1f}";
 
 /// `text` as a command returns it: marked when the fix is in Settings.
@@ -77,13 +82,36 @@ pub fn for_command(text: String, in_settings: bool) -> String {
     if in_settings { format!("{SETTINGS_MARK}{text}") } else { text }
 }
 
+/// A command's error text as the backend shows it itself (a notification, an
+/// event, a log): the words without the mark, and whether it was marked.
+pub fn unmark(text: &str) -> (&str, bool) {
+    match text.strip_prefix(SETTINGS_MARK) {
+        Some(rest) => (rest, true),
+        None => (text, false),
+    }
+}
+
+/// An error that has words in each language and says whether Settings fixes it.
+pub trait Shown {
+    fn text(&self, locale: Locale) -> String;
+    fn fixed_in_settings(&self) -> bool;
+}
+
+/// `e` as a command returns it: in `locale`, marked when Settings fixes it.
+pub fn command_text(locale: Locale, e: &impl Shown) -> String {
+    for_command(e.text(locale), e.fixed_in_settings())
+}
+
+/// Whether a [`UserError`] in `e`'s chain is fixed in Settings.
+pub fn in_settings(e: &anyhow::Error) -> bool {
+    e.chain()
+        .find_map(|cause| cause.downcast_ref::<UserError>())
+        .is_some_and(UserError::fixed_in_settings)
+}
+
 /// [`localize`] as a command returns it.
 pub fn localize_for_command(locale: Locale, e: &anyhow::Error) -> String {
-    let in_settings = e
-        .chain()
-        .find_map(|cause| cause.downcast_ref::<UserError>())
-        .is_some_and(UserError::fixed_in_settings);
-    for_command(localize(locale, e), in_settings)
+    for_command(localize(locale, e), in_settings(e))
 }
 
 /// `e` as the UI shows it: a [`UserError`] anywhere in its chain in the
@@ -217,7 +245,7 @@ mod tests {
     fn localize_finds_a_user_error_and_leaves_others_alone() {
         let e = anyhow::Error::new(UserError::Blocked { source: "Northwind".into() });
         assert_eq!(e.in_english(), "Blocked by Northwind: processing stays on this Mac.");
-        assert_eq!(e.to_string(), r#"Blocked { source: "Northwind" }"#);
+        assert_eq!(e.to_string(), "blocked by Northwind");
         assert_eq!(localize(Locale::Nb, &e), blocked(Locale::Nb, "Northwind"));
         let wrapped = anyhow::Error::from(ErrorText::CopilotTooSlow).context("summary");
         assert_eq!(localize(Locale::ZhHans, &wrapped), "Copilot 响应时间过长。");

@@ -34,18 +34,6 @@ fn copilot_failed(failure: CopilotFailure, cause: impl std::fmt::Display) -> any
 /// What every model call through Copilot may take before it is given up on.
 const CALL_TIMEOUT: Duration = Duration::from_secs(600);
 
-/// The CLI started but speaks a protocol version the SDK doesn't.
-#[derive(Debug)]
-pub struct WrongProtocol(pub String);
-
-impl std::fmt::Display for WrongProtocol {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.0)
-    }
-}
-
-impl std::error::Error for WrongProtocol {}
-
 pub fn is_version_mismatch(e: &copilot_sdk::Error) -> bool {
     matches!(
         e.kind(),
@@ -63,7 +51,7 @@ pub struct Runtime {
     /// Held across a token refresh: GitHub rotates the refresh token, so a
     /// second refresh with the same one is refused and would sign the user out.
     pub(super) refreshing: tokio::sync::Mutex<()>,
-    /// Why the CLI last failed to start, until it next starts.
+    /// Why the CLI last failed to start, in its own words, until it next starts.
     start_error: parking_lot::Mutex<Option<String>>,
 }
 
@@ -100,17 +88,10 @@ impl Runtime {
         let client = match Client::start(opts).await {
             Ok(client) => client,
             Err(e) => {
-                let message = format!("Couldn't start the Copilot CLI: {e}");
-                *self.start_error.lock() = Some(message.clone());
-                let advice = format!(
-                    "{message}. If it is an older or newer version than {}, download the one \
-                     Humla supports in Settings.",
-                    super::cli::VERSION
-                );
-                if is_version_mismatch(&e) {
-                    return Err(WrongProtocol(advice).into());
-                }
-                bail!(advice);
+                let cause = e.to_string();
+                *self.start_error.lock() = Some(cause.clone());
+                let wrong_protocol = is_version_mismatch(&e);
+                return Err(UserError::CopilotCliStart { cause, version: super::cli::VERSION, wrong_protocol }.into());
             }
         };
         *self.start_error.lock() = None;
@@ -369,7 +350,7 @@ impl Live {
                 }
                 "assistant.message" => {
                     let msg: AssistantMessageData =
-                        ev.typed_data().context("Copilot sent a message Humla can't read")?;
+                        ev.typed_data().context(UserError::Text(ErrorText::CopilotUnreadableMessage))?;
                     let requests = msg.tool_requests.unwrap_or_default();
                     if !requests.is_empty() {
                         for r in &requests {

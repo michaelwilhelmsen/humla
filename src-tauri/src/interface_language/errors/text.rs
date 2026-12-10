@@ -24,6 +24,22 @@ pub enum ErrorText {
     SystemAudioNotAllowed,
     ScreenRecordingNotGranted,
     LocalWhisperModelMissing,
+    // What the capture sidecar reports; a lead takes ": <the system's words>"
+    MicDidntStart,
+    MicDidntRestartAfterPause,
+    MicStoppedOnDeviceChange,
+    MicNotResumedOnNewDevice,
+    SystemAudioDidntRecord,
+    SystemAudioLostOnOutputChange,
+    SystemAudioRecordingDidntStart,
+    SystemAudioRecordingStopped,
+    SystemAudioNeedsDisplay,
+    RecordingPartNotSaved,
+    RecordingNotSavedToDisk,
+    AudioFileNotOpened,
+    AudioFileFormatUnsupported,
+    AudioFileNotReadToEnd,
+    AudioFileNotConverted,
     CustomEndpointNoBaseUrlForTranscription,
     CustomEndpointNoTranscriptionModel,
     DiarizeModelMissing,
@@ -82,6 +98,11 @@ pub enum ErrorText {
     CopilotCliMissing,
     CopilotTooSlow,
     CopilotEmptyAnswer,
+    CopilotUnreadableMessage,
+    GitHubAnswerUnreadable,
+    GitHubNoAccountName,
+    GitHubRefusedSignIn,
+    GitHubTokenNotAccepted,
     // Chat
     NoChatModel,
     OpenAiChatKeyMissing,
@@ -263,20 +284,75 @@ impl ErrorText {
                 "会议提醒已过期。",
             ],
             ErrorText::MicPermissionRequired => [
-                "Humla needs permission to use the microphone. Grant it in Settings → Recording.",
-                "Humla trenger tillatelse til å bruke mikrofonen. Gi den i Innstillinger → Opptak.",
-                "Humla 需要麦克风权限。请在“设置”→“录音”中授予。",
+                "Humla needs permission to use the microphone. Grant it in Settings → Recording → Permissions.",
+                "Humla trenger tillatelse til å bruke mikrofonen. Gi den i Innstillinger → Opptak → Tillatelser.",
+                "Humla 需要麦克风权限。请在“设置”→“录音”→“权限”中授予。",
             ],
             ErrorText::SystemAudioNotAllowed => [
-                "System audio not allowed — only your microphone will be captured. Allow it in Settings → Recording for the full meeting transcript.",
-                "Systemlyd er ikke tillatt – bare mikrofonen din blir tatt opp. Tillat det i Innstillinger → Opptak for å få med hele møtet i transkripsjonen.",
-                "未允许录制系统音频，只会录制你的麦克风。请在“设置”→“录音”中允许，以获得完整的会议转录。",
+                "System audio not allowed — only your microphone will be captured. Allow it in Settings → Recording → Permissions for the full meeting transcript.",
+                "Systemlyd er ikke tillatt – bare mikrofonen din blir tatt opp. Tillat det i Innstillinger → Opptak → Tillatelser for å få med hele møtet i transkripsjonen.",
+                "未允许录制系统音频，只会录制你的麦克风。请在“设置”→“录音”→“权限”中允许，以获得完整的会议转录。",
             ],
             ErrorText::ScreenRecordingNotGranted => [
-                "Screen Recording not granted — only your microphone will be captured. Grant it in Settings → Recording and restart for the full meeting transcript.",
-                "Skjermopptak er ikke tillatt – bare mikrofonen din blir tatt opp. Gi tillatelsen i Innstillinger → Opptak og start på nytt for å få med hele møtet i transkripsjonen.",
-                "未授予屏幕录制权限，只会录制你的麦克风。请在“设置”→“录音”中授予并重新启动，以获得完整的会议转录。",
+                "Screen Recording not granted — only your microphone will be captured. Grant it in Settings → Recording → Permissions and restart for the full meeting transcript.",
+                "Skjermopptak er ikke tillatt – bare mikrofonen din blir tatt opp. Gi tillatelsen i Innstillinger → Opptak → Tillatelser og start på nytt for å få med hele møtet i transkripsjonen.",
+                "未授予屏幕录制权限，只会录制你的麦克风。请在“设置”→“录音”→“权限”中授予并重新启动，以获得完整的会议转录。",
             ],
+            ErrorText::MicDidntStart => ["The microphone couldn't start", "Mikrofonen kunne ikke starte", "麦克风无法启动"],
+            ErrorText::MicDidntRestartAfterPause => [
+                "The microphone couldn't start again after the pause",
+                "Mikrofonen kunne ikke starte igjen etter pausen",
+                "暂停后麦克风无法重新启动",
+            ],
+            ErrorText::MicStoppedOnDeviceChange => [
+                "The microphone stopped when the audio device changed and couldn't start again",
+                "Mikrofonen stoppet da lydenheten ble byttet, og kunne ikke starte igjen",
+                "音频设备更换后麦克风停止，且无法重新启动",
+            ],
+            ErrorText::MicNotResumedOnNewDevice => [
+                "The audio device changed and the new microphone can't be used, so your microphone is no longer recorded.",
+                "Lydenheten ble byttet, og den nye mikrofonen kan ikke brukes, så mikrofonen din tas ikke lenger opp.",
+                "音频设备已更换，但新麦克风无法使用，因此不再录制你的麦克风。",
+            ],
+            ErrorText::SystemAudioDidntRecord => ["System audio couldn't be recorded", "Systemlyden kunne ikke tas opp", "无法录制系统音频"],
+            ErrorText::SystemAudioLostOnOutputChange => [
+                "System audio couldn't be recorded again after the audio output changed",
+                "Systemlyden kunne ikke tas opp igjen etter at lydutgangen ble byttet",
+                "音频输出更换后无法再次录制系统音频",
+            ],
+            ErrorText::SystemAudioRecordingDidntStart => [
+                "Recording system audio couldn't start",
+                "Opptaket av systemlyd kunne ikke starte",
+                "系统音频录制无法启动",
+            ],
+            ErrorText::SystemAudioRecordingStopped => ["Recording system audio stopped", "Opptaket av systemlyd stoppet", "系统音频录制已停止"],
+            ErrorText::SystemAudioNeedsDisplay => [
+                "System audio can't be recorded without a display.",
+                "Systemlyd kan ikke tas opp uten en skjerm.",
+                "没有显示器，无法录制系统音频。",
+            ],
+            ErrorText::RecordingPartNotSaved => [
+                "Part of the recording couldn't be saved for transcription",
+                "En del av opptaket kunne ikke lagres for transkripsjon",
+                "部分录音无法保存以供转录",
+            ],
+            ErrorText::RecordingNotSavedToDisk => [
+                "The recording couldn't be saved to disk",
+                "Opptaket kunne ikke lagres på disken",
+                "录音无法保存到磁盘",
+            ],
+            ErrorText::AudioFileNotOpened => ["The audio file couldn't be opened", "Lydfilen kunne ikke åpnes", "无法打开音频文件"],
+            ErrorText::AudioFileFormatUnsupported => [
+                "This audio file's format can't be imported",
+                "Formatet til denne lydfilen kan ikke importeres",
+                "无法导入此音频文件的格式",
+            ],
+            ErrorText::AudioFileNotReadToEnd => [
+                "The audio file couldn't be read to the end",
+                "Lydfilen kunne ikke leses helt",
+                "无法完整读取音频文件",
+            ],
+            ErrorText::AudioFileNotConverted => ["The audio file couldn't be converted", "Lydfilen kunne ikke konverteres", "无法转换音频文件"],
             ErrorText::LocalWhisperModelMissing => [
                 "The on-device Whisper model isn't downloaded. Download it in Settings → Transcription.",
                 "Whisper-modellen på enheten er ikke lastet ned. Last den ned i Innstillinger → Transkripsjon.",
@@ -541,6 +617,31 @@ impl ErrorText {
                 "The Copilot CLI isn't installed. Download it in Settings.",
                 "Copilot CLI er ikke installert. Last den ned i Innstillinger.",
                 "尚未安装 Copilot CLI。请在设置中下载。",
+            ],
+            ErrorText::CopilotUnreadableMessage => [
+                "Copilot sent a message Humla can't read.",
+                "Copilot sendte en melding Humla ikke kan lese.",
+                "Copilot 发送了 Humla 无法读取的消息。",
+            ],
+            ErrorText::GitHubAnswerUnreadable => [
+                "GitHub sent an answer Humla can't read.",
+                "GitHub sendte et svar Humla ikke kan lese.",
+                "GitHub 返回了 Humla 无法读取的响应。",
+            ],
+            ErrorText::GitHubNoAccountName => [
+                "GitHub sent no account name.",
+                "GitHub sendte ikke noe kontonavn.",
+                "GitHub 没有返回账户名。",
+            ],
+            ErrorText::GitHubRefusedSignIn => [
+                "GitHub refused to start the sign-in.",
+                "GitHub nektet å starte innloggingen.",
+                "GitHub 拒绝开始登录。",
+            ],
+            ErrorText::GitHubTokenNotAccepted => [
+                "GitHub didn't accept the new token.",
+                "GitHub godtok ikke det nye tokenet.",
+                "GitHub 不接受新的令牌。",
             ],
             ErrorText::CopilotTooSlow => [
                 "Copilot took too long to answer.",
@@ -945,6 +1046,16 @@ mod tests {
         assert_eq!(ErrorText::NoAudioStored.get(Locale::En), "This note has no audio stored on this device.");
         assert_eq!(ErrorText::OrgForbidsSavingAudio.get(Locale::Nb), "Organisasjonen din tillater ikke at lyd lagres.");
         assert_eq!(ErrorText::StopInProgress.get(Locale::ZhHans), "正在完成上一个录音，请稍后再试。");
+    }
+
+    #[test]
+    fn every_permission_names_the_permissions_section() {
+        let path = super::super::SettingsPath::Permissions;
+        for text in [ErrorText::MicPermissionRequired, ErrorText::SystemAudioNotAllowed, ErrorText::ScreenRecordingNotGranted] {
+            for locale in [Locale::En, Locale::Nb, Locale::ZhHans] {
+                assert!(text.get(locale).contains(path.get(locale)), "{text:?} in {locale:?}: {}", text.get(locale));
+            }
+        }
     }
 
     #[test]

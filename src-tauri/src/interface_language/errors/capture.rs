@@ -50,6 +50,14 @@ pub fn unification_failed(locale: Locale, e: &str) -> String {
     }
 }
 
+pub fn someone_else_is_recording(locale: Locale, who: &str) -> String {
+    match locale {
+        Locale::En => format!("{who} is recording this note. Only one person can record a shared note at a time."),
+        Locale::Nb => format!("{who} tar opp dette notatet. Bare én person kan ta opp et delt notat om gangen."),
+        Locale::ZhHans => format!("{}正在录制此笔记。共享笔记同一时间只能由一个人录制。", zh(who).trim_start()),
+    }
+}
+
 pub fn take_produced_no_text(locale: Locale, index: u32) -> String {
     match locale {
         Locale::En => format!("Recording {index} produced no text. Its audio is still saved — try again."),

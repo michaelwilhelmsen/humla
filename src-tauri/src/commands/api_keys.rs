@@ -51,7 +51,7 @@ fn migrate_legacy_api_key(
 ) -> Result<Option<String>, String> {
     let legacy = {
         let conn = state.db.lock();
-        db::get_setting(&conn, API_KEY).map_err(super::conn_err(&conn))?.unwrap_or_default()
+        db::get_setting(&conn, API_KEY).map_err(super::conn_command_err(&conn))?.unwrap_or_default()
     };
     let trimmed = legacy.trim().to_string();
     if trimmed.is_empty() {
@@ -167,7 +167,7 @@ pub async fn custom_endpoint_test(
     let locale = crate::interface_language::for_state(&state);
     let base_url = {
         let conn = state.db.lock();
-        crate::custom_endpoint::base_url(&conn).map_err(super::user_err(locale))?
+        crate::custom_endpoint::base_url(&conn).map_err(super::command_err(locale))?
     };
     let key = read_provider_api_key(&state, "custom")?;
     Ok(crate::custom_endpoint::check(&base_url, key.as_deref(), model.as_deref(), locale).await)

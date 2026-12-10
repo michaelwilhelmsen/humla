@@ -281,12 +281,12 @@ fn full_width(c: char) -> bool {
 
 /// Punctuation that never starts a line.
 fn closes(c: char) -> bool {
-    "”’）》」』】〉〕、。，：；！？％…".contains(c)
+    "”’）》」』】〉〕〗］｝〙、。，：；！？％…".contains(c)
 }
 
 /// Punctuation that never ends a line.
 fn opens(c: char) -> bool {
-    "“‘（《「『【〈〔".contains(c)
+    "“‘（《「『【〈〔〖［｛〘".contains(c)
 }
 
 /// Whether a line may break between `a` and `b`, which have no space between.
@@ -824,6 +824,13 @@ mod tests {
                 Token::Break => "\n".into(),
             })
             .collect()
+    }
+
+    #[test]
+    fn full_width_brackets_stay_with_their_text() {
+        for (open, close) in [('〖', '〗'), ('［', '］'), ('｛', '｝'), ('〘', '〙')] {
+            assert!(opens(open) && closes(close), "{open}{close}");
+        }
     }
 
     #[test]

@@ -298,7 +298,7 @@ pub async fn cloud_accept_invite(
         };
         let workspace_id = accepted_workspace(&val)?;
         forget(&app, &invite_id);
-        let (base, session) = super::cloud_auth::signed_in(&state).await?;
+        let (base, session) = super::cloud_auth::ensure_session(&state).await?;
         super::org::refresh_org_config(&state.db, &app, &base, &session.token).await;
         super::cloud::cloud_select_workspace(state, workspace_id.clone())?;
         Ok(workspace_id)

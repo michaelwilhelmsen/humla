@@ -13,7 +13,7 @@ pub fn summary_prompts_list(
 ) -> Result<Vec<db::SummaryPrompt>, String> {
     let conn = state.db.lock();
     let workspace = super::cloud::active_workspace(&conn);
-    db::list_summary_prompts(&conn, &workspace).map_err(super::conn_err(&conn))
+    db::list_summary_prompts(&conn, &workspace).map_err(super::conn_command_err(&conn))
 }
 
 #[tauri::command]
@@ -29,7 +29,7 @@ pub fn summary_prompts_create(
     let prompt = {
         let conn = state.db.lock();
         let workspace = super::cloud::active_workspace(&conn);
-        db::create_summary_prompt(&conn, trimmed_name, &content, &workspace).map_err(super::conn_err(&conn))?
+        db::create_summary_prompt(&conn, trimmed_name, &content, &workspace).map_err(super::conn_command_err(&conn))?
     };
     state.sync.summary_prompt_upserted(&prompt.id);
     Ok(prompt)
@@ -48,7 +48,7 @@ pub fn summary_prompts_update(
     }
     let prompt = {
         let conn = state.db.lock();
-        db::update_summary_prompt(&conn, &id, trimmed_name, &content).map_err(super::user_err(crate::interface_language::current(&conn)))?
+        db::update_summary_prompt(&conn, &id, trimmed_name, &content).map_err(super::command_err(crate::interface_language::current(&conn)))?
     };
     state.sync.summary_prompt_upserted(&prompt.id);
     Ok(prompt)
@@ -58,7 +58,7 @@ pub fn summary_prompts_update(
 pub fn summary_prompts_delete(state: State<AppState>, id: String) -> Result<(), String> {
     {
         let conn = state.db.lock();
-        db::delete_summary_prompt(&conn, &id).map_err(super::user_err(crate::interface_language::current(&conn)))?;
+        db::delete_summary_prompt(&conn, &id).map_err(super::command_err(crate::interface_language::current(&conn)))?;
     }
     state.sync.summary_prompt_deleted(&id);
     Ok(())

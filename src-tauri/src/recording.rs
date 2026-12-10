@@ -1194,8 +1194,17 @@ pub struct ErrorPayload {
 }
 
 impl ErrorPayload {
+    /// A command's error text passed in loses its Settings mark to `settings`.
     pub fn new(note_id: Option<String>, message: String) -> Self {
-        ErrorPayload { note_id, message, settings: false, notice: false }
+        let (text, settings) = crate::interface_language::errors::unmark(&message);
+        ErrorPayload { note_id, message: text.to_string(), settings, notice: false }
+    }
+
+    /// An error built from a typed one: `settings` says whether its fix is there.
+    pub fn failure(note_id: Option<String>, message: String, settings: bool) -> Self {
+        let mut payload = Self::new(note_id, message);
+        payload.settings |= settings;
+        payload
     }
 }
 
@@ -1510,7 +1519,7 @@ pub enum SidecarEvent {
     Error {
         message: String,
         #[serde(default)]
-        code: Option<String>,
+        code: Option<crate::interface_language::errors::SidecarCode>,
         #[serde(default)]
         detail: Option<String>,
         #[serde(default)]
@@ -2503,7 +2512,7 @@ mod tests {
         let json = r#"{"event":"error","code":"import_open_failed","message":"import open a.m4a: bad","detail":"bad","file":"a.m4a"}"#;
         match serde_json::from_str::<SidecarEvent>(json).unwrap() {
             SidecarEvent::Error { code, detail, file, .. } => {
-                assert_eq!(code.as_deref(), Some("import_open_failed"));
+                assert_eq!(code, Some(crate::interface_language::errors::SidecarCode::ImportOpenFailed));
                 assert_eq!(detail.as_deref(), Some("bad"));
                 assert_eq!(file.as_deref(), Some("a.m4a"));
             }

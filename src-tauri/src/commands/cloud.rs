@@ -19,7 +19,7 @@ use crate::interface_language::errors::{self, ErrorText};
 use crate::interface_language::{self, Locale};
 use crate::AppState;
 use serde::{Deserialize, Serialize};
-use super::cloud_auth::{ensure_session, in_language, signed_in, CloudError, Session, TwoFactorStatus, WorkspaceRef};
+use super::cloud_auth::{ensure_session, cloud_command_err, signed_in, CloudError, Session, TwoFactorStatus, WorkspaceRef};
 use tauri::{Manager, State};
 
 // `pub(crate)` so the cloud-sync worker glue (`commands::cloud_worker`) can read
@@ -764,7 +764,7 @@ pub async fn cloud_billing_checkout(
     if let Some(s) = source.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
         body["source"] = serde_json::Value::String(s.to_string());
     }
-    let val = authed_post(&base, &session.token, "/api/humla/billing/checkout", body).await.map_err(in_language(&state))?;
+    let val = authed_post(&base, &session.token, "/api/humla/billing/checkout", body).await.map_err(cloud_command_err(&state))?;
     val.get("url")
         .and_then(|v| v.as_str())
         .map(String::from)
@@ -782,7 +782,7 @@ pub async fn cloud_billing_portal(state: State<'_, AppState>, workspace_id: Stri
         "/api/humla/billing/portal",
         serde_json::json!({ "workspace_id": workspace_id }),
     )
-    .await.map_err(in_language(&state))?;
+    .await.map_err(cloud_command_err(&state))?;
     val.get("url")
         .and_then(|v| v.as_str())
         .map(String::from)
@@ -796,7 +796,7 @@ pub fn cloud_configure(state: State<'_, AppState>, base_url: String) -> Result<(
     let moved = {
         let conn = state.db.lock();
         let moved = self::base_url(&conn).is_some_and(|old| old != trimmed);
-        db::set_setting(&conn, SETTING_BASE_URL, &trimmed).map_err(super::conn_err(&conn))?;
+        db::set_setting(&conn, SETTING_BASE_URL, &trimmed).map_err(super::conn_command_err(&conn))?;
         moved
     };
     // Credentials for one server are never sent to another.
@@ -939,11 +939,11 @@ pub async fn cloud_create_workspace(
         "members": [session.user_id],
         "admins": [session.user_id],
     });
-    let val = authed_post(&base, &session.token, "/api/collections/workspaces/records", body).await.map_err(in_language(&state))?;
+    let val = authed_post(&base, &session.token, "/api/collections/workspaces/records", body).await.map_err(cloud_command_err(&state))?;
     let id = val.get("id").and_then(|v| v.as_str()).unwrap_or_default().to_string();
     {
         let conn = state.db.lock();
-        db::set_setting(&conn, SETTING_WORKSPACE, &id).map_err(super::conn_err(&conn))?;
+        db::set_setting(&conn, SETTING_WORKSPACE, &id).map_err(super::conn_command_err(&conn))?;
     }
     state.sync.config_changed(); // new workspace selected → (re)start the worker
     // A freshly created workspace has no subscription yet → no seat count.
@@ -961,7 +961,7 @@ pub async fn cloud_create_workspace(
 pub fn cloud_select_workspace(state: State<'_, AppState>, id: String) -> Result<(), String> {
     {
         let conn = state.db.lock();
-        db::set_setting(&conn, SETTING_WORKSPACE, &id).map_err(super::conn_err(&conn))?;
+        db::set_setting(&conn, SETTING_WORKSPACE, &id).map_err(super::conn_command_err(&conn))?;
     }
     // Drop the db guard before notifying — the observer contract forbids
     // re-locking the db while a guard is held. Switching to "" (Personal) makes
@@ -981,7 +981,7 @@ pub async fn cloud_workspace_members(
     state: State<'_, AppState>,
     workspace_id: String,
 ) -> Result<Vec<CloudMember>, String> {
-    let roster = fetch_workspace_members(&state, &workspace_id).await.map_err(in_language(&state))?;
+    let roster = fetch_workspace_members(&state, &workspace_id).await.map_err(cloud_command_err(&state))?;
     // Refreshed on every successful fetch — which is workspace select and every
     // Organization load, the two points the roster can have changed.
     write_roster_cache(&state, &workspace_id, &roster);
@@ -1112,7 +1112,7 @@ pub async fn cloud_add_member(
         in_organisation(crate::org_policy::cached(&conn).ok().flatten().as_ref(), &workspace_id)
     };
     if add_route(org_workspace) == AddRoute::Invite {
-        return post_invite(&base, &session.token, &workspace_id, email, "member").await.map_err(in_language(&state));
+        return post_invite(&base, &session.token, &workspace_id, email, "member").await.map_err(cloud_command_err(&state));
     }
 
     // Resolve email → user id via the server-side superuser hook, so the client
@@ -1131,7 +1131,7 @@ pub async fn cloud_add_member(
         Err(e) if e.reason == "404" => {
             return Err(errors::no_account_for(interface_language::for_state(&state), &email));
         }
-        Err(e) => return Err(in_language(&state)(e)),
+        Err(e) => return Err(cloud_command_err(&state)(e)),
     };
     let user_id = found
         .get("id")
@@ -1139,16 +1139,16 @@ pub async fn cloud_add_member(
         .map(String::from)
         .ok_or("find-user returned no id")?;
 
-    let (mut members, _admins, _viewers) = fetch_relations(&base, &session.token, &workspace_id).await.map_err(in_language(&state))?;
+    let (mut members, _admins, _viewers) = fetch_relations(&base, &session.token, &workspace_id).await.map_err(cloud_command_err(&state))?;
     if !members.contains(&user_id) {
         members.push(user_id);
         let path = format!("/api/collections/workspaces/records/{workspace_id}");
         match authed_patch(&base, &session.token, &path, serde_json::json!({ "members": members })).await {
             Ok(_) => {}
             Err(e) if falls_back_to_invite(&e) => {
-                return post_invite(&base, &session.token, &workspace_id, email, "member").await.map_err(in_language(&state));
+                return post_invite(&base, &session.token, &workspace_id, email, "member").await.map_err(cloud_command_err(&state));
             }
-            Err(e) => return Err(in_language(&state)(e)),
+            Err(e) => return Err(cloud_command_err(&state)(e)),
         }
     }
     Ok("added".into())
@@ -1181,7 +1181,7 @@ pub async fn cloud_invite_member(
     role: String,
 ) -> Result<String, String> {
     let (base, session) = signed_in(&state).await?;
-    post_invite(&base, &session.token, &workspace_id, &email, &role).await.map_err(in_language(&state))
+    post_invite(&base, &session.token, &workspace_id, &email, &role).await.map_err(cloud_command_err(&state))
 }
 
 #[tauri::command]
@@ -1192,7 +1192,7 @@ pub async fn cloud_remove_member(
 ) -> Result<(), String> {
     let (base, session) = signed_in(&state).await?;
     let (mut members, mut admins, mut viewers) =
-        fetch_relations(&base, &session.token, &workspace_id).await.map_err(in_language(&state))?;
+        fetch_relations(&base, &session.token, &workspace_id).await.map_err(cloud_command_err(&state))?;
     members.retain(|m| m != &user_id);
     admins.retain(|a| a != &user_id);
     viewers.retain(|v| v != &user_id);
@@ -1203,7 +1203,7 @@ pub async fn cloud_remove_member(
         &path,
         serde_json::json!({ "members": members, "admins": admins, "viewers": viewers }),
     )
-    .await.map_err(in_language(&state))?;
+    .await.map_err(cloud_command_err(&state))?;
     Ok(())
 }
 
@@ -1219,7 +1219,7 @@ pub async fn cloud_set_member_role(
 ) -> Result<(), String> {
     let (base, session) = signed_in(&state).await?;
     let (members, mut admins, mut viewers) =
-        fetch_relations(&base, &session.token, &workspace_id).await.map_err(in_language(&state))?;
+        fetch_relations(&base, &session.token, &workspace_id).await.map_err(cloud_command_err(&state))?;
     match role.as_str() {
         "admin" => {
             if !admins.contains(&user_id) {
@@ -1253,7 +1253,7 @@ pub async fn cloud_set_member_role(
         &path,
         serde_json::json!({ "members": members, "admins": admins, "viewers": viewers }),
     )
-    .await.map_err(in_language(&state))?;
+    .await.map_err(cloud_command_err(&state))?;
     Ok(())
 }
 
@@ -1270,7 +1270,7 @@ pub async fn cloud_rename_workspace(
     }
     let (base, session) = signed_in(&state).await?;
     let path = format!("/api/collections/workspaces/records/{workspace_id}");
-    authed_patch(&base, &session.token, &path, serde_json::json!({ "name": name })).await.map_err(in_language(&state))?;
+    authed_patch(&base, &session.token, &path, serde_json::json!({ "name": name })).await.map_err(cloud_command_err(&state))?;
     Ok(())
 }
 
@@ -1286,13 +1286,13 @@ pub async fn cloud_delete_workspace(
 ) -> Result<(), String> {
     let (base, session) = signed_in(&state).await?;
     let path = format!("/api/collections/workspaces/records/{workspace_id}");
-    authed_delete(&base, &session.token, &path).await.map_err(in_language(&state))?;
+    authed_delete(&base, &session.token, &path).await.map_err(cloud_command_err(&state))?;
     clear_roster_cache(&state, &workspace_id); // the cache dies with the workspace (#116)
     discard_audit_queue(&state, &workspace_id);
     if read_workspace_id(&state).as_deref() == Some(workspace_id.as_str()) {
         {
             let conn = state.db.lock();
-            db::set_setting(&conn, SETTING_WORKSPACE, "").map_err(super::conn_err(&conn))?;
+            db::set_setting(&conn, SETTING_WORKSPACE, "").map_err(super::conn_command_err(&conn))?;
         }
         state.sync.config_changed(); // deleted the active workspace → stop syncing
     }
@@ -1326,14 +1326,14 @@ pub async fn cloud_leave_workspace(
         .send()
         .await
         .map_err(crate::commands::err)?;
-    pb_json(resp).await.map_err(in_language(&state))?; // surfaces the hook's message (e.g. owner-can't-leave)
+    pb_json(resp).await.map_err(cloud_command_err(&state))?; // surfaces the hook's message (e.g. owner-can't-leave)
     clear_roster_cache(&state, &workspace_id); // the cache dies with the membership (#116)
     discard_audit_queue(&state, &workspace_id);
     super::org::refresh_org_config(&state.db, &app, &base, &session.token).await;
     if read_workspace_id(&state).as_deref() == Some(workspace_id.as_str()) {
         {
             let conn = state.db.lock();
-            db::set_setting(&conn, SETTING_WORKSPACE, "").map_err(super::conn_err(&conn))?;
+            db::set_setting(&conn, SETTING_WORKSPACE, "").map_err(super::conn_command_err(&conn))?;
         }
         state.sync.config_changed(); // left the active workspace → stop syncing
     }
@@ -1361,7 +1361,7 @@ pub async fn cloud_transfer_workspace(
         .send()
         .await
         .map_err(crate::commands::err)?;
-    pb_json(resp).await.map_err(in_language(&state))?; // surfaces the hook's message (e.g. owner-only, not-a-member)
+    pb_json(resp).await.map_err(cloud_command_err(&state))?; // surfaces the hook's message (e.g. owner-only, not-a-member)
     Ok(())
 }
 
@@ -1418,7 +1418,7 @@ pub(crate) async fn upload_note_audio(app: &tauri::AppHandle, note_id: &str) -> 
         if db::get_setting(&conn, "sync_audio").ok().flatten().as_deref() == Some("false") {
             return Ok(());
         }
-        db::get_note(&conn, note_id).map_err(super::conn_err(&conn))?.workspace_id
+        db::get_note(&conn, note_id).map_err(super::conn_command_err(&conn))?.workspace_id
     };
     if workspace.is_empty() {
         return Ok(()); // Personal — never leaves the device
@@ -1447,7 +1447,7 @@ pub(crate) async fn upload_note_audio(app: &tauri::AppHandle, note_id: &str) -> 
     // The note record syncs asynchronously post-stop; wait for it to exist.
     let mut pb_id = None;
     for _ in 0..20 {
-        if let Some((id, _)) = find_note_remote(&base, &session.token, note_id, &workspace).await.map_err(in_language(&state))? {
+        if let Some((id, _)) = find_note_remote(&base, &session.token, note_id, &workspace).await.map_err(cloud_command_err(&state))? {
             pb_id = Some(id);
             break;
         }
@@ -1469,7 +1469,7 @@ pub(crate) async fn upload_note_audio(app: &tauri::AppHandle, note_id: &str) -> 
         .send()
         .await
         .map_err(crate::commands::err)?;
-    pb_json(resp).await.map_err(in_language(&state))?;
+    pb_json(resp).await.map_err(cloud_command_err(&state))?;
     Ok(())
 }
 
@@ -1488,7 +1488,7 @@ pub(crate) async fn download_note_audio(app: &tauri::AppHandle, note_id: &str) -
     let state = app.state::<AppState>();
     let workspace = {
         let conn = state.db.lock();
-        db::get_note(&conn, note_id).map_err(super::conn_err(&conn))?.workspace_id
+        db::get_note(&conn, note_id).map_err(super::conn_command_err(&conn))?.workspace_id
     };
     if workspace.is_empty() {
         return Ok(false);
@@ -1499,7 +1499,7 @@ pub(crate) async fn download_note_audio(app: &tauri::AppHandle, note_id: &str) -
     }
     let path = dir.join("playback.wav");
     let (base, session) = signed_in(&state).await?;
-    let Some((pb_id, filename)) = find_note_remote(&base, &session.token, note_id, &workspace).await.map_err(in_language(&state))?
+    let Some((pb_id, filename)) = find_note_remote(&base, &session.token, note_id, &workspace).await.map_err(cloud_command_err(&state))?
     else {
         return Ok(false);
     };
@@ -1517,7 +1517,7 @@ pub(crate) async fn download_note_audio(app: &tauri::AppHandle, note_id: &str) -
         return Err("audio download: unexpected server file reference".into());
     }
     // Protected file → mint a short-lived file token, then fetch.
-    let tok = authed_post(&base, &session.token, "/api/files/token", serde_json::json!({})).await.map_err(in_language(&state))?;
+    let tok = authed_post(&base, &session.token, "/api/files/token", serde_json::json!({})).await.map_err(cloud_command_err(&state))?;
     let file_token = tok.get("token").and_then(|v| v.as_str()).unwrap_or_default();
     let resp = http()
         .get(format!("{base}/api/files/notes/{pb_id}/{filename}"))
@@ -1702,7 +1702,7 @@ pub(crate) async fn upload_note_sessions(
         let conn = state.db.lock();
         let sync_audio =
             db::get_setting(&conn, "sync_audio").ok().flatten().as_deref() != Some("false");
-        (db::get_note(&conn, note_id).map_err(super::conn_err(&conn))?.workspace_id, sync_audio)
+        (db::get_note(&conn, note_id).map_err(super::conn_command_err(&conn))?.workspace_id, sync_audio)
     };
     if workspace.is_empty() {
         return Ok(()); // Personal — never leaves the device
@@ -1730,7 +1730,7 @@ pub(crate) async fn upload_note_sessions(
     // The note record syncs asynchronously post-stop; wait for it to exist.
     let mut note_pb = None;
     for _ in 0..attempts {
-        if let Some((id, _)) = find_note_remote(&base, &session.token, note_id, &workspace).await.map_err(in_language(&state))? {
+        if let Some((id, _)) = find_note_remote(&base, &session.token, note_id, &workspace).await.map_err(cloud_command_err(&state))? {
             note_pb = Some(id);
             break;
         }
@@ -1746,7 +1746,7 @@ pub(crate) async fn upload_note_sessions(
         sessions.iter().map(|(e, _)| e.id.clone()).collect();
     let mut records: Vec<RemoteSession> = Vec::new();
     for _ in 0..attempts {
-        records = find_session_records(&base, &session.token, &note_pb).await.map_err(in_language(&state))?;
+        records = find_session_records(&base, &session.token, &note_pb).await.map_err(cloud_command_err(&state))?;
         let have: std::collections::HashSet<&str> =
             records.iter().map(|r| r.client_id.as_str()).collect();
         if wanted.iter().all(|w| have.contains(w.as_str())) {
@@ -1796,7 +1796,7 @@ pub(crate) async fn upload_note_sessions(
             .send()
             .await
             .map_err(crate::commands::err)?;
-        pb_json(resp).await.map_err(in_language(&state))?;
+        pb_json(resp).await.map_err(cloud_command_err(&state))?;
     }
     Ok(())
 }
@@ -1816,17 +1816,17 @@ pub(crate) async fn download_note_sessions(app: &tauri::AppHandle, note_id: &str
     let state = app.state::<AppState>();
     let workspace = {
         let conn = state.db.lock();
-        db::get_note(&conn, note_id).map_err(super::conn_err(&conn))?.workspace_id
+        db::get_note(&conn, note_id).map_err(super::conn_command_err(&conn))?.workspace_id
     };
     if workspace.is_empty() {
         return Ok(false);
     }
     let (base, session) = signed_in(&state).await?;
-    let Some((note_pb, _)) = find_note_remote(&base, &session.token, note_id, &workspace).await.map_err(in_language(&state))?
+    let Some((note_pb, _)) = find_note_remote(&base, &session.token, note_id, &workspace).await.map_err(cloud_command_err(&state))?
     else {
         return Ok(false);
     };
-    let records = find_session_records(&base, &session.token, &note_pb).await.map_err(in_language(&state))?;
+    let records = find_session_records(&base, &session.token, &note_pb).await.map_err(cloud_command_err(&state))?;
     // Trust boundary: `client_id` is server-controlled but becomes a local path
     // segment + a persisted manifest id below. Drop hostile ids before anything
     // touches the filesystem or `reconcile_manifest`.
@@ -1864,7 +1864,7 @@ pub(crate) async fn download_note_sessions(app: &tauri::AppHandle, note_id: &str
     }
 
     // Mint one protected-file token and fetch each live session's core assets.
-    let tok = authed_post(&base, &session.token, "/api/files/token", serde_json::json!({})).await.map_err(in_language(&state))?;
+    let tok = authed_post(&base, &session.token, "/api/files/token", serde_json::json!({})).await.map_err(cloud_command_err(&state))?;
     let file_token = tok.get("token").and_then(|v| v.as_str()).unwrap_or_default().to_string();
 
     for rec in &records {
@@ -2132,7 +2132,7 @@ async fn try_claim(
     // reap a stale one and retry once. The server's delete rule (`expires <
     // @now`) is what makes the reap safe: a still-valid lock won't delete, so
     // the retry conflicts again and we report the real holder.
-    let Some(existing) = get_lock(&base, &session.token, note_id).await.map_err(in_language(state))? else {
+    let Some(existing) = get_lock(&base, &session.token, note_id).await.map_err(cloud_command_err(state))? else {
         // Vanished between the conflict and the lookup — race; one clean retry.
         return match create_lock(
             &base, &session.token, note_id, workspace, &session.user_id, &holder_name,
@@ -2227,7 +2227,7 @@ pub async fn cloud_note_recording_status(
         "/api/collections/note_locks/records",
         &[("filter", filter.as_str()), ("perPage", "1"), ("fields", "holder,holder_name")],
     )
-    .await.map_err(in_language(&state))?;
+    .await.map_err(cloud_command_err(&state))?;
     let item = v.get("items").and_then(|a| a.as_array()).and_then(|a| a.first());
     Ok(item.map(|it| RecordingLockStatus {
         holder_id: it.get("holder").and_then(|x| x.as_str()).unwrap_or_default().to_string(),

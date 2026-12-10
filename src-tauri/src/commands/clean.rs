@@ -1203,17 +1203,17 @@ fn clean_available(app: &AppHandle, note_id: &str) -> anyhow::Result<bool> {
 pub async fn note_clean(app: AppHandle, note_id: String, request: CleanRequest) -> Result<CleanOutcome, String> {
     let turns = request == CleanRequest::All && speaker_check_enabled(super::raw_setting(&app, "speaker_check").as_deref());
     let locale = crate::interface_language::for_app(&app);
-    clean_note_guarded(&app, &note_id, request, turns, true).await.map_err(super::user_err(locale))
+    clean_note_guarded(&app, &note_id, request, turns, true).await.map_err(super::command_err(locale))
 }
 
 /// The Clean view of a note: its paragraphs, and verbatim stretches no
 /// paragraph covers yet.
 #[tauri::command]
 pub fn note_clean_view(app: AppHandle, note_id: String) -> Result<CleanView, String> {
-    let takes = note_takes(&app, &note_id).map_err(super::user_err(crate::interface_language::for_app(&app)))?;
+    let takes = note_takes(&app, &note_id).map_err(super::command_err(crate::interface_language::for_app(&app)))?;
     let state: State<AppState> = app.state();
     let conn = state.db.lock();
-    let stored = db::get_note(&conn, &note_id).map_err(crate::commands::conn_err(&conn))?.clean_transcript;
+    let stored = db::get_note(&conn, &note_id).map_err(crate::commands::conn_command_err(&conn))?.clean_transcript;
     Ok(build_view(&takes, parse_doc(&stored).as_ref()))
 }
 
@@ -1269,13 +1269,13 @@ pub fn note_clean_edit(
     {
         let state: State<AppState> = app.state();
         let conn = state.db.lock();
-        let mut doc = read_doc(&conn, &note_id).map_err(crate::commands::conn_err(&conn))?;
+        let mut doc = read_doc(&conn, &note_id).map_err(crate::commands::conn_command_err(&conn))?;
         let applied = apply_edit(&mut doc, &session_id, &turn_id, &edit)
             .map_err(|e| e.get(crate::interface_language::current(&conn)).to_string())?;
         if !applied {
             return Ok(());
         }
-        write_doc(&conn, &note_id, &doc).map_err(crate::commands::conn_err(&conn))?;
+        write_doc(&conn, &note_id, &doc).map_err(crate::commands::conn_command_err(&conn))?;
     }
     super::note_changed_for_sync(&app, &note_id);
     Ok(())

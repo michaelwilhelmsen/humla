@@ -21,7 +21,7 @@ use tauri::State;
 pub fn get_transcribe_config(
     state: State<AppState>,
 ) -> Result<crate::stt::TranscribeConfig, String> {
-    read_transcribe_config(&state).map_err(super::user_err(crate::interface_language::for_state(&state)))
+    read_transcribe_config(&state).map_err(super::command_err(crate::interface_language::for_state(&state)))
 }
 
 /// Persist a typed `TranscribeConfig` to settings. Frontend writes the
@@ -39,7 +39,7 @@ pub fn set_transcribe_config(
     if !validate(&config, &policy, custom_base_url(&conn).as_deref()).is_empty() {
         return Err(policy.blocked_text(crate::interface_language::current(&conn)));
     }
-    db::set_setting(&conn, "transcribe_config", &json).map_err(super::conn_err(&conn))
+    db::set_setting(&conn, "transcribe_config", &json).map_err(super::conn_command_err(&conn))
 }
 
 /// Read the active transcription config (default + per-language

@@ -168,14 +168,23 @@ fn check_llm_endpoint(
 }
 pub(crate) fn err<E: std::error::Error>(e: E) -> String { e.to_string() }
 
-/// [`user_err`] in the language `conn` reads, looked up only on an error.
-pub(crate) fn conn_err(conn: &rusqlite::Connection) -> impl FnOnce(anyhow::Error) -> String + '_ {
+/// [`command_err`] in the language `conn` reads, looked up only on an error.
+pub(crate) fn conn_command_err(conn: &rusqlite::Connection) -> impl FnOnce(anyhow::Error) -> String + '_ {
     move |e| crate::interface_language::errors::localize_for_command(crate::interface_language::current(conn), &e)
 }
 
-/// An error from below the command boundary as the UI shows it, in `locale`.
-pub(crate) fn user_err(locale: crate::interface_language::Locale) -> impl Fn(anyhow::Error) -> String {
+/// An error from below the command boundary as a command returns it: in
+/// `locale`, marked when its fix is in Settings. Only for a command's own
+/// `Err`; backend code that shows an error itself takes it typed.
+pub(crate) fn command_err(locale: crate::interface_language::Locale) -> impl Fn(anyhow::Error) -> String {
     move |e| crate::interface_language::errors::localize_for_command(locale, &e)
+}
+
+/// [`command_err`] for an error that renders itself, in the interface language.
+pub(crate) fn command_err_of<E: crate::interface_language::errors::Shown>(
+    state: &AppState,
+) -> impl FnOnce(E) -> String + '_ {
+    move |e| crate::interface_language::errors::command_text(crate::interface_language::for_state(state), &e)
 }
 
 /// A channel one chain's progress goes on.
@@ -426,7 +435,13 @@ fn emit_error(app: &AppHandle, note_id: Option<&str>, message: &str) {
 
 /// [`emit_error`] for an error fixed in Settings.
 fn emit_settings_error(app: &AppHandle, note_id: Option<&str>, message: &str) {
-    let payload = ErrorPayload { settings: true, ..ErrorPayload::new(note_id.map(|s| s.to_string()), message.to_string()) };
+    emit_failure(app, note_id, message, true);
+}
+
+/// [`emit_error`] for text built from a typed error, which says whether its fix
+/// is in Settings (`errors::in_settings`, `fixed_in_settings`).
+fn emit_failure(app: &AppHandle, note_id: Option<&str>, message: &str, settings: bool) {
+    let payload = ErrorPayload::failure(note_id.map(|s| s.to_string()), message.to_string(), settings);
     let _ = app.emit("recording_error", payload);
 }
 
