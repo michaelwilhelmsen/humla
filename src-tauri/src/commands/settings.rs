@@ -28,11 +28,17 @@ pub fn settings_set(app: AppHandle, state: State<AppState>, key: String, value: 
 pub struct InterfaceLanguage {
     choice: Option<String>,
     locale: &'static str,
+    /// The language a configuration profile sets as the default, if any.
+    managed: Option<&'static str>,
 }
 
 fn interface_language_now(conn: &rusqlite::Connection) -> Result<InterfaceLanguage, String> {
     let choice = db::get_setting(conn, interface_language::SETTING).map_err(err)?;
-    Ok(InterfaceLanguage { choice, locale: interface_language::current(conn).tag() })
+    let managed = crate::org_policy::managed()
+        .interface_language
+        .and_then(|tag| interface_language::Locale::from_tag(&tag))
+        .map(|l| l.tag());
+    Ok(InterfaceLanguage { choice, locale: interface_language::current(conn).tag(), managed })
 }
 
 #[tauri::command]
@@ -48,13 +54,7 @@ pub fn interface_language_set(
     choice: String,
 ) -> Result<InterfaceLanguage, String> {
     let answer = set_interface_language(&state.db.lock(), &choice)?;
-    crate::menubar::relabel(&app);
-    match crate::build_menu(&app) {
-        Ok(menu) => {
-            let _ = app.set_menu(menu);
-        }
-        Err(e) => eprintln!("[interface-language] app menu: {e}"),
-    }
+    crate::menubar::apply_interface_language(&app);
     Ok(answer)
 }
 

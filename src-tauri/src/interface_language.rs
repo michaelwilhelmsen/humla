@@ -73,7 +73,7 @@ pub fn for_app(app: &AppHandle) -> Locale {
 /// `text` in the interface language. Takes the database lock, so never call it
 /// while holding that lock.
 pub fn tr(app: &AppHandle, text: Text) -> &'static str {
-    text.in_(for_app(app))
+    text.get(for_app(app))
 }
 
 /// Text the backend shows. Every variant names all three languages, so a
@@ -125,10 +125,11 @@ pub enum Text {
     Window,
     Minimize,
     CloseWindow,
+    UntitledNote,
 }
 
 impl Text {
-    pub fn in_(self, locale: Locale) -> &'static str {
+    pub fn get(self, locale: Locale) -> &'static str {
         let [en, nb, zh] = match self {
             Text::StartRecording => ["Start recording", "Start opptak", "开始录音"],
             Text::StopRecording => ["Stop recording", "Stopp opptak", "停止录音"],
@@ -204,6 +205,7 @@ impl Text {
             Text::Window => ["Window", "Vindu", "窗口"],
             Text::Minimize => ["Minimize", "Minimer", "最小化"],
             Text::CloseWindow => ["Close Window", "Lukk vindu", "关闭窗口"],
+            Text::UntitledNote => ["Untitled note", "Notat uten navn", "未命名笔记"],
             Text::MoveToApplications => [
                 "Move Humla to your Applications folder and open it from there first.",
                 "Flytt Humla til Programmer-mappen og åpne den derfra først.",
@@ -309,9 +311,9 @@ mod tests {
 
     #[test]
     fn english_text_is_unchanged() {
-        assert_eq!(Text::CouldntStartRecording.in_(Locale::En), "Couldn't start recording");
+        assert_eq!(Text::CouldntStartRecording.get(Locale::En), "Couldn't start recording");
         assert_eq!(saved_to(Locale::En, "Kickoff"), "Saved to \"Kickoff\"");
-        assert_eq!(Text::StartRecording.in_(Locale::Nb), "Start opptak");
+        assert_eq!(Text::StartRecording.get(Locale::Nb), "Start opptak");
     }
 
     #[test]

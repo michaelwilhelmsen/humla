@@ -44,7 +44,8 @@
     },
     "externalBin": ["binaries/audio-capture", "binaries/speaker-diarize", "binaries/humla-mcp"],
     "resources": {
-      "resources/default.metallib": "default.metallib"
+      "resources/default.metallib": "default.metallib",
+      "infoplist/": "./"
     }
   },
   "plugins": {

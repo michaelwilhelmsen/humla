@@ -139,8 +139,8 @@ pub(crate) fn slept(app: &AppHandle) {
         return;
     }
     let locale = interface_language::for_app(app);
-    let resume = Action { id: RESUME_ACTION.into(), title: Text::Resume.in_(locale).into() };
-    let (title, body) = (Text::RecordingPaused.in_(locale), Text::MacWentToSleep.in_(locale));
+    let resume = Action { id: RESUME_ACTION.into(), title: Text::Resume.get(locale).into() };
+    let (title, body) = (Text::RecordingPaused.get(locale), Text::MacWentToSleep.get(locale));
     notifications::notify_unasked(app, PAUSED_ID, title, body, &[resume]);
 }
 
@@ -204,8 +204,8 @@ fn carry_out(app: &AppHandle, step: FollowStep) {
             let note_id = app.state::<AppState>().recording.lock().note_id.clone();
             app.state::<AutoDetect>().after_save.lock().offered = note_id;
             let locale = interface_language::for_app(app);
-            let summarize = Action { id: SUMMARIZE_ACTION.into(), title: Text::Summarize.in_(locale).into() };
-            let (title, body) = (Text::MeetingEnded.in_(locale), Text::RecordingPaused.in_(locale));
+            let summarize = Action { id: SUMMARIZE_ACTION.into(), title: Text::Summarize.get(locale).into() };
+            let (title, body) = (Text::MeetingEnded.get(locale), Text::RecordingPaused.get(locale));
             notifications::notify_unasked(app, ENDED_ID, title, body, &[summarize]);
         }
         FollowStep::Resume => {

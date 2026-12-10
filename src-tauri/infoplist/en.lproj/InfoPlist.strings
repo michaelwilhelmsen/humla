@@ -1,0 +1,3 @@
+NSMicrophoneUsageDescription = "Humla records your microphone during meetings to transcribe and summarize them.";
+NSScreenCaptureUsageDescription = "Humla captures system audio (the other side of meetings) to transcribe and summarize them. No video is recorded.";
+NSAudioCaptureUsageDescription = "Humla captures system audio (the other side of meetings) to transcribe and summarize them.";

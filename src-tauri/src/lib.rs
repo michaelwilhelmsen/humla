@@ -633,26 +633,26 @@ fn app_relaunch() {
 pub(crate) fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     use interface_language::Text;
     let locale = interface_language::for_app(app);
-    let tr = |text: Text| Some(text.in_(locale));
+    let label = |text: Text| Some(text.get(locale));
     let app_name = app
         .config()
         .product_name
         .clone()
         .unwrap_or_else(|| "Humla".to_string());
 
-    let about = PredefinedMenuItem::about(app, tr(Text::AboutHumla), None)?;
+    let about = PredefinedMenuItem::about(app, label(Text::AboutHumla), None)?;
     let check_for_updates = MenuItem::with_id(
         app,
         "check-for-updates",
-        Text::CheckForUpdates.in_(locale),
+        Text::CheckForUpdates.get(locale),
         true,
         None::<&str>,
     )?;
-    let services = PredefinedMenuItem::services(app, tr(Text::Services))?;
-    let hide = PredefinedMenuItem::hide(app, tr(Text::HideHumla))?;
-    let hide_others = PredefinedMenuItem::hide_others(app, tr(Text::HideOthers))?;
-    let show_all = PredefinedMenuItem::show_all(app, tr(Text::ShowAll))?;
-    let quit = PredefinedMenuItem::quit(app, tr(Text::QuitHumla))?;
+    let services = PredefinedMenuItem::services(app, label(Text::Services))?;
+    let hide = PredefinedMenuItem::hide(app, label(Text::HideHumla))?;
+    let hide_others = PredefinedMenuItem::hide_others(app, label(Text::HideOthers))?;
+    let show_all = PredefinedMenuItem::show_all(app, label(Text::ShowAll))?;
+    let quit = PredefinedMenuItem::quit(app, label(Text::QuitHumla))?;
     let sep = || PredefinedMenuItem::separator(app);
 
     let app_submenu = Submenu::with_items(
@@ -676,26 +676,26 @@ pub(crate) fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wr
 
     let edit_submenu = Submenu::with_items(
         app,
-        Text::Edit.in_(locale),
+        Text::Edit.get(locale),
         true,
         &[
-            &PredefinedMenuItem::undo(app, tr(Text::Undo))?,
-            &PredefinedMenuItem::redo(app, tr(Text::Redo))?,
+            &PredefinedMenuItem::undo(app, label(Text::Undo))?,
+            &PredefinedMenuItem::redo(app, label(Text::Redo))?,
             &sep()?,
-            &PredefinedMenuItem::cut(app, tr(Text::Cut))?,
-            &PredefinedMenuItem::copy(app, tr(Text::Copy))?,
-            &PredefinedMenuItem::paste(app, tr(Text::Paste))?,
-            &PredefinedMenuItem::select_all(app, tr(Text::SelectAll))?,
+            &PredefinedMenuItem::cut(app, label(Text::Cut))?,
+            &PredefinedMenuItem::copy(app, label(Text::Copy))?,
+            &PredefinedMenuItem::paste(app, label(Text::Paste))?,
+            &PredefinedMenuItem::select_all(app, label(Text::SelectAll))?,
         ],
     )?;
 
     let window_submenu = Submenu::with_items(
         app,
-        Text::Window.in_(locale),
+        Text::Window.get(locale),
         true,
         &[
-            &PredefinedMenuItem::minimize(app, tr(Text::Minimize))?,
-            &PredefinedMenuItem::close_window(app, tr(Text::CloseWindow))?,
+            &PredefinedMenuItem::minimize(app, label(Text::Minimize))?,
+            &PredefinedMenuItem::close_window(app, label(Text::CloseWindow))?,
         ],
     )?;
 

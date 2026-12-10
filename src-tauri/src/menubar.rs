@@ -341,10 +341,10 @@ fn icon_for(glyph: TrayGlyph) -> (Image<'static>, bool) {
 /// Build the tray and register the stored hotkey. Called from Tauri `setup`.
 pub fn install(app: &AppHandle) -> tauri::Result<()> {
     let locale = interface_language::for_app(app);
-    let start = MenuItem::with_id(app, ID_START, Text::StartRecording.in_(locale), true, None::<&str>)?;
-    let stop = MenuItem::with_id(app, ID_STOP, Text::StopRecording.in_(locale), false, None::<&str>)?;
-    let open = MenuItem::with_id(app, ID_OPEN, Text::OpenHumla.in_(locale), true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, ID_QUIT, Text::QuitHumla.in_(locale), true, None::<&str>)?;
+    let start = MenuItem::with_id(app, ID_START, Text::StartRecording.get(locale), true, None::<&str>)?;
+    let stop = MenuItem::with_id(app, ID_STOP, Text::StopRecording.get(locale), false, None::<&str>)?;
+    let open = MenuItem::with_id(app, ID_OPEN, Text::OpenHumla.get(locale), true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, ID_QUIT, Text::QuitHumla.get(locale), true, None::<&str>)?;
     let menu = Menu::with_items(
         app,
         &[
@@ -399,7 +399,20 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
 }
 
 /// Put the menu's items in the interface language in force now.
-pub fn relabel(app: &AppHandle) {
+/// Puts the menu bar, the app menu and the window in the interface language now
+/// in force.
+pub fn apply_interface_language(app: &AppHandle) {
+    relabel(app);
+    match crate::build_menu(app) {
+        Ok(menu) => {
+            let _ = app.set_menu(menu);
+        }
+        Err(e) => eprintln!("[interface-language] app menu: {e}"),
+    }
+    let _ = app.emit("interface_language_changed", ());
+}
+
+fn relabel(app: &AppHandle) {
     let Some(mb) = app.try_state::<MenuBar>() else { return };
     let locale = interface_language::for_app(app);
     for (item, text) in [
@@ -408,7 +421,7 @@ pub fn relabel(app: &AppHandle) {
         (&mb.open, Text::OpenHumla),
         (&mb.quit, Text::QuitHumla),
     ] {
-        let _ = item.set_text(text.in_(locale));
+        let _ = item.set_text(text.get(locale));
     }
 }
 
@@ -876,7 +889,7 @@ pub fn on_phase(app: &AppHandle, phase: Phase) {
         if let Some(note_id) = claimed {
             let title = note_title(app, &note_id);
             let locale = interface_language::for_app(app);
-            notify(app, Text::RecordingSaved.in_(locale), &interface_language::saved_to(locale, &title));
+            notify(app, Text::RecordingSaved.get(locale), &interface_language::saved_to(locale, &title));
         }
     }
 }
@@ -889,13 +902,11 @@ fn capture_in_flight(app: &AppHandle) -> bool {
 }
 
 fn note_title(app: &AppHandle, note_id: &str) -> String {
-    let fallback = "Untitled note".to_string();
-    let Some(state) = app.try_state::<AppState>() else { return fallback };
-    let conn = state.db.lock();
-    match db::get_note(&conn, note_id) {
-        Ok(n) if !n.title.trim().is_empty() => n.title,
-        _ => fallback,
-    }
+    let title = app.try_state::<AppState>().and_then(|state| {
+        let conn = state.db.lock();
+        db::get_note(&conn, note_id).ok().map(|n| n.title).filter(|t| !t.trim().is_empty())
+    });
+    title.unwrap_or_else(|| tr(app, Text::UntitledNote).to_string())
 }
 
 pub(crate) fn notify(app: &AppHandle, title: &str, body: &str) {

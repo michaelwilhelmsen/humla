@@ -89,7 +89,7 @@ fn follow(app: &AppHandle, link: RecordLink) {
                 if menubar::headless_start(&app, &title).await {
                     let locale = interface_language::for_app(&app);
                     let body = interface_language::link_started(locale, &title);
-                    menubar::notify(&app, Text::RecordingStarted.in_(locale), &body);
+                    menubar::notify(&app, Text::RecordingStarted.get(locale), &body);
                 }
             });
         }
@@ -149,7 +149,7 @@ impl Refusal {
             Refusal::AlreadyStopping => (Text::AlreadyStopped, Text::AlreadySaving),
         };
         let locale = interface_language::for_app(app);
-        menubar::notify(app, title.in_(locale), body.in_(locale));
+        menubar::notify(app, title.get(locale), body.get(locale));
     }
 }
 
