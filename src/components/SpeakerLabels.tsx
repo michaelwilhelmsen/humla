@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { User } from "lucide-react";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { extractSpeakerLabels } from "../lib/speakers";
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from "./ui/Menu";
 import { cn } from "../lib/cn";
@@ -115,6 +116,7 @@ function SpeakerChip({
   suggestions?: SpeakerSuggestionSource;
   inNoteLabels: string[];
 }) {
+  const { t } = useLingui();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(label);
   // The name is chosen but the scope isn't yet (#116 part 2). Holding it here
@@ -160,7 +162,9 @@ function SpeakerChip({
         {s.inNote && (
           // Picking this has a different consequence: it folds two pills into
           // one. Shown, not hidden — typing the name in full merges anyway.
-          <span className="ml-auto text-[11px] opacity-60">Merge</span>
+          <span className="ml-auto text-[11px] opacity-60">
+            <Trans>Merge</Trans>
+          </span>
         )}
       </>
     ),
@@ -184,7 +188,9 @@ function SpeakerChip({
             aria-hidden
           />
           <span>@{target}</span>
-          <span className="ml-auto text-[11px] opacity-60">Merge</span>
+          <span className="ml-auto text-[11px] opacity-60">
+            <Trans>Merge</Trans>
+          </span>
         </>
       ),
     });
@@ -222,6 +228,8 @@ function SpeakerChip({
     onRename(trimmed);
   }
 
+  const noteCount = otherNoteCount + 1;
+
   function cancelScope() {
     setPendingName(null);
     setDraft(label);
@@ -256,7 +264,7 @@ function SpeakerChip({
           </button>
         </MenuTrigger>
         <MenuContent
-          aria-label={`Rename ${label} to ${pendingName}`}
+          aria-label={t`Rename ${label} to ${pendingName}`}
           className="bg-[var(--color-surface)]"
         >
           <MenuLabel>
@@ -268,7 +276,7 @@ function SpeakerChip({
               onRename(pendingName);
             }}
           >
-            Rename here only
+            <Trans>Rename here only</Trans>
           </MenuItem>
           <MenuItem
             onSelect={() => {
@@ -278,7 +286,7 @@ function SpeakerChip({
           >
             {/* This note plus the others, because that is what the sweep
                 actually rewrites. */}
-            Rename in all {otherNoteCount + 1} notes
+            <Trans>Rename in all {noteCount} notes</Trans>
           </MenuItem>
         </MenuContent>
       </Menu>
@@ -305,9 +313,9 @@ function SpeakerChip({
             setDraft(label);
             setEditing(false);
           }}
-          aria-label={`Rename ${label}`}
+          aria-label={t`Rename ${label}`}
           autoFocus
-          listLabel="Speaker names"
+          listLabel={t`Speaker names`}
           size={Math.max(draft.length, 3)}
           className="bg-transparent cursor-text outline-none"
         />
@@ -319,7 +327,7 @@ function SpeakerChip({
     <button
       type="button"
       onClick={() => setEditing(true)}
-      title={otherLabels.length > 0 ? "Rename, or merge into another speaker" : "Rename"}
+      title={otherLabels.length > 0 ? t`Rename, or merge into another speaker` : t`Rename`}
       className={cn(nameClass, "cursor-pointer hover:bg-[var(--color-pill-hover)]")}
     >
       <SpeakerDot color={color} />

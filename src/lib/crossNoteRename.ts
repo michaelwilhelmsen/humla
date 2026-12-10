@@ -1,3 +1,4 @@
+import { plural, t } from "@lingui/core/macro";
 import { extractSpeakerLabels, renameSpeakerInTranscript } from "./speakers";
 import { ipc, type Note } from "./ipc";
 import { isPlaceholderLabel } from "./speakerSuggest";
@@ -163,10 +164,11 @@ async function settle(what: string, run: () => Promise<void>): Promise<void> {
 
 /** "Renamed in 12 notes", or the honest partial when some writes failed. */
 export function renameOutcomeMessage(outcome: CrossNoteRenameOutcome): string {
-  const { renamed, failed } = outcome;
-  const total = renamed.length + failed.length;
-  if (failed.length > 0) {
-    return `Renamed in ${renamed.length} of ${total} — ${failed.length} failed`;
+  const done = outcome.renamed.length;
+  const failed = outcome.failed.length;
+  const total = done + failed;
+  if (failed > 0) {
+    return t`Renamed in ${done} of ${total} — ${failed} failed`;
   }
-  return `Renamed in ${renamed.length} ${renamed.length === 1 ? "note" : "notes"}`;
+  return plural(done, { one: "Renamed in # note", other: "Renamed in # notes" });
 }

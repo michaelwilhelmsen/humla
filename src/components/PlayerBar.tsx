@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties, type RefObject } from "react";
 import { Pause, Play, RotateCcw, RotateCw } from "lucide-react";
+import { useLingui } from "@lingui/react/macro";
 import type { NoteSession } from "../lib/ipc";
 import { formatDuration } from "../lib/sessions";
 import { PlaybackVolume } from "./PlaybackVolume";
@@ -31,6 +32,7 @@ export function PlayerBar({
   activeSessionId: string | null;
   onSelectSession: (sessionId: string) => void;
 }) {
+  const { t } = useLingui();
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(0);
   const [paused, setPaused] = useState(true);
@@ -102,7 +104,7 @@ export function PlayerBar({
             e.preventDefault();
             skip(delta * ARROW_SECONDS);
           }}
-          aria-label="Position"
+          aria-label={t`Position`}
           aria-valuetext={formatDuration(position * 1000)}
           style={{ "--value": fraction } as CSSProperties}
           className="nd-scrub flex-1 min-w-0"
@@ -115,8 +117,8 @@ export function PlayerBar({
           <button
             type="button"
             onClick={() => skip(-SKIP_SECONDS)}
-            aria-label={`Back ${SKIP_SECONDS} seconds`}
-            title={`Back ${SKIP_SECONDS} seconds`}
+            aria-label={t`Back ${SKIP_SECONDS} seconds`}
+            title={t`Back ${SKIP_SECONDS} seconds`}
             className={iconButton}
           >
             <RotateCcw size={17} strokeWidth={1.6} />
@@ -124,7 +126,7 @@ export function PlayerBar({
           <button
             type="button"
             onClick={toggle}
-            aria-label={paused ? "Play" : "Pause"}
+            aria-label={paused ? t`Play` : t`Pause`}
             className="inline-flex items-center justify-center size-9 rounded-full bg-[var(--color-text)] text-[var(--color-canvas)] hover:opacity-90 transition-opacity"
           >
             {paused ? (
@@ -136,8 +138,8 @@ export function PlayerBar({
           <button
             type="button"
             onClick={() => skip(SKIP_SECONDS)}
-            aria-label={`Forward ${SKIP_SECONDS} seconds`}
-            title={`Forward ${SKIP_SECONDS} seconds`}
+            aria-label={t`Forward ${SKIP_SECONDS} seconds`}
+            title={t`Forward ${SKIP_SECONDS} seconds`}
             className={iconButton}
           >
             <RotateCw size={17} strokeWidth={1.6} />
@@ -147,8 +149,8 @@ export function PlayerBar({
           <button
             type="button"
             onClick={() => setRate(nextPlaybackRate)}
-            aria-label={`Speed ${rate}×`}
-            title="Playback speed"
+            aria-label={t`Speed ${rate}×`}
+            title={t`Playback speed`}
             className="h-7 min-w-9 px-1.5 rounded-full text-xs tabular-nums text-[var(--color-text)] hover:bg-[var(--color-pill-hover)] transition-colors"
           >
             {rate}×
@@ -170,12 +172,13 @@ export function RecordingSelect({
   activeSessionId: string | null;
   onSelect: (sessionId: string) => void;
 }) {
+  const { t } = useLingui();
   return (
     <Select
-      ariaLabel="Recording"
+      ariaLabel={t`Recording`}
       value={activeSessionId ?? sessions[0].id}
       onChange={onSelect}
-      options={sessions.map((s) => ({ value: s.id, label: `Recording ${s.index}` }))}
+      options={sessions.map(({ id, index }) => ({ value: id, label: t`Recording ${index}` }))}
       className="inline-flex items-center gap-1.5 max-w-full h-7 px-2.5 rounded-full text-xs border border-[var(--color-line-visible)] bg-[var(--color-surface)] hover:bg-[var(--color-pill-hover)] transition-colors"
     />
   );

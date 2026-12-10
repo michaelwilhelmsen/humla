@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 import { save } from "@tauri-apps/plugin-dialog";
+import { msg } from "@lingui/core/macro";
+import type { MessageDescriptor } from "@lingui/core";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { ipc, type AudioFormat, type Note, type TakeAudio } from "../lib/ipc";
 import { useRecordingStore } from "../lib/store";
 import { useNoteOrgPolicy } from "../lib/orgPolicy";
@@ -22,9 +25,9 @@ import { Btn } from "./settings/components/Btn";
 // teammate's take that never downloaded) and a file quietly missing two of
 // three takes reads as a bug. A list says which one is missing at a glance,
 // where a sentence had to be read and counted.
-const FORMATS: Record<AudioFormat, { label: string; filter: string }> = {
-  m4a: { label: "M4A", filter: "M4A audio" },
-  wav: { label: "WAV", filter: "WAV audio" },
+const FORMATS: Record<AudioFormat, { label: string; filter: MessageDescriptor }> = {
+  m4a: { label: "M4A", filter: msg`M4A audio` },
+  wav: { label: "WAV", filter: msg`WAV audio` },
 };
 
 function TakeRow({ label, value, missing, total }: {
@@ -33,6 +36,7 @@ function TakeRow({ label, value, missing, total }: {
   missing?: boolean;
   total?: boolean;
 }) {
+  const { t } = useLingui();
   return (
     <li
       className={
@@ -43,7 +47,7 @@ function TakeRow({ label, value, missing, total }: {
       <span className={missing ? "text-[var(--color-text-muted)]" : undefined}>{label}</span>
       <span
         className={"tabular-nums " + (missing ? "text-[var(--color-text-muted)]" : "")}
-        title={missing ? "Not stored on this Mac, so the file leaves it out" : undefined}
+        title={missing ? t`Not stored on this Mac, so the file leaves it out` : undefined}
       >
         {value}
       </span>
@@ -63,6 +67,7 @@ export function SaveAudioModal({
   /** The device's retention setting, for why a note has no audio. */
   keepAudio: boolean;
 }) {
+  const { t, i18n } = useLingui();
   const pushError = useRecordingStore((s) => s.pushError);
   const audioForbidden = useNoteOrgPolicy(note.workspace_id).policy.audio_forbidden;
   const [takes, setTakes] = useState<TakeAudio[] | null>(null);
@@ -75,7 +80,7 @@ export function SaveAudioModal({
     let cancelled = false;
     setTakes(null);
     ipc.noteAudioExportInfo(note.id).then(
-      (t) => !cancelled && setTakes(t),
+      (info) => !cancelled && setTakes(info),
       () => !cancelled && setTakes([]),
     );
     return () => {
@@ -83,16 +88,16 @@ export function SaveAudioModal({
     };
   }, [open, note.id]);
 
-  const saved = (takes ?? []).filter((t) => t.durationMs !== null);
+  const saved = (takes ?? []).filter((take) => take.durationMs !== null);
   const hasAudio = saved.length > 0;
-  const totalMs = saved.reduce((sum, t) => sum + (t.durationMs ?? 0), 0);
+  const totalMs = saved.reduce((sum, take) => sum + (take.durationMs ?? 0), 0);
 
   async function onSave() {
     setBusy(true);
     try {
       const path = await save({
         defaultPath: `${slug(note.title)}.${format}`,
-        filters: [{ name: FORMATS[format].filter, extensions: [format] }],
+        filters: [{ name: i18n._(FORMATS[format].filter), extensions: [format] }],
       });
       if (!path) return; // user cancelled the panel
       await ipc.exportNoteAudio(note.id, { path, format });
@@ -105,44 +110,50 @@ export function SaveAudioModal({
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Save audio" size="sm">
+    <Modal open={open} onClose={onClose} title={t`Save audio`} size="sm">
       {/* Nothing until the answer is in: the sheet moves focus to its first
           control on open, and a Close standing in for the row would keep it
           once Save… and the format appear. */}
       {takes && (
         <div className="flex flex-col gap-4">
           {takes.length === 0 ? (
-            <p className="text-sm">Nothing has been recorded on this note.</p>
+            <p className="text-sm">
+              <Trans>Nothing has been recorded on this note.</Trans>
+            </p>
           ) : (
-            <ul aria-label="Recordings" className="flex flex-col">
-              {takes.map((t) => (
+            <ul aria-label={t`Recordings`} className="flex flex-col">
+              {takes.map((take) => (
                 <TakeRow
-                  key={t.index}
-                  label={sessionTitle(t.index)}
-                  value={t.durationMs === null ? "Missing" : formatDurationWords(t.durationMs)}
-                  missing={t.durationMs === null}
+                  key={take.index}
+                  label={sessionTitle(take.index)}
+                  value={take.durationMs === null ? t`Missing` : formatDurationWords(take.durationMs)}
+                  missing={take.durationMs === null}
                 />
               ))}
               {/* What the one file will run to — only worth a row once there
                   is more than one take to add up. */}
               {hasAudio && takes.length > 1 && (
-                <TakeRow label="Total" value={formatDurationWords(totalMs)} total />
+                <TakeRow label={t`Total`} value={formatDurationWords(totalMs)} total />
               )}
             </ul>
           )}
 
           {takes.length > 0 && !hasAudio && !keepAudio && !audioForbidden && (
             <p className="text-xs text-[var(--color-text-muted)]">
-              Turn on Keep recorded audio in Settings → Recording to keep the audio of your next
-              recording.
+              <Trans>
+                Turn on Keep recorded audio in Settings → Recording to keep the audio of your next
+                recording.
+              </Trans>
             </p>
           )}
 
           {hasAudio && (
             <div className="flex items-center justify-between gap-4">
-              <span className="text-sm">Format</span>
+              <span className="text-sm">
+                <Trans>Format</Trans>
+              </span>
               <Segmented<AudioFormat>
-                label="Audio format"
+                label={t`Audio format`}
                 value={format}
                 onChange={setFormat}
                 options={(Object.keys(FORMATS) as AudioFormat[]).map((value) => ({
@@ -154,10 +165,10 @@ export function SaveAudioModal({
           )}
 
           <div className="flex justify-end gap-2 pt-1">
-            <Btn onClick={onClose}>{hasAudio ? "Cancel" : "Close"}</Btn>
+            <Btn onClick={onClose}>{hasAudio ? t`Cancel` : t`Close`}</Btn>
             {hasAudio && (
               <Btn onClick={onSave} disabled={busy}>
-                {busy ? "Saving…" : "Save…"}
+                {busy ? t`Saving…` : t`Save…`}
               </Btn>
             )}
           </div>

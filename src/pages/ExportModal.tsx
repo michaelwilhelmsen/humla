@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { save } from "@tauri-apps/plugin-dialog";
 import { X } from "lucide-react";
+import { msg } from "@lingui/core/macro";
+import type { MessageDescriptor } from "@lingui/core";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { ipc, type ExportFormat, type Note } from "../lib/ipc";
 import { hasParagraphs, parseTranscriptView, type TranscriptView } from "../lib/cleanView";
 import { useLiveSetting } from "../lib/settingsBus";
@@ -18,10 +21,13 @@ import { Btn } from "./settings/components/Btn";
 
 // Slugify a note title into a filename stem. Unicode-letter/number aware so
 // non-ASCII titles still produce a readable name; empty → "note".
-const FORMATS: Record<ExportFormat, { label: string; filter: string; extensions: string[] }> = {
-  markdown: { label: "Markdown", filter: "Markdown", extensions: ["md", "markdown"] },
-  txt: { label: "Plain text", filter: "Plain text", extensions: ["txt"] },
-  pdf: { label: "PDF", filter: "PDF document", extensions: ["pdf"] },
+const FORMATS: Record<
+  ExportFormat,
+  { label: MessageDescriptor; filter: MessageDescriptor; extensions: string[] }
+> = {
+  markdown: { label: msg`Markdown`, filter: msg`Markdown`, extensions: ["md", "markdown"] },
+  txt: { label: msg`Plain text`, filter: msg`Plain text`, extensions: ["txt"] },
+  pdf: { label: msg`PDF`, filter: msg`PDF document`, extensions: ["pdf"] },
 };
 
 export function slug(title: string): string {
@@ -88,6 +94,7 @@ function Check({
 const HINT_KEY = "humla.teamHint.exportDismissed";
 
 function TeamHint({ onLeave, onCreateTeam }: { onLeave: () => void; onCreateTeam: () => void }) {
+  const { t } = useLingui();
   const inWorkspace = useCloudStore((s) => s.status.current_workspace !== null);
   const [dismissed, setDismissed] = useState(() => localStorage.getItem(HINT_KEY) === "1");
 
@@ -98,8 +105,9 @@ function TeamHint({ onLeave, onCreateTeam }: { onLeave: () => void; onCreateTeam
       {/* Not `nd-meta`: that class is a nowrap meta-bar pill, and this is a
           sentence that has to wrap once the window is narrow. */}
       <p className="flex-1 text-xs leading-relaxed text-[var(--color-text-muted)]">
-        Exporting to share it? A team workspace syncs notes to teammates
-        automatically.{" "}
+        <Trans>
+          Exporting to share it? A team workspace syncs notes to teammates automatically.
+        </Trans>{" "}
         <button
           onClick={() => {
             // Closing first, and the sheet belongs to the PARENT: this modal is
@@ -109,7 +117,7 @@ function TeamHint({ onLeave, onCreateTeam }: { onLeave: () => void; onCreateTeam
           }}
           className="underline text-[var(--color-accent-text)] hover:no-underline"
         >
-          Create one
+          <Trans>Create one</Trans>
         </button>
       </p>
       <button
@@ -117,8 +125,8 @@ function TeamHint({ onLeave, onCreateTeam }: { onLeave: () => void; onCreateTeam
           localStorage.setItem(HINT_KEY, "1");
           setDismissed(true);
         }}
-        title="Don't show this again"
-        aria-label="Dismiss team workspace hint"
+        title={t`Don't show this again`}
+        aria-label={t`Dismiss team workspace hint`}
         className="shrink-0 text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
       >
         <X size={13} strokeWidth={1.5} />
@@ -145,7 +153,9 @@ export function ExportModal({
    *  sheet has to live in the parent — see TeamHint. */
   onCreateTeam: () => void;
 }) {
+  const { t, i18n } = useLingui();
   const pushError = useRecordingStore((s) => s.pushError);
+  const empty = t({ message: "empty", comment: "Export: this part of the note has no content" });
 
   const hasSummary = note.summary.trim() !== "";
   const hasTranscript = note.transcript.trim() !== "";
@@ -189,7 +199,7 @@ export function ExportModal({
       const { filter, extensions } = FORMATS[format];
       const path = await save({
         defaultPath: `${slug(note.title)}.${extensions[0]}`,
-        filters: [{ name: filter, extensions }],
+        filters: [{ name: i18n._(filter), extensions }],
       });
       if (!path) return; // user cancelled the panel
       await flushEdits();
@@ -211,75 +221,85 @@ export function ExportModal({
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Export note">
+    <Modal open={open} onClose={onClose} title={t`Export note`}>
       <div className="flex flex-col gap-5">
         <div className="flex flex-col gap-1">
-          <div className="nd-label">Include</div>
+          <div className="nd-label">
+            <Trans>Include</Trans>
+          </div>
           <Check
             checked={includeSummary && hasSummary}
             disabled={!hasSummary}
             onChange={setIncludeSummary}
-            label="Summary"
-            hint={hasSummary ? undefined : "empty"}
+            label={t`Summary`}
+            hint={hasSummary ? undefined : empty}
           />
           <Check
             checked={includeTranscript && hasTranscript}
             disabled={!hasTranscript}
             onChange={setIncludeTranscript}
-            label="Transcript"
-            hint={hasTranscript ? undefined : "empty"}
+            label={t`Transcript`}
+            hint={hasTranscript ? undefined : empty}
           />
           <Check
             checked={includeNotes && hasNotes}
             disabled={!hasNotes}
             onChange={setIncludeNotes}
-            label="Notes"
-            hint={hasNotes ? undefined : "empty"}
+            label={t`Notes`}
+            hint={hasNotes ? undefined : empty}
           />
         </div>
 
         {hasClean && (
           <div className="flex items-center justify-between gap-4">
-            <span className="text-sm">Transcript</span>
+            <span className="text-sm">
+              <Trans>Transcript</Trans>
+            </span>
             <Segmented<TranscriptView>
-              label="Transcript version"
+              label={t`Transcript version`}
               value={transcriptVersion}
               onChange={setVersion}
               options={[
-                { value: "clean", label: "Clean" },
-                { value: "verbatim", label: "Verbatim" },
+                { value: "clean", label: t({ message: "Clean", comment: "Transcript version: cleaned up" }) },
+                { value: "verbatim", label: t({ message: "Verbatim", comment: "Transcript version: word for word" }) },
               ]}
             />
           </div>
         )}
 
         <div className="flex items-center justify-between gap-4">
-          <span className="text-sm">Speaker labels in transcript</span>
+          <span className="text-sm">
+            <Trans>Speaker labels in transcript</Trans>
+          </span>
           <Toggle
             checked={includeSpeakerLabels}
             onChange={setIncludeSpeakerLabels}
             disabled={!(includeTranscript && hasTranscript)}
-            label="Include speaker labels in transcript"
+            label={t`Include speaker labels in transcript`}
           />
         </div>
 
         <div className="flex items-center justify-between gap-4">
-          <span className="text-sm">Format</span>
+          <span className="text-sm">
+            <Trans>Format</Trans>
+          </span>
           <Segmented<ExportFormat>
-            label="Export format"
+            label={t`Export format`}
             value={format}
             onChange={setFormat}
             options={(Object.keys(FORMATS) as ExportFormat[]).map((value) => ({
               value,
-              label: FORMATS[value].label,
+              label: i18n._(FORMATS[value].label),
             }))}
           />
         </div>
 
         <div className="flex justify-end gap-2 pt-1">
-          <Btn onClick={onClose}>Cancel</Btn>
+          <Btn onClick={onClose}>
+            <Trans>Cancel</Trans>
+          </Btn>
           <Btn onClick={onExport} disabled={nothingSelected || busy}>
-            {busy ? "Exporting…" : "Export…"}
+            {busy ? t`Exporting…` : t`Export…`}
           </Btn>
         </div>
 

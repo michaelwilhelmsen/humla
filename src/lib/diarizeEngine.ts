@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { ipc, type DiarizeDownloadProgress, type DiarizeEngine } from "./ipc";
 
 export const DIARIZE_ENGINES: DiarizeEngine[] = ["nemotron3", "community1"];
@@ -51,14 +52,15 @@ export function downloadProgress(
 ): { label: string; value: number | null } {
   switch (phase) {
     case "warming":
-      return { label: "Preparing for the Neural Engine… This takes about two minutes, once.", value: null };
+      return { label: t`Preparing for the Neural Engine… This takes about two minutes, once.`, value: null };
     case "compiling":
-      return { label: "Compiling for the Neural Engine…", value: null };
+      return { label: t`Compiling for the Neural Engine…`, value: null };
     case "listing":
-      return { label: "Listing files…", value: null };
+      return { label: t`Listing files…`, value: null };
     default: {
       const value = Math.min(1, Math.max(0, fraction));
-      return { label: `Downloading… ${Math.round(value * 100)}%`, value };
+      const percent = Math.round(value * 100);
+      return { label: t`Downloading… ${percent}%`, value };
     }
   }
 }

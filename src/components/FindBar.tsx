@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronUp, Search, X } from "lucide-react";
+import { useLingui } from "@lingui/react/macro";
 import { searchTerms, type SnippetField } from "../lib/noteSearch";
 import {
   clearMatches,
@@ -49,6 +50,7 @@ export function FindBar({
   onShowRoot: (root: SnippetField) => void;
   onRow: (row: number | null) => void;
 }) {
+  const { t } = useLingui();
   const barRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const hits = useRef<FindHit[]>([]);
@@ -160,10 +162,11 @@ export function FindBar({
       e.preventDefault();
       step(e.shiftKey ? -1 : 1);
     } else if (e.key === "Escape" && !e.defaultPrevented) {
-      const t = e.target as HTMLElement | null;
-      const inBar = !!t && !!barRef.current?.contains(t);
+      const target = e.target as HTMLElement | null;
+      const inBar = !!target && !!barRef.current?.contains(target);
       const editing =
-        !!t && (t.isContentEditable || t.tagName === "INPUT" || t.tagName === "TEXTAREA");
+        !!target &&
+        (target.isContentEditable || target.tagName === "INPUT" || target.tagName === "TEXTAREA");
       if (inBar || !editing) {
         e.preventDefault();
         onClose();
@@ -176,14 +179,15 @@ export function FindBar({
     return () => window.removeEventListener("keydown", listener);
   }, []);
 
-  const status =
-    terms.length === 0 ? "" : view.total === 0 ? "No matches" : `${view.index + 1} of ${view.total}`;
+  const position = view.index + 1;
+  const total = view.total;
+  const status = terms.length === 0 ? "" : total === 0 ? t`No matches` : t`${position} of ${total}`;
 
   return (
     <div
       ref={barRef}
       role="search"
-      aria-label="Find in note"
+      aria-label={t`Find in note`}
       className="no-drag flex items-center gap-1 pl-3 pr-1 py-1 rounded-full bg-[var(--color-surface-raised)] border border-[var(--color-line-visible)]"
     >
       <Search size={14} strokeWidth={1.6} className="shrink-0 text-[var(--color-text-muted)]" />
@@ -201,8 +205,8 @@ export function FindBar({
             step(e.shiftKey ? -1 : 1);
           }
         }}
-        placeholder="Find in note"
-        aria-label="Find in note"
+        placeholder={t`Find in note`}
+        aria-label={t`Find in note`}
         spellCheck={false}
         className="nd-bare w-40 bg-transparent text-[13px] text-[var(--color-text)] outline-none"
       />
@@ -216,8 +220,8 @@ export function FindBar({
         type="button"
         onClick={() => step(-1)}
         disabled={view.total === 0}
-        title="Previous match (⇧⌘G)"
-        aria-label="Previous match"
+        title={t`Previous match (⇧⌘G)`}
+        aria-label={t`Previous match`}
         className="nd-btn-icon nd-btn-icon-sm"
       >
         <ChevronUp size={15} strokeWidth={1.7} />
@@ -226,8 +230,8 @@ export function FindBar({
         type="button"
         onClick={() => step(1)}
         disabled={view.total === 0}
-        title="Next match (⌘G)"
-        aria-label="Next match"
+        title={t`Next match (⌘G)`}
+        aria-label={t`Next match`}
         className="nd-btn-icon nd-btn-icon-sm"
       >
         <ChevronDown size={15} strokeWidth={1.7} />
@@ -235,8 +239,8 @@ export function FindBar({
       <button
         type="button"
         onClick={onClose}
-        title="Close (Esc)"
-        aria-label="Close find"
+        title={t`Close (Esc)`}
+        aria-label={t`Close find`}
         className="nd-btn-icon nd-btn-icon-sm"
       >
         <X size={15} strokeWidth={1.7} />

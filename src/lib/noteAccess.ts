@@ -1,3 +1,4 @@
+import { plural, t } from "@lingui/core/macro";
 import type { CloudMember } from "./cloud";
 
 // Who can read a note inside its workspace (#191, #232): everyone, or its author
@@ -8,10 +9,10 @@ export type NoteAccess = { private: boolean; shared_with: string[] };
 
 /** A member's first name, for a chip that has room for two. */
 export function firstName(member: Pick<CloudMember, "name" | "email"> | undefined): string {
-  if (!member) return "Someone";
+  if (!member) return t`Someone`;
   const name = member.name.trim();
   if (name) return name.split(/\s+/)[0];
-  return member.email.split("@")[0] || "Someone";
+  return member.email.split("@")[0] || t`Someone`;
 }
 
 /**
@@ -26,11 +27,15 @@ export function accessLabel(
   members: Record<string, CloudMember>,
   workspaceName: string | undefined,
 ): string {
-  if (!access.private) return workspaceName ?? "Workspace";
+  if (!access.private) return workspaceName ?? t`Workspace`;
   const people = [owner, ...access.shared_with.filter((id) => id !== owner)].filter(Boolean);
-  if (people.length <= 1) return !owner || owner === me ? "Only you" : firstName(members[owner]);
-  if (people.length === 2) return people.map((id) => firstName(members[id])).join(", ");
-  return `${people.length} people`;
+  if (people.length <= 1) return !owner || owner === me ? t`Only you` : firstName(members[owner]);
+  if (people.length === 2) {
+    const first = firstName(members[people[0]]);
+    const second = firstName(members[people[1]]);
+    return t`${first}, ${second}`;
+  }
+  return plural(people.length, { one: "# person", other: "# people" });
 }
 
 /**
