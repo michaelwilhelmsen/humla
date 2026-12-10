@@ -2,27 +2,30 @@
 // wordmark, one value-prop line, three quiet feature glyphs, the privacy line
 // that earns the next step's permission prompts, and a single CTA.
 import { Mic, FileText, Sparkles, ShieldCheck } from "lucide-react";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import type { StepContext } from "../types";
 
 const FEATURES = [
   {
     icon: Mic,
-    title: "Record",
-    body: "Mic + meeting audio, captured together.",
+    title: msg({ message: "Record", comment: "Feature heading: Humla records audio" }),
+    body: msg`Mic + meeting audio, captured together.`,
   },
   {
     icon: FileText,
-    title: "Transcribe",
-    body: "On your Mac, or via an API.",
+    title: msg({ message: "Transcribe", comment: "Feature heading: Humla transcribes audio" }),
+    body: msg`On your Mac, or via an API.`,
   },
   {
     icon: Sparkles,
-    title: "Summarize",
-    body: "Your notes + the transcript, fused.",
+    title: msg({ message: "Summarize", comment: "Feature heading: Humla summarizes a meeting" }),
+    body: msg`Your notes + the transcript, fused.`,
   },
 ];
 
 export function WelcomeStep({ ctx }: { ctx: StepContext }) {
+  const { i18n } = useLingui();
   return (
     <div className="w-full max-w-xl flex flex-col items-center text-center">
       {/* Wordmark */}
@@ -31,8 +34,10 @@ export function WelcomeStep({ ctx }: { ctx: StepContext }) {
       </div>
       {/* Value prop */}
       <p className="mt-3 text-[16px] leading-relaxed text-[var(--color-text-muted)] max-w-md">
-        Meeting notes that write themselves — you take notes, Humla records,
-        transcribes, and summarizes alongside you.
+        <Trans>
+          Meeting notes that write themselves — you take notes, Humla records,
+          transcribes, and summarizes alongside you.
+        </Trans>
       </p>
 
       {/* Three feature glyphs */}
@@ -41,17 +46,17 @@ export function WelcomeStep({ ctx }: { ctx: StepContext }) {
           const Icon = f.icon;
           return (
             <div
-              key={f.title}
+              key={f.title.id}
               className="flex flex-col items-center text-center gap-2 rounded-[var(--radius)] border border-[var(--color-line)] bg-[var(--color-surface)] px-4 py-5"
             >
               <div className="text-[var(--color-accent-text)]">
                 <Icon size={22} strokeWidth={1.7} />
               </div>
               <div className="text-sm font-semibold text-[var(--color-text)]">
-                {f.title}
+                {i18n._(f.title)}
               </div>
               <div className="text-xs leading-snug text-[var(--color-text-muted)]">
-                {f.body}
+                {i18n._(f.body)}
               </div>
             </div>
           );
@@ -66,15 +71,17 @@ export function WelcomeStep({ ctx }: { ctx: StepContext }) {
           className="mt-0.5 shrink-0 text-[var(--color-success)]"
         />
         <span>
-          Private by default — your notes and audio stay on your Mac unless you
-          choose otherwise.
+          <Trans>
+            Private by default — your notes and audio stay on your Mac unless you
+            choose otherwise.
+          </Trans>
         </span>
       </div>
 
       {/* Single CTA */}
       <div className="mt-9">
         <button type="button" className="nd-btn nd-btn-primary" onClick={ctx.goNext}>
-          Get started
+          <Trans>Get started</Trans>
         </button>
       </div>
     </div>

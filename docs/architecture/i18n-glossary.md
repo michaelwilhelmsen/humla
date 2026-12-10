@@ -1,0 +1,68 @@
+# Interface glossary
+
+Use the same word for the same thing everywhere. A term not listed here gets added here before it is used a second way.
+
+| English | Norsk bokmål | 简体中文 |
+|---|---|---|
+| note | notat | 笔记 |
+| notes (the library) | notater | 笔记 |
+| meeting | møte | 会议 |
+| recording (the act / the audio) | opptak | 录音 |
+| take (one recording in a note) | opptak | 录音片段 |
+| record / start recording | ta opp / start opptak | 录音 / 开始录音 |
+| pause / resume | pause / fortsett | 暂停 / 继续 |
+| transcript | transkripsjon | 转录 |
+| transcribe | transkribere | 转录 |
+| summary / summarize | sammendrag / oppsummere | 摘要 / 生成摘要 |
+| template | mal | 模板 |
+| speaker | taler | 说话人 |
+| You (the mic speaker) | Du | 你 |
+| Clean (transcript view) | Renskrevet | 整理版 |
+| Verbatim | Ordrett | 逐字稿 |
+| diarization / who spoke | taleridentifisering | 说话人识别 |
+| folder | mappe | 文件夹 |
+| Trash | papirkurv | 废纸篓 |
+| workspace | arbeidsområde | 工作区 |
+| Personal (workspace) | Personlig | 个人 |
+| organisation | organisasjon | 组织 |
+| department | avdeling | 部门 |
+| member | medlem | 成员 |
+| client (customer) | kunde | 客户 |
+| private (note) | privat | 私密 |
+| settings | innstillinger | 设置 |
+| provider | leverandør | 服务提供商 |
+| model | modell | 模型 |
+| on-device | på enheten | 本机 |
+| API key | API-nøkkel | API 密钥 |
+| custom endpoint | eget endepunkt | 自定义端点 |
+| vocabulary | ordliste | 词汇表 |
+| language | språk | 语言 |
+| Auto-detect | Oppdag automatisk | 自动检测 |
+| export | eksporter | 导出 |
+| import | importer | 导入 |
+| webhook | webhook | Webhook |
+| sign in / sign out | logg inn / logg ut | 登录 / 退出登录 |
+| two-factor authentication | tofaktorautentisering | 双重验证 |
+| recovery code | gjenopprettingskode | 恢复代码 |
+| retention | lagringstid | 保留期限 |
+| sync | synkronisering | 同步 |
+| chat | chat | 聊天 |
+| Match macOS | Følg macOS | 跟随 macOS |
+| menu bar | menylinjen | 菜单栏 |
+| microphone / system audio | mikrofon / systemlyd | 麦克风 / 系统音频 |
+| permission | tillatelse | 权限 |
+
+## Style
+
+- **Bokmål:**
+  - Use moderate, everyday Bokmål, and address the user as "du".
+  - Write button labels in the imperative ("Lagre", "Avbryt").
+  - Use sentence case.
+  - Write « » around quoted titles.
+  - Avoid anglicisms where a common Norwegian word exists, but keep established terms like "chat" and "webhook".
+- **简体中文:**
+  - Use neutral, concise mainland usage and address the user as "你".
+  - Use full-width punctuation, “ ” for quotes, and no spaces between Chinese and digits unless the source has them.
+  - Leave Latin product names untranslated, with a space between them and Chinese text (`打开 Humla`).
+- **Both:**
+  - Keep placeholders (`{name}`, `#`), markup tags (`<0>…</0>`), keyboard shortcuts and product names exactly as they are.

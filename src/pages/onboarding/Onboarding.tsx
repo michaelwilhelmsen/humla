@@ -15,6 +15,7 @@
 // later packages replace one file each under `steps/` with zero shell edits.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { ipc } from "../../lib/ipc";
 import { TelemetryNotice } from "./TelemetryNotice";
 import {
@@ -76,6 +77,7 @@ export function Onboarding({
   // shell resumes from the persisted `onboarding_step` cursor.
   startAt?: StepId;
 }) {
+  const { t } = useLingui();
   // `null` = still resolving the resume cursor; render nothing to avoid a
   // flash of the wrong step.
   const [current, setCurrent] = useState<StepId | null>(startAt ?? null);
@@ -202,7 +204,7 @@ export function Onboarding({
         aria-valuenow={Math.round(fraction * 100)}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-label="Setup progress"
+        aria-label={t`Setup progress`}
       >
         <div
           className="h-full bg-[var(--color-accent)] transition-[width] duration-500 ease-out"
@@ -217,7 +219,7 @@ export function Onboarding({
         onClick={() => complete({ skipped: true })}
         className="no-drag absolute top-4 right-5 z-30 inline-flex items-center gap-1.5 text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
       >
-        Skip setup
+        <Trans>Skip setup</Trans>
         <X size={13} strokeWidth={2} />
       </button>
 
@@ -240,7 +242,7 @@ export function Onboarding({
             onClick={goBack}
             className="no-drag text-sm text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
           >
-            Back
+            <Trans>Back</Trans>
           </button>
         )}
       </div>

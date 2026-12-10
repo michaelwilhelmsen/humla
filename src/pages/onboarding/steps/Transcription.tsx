@@ -52,6 +52,9 @@ import { downloadDiarizeModels } from "../../../lib/diarizeEngine";
 import { TRANSCRIBE_KEY_PROVIDERS } from "../../../lib/providers";
 import { useDownloadStore } from "../../../lib/store";
 import { useProviderKey } from "../../../components/provider/useProviderKey";
+import { t } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { intlLocale } from "../../../lib/locale";
 import type { StepContext } from "../types";
 import { StepShell } from "../StepShell";
 import { Select } from "../../../components/ui/Select";
@@ -88,16 +91,23 @@ function cloudConfig(provider: CloudTranscribeProvider): ProviderConfig {
 
 // Per-provider copy for the picker; the list itself comes from the registry,
 // so a new Keychain provider is a compile error here until it has a row.
-const CLOUD_COPY: Record<CloudTranscribeProvider, { label: string; placeholder: string }> = {
-  openai: { label: "OpenAI", placeholder: "sk-…" },
-  deepgram: { label: "Deepgram", placeholder: "Deepgram API key" },
-  groq: { label: "Groq (Whisper Large v3 Turbo)", placeholder: "gsk_…" },
+const CLOUD_LABEL: Record<CloudTranscribeProvider, string> = {
+  openai: "OpenAI",
+  deepgram: "Deepgram",
+  groq: "Groq (Whisper Large v3 Turbo)",
 };
 
-const CLOUD_PROVIDERS = TRANSCRIBE_KEY_PROVIDERS.map((value) => ({ value, label: CLOUD_COPY[value].label }));
+const CLOUD_PROVIDERS = TRANSCRIBE_KEY_PROVIDERS.map((value) => ({ value, label: CLOUD_LABEL[value] }));
 
 function keyPlaceholder(p: CloudTranscribeProvider): string {
-  return CLOUD_COPY[p].placeholder;
+  switch (p) {
+    case "openai":
+      return "sk-…";
+    case "deepgram":
+      return t`Deepgram API key`;
+    case "groq":
+      return "gsk_…";
+  }
 }
 
 type Selection = "local" | "cloud" | null;
@@ -115,6 +125,7 @@ async function writeDefaultProvider(next: ProviderConfig) {
 }
 
 export function TranscriptionStep({ ctx }: { ctx: StepContext }) {
+  const { t } = useLingui();
   const [language, setLanguage] = useState<string | null>(null);
   // Whether `language` reflects a successful read. Only then may the reconcile
   // effect rewrite a stored config on its own initiative.
@@ -402,11 +413,16 @@ export function TranscriptionStep({ ctx }: { ctx: StepContext }) {
   // on fresh installs.
   const loading = arch === null || models === null;
 
+  const size = chosenModel ? formatSize(chosenModel.sizeBytesHint) : "";
+  const received = mine ? formatSize(mine.received) : "";
+  const total = mine?.total ? formatSize(mine.total) : "";
+  const providerName = CLOUD_LABEL[cloudProvider];
+
   return (
     <StepShell
       icon={<HardDriveDownload size={26} strokeWidth={1.6} />}
-      title="How should Humla transcribe?"
-      subtitle="Run it privately on your Mac, or use a cloud API."
+      title={t`How should Humla transcribe?`}
+      subtitle={t`Run it privately on your Mac, or use a cloud API.`}
     >
       <div className="w-full max-w-md flex flex-col gap-3 text-left">
         {/* Card A — On-device */}
@@ -431,7 +447,7 @@ export function TranscriptionStep({ ctx }: { ctx: StepContext }) {
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-sm font-semibold text-[var(--color-text)]">
-                  On-device
+                  <Trans>On-device</Trans>
                 </span>
                 {!isIntel && <RecommendedBadge />}
                 {selection === "local" && (
@@ -439,20 +455,18 @@ export function TranscriptionStep({ ctx }: { ctx: StepContext }) {
                 )}
               </div>
               <p className="mt-1 text-xs leading-relaxed text-[var(--color-text-muted)]">
-                Private, free, works offline. Downloads a{" "}
                 {chosenModel
-                  ? `~${formatSize(chosenModel.sizeBytesHint)}`
-                  : "one-time"}{" "}
-                model.
+                  ? t`Private, free, works offline. Downloads a ~${size} model.`
+                  : t`Private, free, works offline. Downloads a one-time model.`}
               </p>
               {isNorwegian && (
                 <p className="mt-1 text-xs leading-relaxed text-[var(--color-text-muted)]">
-                  Norwegian model — trained by the National Library of Norway.
+                  <Trans>Norwegian model — trained by the National Library of Norway.</Trans>
                 </p>
               )}
               {isIntel && (
                 <p className="mt-1 text-xs leading-relaxed text-[var(--color-warning-text)]">
-                  On-device transcription is slow on Intel Macs.
+                  <Trans>On-device transcription is slow on Intel Macs.</Trans>
                 </p>
               )}
 
@@ -461,8 +475,10 @@ export function TranscriptionStep({ ctx }: { ctx: StepContext }) {
                   model the stored config doesn't route to — #148 all over. */}
               {selection === "local" && configError !== null && (
                 <p className="mt-3 text-xs text-[var(--color-danger)] break-all">
-                  Couldn't save this choice: {configError}. Select the card again
-                  to retry, or set the model in Settings → Transcription.
+                  <Trans>
+                    Couldn't save this choice: {configError}. Select the card again
+                    to retry, or set the model in Settings → Transcription.
+                  </Trans>
                 </p>
               )}
 
@@ -471,23 +487,21 @@ export function TranscriptionStep({ ctx }: { ctx: StepContext }) {
                 <div className="mt-3">
                   {myError && !downloadDone ? (
                     <p className="text-xs text-[var(--color-danger)] break-all">
-                      Download failed: {myError}
+                      <Trans>Download failed: {myError}</Trans>
                     </p>
                   ) : downloadDone ? (
                     <p className="text-xs text-[var(--color-success)] flex items-center gap-1.5">
                       <Check size={13} strokeWidth={2.5} />
-                      Model ready
+                      <Trans>Model ready</Trans>
                     </p>
                   ) : (
                     <>
                       <div className="text-xs text-[var(--color-text-muted)] mb-1">
-                        Downloading
                         {mine?.total
-                          ? ` ${formatSize(mine.received)} / ${formatSize(mine.total)}`
+                          ? t`Downloading ${received} / ${total}… you can continue while it finishes.`
                           : mine
-                          ? ` ${formatSize(mine.received)}`
-                          : ""}
-                        … you can continue while it finishes.
+                            ? t`Downloading ${received}… you can continue while it finishes.`
+                            : t`Downloading… you can continue while it finishes.`}
                       </div>
                       <div className="h-1 rounded bg-[var(--color-pill-hover)] overflow-hidden">
                         <div
@@ -531,7 +545,7 @@ export function TranscriptionStep({ ctx }: { ctx: StepContext }) {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-sm font-semibold text-[var(--color-text)]">
-                    Cloud API
+                    <Trans>Cloud API</Trans>
                   </span>
                   {isIntel && <RecommendedBadge />}
                   {selection === "cloud" && key.result?.ok === true && (
@@ -543,7 +557,7 @@ export function TranscriptionStep({ ctx }: { ctx: StepContext }) {
                   )}
                 </div>
                 <p className="mt-1 text-xs leading-relaxed text-[var(--color-text-muted)]">
-                  Faster setup, no download. Needs an API key.
+                  <Trans>Faster setup, no download. Needs an API key.</Trans>
                 </p>
               </div>
             </div>
@@ -553,7 +567,7 @@ export function TranscriptionStep({ ctx }: { ctx: StepContext }) {
           {selection === "cloud" && (
             <div className="mt-4 flex flex-col gap-3">
               <Select
-                ariaLabel="Provider"
+                ariaLabel={t`Provider`}
                 value={cloudProvider}
                 onChange={(v) => changeCloudProvider(v as CloudTranscribeProvider)}
                 options={CLOUD_PROVIDERS.map((p) => ({ value: p.value, label: p.label }))}
@@ -565,7 +579,7 @@ export function TranscriptionStep({ ctx }: { ctx: StepContext }) {
                   type="password"
                   value={key.draft}
                   onChange={(e) => key.setDraft(e.target.value)}
-                  placeholder={key.hasKey ? "•••••••• stored" : keyPlaceholder(cloudProvider)}
+                  placeholder={key.hasKey ? t`•••••••• stored` : keyPlaceholder(cloudProvider)}
                   className="flex-1 min-w-0 px-3 py-2 rounded-md text-sm bg-[var(--color-input-bg)] border border-[var(--color-line)] focus:border-[var(--color-text-muted)]"
                 />
                 <button
@@ -574,7 +588,7 @@ export function TranscriptionStep({ ctx }: { ctx: StepContext }) {
                   disabled={!key.draft.trim()}
                   className="nd-btn"
                 >
-                  Save
+                  <Trans>Save</Trans>
                 </button>
                 <button
                   type="button"
@@ -582,14 +596,14 @@ export function TranscriptionStep({ ctx }: { ctx: StepContext }) {
                   disabled={!key.hasKey || key.testing}
                   className="nd-btn nd-btn-primary"
                 >
-                  {key.testing ? "Testing…" : "Test"}
+                  {key.testing ? t`Testing…` : t({ message: "Test", comment: "Button: tests the API key" })}
                 </button>
               </div>
 
               {key.result?.ok === true && (
                 <p className="text-xs text-[var(--color-success)] flex items-center gap-1.5">
                   <Check size={13} strokeWidth={2.5} />
-                  Connected — {CLOUD_PROVIDERS.find((p) => p.value === cloudProvider)?.label}
+                  {t`Connected — ${providerName}`}
                 </p>
               )}
               {key.result?.ok === false && (
@@ -610,7 +624,7 @@ export function TranscriptionStep({ ctx }: { ctx: StepContext }) {
           disabled={!canContinue}
           onClick={proceed}
         >
-          Continue
+          <Trans>Continue</Trans>
         </button>
 
         <button
@@ -618,7 +632,7 @@ export function TranscriptionStep({ ctx }: { ctx: StepContext }) {
           onClick={proceed}
           className="text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
         >
-          Skip for now
+          <Trans>Skip for now</Trans>
         </button>
       </div>
     </StepShell>
@@ -635,7 +649,7 @@ function RecommendedBadge() {
       }}
     >
       <Zap size={10} strokeWidth={2.5} />
-      Recommended
+      <Trans>Recommended</Trans>
     </span>
   );
 }
@@ -643,8 +657,10 @@ function RecommendedBadge() {
 // Compact human-readable bytes (e.g. "602 MB", "1.16 GB"). Local to this
 // step so onboarding doesn't reach into the Settings page internals.
 function formatSize(bytes: number): string {
-  if (bytes >= 1_000_000_000) return `${(bytes / 1_000_000_000).toFixed(2)} GB`;
-  if (bytes >= 1_000_000) return `${Math.round(bytes / 1_000_000)} MB`;
-  if (bytes >= 1_000) return `${Math.round(bytes / 1_000)} KB`;
+  const n = (v: number, digits = 0) =>
+    v.toLocaleString(intlLocale(), { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  if (bytes >= 1_000_000_000) return `${n(bytes / 1_000_000_000, 2)} GB`;
+  if (bytes >= 1_000_000) return `${n(Math.round(bytes / 1_000_000))} MB`;
+  if (bytes >= 1_000) return `${n(Math.round(bytes / 1_000))} KB`;
   return `${bytes} B`;
 }
