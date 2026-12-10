@@ -10,762 +10,762 @@ msgstr ""
 #. Markdown example for a bullet list
 #: src/lib/slash.tsx
 msgid "- item"
-msgstr ""
+msgstr "- punkt"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "— pick a model —"
-msgstr ""
+msgstr "– velg en modell –"
 
 #: src/components/provider/ModelDownloadCard.tsx
 msgid "· active"
-msgstr ""
+msgstr "· aktiv"
 
 #: src/components/ChatPanel.tsx
 msgid "· may omit part of this note"
-msgstr ""
+msgstr "· kan utelate deler av dette notatet"
 
 #: src/components/provider/useChatReadiness.ts
 msgid "“{model}” is an embedding model — pick a chat model above."
-msgstr ""
+msgstr "«{model}» er en embedding-modell – velg en chatmodell ovenfor."
 
 #: src/components/provider/useChatReadiness.ts
 msgid "“{model}” is an embedding model — pick a chat model in Settings → Chat."
-msgstr ""
+msgstr "«{model}» er en embedding-modell – velg en chatmodell i Innstillinger → Chat."
 
 #: src/components/provider/useChatReadiness.ts
 msgid "“{model}” isn't installed on the server — run ollama pull {model}."
-msgstr ""
+msgstr "«{model}» er ikke installert på serveren – kjør ollama pull {model}."
 
 #: src/components/provider/OllamaConnect.tsx
 msgid "\"{model}\" isn't on this server anymore — pick another model or <0>ollama pull {model}</0>."
-msgstr ""
+msgstr "«{model}» finnes ikke lenger på denne serveren – velg en annen modell eller kjør <0>ollama pull {model}</0>."
 
 #: src/components/provider/OllamaConnect.tsx
 msgid "\"{model}\" isn't on this server anymore — pick another model."
-msgstr ""
+msgstr "«{model}» finnes ikke lenger på denne serveren – velg en annen modell."
 
 #: src/components/provider/useChatReadiness.ts
 msgid "“{model}” isn't one of the models the local server lists — pick another above."
-msgstr ""
+msgstr "«{model}» er ikke blant modellene den lokale serveren viser – velg en annen ovenfor."
 
 #: src/components/provider/useChatReadiness.ts
 msgid "“{model}” isn't one of the models the local server lists — pick another in Settings → Chat."
-msgstr ""
+msgstr "«{model}» er ikke blant modellene den lokale serveren viser – velg en annen i Innstillinger → Chat."
 
 #. "(conflict copy)" is the suffix on the copy's title, which stays in English
 #: src/lib/store.ts
 msgid "\"{title}\" changed on the server — your unsynced edits were saved as a \"(conflict copy)\" note."
-msgstr ""
+msgstr "«{title}» ble endret på serveren – endringene dine som ikke var synkronisert, ble lagret i et notat merket «(conflict copy)»."
 
 #: src/pages/Note.tsx
 msgid "(deleted prompt)"
-msgstr ""
+msgstr "(slettet instruks)"
 
 #: src/components/NoteAccess.tsx
 msgid "(you)"
-msgstr ""
+msgstr "(deg)"
 
 #. placeholder {0}: locked.length
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "{0, plural, one {{lockedNames} requires two-factor authentication. Turn it on to open it.} other {{lockedNames} require two-factor authentication. Turn it on to open them.}}"
-msgstr ""
+msgstr "{0, plural, one {{lockedNames} krever tofaktorautentisering. Slå det på for å åpne det.} other {{lockedNames} krever tofaktorautentisering. Slå det på for å åpne dem.}}"
 
 #. placeholder {0}: requiredBy.length
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "{0, plural, one {{requiredNames} requires it, so it stays on while you're a member.} other {{requiredNames} require it, so it stays on while you're a member.}}"
-msgstr ""
+msgstr "{0, plural, one {{requiredNames} krever det, så det forblir på så lenge du er medlem.} other {{requiredNames} krever det, så det forblir på så lenge du er medlem.}}"
 
 #. placeholder {0}: thinkingStream.length
 #: src/pages/Note.tsx
 msgid "{0, plural, one {# char} other {# chars}}"
-msgstr ""
+msgstr "{0, plural, one {# tegn} other {# tegn}}"
 
 #. placeholder {0}: d.chunks
 #. placeholder {0}: diag.chunks
 #: src/components/RecordingBar.tsx
 #: src/pages/Note.tsx
 msgid "{0, plural, one {# chunk} other {# chunks}}"
-msgstr ""
+msgstr "{0, plural, one {# bit} other {# biter}}"
 
 #. placeholder {0}: invites.length
 #: src/components/WorkspaceSwitcher.tsx
 msgid "{0, plural, one {# invitation} other {# invitations}}"
-msgstr ""
+msgstr "{0, plural, one {# invitasjon} other {# invitasjoner}}"
 
 #. placeholder {0}: stats.notes
 #. placeholder {1}: formatBytes(stats.bytes)
 #: src/pages/settings/tabs/Recording.tsx
 msgid "{0, plural, one {# note} other {# notes}} · {1}. Transcripts stay."
-msgstr ""
+msgstr "{0, plural, one {# notat} other {# notater}} · {1}. Transkripsjonene blir værende."
 
 #. placeholder {0}: note.shared_with.length + 1
 #. placeholder {0}: people.length
 #: src/components/NoteCard.tsx
 #: src/lib/noteAccess.ts
 msgid "{0, plural, one {# person} other {# people}}"
-msgstr ""
+msgstr "{0, plural, one {# person} other {# personer}}"
 
 #. placeholder {0}: stale.count
 #: src/pages/settings/tabs/Chat.tsx
 msgid "{0, plural, one {# recording uses an older index. Chat can't tell who spoke in it.} other {# recordings use an older index. Chat can't tell who spoke in them.}}"
-msgstr ""
+msgstr "{0, plural, one {# opptak bruker en eldre indeks. Chat kan ikke se hvem som snakket i det.} other {# opptak bruker en eldre indeks. Chat kan ikke se hvem som snakket i dem.}}"
 
 #. placeholder {0}: draft.hidden
 #: src/pages/settings/tabs/Templates.tsx
 msgid "{0, plural, one {Also offered in # department you're not in.} other {Also offered in # departments you're not in.}}"
-msgstr ""
+msgstr "{0, plural, one {Tilbys også i # avdeling du ikke er med i.} other {Tilbys også i # avdelinger du ikke er med i.}}"
 
 #. placeholder {0}: cleanAgain.edited
 #: src/pages/Note.tsx
 msgid "{0, plural, one {Clean again replaces the paragraph you edited.} other {Clean again replaces the # paragraphs you edited.}}"
-msgstr ""
+msgstr "{0, plural, one {«Renskriv på nytt» erstatter avsnittet du redigerte.} other {«Renskriv på nytt» erstatter de # avsnittene du redigerte.}}"
 
 #. placeholder {0}: confirmDelete?.length ?? 0
 #. placeholder {1}: folder.name
 #. placeholder {2}: folder.name
 #: src/components/Sidebar.tsx
 msgid "{0, plural, one {Delete “{1}”? Its notes move out of the folder, but its chat conversation is deleted for good.} other {Delete “{2}”? Its notes move out of the folder, but its # chat conversations are deleted for good.}}"
-msgstr ""
+msgstr "{0, plural, one {Vil du slette «{1}»? Notatene flyttes ut av mappen, men chatsamtalen om den slettes for godt.} other {Vil du slette «{2}»? Notatene flyttes ut av mappen, men de # chatsamtalene om den slettes for godt.}}"
 
 #. placeholder {0}: stats.files
 #: src/pages/settings/tabs/Recording.tsx
 msgid "{0, plural, one {Delete # file} other {Delete # files}}"
-msgstr ""
+msgstr "{0, plural, one {Slett # fil} other {Slett # filer}}"
 
 #. placeholder {0}: state.count
 #: src/pages/settings/tabs/Chat.tsx
 msgid "{0, plural, one {Index rebuilt across # note ✓} other {Index rebuilt across # notes ✓}}"
-msgstr ""
+msgstr "{0, plural, one {Indeksen er bygget på nytt for # notat ✓} other {Indeksen er bygget på nytt for # notater ✓}}"
 
 #. placeholder {0}: selected.size
 #: src/components/NoteSelection.tsx
 msgid "{0, plural, one {Move # note to Trash? You can restore it later.} other {Move # notes to Trash? You can restore them later.}}"
-msgstr ""
+msgstr "{0, plural, one {Vil du flytte # notat til papirkurven? Du kan gjenopprette det senere.} other {Vil du flytte # notater til papirkurven? Du kan gjenopprette dem senere.}}"
 
 #. placeholder {0}: o.name
 #: src/pages/settings/tabs/Vocabulary.tsx
 msgid "{0} requires two-factor authentication to edit its terms. Set it up in Settings → Account."
-msgstr ""
+msgstr "{0} krever tofaktorautentisering for å redigere ordene sine. Sett det opp i Innstillinger → Konto."
 
 #. placeholder {0}: usage.used
 #. placeholder {1}: usage.cap
 #: src/components/ChatPanel.tsx
 msgid "{0}/{1} turns"
-msgstr ""
+msgstr "{0}/{1} spørsmål"
 
 #. placeholder {0}: usage.used
 #. placeholder {1}: usage.cap
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "{0}/{1} turns this period."
-msgstr ""
+msgstr "{0}/{1} spørsmål i denne perioden."
 
 #: src/pages/settings/components/RenameYouRow.tsx
 msgid "{count, plural, one {# recording labels your side of the call \"{YOU_LABEL}\".} other {# recordings label your side of the call \"{YOU_LABEL}\".}}"
-msgstr ""
+msgstr "{count, plural, one {# opptak kaller din side av samtalen «{YOU_LABEL}».} other {# opptak kaller din side av samtalen «{YOU_LABEL}».}}"
 
 #: src/components/ChatPanel.tsx
 msgid "{count, plural, one {Read a note} other {Read # notes}}"
-msgstr ""
+msgstr "{count, plural, one {Leste et notat} other {Leste # notater}}"
 
 #: src/components/BulkActionBar.tsx
 msgid "{count} selected"
-msgstr ""
+msgstr "{count} valgt"
 
 #: src/components/Sidebar.tsx
 msgid "{deleteError} — the folder was left alone."
-msgstr ""
+msgstr "{deleteError} – mappen ble ikke endret."
 
 #: src/lib/crossNoteRename.ts
 msgid "{done, plural, one {Renamed in # note} other {Renamed in # notes}}"
-msgstr ""
+msgstr "{done, plural, one {Endret navn i # notat} other {Endret navn i # notater}}"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "{embedModel} didn't answer at {embedUrl} — chat searches by keyword only."
-msgstr ""
+msgstr "{embedModel} svarte ikke på {embedUrl} – chat søker bare etter nøkkelord."
 
 #: src/pages/settings/useSettings.ts
 msgid "{engineLabel} model deleted"
-msgstr ""
+msgstr "{engineLabel}-modellen er slettet"
 
 #: src/pages/settings/useSettings.ts
 msgid "{engineLabel} model downloaded"
-msgstr ""
+msgstr "{engineLabel}-modellen er lastet ned"
 
 #: src/lib/noteAccess.ts
 msgid "{first}, {second}"
-msgstr ""
+msgstr "{first}, {second}"
 
 #: src/lib/sessions.ts
 msgid "{h} h"
-msgstr ""
+msgstr "{h} t"
 
 #: src/lib/sessions.ts
 msgid "{h} h {m} min"
-msgstr ""
+msgstr "{h} t {m} min"
 
 #: src/pages/Note.tsx
 msgid "{holderName} is recording this note"
-msgstr ""
+msgstr "{holderName} tar opp dette notatet"
 
 #: src/components/provider/ProviderKeyCard.tsx
 msgid "{label} API key"
-msgstr ""
+msgstr "API-nøkkel for {label}"
 
 #: src/pages/settings/useSettings.ts
 msgid "{label} downloaded"
-msgstr ""
+msgstr "{label} er lastet ned"
 
 #: src/pages/settings/useSettings.ts
 msgid "{label} downloaded."
-msgstr ""
+msgstr "{label} er lastet ned."
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "{left, plural, one {# left. Each works once.} other {# left. Each works once.}}"
-msgstr ""
+msgstr "{left, plural, one {# igjen. Hver virker én gang.} other {# igjen. Hver virker én gang.}}"
 
 #: src/pages/settings/components/ProviderConfigForm.tsx
 msgid "{localModelId} (not downloaded)"
-msgstr ""
+msgstr "{localModelId} (ikke lastet ned)"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "{lockedName} requires two-factor authentication before you can open it. Turn it on under Two-factor authentication, above."
-msgstr ""
+msgstr "{lockedName} krever tofaktorautentisering før du kan åpne det. Slå det på under Tofaktorautentisering ovenfor."
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "{m} (16 GB Macs)"
-msgstr ""
+msgstr "{m} (Macer med 16 GB)"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "{m} (recommended)"
-msgstr ""
+msgstr "{m} (anbefalt)"
 
 #: src/lib/sessions.ts
 msgid "{m} min"
-msgstr ""
+msgstr "{m} min"
 
 #: src/lib/sessions.ts
 msgid "{m} min {s} s"
-msgstr ""
+msgstr "{m} min {s} s"
 
 #: src/components/NoteAccess.tsx
 msgid "{memberCount, plural, one {# person} other {# people}}"
-msgstr ""
+msgstr "{memberCount, plural, one {# person} other {# personer}}"
 
 #: src/components/RecordingBar.tsx
 #: src/pages/Note.tsx
 msgid "{micWord} {micSeconds}s · {sysWord} {sysSeconds}s · {chunkCount}"
-msgstr ""
+msgstr "{micWord} {micSeconds} s · {sysWord} {sysSeconds} s · {chunkCount}"
 
 #: src/lib/speakerCount.ts
 msgid "{n, plural, one {# speaker} other {# speakers}}"
-msgstr ""
+msgstr "{n, plural, one {# taler} other {# talere}}"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "{name} (copy)"
-msgstr ""
+msgstr "{name} (kopi)"
 
 #: src/lib/orgInvites.ts
 msgid "{name} sets no policies on this Mac."
-msgstr ""
+msgstr "{name} har ingen retningslinjer for denne Macen."
 
 #: src/lib/orgInvites.ts
 msgid "{name}'s policies will apply to Humla on this Mac:"
-msgstr ""
+msgstr "Retningslinjene til {name} vil gjelde for Humla på denne Macen:"
 
 #: src/lib/orgInvites.ts
 msgid "{name}'s policies will apply to Humla on this Mac. They can keep AI processing on this Mac, turn off keeping recorded audio, and delete notes after a set time."
-msgstr ""
+msgstr "Retningslinjene til {name} vil gjelde for Humla på denne Macen. De kan holde AI-behandlingen på denne Macen, slå av lagring av lydopptak og slette notater etter en fastsatt tid."
 
 #: src/components/OrgAudioNotice.tsx
 msgid "{org} doesn't allow stored audio. Audio of its notes on this Mac will be deleted."
-msgstr ""
+msgstr "{org} tillater ikke lagret lyd. Lyd fra organisasjonens notater på denne Macen blir slettet."
 
 #: src/components/OrgAudioNotice.tsx
 msgid "{org} doesn't allow stored audio. Audio on this Mac will be deleted."
-msgstr ""
+msgstr "{org} tillater ikke lagret lyd. Lyd på denne Macen blir slettet."
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "{orgName} requires two-factor authentication to edit its templates. Set it up in Settings → Account."
-msgstr ""
+msgstr "{orgName} krever tofaktorautentisering for å redigere malene sine. Sett det opp i Innstillinger → Konto."
 
 #: src/pages/settings/tabs/Vocabulary.tsx
 msgid "{orgName} terms"
-msgstr ""
+msgstr "Ord for {orgName}"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "{others, plural, one {# department} other {# departments}}"
-msgstr ""
+msgstr "{others, plural, one {# avdeling} other {# avdelinger}}"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "{others, plural, one {# other department} other {# other departments}}"
-msgstr ""
+msgstr "{others, plural, one {# annen avdeling} other {# andre avdelinger}}"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "{pending, plural, one {# note isn’t embedded with {model} yet. Chat finds it by keyword only until then.} other {# notes aren’t embedded with {model} yet. Chat finds them by keyword only until then.}}"
-msgstr ""
+msgstr "{pending, plural, one {# notat har ikke fått embeddinger med {model} ennå. Chat finner det bare med nøkkelord til da.} other {# notater har ikke fått embeddinger med {model} ennå. Chat finner dem bare med nøkkelord til da.}}"
 
 #: src/pages/Note.tsx
 msgid "{pendingTakes, plural, one {One recording hasn't been transcribed yet.} other {# recordings haven't been transcribed yet.}}"
-msgstr ""
+msgstr "{pendingTakes, plural, one {Ett opptak er ikke transkribert ennå.} other {# opptak er ikke transkribert ennå.}}"
 
 #: src/components/FindBar.tsx
 msgid "{position} of {total}"
-msgstr ""
+msgstr "{position} av {total}"
 
 #. Which unit of how many a step is on
 #: src/components/RecordingBar.tsx
 msgid "{position}/{count}"
-msgstr ""
+msgstr "{position}/{count}"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "{price}/mo"
-msgstr ""
+msgstr "{price}/mnd."
 
 #: src/lib/sessions.ts
 msgid "{s} s"
-msgstr ""
+msgstr "{s} s"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "{seatPrice} per seat/mo after a 14-day free trial · cancel anytime"
-msgstr ""
+msgstr "{seatPrice} per bruker/mnd. etter 14 dagers gratis prøveperiode · avslutt når som helst"
 
 #: src/components/NoteGrid.tsx
 msgid "{shown} of {total}"
-msgstr ""
+msgstr "{shown} av {total}"
 
 #: src/pages/Note.tsx
 msgid "{speaker} — click to reassign"
-msgstr ""
+msgstr "{speaker} – klikk for å bytte taler"
 
 #: src/components/provider/useProviderKey.ts
 msgid "{status}: unknown error"
-msgstr ""
+msgstr "{status}: ukjent feil"
 
 #: src/pages/settings/tabs/About.tsx
 msgid "{tapsLeft, plural, one {# more tap to enable developer mode} other {# more taps to enable developer mode}}"
-msgstr ""
+msgstr "{tapsLeft, plural, one {# trykk til for å slå på utviklermodus} other {# trykk til for å slå på utviklermodus}}"
 
 #: src/pages/Home.tsx
 msgid "{total, plural, one {# note} other {# notes}}, {summarized} summarized"
-msgstr ""
+msgstr "{total, plural, one {# notat} other {# notater}}, {summarized} oppsummert"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "{without, plural, one {Only members with two-factor authentication can open this workspace. # member doesn't have it yet and would lose access until they set it up.} other {Only members with two-factor authentication can open this workspace. # members don't have it yet and would lose access until they set it up.}}"
-msgstr ""
+msgstr "{without, plural, one {Bare medlemmer med tofaktorautentisering kan åpne dette arbeidsområdet. # medlem har det ikke ennå og mister tilgangen til vedkommende har satt det opp.} other {Bare medlemmer med tofaktorautentisering kan åpne dette arbeidsområdet. # medlemmer har det ikke ennå og mister tilgangen til de har satt det opp.}}"
 
 #: src/components/provider/CustomEndpoint.tsx
 #: src/components/provider/ProviderKeyCard.tsx
 #: src/pages/onboarding/steps/Summary.tsx
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "•••••••• stored"
-msgstr ""
+msgstr "•••••••• lagret"
 
 #: src/pages/settings/components/PerLanguageOverrides.tsx
 msgid "+ Add language override"
-msgstr ""
+msgstr "+ Legg til overstyring per språk"
 
 #: src/pages/Note.tsx
 msgid "<0>{holderName}</0> is recording this note. Only one person can record a shared note at a time — the transcript will sync here when they stop."
-msgstr ""
+msgstr "<0>{holderName}</0> tar opp dette notatet. Bare én person kan ta opp et delt notat om gangen – transkripsjonen synkroniseres hit når opptaket stoppes."
 
 #: src/components/NemotronOffer.tsx
 msgid "<0>Nemotron 3</0> is better at telling voices apart, especially when several people share a microphone."
-msgstr ""
+msgstr "<0>Nemotron 3</0> er flinkere til å skille stemmer fra hverandre, særlig når flere deler en mikrofon."
 
 #. Markdown example for a quote
 #: src/lib/slash.tsx
 msgid "> quote"
-msgstr ""
+msgstr "> sitat"
 
 #: src/lib/presets.ts
 msgid "1:1 conversation"
-msgstr ""
+msgstr "1:1-samtale"
 
 #. Markdown example for a numbered list
 #: src/lib/slash.tsx
 msgid "1. item"
-msgstr ""
+msgstr "1. punkt"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/settings/tabs/Account.tsx
 msgid "14-day free trial · cancel anytime"
-msgstr ""
+msgstr "14 dagers gratis prøveperiode · avslutt når som helst"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "193 MB. Setup takes about 2 minutes, once."
-msgstr ""
+msgstr "193 MB. Oppsettet tar omtrent 2 minutter, én gang."
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "22 MB. Setup takes 20–30 s."
-msgstr ""
+msgstr "22 MB. Oppsettet tar 20–30 s."
 
 #. Badge: this member uses two-factor authentication
 #: src/pages/settings/tabs/Organization.tsx
 msgid "2FA"
-msgstr ""
+msgstr "2FA"
 
 #: src/pages/settings/components/HotkeyField.tsx
 msgid "A global shortcut needs ⌘, ⌃ or ⌥ — otherwise it would swallow that key in every app."
-msgstr ""
+msgstr "En global snarvei trenger ⌘, ⌃ eller ⌥ – ellers ville den slukt den tasten i alle apper."
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "A payment for this workspace didn't go through, so it's read-only for everyone in it until the payment method is updated."
-msgstr ""
+msgstr "En betaling for dette arbeidsområdet gikk ikke gjennom, så det er skrivebeskyttet for alle i det til betalingsmåten er oppdatert."
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "A payment for this workspace didn't go through."
-msgstr ""
+msgstr "En betaling for dette arbeidsområdet gikk ikke gjennom."
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "A payment for this workspace didn't go through. Update your payment method to keep syncing and editing active for everyone in it."
-msgstr ""
+msgstr "En betaling for dette arbeidsområdet gikk ikke gjennom. Oppdater betalingsmåten din så synkronisering og redigering fortsetter for alle i det."
 
 #: src/pages/Note.tsx
 msgid "a workspace"
-msgstr ""
+msgstr "et arbeidsområde"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "A workspace is read-only until its plan is live — nothing syncs and nobody can edit. This unlocks it for everyone in it."
-msgstr ""
+msgstr "Et arbeidsområde er skrivebeskyttet til abonnementet er aktivt – ingenting synkroniseres, og ingen kan redigere. Dette låser det opp for alle i det."
 
 #: src/components/OrgInviteCard.tsx
 msgid "Accept"
-msgstr ""
+msgstr "Godta"
 
 #: src/components/Sidebar.tsx
 #: src/pages/settings/sections.ts
 #: src/pages/settings/tabs/Account.tsx
 msgid "Account"
-msgstr ""
+msgstr "Konto"
 
 #. Example company name
 #. Placeholder: an example workspace name
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Acme Inc"
-msgstr ""
+msgstr "Acme AS"
 
 #: src/lib/chatPrompts.ts
 msgid "Action items"
-msgstr ""
+msgstr "Oppgaver"
 
 #. Beside a workspace's name
 #: src/components/NewWorkspaceModal.tsx
 msgid "active"
-msgstr ""
+msgstr "aktivt"
 
 #. A workspace's plan status
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Active"
-msgstr ""
+msgstr "Aktiv"
 
 #: src/pages/settings/components/PerLanguageOverrides.tsx
 #: src/pages/settings/tabs/Vocabulary.tsx
 msgid "Add"
-msgstr ""
+msgstr "Legg til"
 
 #: src/pages/settings/tabs/Vocabulary.tsx
 msgid "Add a term"
-msgstr ""
+msgstr "Legg til et ord"
 
 #: src/pages/settings/tabs/Vocabulary.tsx
 msgid "Add a term for {orgName}"
-msgstr ""
+msgstr "Legg til et ord for {orgName}"
 
 #: src/pages/settings/components/LocalModelManager.tsx
 msgid "Add as {overrideLanguage} override"
-msgstr ""
+msgstr "Legg til som overstyring for {overrideLanguage}"
 
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "Add header"
-msgstr ""
+msgstr "Legg til header"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Add member by email"
-msgstr ""
+msgstr "Legg til medlem via e-post"
 
 #: src/components/NoteAccess.tsx
 msgid "Add people"
-msgstr ""
+msgstr "Legg til personer"
 
 #: src/components/NoteAccess.tsx
 msgid "Add people from {workspace}"
-msgstr ""
+msgstr "Legg til personer fra {workspace}"
 
 #: src/components/WorkspaceSwitcher.tsx
 msgid "Add team"
-msgstr ""
+msgstr "Legg til team"
 
 #: src/components/provider/useChatReadiness.ts
 msgid "Add the custom endpoint's base URL above."
-msgstr ""
+msgstr "Legg inn basis-URL-en til det egne endepunktet ovenfor."
 
 #: src/components/provider/useChatReadiness.ts
 msgid "Add the custom endpoint's base URL in Settings → Chat."
-msgstr ""
+msgstr "Legg inn basis-URL-en til det egne endepunktet i Innstillinger → Chat."
 
 #: src/pages/settings/tabs/Integrations.tsx
 msgid "Add this to <0>~/.codex/config.toml</0>."
-msgstr ""
+msgstr "Legg dette til i <0>~/.codex/config.toml</0>."
 
 #: src/components/provider/useChatReadiness.ts
 msgid "Add your {providerLabel} key above to use chat."
-msgstr ""
+msgstr "Legg inn nøkkelen din for {providerLabel} ovenfor for å bruke chat."
 
 #: src/components/provider/useChatReadiness.ts
 msgid "Add your {providerLabel} key in Settings → Chat to use chat."
-msgstr ""
+msgstr "Legg inn nøkkelen din for {providerLabel} i Innstillinger → Chat for å bruke chat."
 
 #. Beside an email: they are now in the workspace
 #: src/components/NewWorkspaceModal.tsx
 msgid "added"
-msgstr ""
+msgstr "lagt til"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Added {email} to the workspace — they've been notified by email."
-msgstr ""
+msgstr "La til {email} i arbeidsområdet – vedkommende har fått beskjed på e-post."
 
 #. placeholder {0}: w.name
 #: src/lib/store.ts
 msgid "Added to \"{0}\""
-msgstr ""
+msgstr "Lagt til i «{0}»"
 
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "Adds Send to webhook… to each note’s ⋯ menu. A note is sent only when you send it."
-msgstr ""
+msgstr "Legger til «Send til webhook…» i ⋯-menyen på hvert notat. Et notat sendes bare når du sender det."
 
 #. A workspace role
 #: src/lib/cloud.ts
 msgid "Admin"
-msgstr ""
+msgstr "Administrator"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Advanced"
-msgstr ""
+msgstr "Avansert"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "After a recording, a model from your summary provider writes a clean read of the transcript: filler words, stutters and false starts gone, broken grammar mended. The Transcript tab shows it as Clean; Verbatim keeps every word as it was said."
-msgstr ""
+msgstr "Etter et opptak skriver en modell fra sammendragsleverandøren din en renskrevet versjon av transkripsjonen: fyllord, stamming og falske starter er borte, og ødelagt grammatikk er rettet. Fanen «Transkripsjon» viser den som «Renskrevet», mens «Ordrett» beholder hvert ord slik det ble sagt."
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "AI Chat"
-msgstr ""
+msgstr "AI-chat"
 
 #: src/lib/orgPolicy.ts
 msgid "AI processing"
-msgstr ""
+msgstr "AI-behandling"
 
 #: src/pages/onboarding/steps/Done.tsx
 msgid "AI Summary"
-msgstr ""
+msgstr "AI-sammendrag"
 
 #: src/pages/Chat.tsx
 msgid "All members"
-msgstr ""
+msgstr "Alle medlemmer"
 
 #: src/components/NoteAccess.tsx
 msgid "All members can find and open it"
-msgstr ""
+msgstr "Alle medlemmer kan finne og åpne det"
 
 #: src/components/ChatPanel.tsx
 #: src/components/Sidebar.tsx
 #: src/lib/noteListParams.ts
 #: src/pages/AllNotes.tsx
 msgid "All notes"
-msgstr ""
+msgstr "Alle notater"
 
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Allow microphone"
-msgstr ""
+msgstr "Tillat mikrofon"
 
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Allow microphone access to continue — Humla can't record without it."
-msgstr ""
+msgstr "Gi tilgang til mikrofonen for å fortsette – Humla kan ikke ta opp uten."
 
 #: src/components/MeetingNotice.tsx
 #: src/pages/onboarding/steps/Meetings.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Allow notifications"
-msgstr ""
+msgstr "Tillat varslinger"
 
 #: src/components/SystemAudioOffer.tsx
 msgid "Allow system audio"
-msgstr ""
+msgstr "Tillat systemlyd"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 #: src/pages/settings/tabs/Account.tsx
 msgid "Already have an account? Sign in"
-msgstr ""
+msgstr "Har du allerede en konto? Logg inn"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Also used for chat."
-msgstr ""
+msgstr "Brukes også til chat."
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Also used for chat. Optional."
-msgstr ""
+msgstr "Brukes også til chat. Valgfritt."
 
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Also used for titles."
-msgstr ""
+msgstr "Brukes også til titler."
 
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Also used for titles. The endpoint's own defaults apply."
-msgstr ""
+msgstr "Brukes også til titler. Endepunktets egne standardverdier gjelder."
 
 #: src/pages/onboarding/TelemetryNotice.tsx
 msgid "Anonymous setup counters are off"
-msgstr ""
+msgstr "Anonyme oppsettstall er av"
 
 #: src/pages/onboarding/TelemetryNotice.tsx
 msgid "Anonymous setup counters are on"
-msgstr ""
+msgstr "Anonyme oppsettstall er på"
 
 #: src/pages/Note.tsx
 msgid "Another note is recording"
-msgstr ""
+msgstr "Et annet notat tas opp"
 
 #: src/pages/Note.tsx
 msgid "another workspace"
-msgstr ""
+msgstr "et annet arbeidsområde"
 
 #: src/components/ChatPanel.tsx
 #: src/pages/Chat.tsx
 msgid "Answering with {model} ({provider}) — change it in Settings → Chat"
-msgstr ""
+msgstr "Svarer med {model} ({provider}) – endre det i Innstillinger → Chat"
 
 #: src/components/ChatPanel.tsx
 #: src/components/NoteFilters.tsx
 msgid "Any client"
-msgstr ""
+msgstr "Alle kunder"
 
 #: src/components/NoteFilters.tsx
 msgid "Any status"
-msgstr ""
+msgstr "Alle statuser"
 
 #: src/pages/settings/tabs/Integrations.tsx
 msgid "Any stdio MCP client can run the same command. It reads your current workspace, whether or not Humla is open."
-msgstr ""
+msgstr "Alle stdio-MCP-klienter kan kjøre den samme kommandoen. Den leser arbeidsområdet du er i, enten Humla er åpen eller ikke."
 
 #: src/components/ChatPanel.tsx
 #: src/components/NoteFilters.tsx
 msgid "Anyone"
-msgstr ""
+msgstr "Alle"
 
 #: src/components/ChatPanel.tsx
 msgid "Anyone speaking"
-msgstr ""
+msgstr "Alle som snakker"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Anyone you add can read and write the workspace's notes."
-msgstr ""
+msgstr "Alle du legger til, kan lese og skrive notatene i arbeidsområdet."
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Anyone you add can read and write the workspace's notes. Each member is a seat on the next invoice, prorated."
-msgstr ""
+msgstr "Alle du legger til, kan lese og skrive notatene i arbeidsområdet. Hvert medlem blir en bruker på neste faktura, forholdsmessig beregnet."
 
 #: src/components/NoteAccess.tsx
 msgid "Anyone you remove loses their copy on their next sync."
-msgstr ""
+msgstr "Alle du fjerner, mister kopien sin ved neste synkronisering."
 
 #: src/pages/settings/tabs/Integrations.tsx
 msgid "Anything else"
-msgstr ""
+msgstr "Alt annet"
 
 #: src/components/provider/CustomEndpoint.tsx
 msgid "API key"
-msgstr ""
+msgstr "API-nøkkel"
 
 #: src/pages/settings/tabs/General.tsx
 msgid "Appearance"
-msgstr ""
+msgstr "Utseende"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Applies from the next recording or re-diarize."
-msgstr ""
+msgstr "Gjelder fra neste opptak eller neste gang talerne identifiseres på nytt."
 
 #: src/lib/orgInvites.ts
 msgid "as admin"
-msgstr ""
+msgstr "som administrator"
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Ask {ownerName} to re-enter it."
-msgstr ""
+msgstr "Be {ownerName} om å legge den inn på nytt."
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Ask {ownerName} to turn it on."
-msgstr ""
+msgstr "Be {ownerName} om å slå den på."
 
 #: src/components/ChatPanel.tsx
 msgid "Ask about your notes"
-msgstr ""
+msgstr "Spør om notatene dine"
 
 #: src/components/ChatPanel.tsx
 msgid "Ask about your notes…"
-msgstr ""
+msgstr "Spør om notatene dine…"
 
 #: src/components/ChatPanel.tsx
 msgid "Ask anything about your notes."
-msgstr ""
+msgstr "Spør om hva som helst i notatene dine."
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Ask the workspace owner to subscribe."
-msgstr ""
+msgstr "Be eieren av arbeidsområdet om å tegne abonnement."
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Ask the workspace owner to update the payment method."
-msgstr ""
+msgstr "Be eieren av arbeidsområdet om å oppdatere betalingsmåten."
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Ask your workspace admin to add {email} — workspaces you're added to appear automatically. You can finish setup now."
-msgstr ""
+msgstr "Be administratoren for arbeidsområdet om å legge til {email} – arbeidsområder du blir lagt til i, dukker opp automatisk. Du kan fullføre oppsettet nå."
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Ask your workspace admin to add your email — workspaces you're added to appear automatically. You can finish setup now."
-msgstr ""
+msgstr "Be administratoren for arbeidsområdet om å legge til e-postadressen din – arbeidsområder du blir lagt til i, dukker opp automatisk. Du kan fullføre oppsettet nå."
 
 #: src/components/ChatPanel.tsx
 msgid "Assistant:"
-msgstr ""
+msgstr "Assistent:"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/onboarding/steps/Cloud.tsx
 #: src/pages/settings/tabs/Account.tsx
 msgid "At least 8 characters"
-msgstr ""
+msgstr "Minst 8 tegn"
 
 #. File type filter in the import dialog
 #: src/components/Sidebar.tsx
 msgid "Audio"
-msgstr ""
+msgstr "Lyd"
 
 #: src/pages/Note.tsx
 msgid "Audio ({audioCount})"
-msgstr ""
+msgstr "Lyd ({audioCount})"
 
 #: src/pages/SaveAudioModal.tsx
 msgid "Audio format"
-msgstr ""
+msgstr "Lydformat"
 
 #: src/pages/Note.tsx
 msgid "Audio not stored on this device."
-msgstr ""
+msgstr "Lyden er ikke lagret på denne enheten."
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Audio retention"
-msgstr ""
+msgstr "Lagring av lyd"
 
 #: src/components/TwoFactorCodeForm.tsx
 msgid "Authentication code"
-msgstr ""
+msgstr "Autentiseringskode"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Authenticator app"
-msgstr ""
+msgstr "Autentiseringsapp"
 
 #: src/components/ChatPanel.tsx
 msgid "Author"
-msgstr ""
+msgstr "Forfatter"
 
 #. Copilot model: let Copilot choose
 #. Speaker count: let diarization decide
@@ -775,97 +775,97 @@ msgstr ""
 #: src/lib/speakerCount.ts
 #: src/pages/Note.tsx
 msgid "Auto"
-msgstr ""
+msgstr "Auto"
 
 #: src/lib/languages.ts
 #: src/pages/onboarding/steps/Done.tsx
 msgid "Auto-detect"
-msgstr ""
+msgstr "Oppdag automatisk"
 
 #: src/components/TwoFactorCodeForm.tsx
 #: src/pages/onboarding/Onboarding.tsx
 msgid "Back"
-msgstr ""
+msgstr "Tilbake"
 
 #: src/components/PlayerBar.tsx
 msgid "Back {SKIP_SECONDS} seconds"
-msgstr ""
+msgstr "{SKIP_SECONDS} sekunder tilbake"
 
 #: src/components/ReleaseNotes.tsx
 msgid "Back to Humla"
-msgstr ""
+msgstr "Tilbake til Humla"
 
 #: src/pages/settings/tabs/About.tsx
 msgid "Back up <0>notes.sqlite</0> to move your library to another Mac."
-msgstr ""
+msgstr "Ta sikkerhetskopi av <0>notes.sqlite</0> for å flytte biblioteket ditt til en annen Mac."
 
 #: src/pages/settings/types.ts
 msgid "Balanced — good speed and accuracy"
-msgstr ""
+msgstr "Balansert – god hastighet og nøyaktighet"
 
 #: src/components/provider/CustomEndpoint.tsx
 msgid "Base URL"
-msgstr ""
+msgstr "Basis-URL"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Better summaries. Sends the transcript to OpenAI."
-msgstr ""
+msgstr "Bedre sammendrag. Sender transkripsjonen til OpenAI."
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Billing"
-msgstr ""
+msgstr "Fakturering"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Billing opens Stripe in your browser. This updates itself when you're done."
-msgstr ""
+msgstr "Fakturering åpner Stripe i nettleseren. Dette oppdateres av seg selv når du er ferdig."
 
 #: src/lib/presets.ts
 msgid "Brainstorm"
-msgstr ""
+msgstr "Idémyldring"
 
 #: src/components/ChatPanel.tsx
 msgid "Browsed your notes"
-msgstr ""
+msgstr "Så gjennom notatene dine"
 
 #: src/components/ChatPanel.tsx
 msgid "Browsing your notes…"
-msgstr ""
+msgstr "Ser gjennom notatene dine…"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Built-in"
-msgstr ""
+msgstr "Innebygde"
 
 #: src/lib/slash.tsx
 msgid "Bullet list"
-msgstr ""
+msgstr "Punktliste"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Can create and edit notes."
-msgstr ""
+msgstr "Kan opprette og redigere notater."
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Can manage members and settings."
-msgstr ""
+msgstr "Kan administrere medlemmer og innstillinger."
 
 #: src/pages/Note.tsx
 msgid "Can't record — microphone permission isn't granted yet. Grant it in Settings."
-msgstr ""
+msgstr "Kan ikke ta opp – tillatelse til mikrofonen er ikke gitt ennå. Gi den i Innstillinger."
 
 #: src/pages/Note.tsx
 msgid "Can't record — no API key stored for {provider}. Add one in Settings → Transcription."
-msgstr ""
+msgstr "Kan ikke ta opp – ingen API-nøkkel er lagret for {provider}. Legg inn en i Innstillinger → Transkripsjon."
 
 #: src/pages/Note.tsx
 msgid "Can't record — the selected transcription model ({model}) isn't downloaded. Download it in Settings → Transcription."
-msgstr ""
+msgstr "Kan ikke ta opp – den valgte transkripsjonsmodellen ({model}) er ikke lastet ned. Last den ned i Innstillinger → Transkripsjon."
 
 #: src/pages/Note.tsx
 msgid "Can't record yet — the transcription model ({model}) is still downloading. Try again when it finishes."
-msgstr ""
+msgstr "Kan ikke ta opp ennå – transkripsjonsmodellen ({model}) lastes fortsatt ned. Prøv igjen når den er ferdig."
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Can't scan it? Enter this key instead:"
-msgstr ""
+msgstr "Får du ikke skannet den? Skriv inn denne nøkkelen i stedet:"
 
 #: src/components/BulkActionBar.tsx
 #: src/components/ChatConversations.tsx
@@ -888,20 +888,20 @@ msgstr ""
 #: src/pages/settings/tabs/Recording.tsx
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Cancel"
-msgstr ""
+msgstr "Avbryt"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Cancel anytime"
-msgstr ""
+msgstr "Avslutt når som helst"
 
 #. A workspace's plan status
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Canceled"
-msgstr ""
+msgstr "Avsluttet"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Change server"
-msgstr ""
+msgstr "Bytt server"
 
 #. Navigation: chat with your notes
 #: src/components/Sidebar.tsx
@@ -909,311 +909,311 @@ msgstr ""
 #: src/pages/Note.tsx
 #: src/pages/settings/sections.ts
 msgid "Chat"
-msgstr ""
+msgstr "Chat"
 
 #: src/components/Sidebar.tsx
 msgid "Chat about this folder"
-msgstr ""
+msgstr "Chat om denne mappen"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Chat across everyone's notes, not just your own"
-msgstr ""
+msgstr "Chat på tvers av alles notater, ikke bare dine egne"
 
 #: src/components/ChatHistoryControls.tsx
 msgid "Chat history"
-msgstr ""
+msgstr "Chathistorikk"
 
 #: src/components/ChatPanel.tsx
 msgid "Chat isn't activated for this workspace yet — ask {ownerName}."
-msgstr ""
+msgstr "Chat er ikke aktivert for dette arbeidsområdet ennå – spør {ownerName}."
 
 #: src/components/ChatPanel.tsx
 msgid "Chat isn't activated for this workspace yet — ask the workspace owner."
-msgstr ""
+msgstr "Chat er ikke aktivert for dette arbeidsområdet ennå – spør eieren av arbeidsområdet."
 
 #: src/components/ChatPanel.tsx
 msgid "Chat messages"
-msgstr ""
+msgstr "Chatmeldinger"
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Chat over this workspace's shared meeting history."
-msgstr ""
+msgstr "Chat om den delte møtehistorikken i dette arbeidsområdet."
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Chat runs on {setByName}'s workspace key."
-msgstr ""
+msgstr "Chat bruker nøkkelen for arbeidsområdet som {setByName} har lagt inn."
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Chat runs on Humla's managed key."
-msgstr ""
+msgstr "Chat bruker Humlas administrerte nøkkel."
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Chat runs on this workspace's OpenAI key."
-msgstr ""
+msgstr "Chat bruker OpenAI-nøkkelen til dette arbeidsområdet."
 
 #: src/components/ChatPanel.tsx
 msgid "Chat scope"
-msgstr ""
+msgstr "Chatomfang"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Chat search index"
-msgstr ""
+msgstr "Søkeindeks for chat"
 
 #: src/components/ChatPanel.tsx
 msgid "Chatting in {workspaceName} · visible to members"
-msgstr ""
+msgstr "Chatter i {workspaceName} · synlig for medlemmer"
 
 #: src/pages/settings/tabs/About.tsx
 msgid "Checked on launch, or from <0>Humla → Check for Updates…</0>."
-msgstr ""
+msgstr "Sjekkes ved oppstart, eller fra <0>Humla → Se etter oppdateringer …</0>."
 
 #: src/components/ChatPanel.tsx
 msgid "Checking chat activation…"
-msgstr ""
+msgstr "Sjekker om chat er aktivert…"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Checking for Ollama…"
-msgstr ""
+msgstr "Ser etter Ollama…"
 
 #: src/components/Updater.tsx
 msgid "Checking for updates…"
-msgstr ""
+msgstr "Ser etter oppdateringer…"
 
 #: src/components/provider/CopilotCard.tsx
 #: src/components/provider/useCopilot.ts
 msgid "Checking GitHub Copilot…"
-msgstr ""
+msgstr "Sjekker GitHub Copilot…"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Checking the embedder…"
-msgstr ""
+msgstr "Sjekker embedding-serveren…"
 
 #: src/components/provider/useChatReadiness.ts
 msgid "Checking the local server…"
-msgstr ""
+msgstr "Sjekker den lokale serveren…"
 
 #: src/pages/onboarding/steps/Done.tsx
 #: src/pages/settings/tabs/Chat.tsx
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Checking…"
-msgstr ""
+msgstr "Sjekker…"
 
 #: src/components/provider/useChatReadiness.ts
 msgid "Choose a chat model above."
-msgstr ""
+msgstr "Velg en chatmodell ovenfor."
 
 #: src/components/provider/useChatReadiness.ts
 msgid "Choose a chat model in Settings → Chat."
-msgstr ""
+msgstr "Velg en chatmodell i Innstillinger → Chat."
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Choose a member…"
-msgstr ""
+msgstr "Velg et medlem…"
 
 #: src/components/provider/OllamaConnect.tsx
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Choose a model…"
-msgstr ""
+msgstr "Velg en modell…"
 
 #: src/components/provider/ProviderKeyCard.tsx
 msgid "Claude summaries and chat."
-msgstr ""
+msgstr "Sammendrag og chat med Claude."
 
 #. Transcript version: cleaned up
 #. Transcript version: cleaned up
 #: src/pages/ExportModal.tsx
 #: src/pages/Note.tsx
 msgid "Clean"
-msgstr ""
+msgstr "Renskrevet"
 
 #: src/pages/Note.tsx
 msgid "Clean again"
-msgstr ""
+msgstr "Renskriv på nytt"
 
 #: src/pages/Note.tsx
 msgid "Clean now"
-msgstr ""
+msgstr "Renskriv nå"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Clean transcripts"
-msgstr ""
+msgstr "Renskrevne transkripsjoner"
 
 #: src/pages/settings/components/CleanModelRow.tsx
 msgid "Cleaning model"
-msgstr ""
+msgstr "Modell for renskriving"
 
 #: src/pages/Note.tsx
 msgid "Cleaning…"
-msgstr ""
+msgstr "Renskriver…"
 
 #: src/pages/Note.tsx
 msgid "Cleaning… {percent}%"
-msgstr ""
+msgstr "Renskriver… {percent} %"
 
 #. Button: clears every filter
 #: src/components/ChatPanel.tsx
 #: src/components/NoteFilters.tsx
 msgid "Clear"
-msgstr ""
+msgstr "Nullstill"
 
 #: src/components/NoMatches.tsx
 msgid "Clear filters"
-msgstr ""
+msgstr "Nullstill filtre"
 
 #: src/components/NoMatches.tsx
 #: src/components/NoteFilters.tsx
 #: src/components/Sidebar.tsx
 msgid "Clear search"
-msgstr ""
+msgstr "Tøm søket"
 
 #: src/components/NoteFilters.tsx
 msgid "Clear search “{query}”"
-msgstr ""
+msgstr "Tøm søket «{query}»"
 
 #: src/components/Sidebar.tsx
 msgid "Clear search (Esc)"
-msgstr ""
+msgstr "Tøm søket (Esc)"
 
 #: src/pages/onboarding/steps/Done.tsx
 msgid "Click a row to change it."
-msgstr ""
+msgstr "Klikk på en rad for å endre den."
 
 #: src/pages/Note.tsx
 msgid "Click to edit"
-msgstr ""
+msgstr "Klikk for å redigere"
 
 #: src/pages/Note.tsx
 msgid "Click to play from here"
-msgstr ""
+msgstr "Klikk for å spille av herfra"
 
 #: src/components/ChatPanel.tsx
 #: src/components/NoteFilters.tsx
 #: src/pages/Note.tsx
 msgid "Client"
-msgstr ""
+msgstr "Kunde"
 
 #: src/pages/Note.tsx
 msgid "Client name"
-msgstr ""
+msgstr "Kundenavn"
 
 #: src/lib/chatPrompts.ts
 msgid "Client status"
-msgstr ""
+msgstr "Kundestatus"
 
 #: src/components/NemotronOffer.tsx
 #: src/pages/SaveAudioModal.tsx
 msgid "Close"
-msgstr ""
+msgstr "Lukk"
 
 #: src/components/FindBar.tsx
 #: src/pages/settings/SettingsDialog.tsx
 msgid "Close (Esc)"
-msgstr ""
+msgstr "Lukk (Esc)"
 
 #: src/components/FindBar.tsx
 msgid "Close find"
-msgstr ""
+msgstr "Lukk søk"
 
 #: src/pages/Note.tsx
 msgid "Close panel"
-msgstr ""
+msgstr "Lukk panelet"
 
 #: src/components/ReleaseNotes.tsx
 msgid "Close release notes"
-msgstr ""
+msgstr "Lukk versjonsmerknadene"
 
 #: src/pages/settings/SettingsDialog.tsx
 msgid "Close settings"
-msgstr ""
+msgstr "Lukk innstillinger"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Closing the window keeps Humla in the menu bar."
-msgstr ""
+msgstr "Når du lukker vinduet, blir Humla værende i menylinjen."
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Closing the window quits Humla."
-msgstr ""
+msgstr "Når du lukker vinduet, avsluttes Humla."
 
 #. Where a summary runs: a cloud provider
 #: src/pages/Note.tsx
 msgid "Cloud"
-msgstr ""
+msgstr "Skyen"
 
 #: src/pages/settings/types.ts
 msgid "Cloud (Anthropic)"
-msgstr ""
+msgstr "Sky (Anthropic)"
 
 #: src/pages/settings/types.ts
 msgid "Cloud (GitHub Copilot)"
-msgstr ""
+msgstr "Sky (GitHub Copilot)"
 
 #: src/pages/settings/types.ts
 msgid "Cloud (OpenAI)"
-msgstr ""
+msgstr "Sky (OpenAI)"
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Cloud API"
-msgstr ""
+msgstr "Sky-API"
 
 #: src/components/provider/ProviderKeyCard.tsx
 msgid "Cloud transcription (whisper-1, gpt-4o-transcribe) and cloud summaries."
-msgstr ""
+msgstr "Transkripsjon i skyen (whisper-1, gpt-4o-transcribe) og sammendrag i skyen."
 
 #: src/components/Sidebar.tsx
 msgid "Collapse sidebar"
-msgstr ""
+msgstr "Skjul sidepanelet"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Community-1 (clustering)"
-msgstr ""
+msgstr "Community-1 (klynging)"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Community-1 clustering threshold"
-msgstr ""
+msgstr "Klyngeterskel for Community-1"
 
 #: src/lib/diarizeEngine.ts
 msgid "Compiling for the Neural Engine…"
-msgstr ""
+msgstr "Kompilerer for Neural Engine…"
 
 #: src/components/provider/CustomEndpoint.tsx
 msgid "Completion"
-msgstr ""
+msgstr "Fullføring"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Confirm transfer"
-msgstr ""
+msgstr "Bekreft overføring"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 #: src/pages/settings/tabs/Account.tsx
 msgid "Connect"
-msgstr ""
+msgstr "Koble til"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Connect to sync"
-msgstr ""
+msgstr "Koble til for å synkronisere"
 
 #: src/components/provider/OllamaConnect.tsx
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Connected"
-msgstr ""
+msgstr "Tilkoblet"
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Connected — {providerName}"
-msgstr ""
+msgstr "Tilkoblet – {providerName}"
 
 #: src/components/provider/ProviderKeyCard.tsx
 msgid "Connected ✓"
-msgstr ""
+msgstr "Tilkoblet ✓"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/onboarding/steps/Cloud.tsx
 #: src/pages/settings/tabs/Account.tsx
 msgid "Connecting…"
-msgstr ""
+msgstr "Kobler til…"
 
 #: src/pages/settings/sections.ts
 msgid "Content"
-msgstr ""
+msgstr "Innhold"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 #: src/pages/onboarding/steps/Language.tsx
@@ -1223,45 +1223,45 @@ msgstr ""
 #: src/pages/onboarding/steps/Transcription.tsx
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Continue"
-msgstr ""
+msgstr "Fortsett"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Continue for now"
-msgstr ""
+msgstr "Fortsett inntil videre"
 
 #: src/components/MicrosoftSignIn.tsx
 msgid "Continue in your browser…"
-msgstr ""
+msgstr "Fortsett i nettleseren…"
 
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Continue without restarting"
-msgstr ""
+msgstr "Fortsett uten å starte på nytt"
 
 #: src/components/ChatConversations.tsx
 msgid "Conversation name"
-msgstr ""
+msgstr "Samtalenavn"
 
 #: src/components/ChatConversations.tsx
 msgid "Conversations"
-msgstr ""
+msgstr "Samtaler"
 
 #: src/components/CommandSnippet.tsx
 #: src/components/provider/CopilotCard.tsx
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Copied"
-msgstr ""
+msgstr "Kopiert"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Copied."
-msgstr ""
+msgstr "Kopiert."
 
 #: src/components/provider/CopilotCard.tsx
 msgid "Copilot CLI"
-msgstr ""
+msgstr "Copilot CLI"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "Copilot CLI download"
-msgstr ""
+msgstr "Nedlasting av Copilot CLI"
 
 #. Button: copies the command
 #: src/components/CommandSnippet.tsx
@@ -1269,263 +1269,263 @@ msgstr ""
 #: src/pages/onboarding/steps/Summary.tsx
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Copy"
-msgstr ""
+msgstr "Kopier"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "Copy code"
-msgstr ""
+msgstr "Kopier kode"
 
 #: src/components/CommandSnippet.tsx
 msgid "Copy command"
-msgstr ""
+msgstr "Kopier kommando"
 
 #: src/pages/onboarding/steps/Summary.tsx
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Copy embedding-model pull command"
-msgstr ""
+msgstr "Kopier pull-kommandoen for embedding-modellen"
 
 #: src/pages/settings/tabs/Chat.tsx
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Copy Ollama pull command"
-msgstr ""
+msgstr "Kopier pull-kommandoen for Ollama"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Copy pull command"
-msgstr ""
+msgstr "Kopier pull-kommandoen"
 
 #: src/pages/Note.tsx
 msgid "Copy Summary"
-msgstr ""
+msgstr "Kopier sammendrag"
 
 #: src/pages/settings/tabs/Integrations.tsx
 msgid "Copy the Claude Code command"
-msgstr ""
+msgstr "Kopier Claude Code-kommandoen"
 
 #: src/pages/settings/tabs/Integrations.tsx
 msgid "Copy the Codex configuration"
-msgstr ""
+msgstr "Kopier Codex-konfigurasjonen"
 
 #: src/pages/Note.tsx
 msgid "Copy Transcript"
-msgstr ""
+msgstr "Kopier transkripsjon"
 
 #: src/pages/settings/components/DiarizeModelManager.tsx
 msgid "Couldn’t be prepared for this version of macOS: {failed}"
-msgstr ""
+msgstr "Kunne ikke klargjøres for denne versjonen av macOS: {failed}"
 
 #: src/pages/settings/components/DiarizeModelManager.tsx
 msgid "Couldn’t be prepared for this version of macOS."
-msgstr ""
+msgstr "Kunne ikke klargjøres for denne versjonen av macOS."
 
 #: src/pages/Note.tsx
 msgid "Couldn't change the date: {error}"
-msgstr ""
+msgstr "Kunne ikke endre datoen: {error}"
 
 #: src/components/provider/CopilotCard.tsx
 #: src/components/provider/useCopilot.ts
 msgid "Couldn't check GitHub Copilot: {error}"
-msgstr ""
+msgstr "Kunne ikke sjekke GitHub Copilot: {error}"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Couldn't check the index."
-msgstr ""
+msgstr "Kunne ikke sjekke indeksen."
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Couldn't copy. Select the codes and copy them yourself."
-msgstr ""
+msgstr "Kunne ikke kopiere. Merk kodene og kopier dem selv."
 
 #: src/components/NoteSelection.tsx
 msgid "Couldn't delete \"{title}\": {error}"
-msgstr ""
+msgstr "Kunne ikke slette «{title}»: {error}"
 
 #: src/components/NoteSelection.tsx
 msgid "Couldn't move \"{title}\": {error}"
-msgstr ""
+msgstr "Kunne ikke flytte «{title}»: {error}"
 
 #: src/components/ReleaseNotes.tsx
 msgid "Couldn’t open GitHub. Please try again."
-msgstr ""
+msgstr "Kunne ikke åpne GitHub. Prøv igjen."
 
 #: src/components/provider/useChatReadiness.ts
 msgid "Couldn't reach the local server at {baseUrl} — start it, or check the URL above."
-msgstr ""
+msgstr "Fikk ikke kontakt med den lokale serveren på {baseUrl} – start den, eller sjekk URL-en ovenfor."
 
 #: src/components/provider/useChatReadiness.ts
 msgid "Couldn't reach the local server at {baseUrl} — start it, or check the URL in Settings → Chat."
-msgstr ""
+msgstr "Fikk ikke kontakt med den lokale serveren på {baseUrl} – start den, eller sjekk URL-en i Innstillinger → Chat."
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Couldn't save this choice: {configError}. Select the card again to retry, or set the model in Settings → Transcription."
-msgstr ""
+msgstr "Kunne ikke lagre dette valget: {configError}. Velg kortet igjen for å prøve på nytt, eller velg modellen i Innstillinger → Transkripsjon."
 
 #: src/components/Toaster.tsx
 msgid "Couldn’t send to webhook"
-msgstr ""
+msgstr "Kunne ikke sende til webhook"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "Couldn't sign in to GitHub. Try again."
-msgstr ""
+msgstr "Kunne ikke logge inn på GitHub. Prøv igjen."
 
 #: src/components/Toaster.tsx
 msgid "Couldn’t write a title"
-msgstr ""
+msgstr "Kunne ikke lage en tittel"
 
 #: src/pages/settings/tabs/About.tsx
 msgid "Counts first launch and whether you finished setup. No identifier, no account, nothing about your notes or recordings — they are stored as plain daily tallies."
-msgstr ""
+msgstr "Teller første oppstart og om du fullførte oppsettet. Ingen identifikator, ingen konto, ingenting om notatene eller opptakene dine – de lagres som enkle daglige opptellinger."
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Create"
-msgstr ""
+msgstr "Opprett"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Create a different one"
-msgstr ""
+msgstr "Opprett et annet"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Create a team workspace"
-msgstr ""
+msgstr "Opprett et arbeidsområde for team"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/onboarding/steps/Cloud.tsx
 #: src/pages/settings/tabs/Account.tsx
 msgid "Create account"
-msgstr ""
+msgstr "Opprett konto"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Create an account instead"
-msgstr ""
+msgstr "Opprett en konto i stedet"
 
 #: src/pages/ExportModal.tsx
 msgid "Create one"
-msgstr ""
+msgstr "Opprett et"
 
 #: src/components/WorkspaceSwitcher.tsx
 msgid "Create team workspace"
-msgstr ""
+msgstr "Opprett arbeidsområde for team"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Create team workspace…"
-msgstr ""
+msgstr "Opprett arbeidsområde for team…"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Create workspace"
-msgstr ""
+msgstr "Opprett arbeidsområde"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Create your account"
-msgstr ""
+msgstr "Opprett kontoen din"
 
 #: src/pages/onboarding/steps/Done.tsx
 msgid "Create your first note"
-msgstr ""
+msgstr "Lag ditt første notat"
 
 #. Beside a workspace's name
 #: src/components/NewWorkspaceModal.tsx
 msgid "created"
-msgstr ""
+msgstr "opprettet"
 
 #: src/components/NoteFilters.tsx
 msgid "Created by"
-msgstr ""
+msgstr "Opprettet av"
 
 #: src/components/ChatPanel.tsx
 msgid "Created by {pinnedAuthorName}"
-msgstr ""
+msgstr "Opprettet av {pinnedAuthorName}"
 
 #: src/components/ChatPanel.tsx
 msgid "Created by me"
-msgstr ""
+msgstr "Opprettet av meg"
 
 #: src/components/ChatPanel.tsx
 msgid "Created by someone else"
-msgstr ""
+msgstr "Opprettet av noen andre"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/onboarding/steps/Cloud.tsx
 #: src/pages/onboarding/steps/Done.tsx
 #: src/pages/settings/tabs/Account.tsx
 msgid "Creating…"
-msgstr ""
+msgstr "Oppretter…"
 
 #. Where a summary runs: a custom endpoint
 #: src/lib/providers.ts
 #: src/pages/Note.tsx
 msgid "Custom"
-msgstr ""
+msgstr "Egendefinert"
 
 #: src/pages/settings/components/PerLanguageOverrides.tsx
 msgid "Custom · {model}"
-msgstr ""
+msgstr "Egendefinert · {model}"
 
 #: src/pages/Note.tsx
 msgid "Custom (legacy)"
-msgstr ""
+msgstr "Egendefinert (eldre)"
 
 #: src/pages/settings/types.ts
 msgid "Custom (OpenAI-compatible API)"
-msgstr ""
+msgstr "Egendefinert (OpenAI-kompatibelt API)"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Custom endpoint"
-msgstr ""
+msgstr "Eget endepunkt"
 
 #: src/components/provider/CustomEndpoint.tsx
 msgid "Custom endpoint API key"
-msgstr ""
+msgstr "API-nøkkel for eget endepunkt"
 
 #: src/components/provider/CustomEndpoint.tsx
 msgid "Custom endpoint base URL"
-msgstr ""
+msgstr "Basis-URL for eget endepunkt"
 
 #: src/components/provider/CustomEndpoint.tsx
 msgid "Custom endpoint model"
-msgstr ""
+msgstr "Modell for eget endepunkt"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Danger zone"
-msgstr ""
+msgstr "Faresone"
 
 #: src/pages/settings/types.ts
 msgid "Dark"
-msgstr ""
+msgstr "Mørk"
 
 #: src/pages/settings/tabs/About.tsx
 msgid "Data directory"
-msgstr ""
+msgstr "Datamappe"
 
 #: src/pages/Note.tsx
 msgid "Date"
-msgstr ""
+msgstr "Dato"
 
 #: src/lib/chatPrompts.ts
 msgid "Decisions log"
-msgstr ""
+msgstr "Beslutningslogg"
 
 #: src/components/OrgInviteCard.tsx
 msgid "Decline"
-msgstr ""
+msgstr "Avslå"
 
 #: src/components/provider/ProviderKeyCard.tsx
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Deepgram API key"
-msgstr ""
+msgstr "API-nøkkel for Deepgram"
 
 #: src/pages/settings/components/CleanModelRow.tsx
 msgid "Default ({CLEAN_OPENAI_MODEL})"
-msgstr ""
+msgstr "Standard ({CLEAN_OPENAI_MODEL})"
 
 #: src/pages/settings/components/CleanModelRow.tsx
 msgid "Default (cheapest)"
-msgstr ""
+msgstr "Standard (billigste)"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Default for new notes."
-msgstr ""
+msgstr "Standard for nye notater."
 
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Default template"
-msgstr ""
+msgstr "Standardmal"
 
 #: src/components/BulkActionBar.tsx
 #: src/components/ChatConversations.tsx
@@ -1537,649 +1537,649 @@ msgstr ""
 #: src/pages/Chat.tsx
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Delete"
-msgstr ""
+msgstr "Slett"
 
 #. placeholder {0}: folder.name
 #: src/components/Sidebar.tsx
 msgid "Delete “{0}”? Its notes move out of the folder, but any chat conversations about it are deleted for good."
-msgstr ""
+msgstr "Vil du slette «{0}»? Notatene flyttes ut av mappen, men chatsamtaler om den slettes for godt."
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Delete “{name}” for everyone?"
-msgstr ""
+msgstr "Vil du slette «{name}» for alle?"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Delete “{name}”?"
-msgstr ""
+msgstr "Vil du slette «{name}»?"
 
 #: src/components/ChatConversations.tsx
 #: src/components/ChatHistoryControls.tsx
 #: src/pages/Chat.tsx
 msgid "Delete “{title}”? Its messages go with it, and this can’t be undone."
-msgstr ""
+msgstr "Vil du slette «{title}»? Meldingene slettes også, og dette kan ikke angres."
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Delete “{wsName}” for everyone?"
-msgstr ""
+msgstr "Vil du slette «{wsName}» for alle?"
 
 #. placeholder {0}: item.label
 #: src/components/SelectablePopover.tsx
 msgid "Delete {0}"
-msgstr ""
+msgstr "Slett {0}"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Delete {name}"
-msgstr ""
+msgstr "Slett {name}"
 
 #: src/components/OrgAudioNotice.tsx
 msgid "Delete audio"
-msgstr ""
+msgstr "Slett lyd"
 
 #: src/components/ChatConversations.tsx
 #: src/components/ChatHistoryControls.tsx
 #: src/pages/Chat.tsx
 msgid "Delete conversation"
-msgstr ""
+msgstr "Slett samtale"
 
 #: src/components/Sidebar.tsx
 msgid "Delete folder"
-msgstr ""
+msgstr "Slett mappe"
 
 #: src/pages/settings/components/DiarizeModelManager.tsx
 msgid "Delete model"
-msgstr ""
+msgstr "Slett modell"
 
 #: src/pages/Note.tsx
 msgid "Delete note"
-msgstr ""
+msgstr "Slett notat"
 
 #: src/components/NoteSelection.tsx
 msgid "Delete notes"
-msgstr ""
+msgstr "Slett notater"
 
 #: src/pages/settings/tabs/Organization.tsx
 #: src/pages/Trash.tsx
 msgid "Delete permanently"
-msgstr ""
+msgstr "Slett permanent"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Delete stored audio…"
-msgstr ""
+msgstr "Slett lagret lyd…"
 
 #: src/pages/Note.tsx
 msgid "Delete this line"
-msgstr ""
+msgstr "Slett denne linjen"
 
 #: src/pages/Note.tsx
 msgid "Delete this turn"
-msgstr ""
+msgstr "Slett denne replikken"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Delete workspace"
-msgstr ""
+msgstr "Slett arbeidsområdet"
 
 #. placeholder {0}: before.label
 #: src/pages/settings/useSettings.ts
 msgid "Deleted {0}"
-msgstr ""
+msgstr "Slettet {0}"
 
 #: src/pages/settings/useSettings.ts
 msgid "Deleted {beforePath}"
-msgstr ""
+msgstr "Slettet {beforePath}"
 
 #: src/lib/orgPolicy.ts
 msgid "Deleted after {days, plural, one {# day} other {# days}}"
-msgstr ""
+msgstr "Slettes etter {days, plural, one {# dag} other {# dager}}"
 
 #: src/components/ChatPanel.tsx
 msgid "Deleted client"
-msgstr ""
+msgstr "Slettet kunde"
 
 #: src/components/OrgAudioNotice.tsx
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Deleting…"
-msgstr ""
+msgstr "Sletter…"
 
 #. Permission status
 #. Permission status
 #: src/components/Permissions.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Denied"
-msgstr ""
+msgstr "Avslått"
 
 #: src/pages/settings/tabs/General.tsx
 msgid "Design"
-msgstr ""
+msgstr "Design"
 
 #: src/pages/onboarding/steps/Meetings.tsx
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Detect meetings"
-msgstr ""
+msgstr "Oppdag møter"
 
 #: src/pages/Note.tsx
 msgid "Detect speakers again"
-msgstr ""
+msgstr "Identifiser talere på nytt"
 
 #: src/pages/Note.tsx
 msgid "Detecting speakers…"
-msgstr ""
+msgstr "Identifiserer talere…"
 
 #: src/pages/settings/tabs/About.tsx
 msgid "Developer mode is on."
-msgstr ""
+msgstr "Utviklermodus er på."
 
 #: src/pages/Note.tsx
 msgid "Diagnostics ({diagCount})"
-msgstr ""
+msgstr "Diagnostikk ({diagCount})"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Disconnect"
-msgstr ""
+msgstr "Koble fra"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Disconnect server"
-msgstr ""
+msgstr "Koble fra serveren"
 
 #: src/lib/chatPrompts.ts
 msgid "Discussed out loud but not in your notes"
-msgstr ""
+msgstr "Sagt høyt, men ikke med i notatene dine"
 
 #: src/components/Toaster.tsx
 #: src/components/Updater.tsx
 msgid "Dismiss"
-msgstr ""
+msgstr "Lukk"
 
 #: src/pages/ExportModal.tsx
 msgid "Dismiss team workspace hint"
-msgstr ""
+msgstr "Lukk tipset om arbeidsområde for team"
 
 #: src/lib/slash.tsx
 msgid "Divider"
-msgstr ""
+msgstr "Skillelinje"
 
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Don't have a server? <0>Install Ollama</0>, then pull the recommended model:"
-msgstr ""
+msgstr "Har du ikke en server? <0>Installer Ollama</0>, og hent deretter den anbefalte modellen:"
 
 #: src/components/ChatPanel.tsx
 msgid "Don't have Ollama yet? <0>Install Ollama</0>, then pull a chat model:"
-msgstr ""
+msgstr "Har du ikke Ollama ennå? <0>Installer Ollama</0>, og hent deretter en chatmodell:"
 
 #: src/pages/ExportModal.tsx
 msgid "Don't show this again"
-msgstr ""
+msgstr "Ikke vis dette igjen"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/Note.tsx
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Done"
-msgstr ""
+msgstr "Ferdig"
 
 #: src/components/provider/ModelDownloadCard.tsx
 msgid "Download"
-msgstr ""
+msgstr "Last ned"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "Download Copilot CLI"
-msgstr ""
+msgstr "Last ned Copilot CLI"
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Download failed: {myError}"
-msgstr ""
+msgstr "Nedlastingen mislyktes: {myError}"
 
 #: src/pages/settings/components/DiarizeModelManager.tsx
 msgid "Download model"
-msgstr ""
+msgstr "Last ned modell"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Download Ollama"
-msgstr ""
+msgstr "Last ned Ollama"
 
 #: src/components/provider/useCopilot.ts
 msgid "Download the Copilot CLI above to use GitHub Copilot."
-msgstr ""
+msgstr "Last ned Copilot CLI ovenfor for å bruke GitHub Copilot."
 
 #: src/components/provider/useCopilot.ts
 msgid "Download the Copilot CLI in Settings → Chat to use GitHub Copilot."
-msgstr ""
+msgstr "Last ned Copilot CLI i Innstillinger → Chat for å bruke GitHub Copilot."
 
 #: src/pages/settings/components/DiarizeModelManager.tsx
 msgid "Downloaded"
-msgstr ""
+msgstr "Lastet ned"
 
 #: src/components/provider/ModelDownloadCard.tsx
 msgid "Downloaded · {size}"
-msgstr ""
+msgstr "Lastet ned · {size}"
 
 #: src/pages/settings/components/DiarizeModelManager.tsx
 msgid "Downloaded ({size})"
-msgstr ""
+msgstr "Lastet ned ({size})"
 
 #: src/pages/settings/components/ProviderConfigForm.tsx
 msgid "Downloaded models only."
-msgstr ""
+msgstr "Bare nedlastede modeller."
 
 #: src/components/provider/CopilotCard.tsx
 msgid "Downloading — {pct}%"
-msgstr ""
+msgstr "Laster ned – {pct} %"
 
 #: src/components/provider/ModelDownloadCard.tsx
 msgid "Downloading — {progress}"
-msgstr ""
+msgstr "Laster ned – {progress}"
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Downloading {received} / {total}… you can continue while it finishes."
-msgstr ""
+msgstr "Laster ned {received} / {total}… du kan fortsette mens nedlastingen blir ferdig."
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Downloading {received}… you can continue while it finishes."
-msgstr ""
+msgstr "Laster ned {received}… du kan fortsette mens nedlastingen blir ferdig."
 
 #: src/components/SetupNag.tsx
 msgid "Downloading model — {pct}%"
-msgstr ""
+msgstr "Laster ned modell – {pct} %"
 
 #: src/components/SetupNag.tsx
 #: src/pages/onboarding/steps/Done.tsx
 msgid "Downloading model…"
-msgstr ""
+msgstr "Laster ned modell…"
 
 #: src/components/Updater.tsx
 msgid "Downloading update…"
-msgstr ""
+msgstr "Laster ned oppdatering…"
 
 #: src/components/provider/CopilotCard.tsx
 #: src/components/provider/ModelDownloadCard.tsx
 msgid "Downloading…"
-msgstr ""
+msgstr "Laster ned…"
 
 #: src/lib/diarizeEngine.ts
 msgid "Downloading… {percent}%"
-msgstr ""
+msgstr "Laster ned… {percent} %"
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Downloading… you can continue while it finishes."
-msgstr ""
+msgstr "Laster ned… du kan fortsette mens nedlastingen blir ferdig."
 
 #: src/pages/Note.tsx
 msgid "Drag to resize"
-msgstr ""
+msgstr "Dra for å endre størrelse"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Duplicate"
-msgstr ""
+msgstr "Dupliser"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Duplicate {name}"
-msgstr ""
+msgstr "Dupliser {name}"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Each member is a seat. Changes are prorated."
-msgstr ""
+msgstr "Hvert medlem teller som én bruker. Endringer beregnes forholdsmessig."
 
 #: src/lib/sessions.ts
 msgid "Earlier transcript"
-msgstr ""
+msgstr "Tidligere transkripsjon"
 
 #: src/pages/Note.tsx
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Edit"
-msgstr ""
+msgstr "Rediger"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Edit {name}"
-msgstr ""
+msgstr "Rediger {name}"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Edit organisation template"
-msgstr ""
+msgstr "Rediger organisasjonsmal"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Edit template"
-msgstr ""
+msgstr "Rediger mal"
 
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Edit templates"
-msgstr ""
+msgstr "Rediger maler"
 
 #: src/pages/Note.tsx
 msgid "Edit this paragraph"
-msgstr ""
+msgstr "Rediger dette avsnittet"
 
 #: src/pages/Note.tsx
 msgid "Edit this turn"
-msgstr ""
+msgstr "Rediger denne replikken"
 
 #: src/pages/Note.tsx
 msgid "Editing"
-msgstr ""
+msgstr "Redigerer"
 
 #: src/pages/Note.tsx
 msgid "Editing is paused while recording"
-msgstr ""
+msgstr "Redigering er satt på pause under opptak"
 
 #: src/pages/Note.tsx
 msgid "Editing is paused while speakers are identified"
-msgstr ""
+msgstr "Redigering er satt på pause mens talerne identifiseres"
 
 #: src/pages/Note.tsx
 msgid "Editing is paused while the audio is transcribed"
-msgstr ""
+msgstr "Redigering er satt på pause mens lyden transkriberes"
 
 #: src/pages/Note.tsx
 msgid "Editing is paused while the transcript finishes"
-msgstr ""
+msgstr "Redigering er satt på pause mens transkripsjonen fullføres"
 
 #: src/pages/Note.tsx
 msgid "Editing transcript"
-msgstr ""
+msgstr "Redigerer transkripsjonen"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/settings/tabs/Account.tsx
 msgid "Email"
-msgstr ""
+msgstr "E-post"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Email not verified. Team invites wait until it is."
-msgstr ""
+msgstr "E-postadressen er ikke bekreftet. Teaminvitasjoner venter til den er det."
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Embed now"
-msgstr ""
+msgstr "Lag embeddinger nå"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Embedding model"
-msgstr ""
+msgstr "Embedding-modell"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Embedding server"
-msgstr ""
+msgstr "Embedding-server"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Embedding server URL"
-msgstr ""
+msgstr "URL til embedding-serveren"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Embedding…"
-msgstr ""
+msgstr "Lager embeddinger…"
 
 #. Export: this part of the note has no content
 #: src/pages/ExportModal.tsx
 msgid "empty"
-msgstr ""
+msgstr "tom"
 
 #. Note status: nothing in the note
 #. Note status: nothing in the note
 #: src/lib/noteList.ts
 msgid "Empty"
-msgstr ""
+msgstr "Tomt"
 
 #: src/pages/settings/components/CleanModelRow.tsx
 msgid "Empty uses the summary model."
-msgstr ""
+msgstr "Tomt felt bruker sammendragsmodellen."
 
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "Enable sending to a webhook"
-msgstr ""
+msgstr "Slå på sending til en webhook"
 
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Enable system audio"
-msgstr ""
+msgstr "Slå på systemlyd"
 
 #: src/pages/settings/tabs/Integrations.tsx
 msgid "Enable the MCP server"
-msgstr ""
+msgstr "Slå på MCP-serveren"
 
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Enable thinking mode"
-msgstr ""
+msgstr "Slå på tenkemodus"
 
 #: src/pages/settings/components/ProviderConfigForm.tsx
 msgid "Enter exactly as the endpoint names it, e.g. elevenlabs/scribe-v2."
-msgstr ""
+msgstr "Skriv det nøyaktig slik endepunktet kaller det, f.eks. elevenlabs/scribe-v2."
 
 #: src/components/TwoFactorCodeForm.tsx
 msgid "Enter one of the recovery codes you saved when you set up two-factor authentication."
-msgstr ""
+msgstr "Skriv inn en av gjenopprettingskodene du lagret da du satte opp tofaktorautentisering."
 
 #: src/components/TwoFactorCodeForm.tsx
 msgid "Enter the 6-digit code from your authenticator app."
-msgstr ""
+msgstr "Skriv inn den sekssifrede koden fra autentiseringsappen."
 
 #: src/components/provider/CopilotCard.tsx
 msgid "Enter this code on GitHub to let Humla use your Copilot subscription:"
-msgstr ""
+msgstr "Skriv inn denne koden på GitHub for å la Humla bruke Copilot-abonnementet ditt:"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Enter your email above first, then try again."
-msgstr ""
+msgstr "Skriv inn e-postadressen din ovenfor først, og prøv igjen."
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Enter your password to start. You'll need an authenticator app on your phone, like 1Password, Google Authenticator, Apple Passwords or Authy."
-msgstr ""
+msgstr "Skriv inn passordet ditt for å begynne. Du trenger en autentiseringsapp på telefonen, for eksempel 1Password, Google Authenticator, Apple Passwords eller Authy."
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Enter your password, and a code from your authenticator app or one of your recovery codes."
-msgstr ""
+msgstr "Skriv inn passordet ditt og en kode fra autentiseringsappen eller en av gjenopprettingskodene dine."
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Every department"
-msgstr ""
+msgstr "Alle avdelinger"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Every workspace"
-msgstr ""
+msgstr "Alle arbeidsområder"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Everyone gets an email. New people join when they sign up with this address."
-msgstr ""
+msgstr "Alle får en e-post. Nye personer blir med når de registrerer seg med denne adressen."
 
 #: src/components/NoteAccess.tsx
 msgid "Everyone in {workspace}"
-msgstr ""
+msgstr "Alle i {workspace}"
 
 #: src/components/NoteAccess.tsx
 msgid "Everyone in the workspace"
-msgstr ""
+msgstr "Alle i arbeidsområdet"
 
 #: src/pages/Note.tsx
 msgid "Expected speakers. Community-1 uses this count; Nemotron 3 counts up to {max} by itself, and a note set above {max} always uses Community-1."
-msgstr ""
+msgstr "Forventet antall talere. Community-1 bruker dette tallet. Nemotron 3 teller opptil {max} selv, og et notat satt til mer enn {max} bruker alltid Community-1."
 
 #: src/components/Toaster.tsx
 msgid "Export failed"
-msgstr ""
+msgstr "Eksporten mislyktes"
 
 #: src/pages/ExportModal.tsx
 msgid "Export format"
-msgstr ""
+msgstr "Eksportformat"
 
 #: src/pages/ExportModal.tsx
 msgid "Export note"
-msgstr ""
+msgstr "Eksporter notat"
 
 #: src/pages/ExportModal.tsx
 #: src/pages/Note.tsx
 msgid "Export…"
-msgstr ""
+msgstr "Eksporter…"
 
 #: src/pages/ExportModal.tsx
 msgid "Exporting to share it? A team workspace syncs notes to teammates automatically."
-msgstr ""
+msgstr "Eksporterer du for å dele? Et arbeidsområde for team synkroniserer notater til kollegene dine automatisk."
 
 #: src/pages/ExportModal.tsx
 msgid "Exporting…"
-msgstr ""
+msgstr "Eksporterer…"
 
 #: src/pages/settings/types.ts
 msgid "Fast — lower latency, may drop borderline words"
-msgstr ""
+msgstr "Rask – lavere forsinkelse, kan miste utydelige ord"
 
 #: src/components/provider/ProviderKeyCard.tsx
 msgid "Fast cloud Whisper (whisper-large-v3-turbo)."
-msgstr ""
+msgstr "Rask Whisper i skyen (whisper-large-v3-turbo)."
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Faster setup, no download. Needs an API key."
-msgstr ""
+msgstr "Raskere oppsett, ingen nedlasting. Krever en API-nøkkel."
 
 #: src/components/ChatPanel.tsx
 msgid "Filter"
-msgstr ""
+msgstr "Filter"
 
 #: src/components/FindBar.tsx
 msgid "Find in note"
-msgstr ""
+msgstr "Søk i notatet"
 
 #: src/components/SetupNag.tsx
 msgid "Finish setting up Humla"
-msgstr ""
+msgstr "Fullfør oppsettet av Humla"
 
 #: src/components/SetupNag.tsx
 msgid "Finish setup"
-msgstr ""
+msgstr "Fullfør oppsettet"
 
 #: src/pages/Note.tsx
 msgid "Finishing the previous recording"
-msgstr ""
+msgstr "Fullfører forrige opptak"
 
 #: src/components/RecordingBar.tsx
 msgid "Finishing transcript"
-msgstr ""
+msgstr "Fullfører transkripsjonen"
 
 #: src/lib/noteActivity.ts
 msgid "Finishing transcript…"
-msgstr ""
+msgstr "Fullfører transkripsjonen…"
 
 #: src/lib/billing.ts
 #: src/pages/onboarding/steps/Cloud.tsx
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Fix payment"
-msgstr ""
+msgstr "Rett opp betalingen"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Fix payment for {name}"
-msgstr ""
+msgstr "Rett opp betalingen for {name}"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Fix speaker changes"
-msgstr ""
+msgstr "Rett opp talerbytter"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Fix the payment"
-msgstr ""
+msgstr "Rett opp betalingen"
 
 #: src/pages/Note.tsx
 msgid "Folder"
-msgstr ""
+msgstr "Mappe"
 
 #: src/components/Sidebar.tsx
 #: src/pages/Note.tsx
 msgid "Folder name"
-msgstr ""
+msgstr "Mappenavn"
 
 #: src/pages/Folder.tsx
 msgid "Folder not found"
-msgstr ""
+msgstr "Fant ikke mappen"
 
 #: src/components/ChatPanel.tsx
 msgid "Folder: {folderName}"
-msgstr ""
+msgstr "Mappe: {folderName}"
 
 #: src/components/Sidebar.tsx
 msgid "Folders"
-msgstr ""
+msgstr "Mapper"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "For a per-language override."
-msgstr ""
+msgstr "For en overstyring per språk."
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "For per-language overrides."
-msgstr ""
+msgstr "For overstyringer per språk."
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "For playback and speaker re-detection. About 2 MB per minute per source."
-msgstr ""
+msgstr "For avspilling og ny taleridentifisering. Omtrent 2 MB per minutt per kilde."
 
 #: src/components/Permissions.tsx
 msgid "For recordings started from the menu bar or a link."
-msgstr ""
+msgstr "For opptak startet fra menylinjen eller en lenke."
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Forgot password?"
-msgstr ""
+msgstr "Glemt passordet?"
 
 #: src/pages/ExportModal.tsx
 #: src/pages/SaveAudioModal.tsx
 msgid "Format"
-msgstr ""
+msgstr "Format"
 
 #: src/components/NoteAccess.tsx
 #: src/lib/cloud.ts
 msgid "Former member"
-msgstr ""
+msgstr "Tidligere medlem"
 
 #: src/components/PlayerBar.tsx
 msgid "Forward {SKIP_SECONDS} seconds"
-msgstr ""
+msgstr "{SKIP_SECONDS} sekunder fram"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Free forever. No account, nothing leaves your Mac."
-msgstr ""
+msgstr "Gratis for alltid. Ingen konto, ingenting forlater Macen din."
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Free trial"
-msgstr ""
+msgstr "Gratis prøveperiode"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Free trial started — you're all set."
-msgstr ""
+msgstr "Prøveperioden har startet – alt er klart."
 
 #: src/pages/settings/tabs/Templates.tsx
 #: src/pages/settings/tabs/Vocabulary.tsx
 msgid "From your organisation"
-msgstr ""
+msgstr "Fra organisasjonen din"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Full control, including billing and deletion."
-msgstr ""
+msgstr "Full kontroll, inkludert fakturering og sletting."
 
 #: src/pages/settings/sections.ts
 msgid "General"
-msgstr ""
+msgstr "Generelt"
 
 #: src/components/NoteAccess.tsx
 msgid "General access"
-msgstr ""
+msgstr "Generell tilgang"
 
 #: src/pages/onboarding/steps/Welcome.tsx
 msgid "Get started"
-msgstr ""
+msgstr "Kom i gang"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "GitHub account"
-msgstr ""
+msgstr "GitHub-konto"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "GitHub sign-in code"
-msgstr ""
+msgstr "Innloggingskode for GitHub"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "GitHub sign-in was declined. Sign in again to use Copilot."
-msgstr ""
+msgstr "Innlogging på GitHub ble avslått. Logg inn igjen for å bruke Copilot."
 
 #: src/pages/Folder.tsx
 msgid "Go home"
-msgstr ""
+msgstr "Gå til start"
 
 #: src/components/MeetingNotice.tsx
 msgid "Got it"
-msgstr ""
+msgstr "Greit"
 
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Grant recording permissions"
-msgstr ""
+msgstr "Gi tillatelser til opptak"
 
 #. Permission status
 #. Permission status
@@ -2189,290 +2189,290 @@ msgstr ""
 #: src/pages/onboarding/steps/Done.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Granted"
-msgstr ""
+msgstr "Tillatt"
 
 #: src/lib/noteList.ts
 msgid "Has notes"
-msgstr ""
+msgstr "Har notater"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Hasn't set up two-factor authentication"
-msgstr ""
+msgstr "Har ikke satt opp tofaktorautentisering"
 
 #. placeholder {0}: index + 1
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "Header {0} name"
-msgstr ""
+msgstr "Navn på header {0}"
 
 #. placeholder {0}: index + 1
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "Header {0} value"
-msgstr ""
+msgstr "Verdi for header {0}"
 
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "Headers"
-msgstr ""
+msgstr "Headere"
 
 #: src/lib/slash.tsx
 msgid "Heading 1"
-msgstr ""
+msgstr "Overskrift 1"
 
 #: src/lib/slash.tsx
 msgid "Heading 2"
-msgstr ""
+msgstr "Overskrift 2"
 
 #: src/lib/slash.tsx
 msgid "Heading 3"
-msgstr ""
+msgstr "Overskrift 3"
 
 #: src/lib/slash.tsx
 msgid "Heading 4"
-msgstr ""
+msgstr "Overskrift 4"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Higher means more speakers. Default 0.5."
-msgstr ""
+msgstr "Høyere gir flere talere. Standard 0,5."
 
 #: src/components/Sidebar.tsx
 msgid "Home"
-msgstr ""
+msgstr "Hjem"
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "How should Humla transcribe?"
-msgstr ""
+msgstr "Hvordan skal Humla transkribere?"
 
 #. placeholder {0}: phase.update.version
 #: src/components/Updater.tsx
 msgid "Humla {0} is ready to install."
-msgstr ""
+msgstr "Humla {0} er klar til å installeres."
 
 #: src/pages/onboarding/steps/Meetings.tsx
 msgid "Humla can notice your meetings"
-msgstr ""
+msgstr "Humla kan legge merke til møtene dine"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Humla is free on your Mac — Cloud is for teams: $5 per seat/mo after a 14-day trial."
-msgstr ""
+msgstr "Humla er gratis på Macen din – Cloud er for team: $5 per bruker/mnd. etter en prøveperiode på 14 dager."
 
 #: src/components/MeetingNotice.tsx
 msgid "Humla now notices meetings"
-msgstr ""
+msgstr "Humla legger nå merke til møter"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "Humla reaches Copilot through GitHub's Copilot CLI, which isn't on this Mac yet (version {downloadVersion}, about 140 MB)."
-msgstr ""
+msgstr "Humla når Copilot gjennom GitHubs Copilot CLI, som ikke finnes på denne Macen ennå (versjon {downloadVersion}, rundt 140 MB)."
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Humla recovery codes.txt"
-msgstr ""
+msgstr "Humla-gjenopprettingskoder.txt"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Humla works fully offline and your notes live on your Mac. A workspace is how you share them with other people."
-msgstr ""
+msgstr "Humla fungerer helt uten nett, og notatene dine ligger på Macen din. Et arbeidsområde er måten du deler dem med andre på."
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Humla works fully offline. Your notes always live on your Mac first."
-msgstr ""
+msgstr "Humla fungerer helt uten nett. Notatene dine ligger alltid på Macen først."
 
 #: src/lib/palette.ts
 msgid "Humla's own: cream paper, Hanken Grotesk, gold accent."
-msgstr ""
+msgstr "Humlas eget: kremfarget papir, Hanken Grotesk, gull som aksentfarge."
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "I already have an account"
-msgstr ""
+msgstr "Jeg har allerede en konto"
 
 #: src/components/RecordingBar.tsx
 #: src/lib/recordingSteps.ts
 #: src/pages/Note.tsx
 msgid "Identifying speakers"
-msgstr ""
+msgstr "Identifiserer talere"
 
 #: src/lib/noteActivity.ts
 msgid "Identifying speakers…"
-msgstr ""
+msgstr "Identifiserer talere…"
 
 #: src/components/ImportDialog.tsx
 msgid "Import"
-msgstr ""
+msgstr "Importer"
 
 #: src/components/Sidebar.tsx
 msgid "Import an existing audio file as a new note"
-msgstr ""
+msgstr "Importer en eksisterende lydfil som et nytt notat"
 
 #: src/components/ImportDialog.tsx
 #: src/components/Sidebar.tsx
 msgid "Import audio"
-msgstr ""
+msgstr "Importer lyd"
 
 #: src/components/ImportDialog.tsx
 msgid "Importing…"
-msgstr ""
+msgstr "Importerer…"
 
 #: src/components/RecordingBar.tsx
 msgid "in take {current} of {takes}"
-msgstr ""
+msgstr "i opptak {current} av {takes}"
 
 #: src/components/ReleaseNotes.tsx
 msgid "In this release"
-msgstr ""
+msgstr "I denne versjonen"
 
 #: src/pages/ExportModal.tsx
 msgid "Include"
-msgstr ""
+msgstr "Ta med"
 
 #: src/pages/ExportModal.tsx
 msgid "Include speaker labels in transcript"
-msgstr ""
+msgstr "Ta med talernavn i transkripsjonen"
 
 #: src/components/Updater.tsx
 msgid "Install & Restart"
-msgstr ""
+msgstr "Installer og start på nytt"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "Installed"
-msgstr ""
+msgstr "Installert"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "Installed · {cliVersion}"
-msgstr ""
+msgstr "Installert · {cliVersion}"
 
 #: src/components/provider/OllamaConnect.tsx
 msgid "Installed on the server; pull new ones with <0>ollama pull</0> and they appear here."
-msgstr ""
+msgstr "Installert på serveren. Hent nye med <0>ollama pull</0>, så dukker de opp her."
 
 #: src/components/Updater.tsx
 msgid "Installing — restarting Humla…"
-msgstr ""
+msgstr "Installerer – starter Humla på nytt…"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Instructions"
-msgstr ""
+msgstr "Instruksjoner"
 
 #: src/pages/settings/tabs/Integrations.tsx
 msgid "Integrations"
-msgstr ""
+msgstr "Integrasjoner"
 
 #: src/pages/settings/tabs/General.tsx
 msgid "Interface language"
-msgstr ""
+msgstr "Grensesnittspråk"
 
 #: src/lib/presets.ts
 msgid "Interview"
-msgstr ""
+msgstr "Intervju"
 
 #: src/components/WorkspaceSwitcher.tsx
 msgid "Invitation"
-msgstr ""
+msgstr "Invitasjon"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Invitation emailed to {email} — they'll join automatically when they sign up and verify their email."
-msgstr ""
+msgstr "Invitasjonen er sendt til {email} – vedkommende blir med automatisk etter å ha registrert seg og bekreftet e-postadressen."
 
 #: src/components/WorkspaceSwitcher.tsx
 #: src/pages/settings/tabs/Account.tsx
 msgid "Invitations"
-msgstr ""
+msgstr "Invitasjoner"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Invite"
-msgstr ""
+msgstr "Inviter"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Invite sent. They join when they accept."
-msgstr ""
+msgstr "Invitasjonen er sendt. De blir med når de godtar."
 
 #: src/components/OrgInviteCard.tsx
 msgid "Invite to {workspace}"
-msgstr ""
+msgstr "Invitasjon til {workspace}"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Invite your team"
-msgstr ""
+msgstr "Inviter teamet ditt"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Invited"
-msgstr ""
+msgstr "Invitert"
 
 #: src/lib/orgInvites.ts
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Invited by {inviter}"
-msgstr ""
+msgstr "Invitert av {inviter}"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "invited by email"
-msgstr ""
+msgstr "invitert på e-post"
 
 #: src/components/MeetingNotice.tsx
 msgid "It offers to take notes when you start a meeting, and never records on its own."
-msgstr ""
+msgstr "Den tilbyr å ta notater når du starter et møte, og tar aldri opp på egen hånd."
 
 #: src/pages/SendToWebhookModal.tsx
 msgid "It receives the notes, summary and transcript, with who spoke. Audio is never sent."
-msgstr ""
+msgstr "Den mottar notatene, sammendraget og transkripsjonen, med hvem som snakket. Lyd sendes aldri."
 
 #: src/components/OrgInviteCard.tsx
 msgid "Join {workspace}"
-msgstr ""
+msgstr "Bli med i {workspace}"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Join an existing team"
-msgstr ""
+msgstr "Bli med i et eksisterende team"
 
 #: src/components/OrgInviteCard.tsx
 msgid "Joining…"
-msgstr ""
+msgstr "Blir med…"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Just me, on this Mac"
-msgstr ""
+msgstr "Bare meg, på denne Macen"
 
 #: src/lib/chatSessions.ts
 msgid "just now"
-msgstr ""
+msgstr "akkurat nå"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Keep Mac awake while recording"
-msgstr ""
+msgstr "Hold Macen våken under opptak"
 
 #: src/lib/orgPolicy.ts
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Keep recorded audio"
-msgstr ""
+msgstr "Behold lydopptak"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Keep running in the menu bar"
-msgstr ""
+msgstr "Fortsett å kjøre i menylinjen"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Keep these somewhere safe. Each one signs you in once if you lose your phone, and this is the only time they're shown."
-msgstr ""
+msgstr "Ta vare på dem et trygt sted. Hver av dem logger deg inn én gang hvis du mister telefonen, og dette er den eneste gangen de vises."
 
 #: src/lib/chatPrompts.ts
 msgid "Key decisions"
-msgstr ""
+msgstr "Viktige beslutninger"
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Key ending {last4}"
-msgstr ""
+msgstr "Nøkkel som slutter på {last4}"
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Key ending {last4} · Set by {setByName}"
-msgstr ""
+msgstr "Nøkkel som slutter på {last4} · Lagt inn av {setByName}"
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Key ending {last4} · Set by {setByName} on {setOn}"
-msgstr ""
+msgstr "Nøkkel som slutter på {last4} · Lagt inn av {setByName} den {setOn}"
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Key saved and verified."
-msgstr ""
+msgstr "Nøkkelen er lagret og bekreftet."
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Keyword search only."
-msgstr ""
+msgstr "Bare nøkkelordsøk."
 
 #: src/components/ImportDialog.tsx
 #: src/pages/Note.tsx
@@ -2480,256 +2480,256 @@ msgstr ""
 #: src/pages/settings/tabs/General.tsx
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Language"
-msgstr ""
+msgstr "Språk"
 
 #: src/pages/settings/components/LocalModelManager.tsx
 msgid "Language-specific models are used through per-language overrides."
-msgstr ""
+msgstr "Språkspesifikke modeller brukes gjennom overstyringer per språk."
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/components/Updater.tsx
 msgid "Later"
-msgstr ""
+msgstr "Senere"
 
 #: src/lib/chatPrompts.ts
 msgid "Latest per client you've met"
-msgstr ""
+msgstr "Det siste fra hver kunde du har møtt"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Leave"
-msgstr ""
+msgstr "Forlat"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Leave “{wsName}”?"
-msgstr ""
+msgstr "Vil du forlate «{wsName}»?"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Leave workspace"
-msgstr ""
+msgstr "Forlat arbeidsområdet"
 
 #: src/lib/presets.ts
 msgid "Lecture"
-msgstr ""
+msgstr "Forelesning"
 
 #: src/pages/onboarding/steps/Meetings.tsx
 msgid "Let Humla offer to take notes when you start a meeting. It never starts recording on its own."
-msgstr ""
+msgstr "La Humla tilby å ta notater når du starter et møte. Den starter aldri opptak av seg selv."
 
 #: src/pages/settings/tabs/About.tsx
 msgid "License"
-msgstr ""
+msgstr "Lisens"
 
 #: src/pages/settings/types.ts
 msgid "Light"
-msgstr ""
+msgstr "Lys"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Lighter on your Mac while recording."
-msgstr ""
+msgstr "Lettere for Macen under opptak."
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Limit: {NEMOTRON_MAX_SPEAKERS} speakers."
-msgstr ""
+msgstr "Grense: {NEMOTRON_MAX_SPEAKERS} talere."
 
 #: src/pages/settings/tabs/Vocabulary.tsx
 msgid "Limit: {VOCABULARY_LIMIT}"
-msgstr ""
+msgstr "Grense: {VOCABULARY_LIMIT}"
 
 #: src/pages/Note.tsx
 msgid "Line deleted"
-msgstr ""
+msgstr "Linjen er slettet"
 
 #: src/lib/diarizeEngine.ts
 msgid "Listing files…"
-msgstr ""
+msgstr "Henter filliste…"
 
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "Loading webhook…"
-msgstr ""
+msgstr "Laster inn webhook…"
 
 #: src/components/ChatConversations.tsx
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 #: src/pages/settings/tabs/Organization.tsx
 #: src/pages/Trash.tsx
 msgid "Loading…"
-msgstr ""
+msgstr "Laster inn…"
 
 #. Where a summary runs: on this Mac
 #: src/lib/providers.ts
 #: src/pages/Note.tsx
 msgid "Local"
-msgstr ""
+msgstr "Lokalt"
 
 #: src/pages/settings/components/PerLanguageOverrides.tsx
 msgid "Local · {modelId} · {preset} preset · GPU off"
-msgstr ""
+msgstr "Lokal · {modelId} · kvalitet {preset} · GPU av"
 
 #: src/pages/settings/components/PerLanguageOverrides.tsx
 msgid "Local · {modelId} · {preset} preset · GPU on"
-msgstr ""
+msgstr "Lokal · {modelId} · kvalitet {preset} · GPU på"
 
 #: src/pages/settings/types.ts
 msgid "Local (any OpenAI-compatible server)"
-msgstr ""
+msgstr "Lokal (en hvilken som helst OpenAI-kompatibel server)"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Local (Ollama)"
-msgstr ""
+msgstr "Lokal (Ollama)"
 
 #: src/pages/settings/types.ts
 msgid "Local (Whisper turbo, on-device)"
-msgstr ""
+msgstr "Lokal (Whisper turbo, på enheten)"
 
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Local keeps the transcript on your Mac. The others send it to the provider."
-msgstr ""
+msgstr "Lokal holder transkripsjonen på Macen. De andre sender den til leverandøren."
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Local keeps your notes on your Mac. The others send them to the provider."
-msgstr ""
+msgstr "Lokal holder notatene dine på Macen. De andre sender dem til leverandøren."
 
 #: src/components/provider/OllamaConnect.tsx
 msgid "Local LLM server URL"
-msgstr ""
+msgstr "URL til lokal LLM-server"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Local models"
-msgstr ""
+msgstr "Lokale modeller"
 
 #: src/pages/onboarding/steps/Done.tsx
 msgid "Local only"
-msgstr ""
+msgstr "Bare lokalt"
 
 #: src/components/ChatPanel.tsx
 msgid "Long note — the reference block is trimmed to fit the context budget, so detail near the end may be missing."
-msgstr ""
+msgstr "Langt notat – referansedelen er kortet ned for å passe i kontekstbudsjettet, så detaljer mot slutten kan mangle."
 
 #: src/pages/SaveAudioModal.tsx
 msgid "M4A audio"
-msgstr ""
+msgstr "M4A-lyd"
 
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "macOS bundles system-audio capture under \"Screen Recording.\" Humla uses it to hear the other side of your calls — it never captures your screen."
-msgstr ""
+msgstr "macOS legger opptak av systemlyd under «Skjermopptak». Humla bruker det til å høre den andre siden av samtalene dine – den tar aldri opp skjermen din."
 
 #: src/components/ReleaseNotes.tsx
 msgid "Made for your everyday meetings."
-msgstr ""
+msgstr "Laget for de daglige møtene dine."
 
 #: src/components/NemotronOffer.tsx
 msgid "Make it clearer who said what"
-msgstr ""
+msgstr "Gjør det tydeligere hvem som sa hva"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Make new codes"
-msgstr ""
+msgstr "Lag nye koder"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Manage billing"
-msgstr ""
+msgstr "Administrer fakturering"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Manage billing for {name}"
-msgstr ""
+msgstr "Administrer fakturering for {name}"
 
 #: src/pages/Note.tsx
 msgid "Managed by {managedBy}"
-msgstr ""
+msgstr "Styrt av {managedBy}"
 
 #: src/pages/settings/ManagedRow.tsx
 msgid "Managed by {source}"
-msgstr ""
+msgstr "Styrt av {source}"
 
 #: src/pages/ExportModal.tsx
 msgid "Markdown"
-msgstr ""
+msgstr "Markdown"
 
 #: src/pages/settings/tabs/General.tsx
 msgid "Match macOS"
-msgstr ""
+msgstr "Følg macOS"
 
 #: src/components/NoteAccess.tsx
 msgid "Matching members"
-msgstr ""
+msgstr "Medlemmer som samsvarer"
 
 #: src/lib/recordingSteps.ts
 msgid "Matching speakers"
-msgstr ""
+msgstr "Samkjører talere"
 
 #. Filter: notes created by the signed-in user
 #: src/components/NoteFilters.tsx
 msgid "Me"
-msgstr ""
+msgstr "Meg"
 
 #: src/lib/presets.ts
 msgid "Meeting"
-msgstr ""
+msgstr "Møte"
 
 #: src/pages/onboarding/steps/Language.tsx
 msgid "Meeting language"
-msgstr ""
+msgstr "Møtespråk"
 
 #: src/pages/onboarding/steps/Welcome.tsx
 msgid "Meeting notes that write themselves — you take notes, Humla records, transcribes, and summarizes alongside you."
-msgstr ""
+msgstr "Møtenotater som skriver seg selv – du tar notater, og Humla tar opp, transkriberer og oppsummerer ved siden av deg."
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Meetings"
-msgstr ""
+msgstr "Møter"
 
 #: src/pages/onboarding/steps/Done.tsx
 msgid "Meetings in several languages? Set per-language transcription in Settings → Transcription."
-msgstr ""
+msgstr "Møter på flere språk? Velg transkripsjon per språk i Innstillinger → Transkripsjon."
 
 #. A workspace role
 #: src/lib/cloud.ts
 msgid "Member"
-msgstr ""
+msgstr "Medlem"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Members"
-msgstr ""
+msgstr "Medlemmer"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Members · {memberCount}"
-msgstr ""
+msgstr "Medlemmer · {memberCount}"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Members sign in with an authenticator code to open this workspace. Anyone without it can't until they set it up."
-msgstr ""
+msgstr "Medlemmer logger inn med en kode fra en autentiseringsapp for å åpne dette arbeidsområdet. De som ikke har det, får ikke åpnet det før de har satt det opp."
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Menu bar"
-msgstr ""
+msgstr "Menylinje"
 
 #: src/components/SpeakerLabels.tsx
 msgid "Merge"
-msgstr ""
+msgstr "Slå sammen"
 
 #. Short for microphone, beside its level meter
 #. Short for microphone, beside its level meter
 #: src/components/RecordingBar.tsx
 #: src/pages/Note.tsx
 msgid "mic"
-msgstr ""
+msgstr "mik"
 
 #: src/pages/onboarding/steps/Welcome.tsx
 msgid "Mic + meeting audio, captured together."
-msgstr ""
+msgstr "Mikrofon + møtelyd, tatt opp sammen."
 
 #: src/components/Permissions.tsx
 #: src/pages/onboarding/steps/Done.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Microphone"
-msgstr ""
+msgstr "Mikrofon"
 
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Microphone access was declined. Enable it in System Settings, then return here."
-msgstr ""
+msgstr "Tilgang til mikrofonen ble avslått. Slå den på i Systeminnstillinger, og kom så tilbake hit."
 
 #: src/pages/SaveAudioModal.tsx
 msgid "Missing"
-msgstr ""
+msgstr "Mangler"
 
 #: src/components/provider/CopilotCard.tsx
 #: src/components/provider/CustomEndpoint.tsx
@@ -2739,418 +2739,418 @@ msgstr ""
 #: src/pages/settings/tabs/Chat.tsx
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Model"
-msgstr ""
+msgstr "Modell"
 
 #: src/pages/settings/tabs/Integrations.tsx
 msgid "Model Context Protocol server"
-msgstr ""
+msgstr "Model Context Protocol-server"
 
 #: src/components/SetupNag.tsx
 msgid "Model downloading — finish setup"
-msgstr ""
+msgstr "Modellen lastes ned – fullfør oppsettet"
 
 #: src/components/provider/CustomEndpoint.tsx
 msgid "Model list"
-msgstr ""
+msgstr "Modelliste"
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Model ready"
-msgstr ""
+msgstr "Modellen er klar"
 
 #: src/components/provider/CustomEndpoint.tsx
 msgid "Models the endpoint lists"
-msgstr ""
+msgstr "Modeller endepunktet viser"
 
 #. Button: opens the note's actions menu
 #. Button: opens the note's actions menu
 #: src/pages/Chat.tsx
 #: src/pages/Note.tsx
 msgid "More"
-msgstr ""
+msgstr "Mer"
 
 #: src/components/BulkActionBar.tsx
 msgid "Move to folder"
-msgstr ""
+msgstr "Flytt til mappe"
 
 #: src/pages/Note.tsx
 msgid "Moved “{title}” to {dest}"
-msgstr ""
+msgstr "Flyttet «{title}» til {dest}"
 
 #: src/pages/Note.tsx
 msgid "Moved note to {dest}"
-msgstr ""
+msgstr "Flyttet notatet til {dest}"
 
 #: src/pages/settings/components/LocalModelManager.tsx
 msgid "Multilingual"
-msgstr ""
+msgstr "Flerspråklig"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Must support tool calling."
-msgstr ""
+msgstr "Må støtte verktøykall."
 
 #: src/components/SelectablePopover.tsx
 #: src/pages/settings/tabs/Account.tsx
 #: src/pages/settings/tabs/Organization.tsx
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Name"
-msgstr ""
+msgstr "Navn"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Name your workspace"
-msgstr ""
+msgstr "Gi arbeidsområdet et navn"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Name your workspace:"
-msgstr ""
+msgstr "Gi arbeidsområdet et navn:"
 
 #: src/components/ChatPanel.tsx
 msgid "Narrow this conversation to one client, or to one person's speech"
-msgstr ""
+msgstr "Avgrens denne samtalen til én kunde, eller til det én person sa"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Need an account? Create one"
-msgstr ""
+msgstr "Trenger du en konto? Opprett en"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Needs macOS 14 or later."
-msgstr ""
+msgstr "Krever macOS 14 eller nyere."
 
 #: src/lib/chatPrompts.ts
 msgid "Needs my attention"
-msgstr ""
+msgstr "Trenger oppmerksomheten min"
 
 #: src/pages/Note.tsx
 msgid "Needs stored audio"
-msgstr ""
+msgstr "Krever lagret lyd"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Nemotron 3 (end-to-end)"
-msgstr ""
+msgstr "Nemotron 3 (ende-til-ende)"
 
 #: src/components/NemotronOffer.tsx
 msgid "Nemotron 3 is ready. New recordings get their speaker labels from it."
-msgstr ""
+msgstr "Nemotron 3 er klar. Nye opptak får talermerkingen sin fra den."
 
 #: src/components/NemotronOffer.tsx
 msgid "Nemotron 3 speaker labels"
-msgstr ""
+msgstr "Talermerking med Nemotron 3"
 
 #. Badge on the newest release
 #: src/components/ReleaseNotes.tsx
 msgid "New"
-msgstr ""
+msgstr "Ny"
 
 #. Menu row: create a new item
 #: src/components/SelectablePopover.tsx
 msgctxt "create"
 msgid "New"
-msgstr ""
+msgstr "Ny"
 
 #: src/components/ChatHistoryControls.tsx
 #: src/lib/chatSessions.ts
 msgid "New chat"
-msgstr ""
+msgstr "Ny chat"
 
 #: src/pages/Note.tsx
 msgid "New client"
-msgstr ""
+msgstr "Ny kunde"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "New codes…"
-msgstr ""
+msgstr "Nye koder…"
 
 #: src/components/Sidebar.tsx
 #: src/pages/Note.tsx
 msgid "New folder"
-msgstr ""
+msgstr "Ny mappe"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "New here? Create an account"
-msgstr ""
+msgstr "Ny her? Opprett en konto"
 
 #: src/components/TopBar.tsx
 #: src/pages/AllNotes.tsx
 #: src/pages/Home.tsx
 #: src/pages/Note.tsx
 msgid "New note"
-msgstr ""
+msgstr "Nytt notat"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "New organisation template"
-msgstr ""
+msgstr "Ny organisasjonsmal"
 
 #: src/pages/settings/components/PerLanguageOverrides.tsx
 msgid "New override"
-msgstr ""
+msgstr "Ny overstyring"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "New recovery codes"
-msgstr ""
+msgstr "Nye gjenopprettingskoder"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "New template"
-msgstr ""
+msgstr "Ny mal"
 
 #: src/lib/noteSort.ts
 msgid "Newest first"
-msgstr ""
+msgstr "Nyeste først"
 
 #: src/components/FindBar.tsx
 msgid "Next match"
-msgstr ""
+msgstr "Neste treff"
 
 #: src/components/FindBar.tsx
 msgid "Next match (⌘G)"
-msgstr ""
+msgstr "Neste treff (⌘G)"
 
 #: src/pages/Note.tsx
 msgid "Next month"
-msgstr ""
+msgstr "Neste måned"
 
 #. Badge: this member has no two-factor authentication
 #: src/pages/settings/tabs/Organization.tsx
 msgid "No 2FA"
-msgstr ""
+msgstr "Uten 2FA"
 
 #: src/components/RecordingBar.tsx
 msgid "No audio detected — check your microphone"
-msgstr ""
+msgstr "Ingen lyd registrert – sjekk mikrofonen"
 
 #: src/components/RecordingBar.tsx
 msgid "No audio from {shown} — check your input device in System Settings"
-msgstr ""
+msgstr "Ingen lyd fra {shown} – sjekk inndataenheten i Systeminnstillinger"
 
 #: src/pages/Note.tsx
 msgid "No audio saved for this recording."
-msgstr ""
+msgstr "Ingen lyd er lagret for dette opptaket."
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "No audio stored."
-msgstr ""
+msgstr "Ingen lyd er lagret."
 
 #: src/components/NoteFilters.tsx
 #: src/pages/Note.tsx
 msgid "No client"
-msgstr ""
+msgstr "Ingen kunde"
 
 #: src/components/ChatPanel.tsx
 msgid "No clients yet — tag a note with one first."
-msgstr ""
+msgstr "Ingen kunder ennå – merk et notat med en kunde først."
 
 #: src/components/ChatConversations.tsx
 msgid "No conversations yet"
-msgstr ""
+msgstr "Ingen samtaler ennå"
 
 #: src/pages/Note.tsx
 msgid "No earlier versions yet."
-msgstr ""
+msgstr "Ingen tidligere versjoner ennå."
 
 #: src/components/BulkActionBar.tsx
 #: src/components/NoteFilters.tsx
 #: src/pages/Note.tsx
 msgid "No folder"
-msgstr ""
+msgstr "Ingen mappe"
 
 #: src/components/Sidebar.tsx
 msgid "No folders yet"
-msgstr ""
+msgstr "Ingen mapper ennå"
 
 #: src/components/ReleaseNotes.tsx
 msgid "No linked issues for this release."
-msgstr ""
+msgstr "Ingen tilknyttede saker for denne versjonen."
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "No local model downloaded. Download one under Advanced."
-msgstr ""
+msgstr "Ingen lokal modell er lastet ned. Last ned en under Avansert."
 
 #: src/components/FindBar.tsx
 #: src/lib/slash.tsx
 msgid "No matches"
-msgstr ""
+msgstr "Ingen treff"
 
 #: src/components/NoMatches.tsx
 msgid "No notes in this folder match “{query}” with these filters."
-msgstr ""
+msgstr "Ingen notater i denne mappen samsvarer med «{query}» med disse filtrene."
 
 #: src/components/NoMatches.tsx
 msgid "No notes in this folder match “{query}”."
-msgstr ""
+msgstr "Ingen notater i denne mappen samsvarer med «{query}»."
 
 #: src/pages/Folder.tsx
 msgid "No notes in this folder yet."
-msgstr ""
+msgstr "Ingen notater i denne mappen ennå."
 
 #: src/components/NoMatches.tsx
 msgid "No notes match “{query}” with these filters."
-msgstr ""
+msgstr "Ingen notater samsvarer med «{query}» med disse filtrene."
 
 #: src/components/NoMatches.tsx
 msgid "No notes match “{query}”."
-msgstr ""
+msgstr "Ingen notater samsvarer med «{query}»."
 
 #: src/components/NoMatches.tsx
 msgid "No notes match these filters."
-msgstr ""
+msgstr "Ingen notater samsvarer med disse filtrene."
 
 #: src/components/Sidebar.tsx
 msgid "No notes yet"
-msgstr ""
+msgstr "Ingen notater ennå"
 
 #: src/components/ChatPanel.tsx
 msgid "No notes yet. Record or import a meeting, then ask about it here."
-msgstr ""
+msgstr "Ingen notater ennå. Ta opp eller importer et møte, og spør om det her."
 
 #: src/pages/settings/components/PerLanguageOverrides.tsx
 msgid "No overrides."
-msgstr ""
+msgstr "Ingen overstyringer."
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "No recovery codes left. Make new ones in case you lose your phone."
-msgstr ""
+msgstr "Ingen gjenopprettingskoder igjen. Lag nye i tilfelle du mister telefonen."
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "No rush — <0>{wsName}</0> is saved. You can finish billing any time in Settings → Account."
-msgstr ""
+msgstr "Ingen hast – <0>{wsName}</0> er lagret. Du kan fullføre faktureringen når som helst i Innstillinger → Konto."
 
 #: src/lib/store.ts
 msgid "No speech detected in the imported file."
-msgstr ""
+msgstr "Fant ingen tale i den importerte filen."
 
 #: src/pages/Note.tsx
 msgid "No summary yet."
-msgstr ""
+msgstr "Ikke noe sammendrag ennå."
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "No templates yet."
-msgstr ""
+msgstr "Ingen maler ennå."
 
 #: src/pages/settings/tabs/About.tsx
 msgid "No tracking, no profiles, no third-party analytics."
-msgstr ""
+msgstr "Ingen sporing, ingen profiler, ingen analyse fra tredjeparter."
 
 #: src/pages/Note.tsx
 msgid "No transcript yet."
-msgstr ""
+msgstr "Ingen transkripsjon ennå."
 
 #. No keyboard shortcut set
 #: src/lib/hotkey.ts
 msgid "None"
-msgstr ""
+msgstr "Ingen"
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Norwegian model — trained by the National Library of Norway."
-msgstr ""
+msgstr "Norsk modell – trent av Nasjonalbiblioteket."
 
 #: src/pages/Note.tsx
 msgid "Not cleaned yet"
-msgstr ""
+msgstr "Ikke renskrevet ennå"
 
 #: src/pages/Note.tsx
 msgid "Not cleaned yet."
-msgstr ""
+msgstr "Ikke renskrevet ennå."
 
 #: src/pages/Note.tsx
 msgid "Not cleaned: {error}"
-msgstr ""
+msgstr "Ikke renskrevet: {error}"
 
 #: src/components/provider/ModelDownloadCard.tsx
 msgid "Not downloaded · ~{size}"
-msgstr ""
+msgstr "Ikke lastet ned · ~{size}"
 
 #: src/pages/settings/components/DiarizeModelManager.tsx
 msgid "Not downloaded. {cost}"
-msgstr ""
+msgstr "Ikke lastet ned. {cost}"
 
 #: src/pages/settings/components/LocalModelManager.tsx
 msgid "Not downloaded. Recording won't start until it is."
-msgstr ""
+msgstr "Ikke lastet ned. Opptaket starter ikke før den er det."
 
 #. Permission status
 #: src/pages/onboarding/steps/Done.tsx
 msgid "Not granted"
-msgstr ""
+msgstr "Ikke gitt"
 
 #: src/components/NemotronOffer.tsx
 #: src/components/NewWorkspaceModal.tsx
 #: src/components/SystemAudioOffer.tsx
 msgid "Not now"
-msgstr ""
+msgstr "Ikke nå"
 
 #. Permission status
 #. Permission status
 #: src/components/Permissions.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Not requested"
-msgstr ""
+msgstr "Ikke forespurt"
 
 #: src/pages/onboarding/steps/Done.tsx
 msgid "Not set up"
-msgstr ""
+msgstr "Ikke satt opp"
 
 #: src/pages/onboarding/steps/Done.tsx
 msgid "Not set up — add this later"
-msgstr ""
+msgstr "Ikke satt opp – legg det til senere"
 
 #: src/pages/SaveAudioModal.tsx
 msgid "Not stored on this Mac, so the file leaves it out"
-msgstr ""
+msgstr "Ikke lagret på denne Macen, så filen tar det ikke med"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Not subscribed"
-msgstr ""
+msgstr "Uten abonnement"
 
 #: src/components/ChatPanel.tsx
 msgid "Note content was truncated to fit the context budget — the answer may miss details near the end."
-msgstr ""
+msgstr "Notatinnholdet ble kortet ned for å passe i kontekstbudsjettet – svaret kan gå glipp av detaljer mot slutten."
 
 #: src/lib/orgPolicy.ts
 msgid "Note retention"
-msgstr ""
+msgstr "Lagringstid for notater"
 
 #. The text a user typed in a note
 #: src/lib/noteSearch.ts
 #: src/pages/ExportModal.tsx
 msgid "Notes"
-msgstr ""
+msgstr "Notater"
 
 #: src/lib/noteList.ts
 msgid "Notes only"
-msgstr ""
+msgstr "Bare notater"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Notes using it fall back to Meeting."
-msgstr ""
+msgstr "Notater som bruker den, går tilbake til Møte."
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Notes, summaries and transcripts shared with your team"
-msgstr ""
+msgstr "Notater, sammendrag og transkripsjoner delt med teamet ditt"
 
 #: src/pages/SaveAudioModal.tsx
 msgid "Nothing has been recorded on this note."
-msgstr ""
+msgstr "Ingenting er tatt opp i dette notatet."
 
 #: src/components/ChatPanel.tsx
 msgid "Nothing to search yet"
-msgstr ""
+msgstr "Ingenting å søke i ennå"
 
 #: src/components/Permissions.tsx
 #: src/pages/onboarding/steps/Meetings.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Notifications"
-msgstr ""
+msgstr "Varslinger"
 
 #: src/components/MeetingNotice.tsx
 #: src/pages/onboarding/steps/Meetings.tsx
 msgid "Notifications are off for Humla, so you won't see the offer."
-msgstr ""
+msgstr "Varslinger er slått av for Humla, så du ser ikke tilbudet."
 
 #: src/components/provider/ProviderKeyCard.tsx
 msgid "Nova-3 and Nova-2 cloud transcription."
-msgstr ""
+msgstr "Transkripsjon i skyen med Nova-3 og Nova-2."
 
 #: src/lib/slash.tsx
 msgid "Numbered list"
-msgstr ""
+msgstr "Nummerert liste"
 
 #. A policy's enforced value: the setting is turned off
 #. A policy's enforced value: the setting is turned off
@@ -3158,873 +3158,873 @@ msgstr ""
 #: src/lib/orgInvites.ts
 #: src/lib/orgPolicy.ts
 msgid "Off"
-msgstr ""
+msgstr "Av"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Offered in"
-msgstr ""
+msgstr "Tilbys i"
 
 #: src/lib/noteSort.ts
 msgid "Oldest first"
-msgstr ""
+msgstr "Eldste først"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Ollama is running"
-msgstr ""
+msgstr "Ollama kjører"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Ollama is running, but no models are installed. Pull the recommended one:"
-msgstr ""
+msgstr "Ollama kjører, men ingen modeller er installert. Hent den anbefalte:"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Ollama is running, but none of your installed models can write summaries. Pull the recommended one:"
-msgstr ""
+msgstr "Ollama kjører, men ingen av de installerte modellene dine kan skrive sammendrag. Hent den anbefalte:"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Ollama isn't running. Install it, then pull the recommended model:"
-msgstr ""
+msgstr "Ollama kjører ikke. Installer det, og hent så den anbefalte modellen:"
 
 #: src/components/provider/OllamaConnect.tsx
 msgid "Ollama's default is http://localhost:11434 — change it for LM Studio or a remote llama-server."
-msgstr ""
+msgstr "Standard for Ollama er http://localhost:11434 – endre den for LM Studio eller en ekstern llama-server."
 
 #. Status: two-factor authentication is turned on
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "On"
-msgstr ""
+msgstr "På"
 
 #: src/pages/settings/tabs/Summary.tsx
 msgid "On a 16 GB Mac use <0>ollama pull {RECOMMENDED_OLLAMA_MODEL_16GB}</0> instead. {RECOMMENDED_OLLAMA_MODEL} needs 24 GB."
-msgstr ""
+msgstr "På en Mac med 16 GB bruker du <0>ollama pull {RECOMMENDED_OLLAMA_MODEL_16GB}</0> i stedet. {RECOMMENDED_OLLAMA_MODEL} trenger 24 GB."
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "On a 16 GB Mac, use <0>ollama pull {RECOMMENDED_OLLAMA_MODEL_16GB}</0> instead — {RECOMMENDED_OLLAMA_MODEL} needs ~24 GB+."
-msgstr ""
+msgstr "På en Mac med 16 GB bruker du <0>ollama pull {RECOMMENDED_OLLAMA_MODEL_16GB}</0> i stedet – {RECOMMENDED_OLLAMA_MODEL} trenger ~24 GB+."
 
 #: src/lib/orgInvites.ts
 #: src/lib/orgPolicy.ts
 msgid "On this Mac only"
-msgstr ""
+msgstr "Bare på denne Macen"
 
 #: src/pages/onboarding/steps/Welcome.tsx
 msgid "On your Mac, or via an API."
-msgstr ""
+msgstr "På Macen, eller via et API."
 
 #: src/pages/onboarding/steps/Done.tsx
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "On-device"
-msgstr ""
+msgstr "På enheten"
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "On-device transcription is slow on Intel Macs."
-msgstr ""
+msgstr "Transkripsjon på enheten er treg på Intel-Macer."
 
 #: src/components/NemotronOffer.tsx
 msgid "One-time setup: 193 MB download and about 2 minutes to prepare."
-msgstr ""
+msgstr "Engangsoppsett: 193 MB å laste ned og rundt 2 minutter å gjøre klar."
 
 #: src/pages/settings/ManagedRow.tsx
 msgid "Only an administrator can change it."
-msgstr ""
+msgstr "Bare en administrator kan endre den."
 
 #: src/components/ChatPanel.tsx
 msgid "Only me"
-msgstr ""
+msgstr "Bare meg"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Only members with two-factor authentication can open this workspace."
-msgstr ""
+msgstr "Bare medlemmer med tofaktorautentisering kan åpne dette arbeidsområdet."
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Only members with two-factor authentication can open this workspace. Couldn't check which members have it."
-msgstr ""
+msgstr "Bare medlemmer med tofaktorautentisering kan åpne dette arbeidsområdet. Kunne ikke sjekke hvilke medlemmer som har det."
 
 #: src/components/ChatPanel.tsx
 msgid "Only notes for {pinnedClientName} are searched."
-msgstr ""
+msgstr "Bare notater for {pinnedClientName} søkes i."
 
 #: src/components/ChatPanel.tsx
 msgid "Only notes you recorded are searched. Meetings someone else recorded are excluded, even ones you attended."
-msgstr ""
+msgstr "Bare notater du har tatt opp, søkes i. Møter som noen andre tok opp, utelates, også de du var med på."
 
 #: src/components/ChatPanel.tsx
 msgid "Only passages where \"{speakerFilter}\" is the speaker are searched. Names are matched as written in each transcript."
-msgstr ""
+msgstr "Bare passasjer der «{speakerFilter}» er taler, søkes i. Navn matches slik de er skrevet i hver transkripsjon."
 
 #: src/components/NoteAccess.tsx
 msgid "Only people added"
-msgstr ""
+msgstr "Bare personer som er lagt til"
 
 #: src/pages/Note.tsx
 msgid "Only the note’s creator or a workspace admin can move it to another workspace."
-msgstr ""
+msgstr "Bare den som opprettet notatet, eller en administrator i arbeidsområdet, kan flytte det til et annet arbeidsområde."
 
 #: src/lib/noteAccess.ts
 msgid "Only you"
-msgstr ""
+msgstr "Bare du"
 
 #: src/components/ChatPanel.tsx
 msgid "Open “{title}” ({date})"
-msgstr ""
+msgstr "Åpne «{title}» ({date})"
 
 #: src/pages/settings/components/LaunchAtLoginField.tsx
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Open at login"
-msgstr ""
+msgstr "Åpne ved pålogging"
 
 #: src/pages/Note.tsx
 msgid "Open diagnostics folder in Finder"
-msgstr ""
+msgstr "Åpne diagnostikkmappen i Finder"
 
 #: src/pages/settings/tabs/About.tsx
 msgid "Open in Finder"
-msgstr ""
+msgstr "Åpne i Finder"
 
 #: src/lib/chatPrompts.ts
 msgid "Open questions"
-msgstr ""
+msgstr "Åpne spørsmål"
 
 #: src/pages/Note.tsx
 msgid "Open retained audio folder in Finder"
-msgstr ""
+msgstr "Åpne mappen med lagret lyd i Finder"
 
 #: src/components/Toaster.tsx
 #: src/pages/SendToWebhookModal.tsx
 msgid "Open Settings"
-msgstr ""
+msgstr "Åpne Innstillinger"
 
 #: src/components/OrgInviteCard.tsx
 msgid "Open Settings → Account"
-msgstr ""
+msgstr "Åpne Innstillinger → Konto"
 
 #: src/components/Layout.tsx
 msgid "Open sidebar"
-msgstr ""
+msgstr "Åpne sidepanelet"
 
 #: src/pages/settings/tabs/About.tsx
 msgid "Open source. Use, modify, and share freely. See the LICENSE file in the repo for the full text."
-msgstr ""
+msgstr "Åpen kildekode. Bruk, endre og del fritt. Se LICENSE-filen i repoet for hele teksten."
 
 #: src/components/MeetingNotice.tsx
 #: src/components/Permissions.tsx
 #: src/pages/onboarding/steps/Meetings.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Open System Settings"
-msgstr ""
+msgstr "Åpne Systeminnstillinger"
 
 #: src/components/RecordingBar.tsx
 msgid "Open the recording"
-msgstr ""
+msgstr "Åpne opptaket"
 
 #: src/components/ChatKeyEntry.tsx
 msgid "OpenAI API key"
-msgstr ""
+msgstr "API-nøkkel for OpenAI"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Opening billing for {name}"
-msgstr ""
+msgstr "Åpner fakturering for {name}"
 
 #: src/lib/orgPolicy.ts
 msgid "Opening notes"
-msgstr ""
+msgstr "Åpning av notater"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/onboarding/steps/Cloud.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Opening…"
-msgstr ""
+msgstr "Åpner…"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Opens Stripe in your browser, where you can change or cancel the subscription."
-msgstr ""
+msgstr "Åpner Stripe i nettleseren, der du kan endre eller avslutte abonnementet."
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Opens Stripe in your browser."
-msgstr ""
+msgstr "Åpner Stripe i nettleseren."
 
 #: src/pages/settings/components/ProviderConfigForm.tsx
 msgid "Optimize speed for Apple Silicon."
-msgstr ""
+msgstr "Optimaliser hastigheten for Apple Silicon."
 
 #: src/components/provider/CustomEndpoint.tsx
 msgid "Optional"
-msgstr ""
+msgstr "Valgfritt"
 
 #: src/components/provider/CustomEndpoint.tsx
 msgid "Optional, and kept in the Keychain. Sent as a bearer token; an endpoint that takes no key gets no Authorization header."
-msgstr ""
+msgstr "Valgfritt, og lagres i nøkkelringen. Sendes som bearer-token; et endepunkt som ikke tar noen nøkkel, får ingen Authorization-header."
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Optional, for chat search by meaning:"
-msgstr ""
+msgstr "Valgfritt, for chatsøk etter betydning:"
 
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Optional. For recordings started from the menu bar or a link."
-msgstr ""
+msgstr "Valgfritt. For opptak som startes fra menylinjen eller en lenke."
 
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Optional. For the other side of your calls."
-msgstr ""
+msgstr "Valgfritt. For den andre siden av samtalene dine."
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Or create a new workspace:"
-msgstr ""
+msgstr "Eller opprett et nytt arbeidsområde:"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Organisation"
-msgstr ""
+msgstr "Organisasjon"
 
 #: src/pages/settings/tabs/Vocabulary.tsx
 msgid "Organisation terms"
-msgstr ""
+msgstr "Organisasjonens ord"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Other API keys"
-msgstr ""
+msgstr "Andre API-nøkler"
 
 #: src/components/NoteAccess.tsx
 msgid "Others in the workspace can't see it"
-msgstr ""
+msgstr "Andre i arbeidsområdet kan ikke se det"
 
 #. A workspace role
 #: src/components/NoteAccess.tsx
 #: src/lib/cloud.ts
 msgid "Owner"
-msgstr ""
+msgstr "Eier"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Ownership"
-msgstr ""
+msgstr "Eierskap"
 
 #: src/lib/slash.tsx
 msgid "Paragraph"
-msgstr ""
+msgstr "Avsnitt"
 
 #: src/pages/Note.tsx
 msgid "Part of this transcript has no recording timeline behind it, so playback highlighting and per-turn editing are unavailable here."
-msgstr ""
+msgstr "Deler av denne transkripsjonen har ingen tidslinje fra opptaket bak seg, så utheving under avspilling og redigering per replikk er ikke tilgjengelig her."
 
 #: src/pages/Note.tsx
 msgid "Partly cleaned: {error}"
-msgstr ""
+msgstr "Delvis renskrevet: {error}"
 
 #: src/pages/Note.tsx
 msgid "Partly cleaned."
-msgstr ""
+msgstr "Delvis renskrevet."
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/settings/tabs/Account.tsx
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Password"
-msgstr ""
+msgstr "Passord"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Password reset email sent to {addr} — check your inbox."
-msgstr ""
+msgstr "E-post for å tilbakestille passordet er sendt til {addr} – sjekk innboksen."
 
 #: src/components/PlayerBar.tsx
 #: src/components/RecordingBar.tsx
 msgid "Pause"
-msgstr ""
+msgstr "Pause"
 
 #: src/components/RecordingBar.tsx
 msgid "Pause (⌘R)"
-msgstr ""
+msgstr "Pause (⌘R)"
 
 #: src/components/RecordingBar.tsx
 #: src/lib/noteActivity.ts
 #: src/pages/Note.tsx
 msgid "Paused"
-msgstr ""
+msgstr "Pauset"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Payment past due"
-msgstr ""
+msgstr "Betalingen er forfalt"
 
 #: src/pages/ExportModal.tsx
 msgid "PDF"
-msgstr ""
+msgstr "PDF"
 
 #: src/pages/ExportModal.tsx
 msgid "PDF document"
-msgstr ""
+msgstr "PDF-dokument"
 
 #: src/components/NoteAccess.tsx
 msgid "People with access"
-msgstr ""
+msgstr "Personer med tilgang"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Per seat"
-msgstr ""
+msgstr "Per bruker"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/settings/tabs/Account.tsx
 msgid "per seat, per month"
-msgstr ""
+msgstr "per bruker, per måned"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Per-language overrides"
-msgstr ""
+msgstr "Overstyringer per språk"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Permissions"
-msgstr ""
+msgstr "Tillatelser"
 
 #: src/components/WorkspaceSwitcher.tsx
 #: src/lib/orgPolicy.ts
 #: src/pages/Chat.tsx
 #: src/pages/Note.tsx
 msgid "Personal"
-msgstr ""
+msgstr "Personlig"
 
 #: src/pages/Note.tsx
 msgid "Personal (this device)"
-msgstr ""
+msgstr "Personlig (denne enheten)"
 
 #: src/components/ChatPanel.tsx
 msgid "Pin to a client"
-msgstr ""
+msgstr "Fest til en kunde"
 
 #: src/components/ChatPanel.tsx
 msgid "Pinned to notes recorded by {pinnedAuthorName}. Start your own conversation to search differently."
-msgstr ""
+msgstr "Festet til notater tatt opp av {pinnedAuthorName}. Start din egen samtale for å søke på en annen måte."
 
 #: src/components/ChatPanel.tsx
 msgid "Pinned to notes recorded by another member. Start your own conversation to search differently."
-msgstr ""
+msgstr "Festet til notater tatt opp av et annet medlem. Start din egen samtale for å søke på en annen måte."
 
 #: src/lib/slash.tsx
 #: src/pages/ExportModal.tsx
 msgid "Plain text"
-msgstr ""
+msgstr "Ren tekst"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Plan"
-msgstr ""
+msgstr "Abonnement"
 
 #: src/components/PlayerBar.tsx
 msgid "Play"
-msgstr ""
+msgstr "Spill av"
 
 #: src/components/PlayerBar.tsx
 msgid "Playback speed"
-msgstr ""
+msgstr "Avspillingshastighet"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Point Humla at your own server:"
-msgstr ""
+msgstr "Koble Humla til din egen server:"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Policies"
-msgstr ""
+msgstr "Retningslinjer"
 
 #: src/components/PlayerBar.tsx
 msgid "Position"
-msgstr ""
+msgstr "Posisjon"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Power"
-msgstr ""
+msgstr "Strøm"
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Prefer not to manage a key? The managed add-on ({addonPrice}/mo) runs chat on Humla's key — see Billing above."
-msgstr ""
+msgstr "Vil du slippe å administrere en nøkkel? Tillegget med administrert nøkkel ({addonPrice}/mnd.) kjører chat på Humlas nøkkel – se Fakturering ovenfor."
 
 #: src/components/ChatPanel.tsx
 msgid "Prefer not to manage a key? The managed add-on ({price}/mo) runs chat on Humla's key — set it up in Settings → Account → Workspace chat."
-msgstr ""
+msgstr "Vil du slippe å administrere en nøkkel? Tillegget med administrert nøkkel ({price}/mnd.) kjører chat på Humlas nøkkel – sett det opp i Innstillinger → Konto → Chat i arbeidsområdet."
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Prefer not to manage a key? The managed add-on runs chat on Humla's key — see Billing above."
-msgstr ""
+msgstr "Vil du slippe å administrere en nøkkel? Tillegget med administrert nøkkel kjører chat på Humlas nøkkel – se Fakturering ovenfor."
 
 #: src/components/ChatPanel.tsx
 msgid "Prefer not to manage a key? The managed add-on runs chat on Humla's key — set it up in Settings → Account → Workspace chat."
-msgstr ""
+msgstr "Vil du slippe å administrere en nøkkel? Tillegget med administrert nøkkel kjører chat på Humlas nøkkel – sett det opp i Innstillinger → Konto → Chat i arbeidsområdet."
 
 #: src/pages/settings/components/DiarizeModelManager.tsx
 msgid "Prepare now"
-msgstr ""
+msgstr "Klargjør nå"
 
 #: src/lib/diarizeEngine.ts
 msgid "Preparing for the Neural Engine… This takes about two minutes, once."
-msgstr ""
+msgstr "Forbereder for Neural Engine… Dette tar omtrent to minutter, én gang."
 
 #: src/pages/settings/components/DiarizeModelManager.tsx
 msgid "Preparing for this Mac. About 2 minutes."
-msgstr ""
+msgstr "Klargjøres for denne Macen. Omtrent 2 minutter."
 
 #: src/pages/AllNotes.tsx
 msgid "Press <0>⌘N</0> to start a new note"
-msgstr ""
+msgstr "Trykk <0>⌘N</0> for å starte et nytt notat"
 
 #: src/pages/settings/components/HotkeyField.tsx
 msgid "Press a shortcut…"
-msgstr ""
+msgstr "Trykk en snarvei…"
 
 #: src/components/FindBar.tsx
 msgid "Previous match"
-msgstr ""
+msgstr "Forrige treff"
 
 #: src/components/FindBar.tsx
 msgid "Previous match (⇧⌘G)"
-msgstr ""
+msgstr "Forrige treff (⇧⌘G)"
 
 #: src/pages/Note.tsx
 msgid "Previous month"
-msgstr ""
+msgstr "Forrige måned"
 
 #: src/pages/settings/tabs/About.tsx
 msgid "Privacy"
-msgstr ""
+msgstr "Personvern"
 
 #: src/components/NoteCard.tsx
 #: src/pages/Chat.tsx
 msgid "Private"
-msgstr ""
+msgstr "Privat"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Private — keeps the transcript on your Mac. Needs Ollama + ~6 GB RAM."
-msgstr ""
+msgstr "Privat – transkripsjonen blir på Macen din. Krever Ollama + ~6 GB RAM."
 
 #: src/pages/onboarding/steps/Welcome.tsx
 msgid "Private by default — your notes and audio stay on your Mac unless you choose otherwise."
-msgstr ""
+msgstr "Privat som standard – notatene og lyden din blir på Macen med mindre du velger noe annet."
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Private, free, works offline. Downloads a ~{size} model."
-msgstr ""
+msgstr "Privat, gratis, fungerer uten nett. Laster ned en modell på ca. {size}."
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Private, free, works offline. Downloads a one-time model."
-msgstr ""
+msgstr "Privat, gratis, fungerer uten nett. Laster ned en modell én gang."
 
 #: src/components/ChatPanel.tsx
 msgid "Prompts"
-msgstr ""
+msgstr "Forslag"
 
 #: src/pages/onboarding/steps/Transcription.tsx
 #: src/pages/settings/components/ProviderConfigForm.tsx
 #: src/pages/settings/tabs/Chat.tsx
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Provider"
-msgstr ""
+msgstr "Leverandør"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "QR code for your authenticator app"
-msgstr ""
+msgstr "QR-kode for autentiseringsappen din"
 
 #: src/pages/settings/components/ProviderConfigForm.tsx
 msgid "Quality"
-msgstr ""
+msgstr "Kvalitet"
 
 #: src/pages/settings/types.ts
 msgid "Quality — slowest, best for meetings"
-msgstr ""
+msgstr "Kvalitet – tregest, best for møter"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Quieter audio is skipped. Too high cuts quiet speech. Default 0.008."
-msgstr ""
+msgstr "Stillere lyd hoppes over. For høy verdi kutter stille tale. Standard 0,008."
 
 #: src/lib/slash.tsx
 msgid "Quote"
-msgstr ""
+msgstr "Sitat"
 
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Qwen 3+ on Ollama. Can take many minutes on a long meeting."
-msgstr ""
+msgstr "Qwen 3+ på Ollama. Kan ta mange minutter for et langt møte."
 
 #: src/lib/chatPrompts.ts
 msgid "Raised but left unresolved"
-msgstr ""
+msgstr "Tatt opp, men ikke løst"
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Re-enter the key to fix it."
-msgstr ""
+msgstr "Legg inn nøkkelen på nytt for å rette det."
 
 #: src/pages/Note.tsx
 msgid "Re-run speaker detection across all recordings on this note, so the same voice gets one label everywhere"
-msgstr ""
+msgstr "Kjør taleridentifisering på nytt for alle opptakene i notatet, slik at samme stemme får samme navn overalt"
 
 #: src/pages/Note.tsx
 msgid "Re-run speaker detection using the saved audio and the speaker count above"
-msgstr ""
+msgstr "Kjør taleridentifisering på nytt med den lagrede lyden og antallet talere ovenfor"
 
 #: src/pages/Note.tsx
 msgid "Re-transcribe from the saved audio, replacing this transcript. Uses the language and speaker count above."
-msgstr ""
+msgstr "Transkriber på nytt fra den lagrede lyden og erstatt denne transkripsjonen. Bruker språket og antallet talere ovenfor."
 
 #: src/pages/Note.tsx
 msgid "Read-only — a payment for this workspace didn’t go through, so nothing syncs and nobody can edit."
-msgstr ""
+msgstr "Skrivebeskyttet – en betaling for dette arbeidsområdet gikk ikke gjennom, så ingenting synkroniseres, og ingen kan redigere."
 
 #: src/pages/Note.tsx
 msgid "Read-only — this workspace needs an active subscription. Ask the workspace owner to start it."
-msgstr ""
+msgstr "Skrivebeskyttet – dette arbeidsområdet trenger et aktivt abonnement. Be eieren av arbeidsområdet om å starte det."
 
 #: src/pages/settings/tabs/Integrations.tsx
 msgid "Read-only access for Claude Code, Codex and other MCP clients. Audio is never reachable."
-msgstr ""
+msgstr "Skrivebeskyttet tilgang for Claude Code, Codex og andre MCP-klienter. Lyd er aldri tilgjengelig."
 
 #: src/pages/Note.tsx
 msgid "Read-only until this workspace’s plan is live — nothing syncs and nobody can edit."
-msgstr ""
+msgstr "Skrivebeskyttet til abonnementet for dette arbeidsområdet er aktivt – ingenting synkroniseres, og ingen kan redigere."
 
 #: src/components/ChatPanel.tsx
 msgid "Reading a note…"
-msgstr ""
+msgstr "Leser et notat…"
 
 #. Beside a workspace's name
 #: src/components/NewWorkspaceModal.tsx
 msgid "ready"
-msgstr ""
+msgstr "klart"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Ready ✓"
-msgstr ""
+msgstr "Klar ✓"
 
 #: src/pages/Note.tsx
 msgid "Reasoning"
-msgstr ""
+msgstr "Resonnering"
 
 #: src/pages/Note.tsx
 msgid "Reassign {speaker}"
-msgstr ""
+msgstr "Bytt taler for {speaker}"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Rebuild now"
-msgstr ""
+msgstr "Bygg på nytt nå"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Rebuilding…"
-msgstr ""
+msgstr "Bygger på nytt…"
 
 #: src/lib/chatPrompts.ts
 msgid "Recap this week across my meetings."
-msgstr ""
+msgstr "Oppsummer denne uken på tvers av møtene mine."
 
 #: src/lib/noteSort.ts
 msgid "Recently edited"
-msgstr ""
+msgstr "Sist redigert"
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Recommended"
-msgstr ""
+msgstr "Anbefalt"
 
 #. Feature heading: Humla records audio
 #: src/pages/Note.tsx
 #: src/pages/onboarding/steps/Welcome.tsx
 msgid "Record"
-msgstr ""
+msgstr "Ta opp"
 
 #: src/pages/Note.tsx
 msgid "Record (⌘R)"
-msgstr ""
+msgstr "Ta opp (⌘R)"
 
 #: src/components/SystemAudioOffer.tsx
 msgid "Record calls without Screen Recording"
-msgstr ""
+msgstr "Ta opp samtaler uten Skjermopptak"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Record shortcut"
-msgstr ""
+msgstr "Snarvei for opptak"
 
 #. Note status
 #. Note status
 #: src/lib/noteList.ts
 msgid "Recorded"
-msgstr ""
+msgstr "Tatt opp"
 
 #. A policy's value: opening notes is logged
 #: src/lib/orgPolicy.ts
 msgctxt "logged"
 msgid "Recorded"
-msgstr ""
+msgstr "Loggføres"
 
 #: src/components/PlayerBar.tsx
 #: src/lib/noteActivity.ts
 #: src/pages/Note.tsx
 #: src/pages/settings/sections.ts
 msgid "Recording"
-msgstr ""
+msgstr "Opptak"
 
 #: src/components/PlayerBar.tsx
 #: src/lib/sessions.ts
 msgid "Recording {index}"
-msgstr ""
+msgstr "Opptak {index}"
 
 #: src/components/Toaster.tsx
 msgid "Recording issue"
-msgstr ""
+msgstr "Problem med opptaket"
 
 #: src/pages/SaveAudioModal.tsx
 msgid "Recordings"
-msgstr ""
+msgstr "Opptak"
 
 #: src/components/TwoFactorCodeForm.tsx
 msgid "Recovery code"
-msgstr ""
+msgstr "Gjenopprettingskode"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Recovery codes"
-msgstr ""
+msgstr "Gjenopprettingskoder"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Refresh"
-msgstr ""
+msgstr "Oppdater"
 
 #: src/pages/Note.tsx
 msgid "Regenerate summary"
-msgstr ""
+msgstr "Lag sammendraget på nytt"
 
 #: src/pages/Note.tsx
 msgid "Regenerate title"
-msgstr ""
+msgstr "Lag tittelen på nytt"
 
 #: src/components/ReleaseNotes.tsx
 msgid "Related Github issues"
-msgstr ""
+msgstr "Relaterte GitHub-saker"
 
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Remote call audio won't be captured. You can enable it later in Settings."
-msgstr ""
+msgstr "Lyd fra nettmøter blir ikke tatt opp. Du kan slå det på senere i Innstillinger."
 
 #: src/components/provider/CustomEndpoint.tsx
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Remove"
-msgstr ""
+msgstr "Fjern"
 
 #: src/pages/settings/components/PerLanguageOverrides.tsx
 msgid "Remove {language} override"
-msgstr ""
+msgstr "Fjern overstyringen for {language}"
 
 #: src/pages/settings/tabs/Vocabulary.tsx
 msgid "Remove {term}"
-msgstr ""
+msgstr "Fjern {term}"
 
 #: src/pages/settings/tabs/Vocabulary.tsx
 msgid "Remove {term} from {orgName}"
-msgstr ""
+msgstr "Fjern {term} fra {orgName}"
 
 #: src/components/NoteAccess.tsx
 msgid "Remove {who}"
-msgstr ""
+msgstr "Fjern {who}"
 
 #. placeholder {0}: token.label
 #: src/components/ChatPanel.tsx
 msgid "Remove filter: {0}"
-msgstr ""
+msgstr "Fjern filter: {0}"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Remove from workspace"
-msgstr ""
+msgstr "Fjern fra arbeidsområdet"
 
 #. placeholder {0}: index + 1
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "Remove header {0}"
-msgstr ""
+msgstr "Fjern header {0}"
 
 #: src/components/provider/CustomEndpoint.tsx
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Remove key"
-msgstr ""
+msgstr "Fjern nøkkel"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Remove member"
-msgstr ""
+msgstr "Fjern medlem"
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Remove the workspace key?"
-msgstr ""
+msgstr "Vil du fjerne nøkkelen for arbeidsområdet?"
 
 #: src/components/NoteAccess.tsx
 msgid "Remove this person"
-msgstr ""
+msgstr "Fjern denne personen"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Removes the workspace and its notes, folders and prompts from the server for all members. Your local copies stay on this device."
-msgstr ""
+msgstr "Fjerner arbeidsområdet og notatene, mappene og malene i det fra serveren for alle medlemmer. De lokale kopiene dine blir på denne enheten."
 
 #: src/lib/recordingSteps.ts
 msgid "Removing echo"
-msgstr ""
+msgstr "Fjerner ekko"
 
 #: src/components/ChatConversations.tsx
 #: src/components/SelectablePopover.tsx
 #: src/components/Sidebar.tsx
 #: src/components/SpeakerLabels.tsx
 msgid "Rename"
-msgstr ""
+msgstr "Gi nytt navn"
 
 #. placeholder {0}: item.label
 #: src/components/SelectablePopover.tsx
 msgid "Rename {0}"
-msgstr ""
+msgstr "Gi {0} nytt navn"
 
 #: src/components/SpeakerLabels.tsx
 msgid "Rename {label}"
-msgstr ""
+msgstr "Gi {label} nytt navn"
 
 #: src/components/SpeakerLabels.tsx
 msgid "Rename {label} to {pendingName}"
-msgstr ""
+msgstr "Gi {label} navnet {pendingName}"
 
 #: src/pages/settings/components/RenameYouRow.tsx
 msgid "Rename {YOU_LABEL} → {shownTarget} in {count, plural, one {# note} other {# notes}}"
-msgstr ""
+msgstr "Gi nytt navn: {YOU_LABEL} → {shownTarget} i {count, plural, one {# notat} other {# notater}}"
 
 #: src/pages/settings/components/RenameYouRow.tsx
 msgid "Rename {YOU_LABEL} to"
-msgstr ""
+msgstr "Nytt navn for {YOU_LABEL}"
 
 #: src/components/SpeakerLabels.tsx
 msgid "Rename here only"
-msgstr ""
+msgstr "Gi nytt navn bare her"
 
 #: src/components/SpeakerLabels.tsx
 msgid "Rename in all {noteCount} notes"
-msgstr ""
+msgstr "Gi nytt navn i alle {noteCount} notatene"
 
 #: src/components/SpeakerLabels.tsx
 msgid "Rename, or merge into another speaker"
-msgstr ""
+msgstr "Gi nytt navn, eller slå sammen med en annen taler"
 
 #: src/lib/crossNoteRename.ts
 msgid "Renamed in {done} of {total} — {failed} failed"
-msgstr ""
+msgstr "Endret navn i {done} av {total} – {failed} mislyktes"
 
 #: src/pages/settings/components/RenameYouRow.tsx
 msgid "Renaming…"
-msgstr ""
+msgstr "Endrer navn…"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Reopen billing"
-msgstr ""
+msgstr "Åpne faktureringen igjen"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Reopen checkout"
-msgstr ""
+msgstr "Åpne kassen igjen"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Replace authenticator"
-msgstr ""
+msgstr "Bytt autentiseringsapp"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Replace your authenticator app"
-msgstr ""
+msgstr "Bytt autentiseringsappen din"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Replace…"
-msgstr ""
+msgstr "Bytt…"
 
 #. Button: asks macOS for a permission
 #: src/components/Permissions.tsx
 msgid "Request"
-msgstr ""
+msgstr "Be om tilgang"
 
 #: src/components/Permissions.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Requesting…"
-msgstr ""
+msgstr "Ber om tilgang…"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Require two-factor authentication"
-msgstr ""
+msgstr "Krev tofaktorautentisering"
 
 #: src/components/Permissions.tsx
 msgid "Required to capture system audio (the other side of meetings)."
-msgstr ""
+msgstr "Kreves for å ta opp systemlyd (den andre siden av møter)."
 
 #: src/components/Permissions.tsx
 msgid "Required to capture the other side of meetings."
-msgstr ""
+msgstr "Kreves for å ta opp den andre siden av møter."
 
 #: src/components/Permissions.tsx
 msgid "Required to record your voice."
-msgstr ""
+msgstr "Kreves for å ta opp stemmen din."
 
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Required."
-msgstr ""
+msgstr "Påkrevd."
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Resend verification email"
-msgstr ""
+msgstr "Send bekreftelses-e-posten på nytt"
 
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Restart Humla"
-msgstr ""
+msgstr "Start Humla på nytt"
 
 #: src/components/Permissions.tsx
 msgid "Restart Humla after enabling Screen Recording."
-msgstr ""
+msgstr "Start Humla på nytt etter at du har slått på Skjermopptak."
 
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Restart required"
-msgstr ""
+msgstr "Omstart kreves"
 
 #: src/pages/Note.tsx
 #: src/pages/Trash.tsx
 msgid "Restore"
-msgstr ""
+msgstr "Gjenopprett"
 
 #. Permission status
 #. Permission status
 #: src/components/Permissions.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Restricted"
-msgstr ""
+msgstr "Begrenset"
 
 #: src/components/RecordingBar.tsx
 msgid "Resume"
-msgstr ""
+msgstr "Fortsett"
 
 #: src/components/RecordingBar.tsx
 msgid "Resume (⌘R)"
-msgstr ""
+msgstr "Fortsett (⌘R)"
 
 #: src/pages/settings/components/RenameYouRow.tsx
 msgid "Retry {retryCount}"
-msgstr ""
+msgstr "Prøv {retryCount} på nytt"
 
 #: src/lib/chatPrompts.ts
 msgid "Review my meetings from the last 30 days and tell me what needs my attention now — not everything that happened. Focus on unresolved commitments, blocked work, decisions waiting for me, deadlines, contradictions, and issues that keep coming back. Cite the meeting for each item."
-msgstr ""
+msgstr "Gå gjennom møtene mine fra de siste 30 dagene og fortell meg hva som trenger oppmerksomheten min nå – ikke alt som skjedde. Fokuser på uløste forpliktelser, arbeid som står fast, beslutninger som venter på meg, frister, motsigelser og saker som stadig kommer tilbake. Oppgi møtet for hvert punkt."
 
 #: src/pages/settings/components/RenameYouRow.tsx
 msgid "Rewrites each transcript and its playback labels."
-msgstr ""
+msgstr "Skriver om hver transkripsjon og etikettene i avspillingen."
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Rotate key"
-msgstr ""
+msgstr "Bytt nøkkel"
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Run it privately on your Mac, or use a cloud API."
-msgstr ""
+msgstr "Kjør den privat på Macen, eller bruk et sky-API."
 
 #: src/pages/settings/tabs/About.tsx
 msgid "Run setup again"
-msgstr ""
+msgstr "Kjør oppsettet på nytt"
 
 #: src/pages/settings/tabs/Integrations.tsx
 msgid "Run this once in a terminal."
-msgstr ""
+msgstr "Kjør dette én gang i en terminal."
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Running your own server? Connect it under Settings → Account."
-msgstr ""
+msgstr "Kjører du din egen server? Koble den til under Innstillinger → Konto."
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Runs fully offline. Don't have Ollama yet? <0>Install Ollama</0>, then pull a tool-calling-capable model:"
-msgstr ""
+msgstr "Kjører helt uten nett. Har du ikke Ollama ennå? <0>Installer Ollama</0>, og hent deretter en modell som støtter verktøykall:"
 
 #: src/pages/settings/components/CleanModelRow.tsx
 msgid "Same as summaries"
-msgstr ""
+msgstr "Samme som sammendrag"
 
 #: src/components/ChatKeyEntry.tsx
 #: src/components/provider/CustomEndpoint.tsx
@@ -4034,480 +4034,480 @@ msgstr ""
 #: src/pages/onboarding/steps/Transcription.tsx
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Save"
-msgstr ""
+msgstr "Lagre"
 
 #: src/pages/SaveAudioModal.tsx
 msgid "Save audio"
-msgstr ""
+msgstr "Lagre lyd"
 
 #: src/pages/Note.tsx
 msgid "Save audio…"
-msgstr ""
+msgstr "Lagre lyd…"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Save template"
-msgstr ""
+msgstr "Lagre malen"
 
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "Save webhook"
-msgstr ""
+msgstr "Lagre webhook"
 
 #: src/pages/SaveAudioModal.tsx
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Save…"
-msgstr ""
+msgstr "Lagre…"
 
 #. Placeholder: this header's value is stored and hidden
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "Saved"
-msgstr ""
+msgstr "Lagret"
 
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "Saved values aren’t shown again. Leave one empty to keep it."
-msgstr ""
+msgstr "Lagrede verdier vises ikke igjen. La et felt stå tomt for å beholde det."
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Saved."
-msgstr ""
+msgstr "Lagret."
 
 #: src/lib/recordingSteps.ts
 msgid "Saving audio"
-msgstr ""
+msgstr "Lagrer lyd"
 
 #: src/components/ChatKeyEntry.tsx
 #: src/pages/SaveAudioModal.tsx
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "Saving…"
-msgstr ""
+msgstr "Lagrer…"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Scan this with your authenticator app, then enter the code it shows."
-msgstr ""
+msgstr "Skann denne med autentiseringsappen, og skriv inn koden den viser."
 
 #: src/components/Permissions.tsx
 msgid "Screen Recording"
-msgstr ""
+msgstr "Skjermopptak"
 
 #: src/components/NoMatches.tsx
 #: src/components/NoteFilters.tsx
 msgid "Search all notes"
-msgstr ""
+msgstr "Søk i alle notater"
 
 #: src/components/Sidebar.tsx
 msgid "Search notes"
-msgstr ""
+msgstr "Søk i notater"
 
 #: src/components/ChatPanel.tsx
 msgid "Searched your notes"
-msgstr ""
+msgstr "Søkte i notatene dine"
 
 #: src/components/ChatPanel.tsx
 msgid "Searching your notes…"
-msgstr ""
+msgstr "Søker i notatene dine…"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Seats"
-msgstr ""
+msgstr "Brukere"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Sees when a meeting app uses the microphone, never what it hears."
-msgstr ""
+msgstr "Ser når en møteapp bruker mikrofonen, aldri hva den hører."
 
 #: src/components/NoteCard.tsx
 msgid "Select {title}"
-msgstr ""
+msgstr "Velg {title}"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Self-hosted server"
-msgstr ""
+msgstr "Egen server"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Semantic chat search ready ({EMBEDDING_OLLAMA_MODEL})"
-msgstr ""
+msgstr "Semantisk chatsøk er klart ({EMBEDDING_OLLAMA_MODEL})"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Semantic search finds answers by meaning, yielding much better results when searching. It needs an embedding model."
-msgstr ""
+msgstr "Semantisk søk finner svar ut fra mening og gir mye bedre søkeresultater. Det trenger en embedding-modell."
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Semantic search ready ✓ — {embedModel} answered with {embedDims} dimensions."
-msgstr ""
+msgstr "Semantisk søk er klart ✓ – {embedModel} svarte med {embedDims} dimensjoner."
 
 #: src/components/ChatPanel.tsx
 #: src/pages/SendToWebhookModal.tsx
 msgid "Send"
-msgstr ""
+msgstr "Send"
 
 #: src/pages/SendToWebhookModal.tsx
 msgid "Send “{title}” to <0>{host}</0>?"
-msgstr ""
+msgstr "Vil du sende «{title}» til <0>{host}</0>?"
 
 #: src/lib/orgPolicy.ts
 #: src/pages/settings/tabs/About.tsx
 msgid "Send anonymous usage counters"
-msgstr ""
+msgstr "Send anonyme brukstall"
 
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "Send notes to a webhook"
-msgstr ""
+msgstr "Send notater til en webhook"
 
 #: src/pages/SendToWebhookModal.tsx
 msgid "Send to webhook"
-msgstr ""
+msgstr "Send til webhook"
 
 #: src/pages/Note.tsx
 msgid "Send to webhook…"
-msgstr ""
+msgstr "Send til webhook…"
 
 #: src/pages/Note.tsx
 msgid "Sending to webhook…"
-msgstr ""
+msgstr "Sender til webhook…"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/settings/tabs/Account.tsx
 msgid "Sending…"
-msgstr ""
+msgstr "Sender…"
 
 #: src/lib/webhook.ts
 msgid "Sent to {destination}"
-msgstr ""
+msgstr "Sendt til {destination}"
 
 #: src/components/provider/OllamaConnect.tsx
 #: src/pages/settings/tabs/Account.tsx
 msgid "Server"
-msgstr ""
+msgstr "Server"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Server: {baseUrl}"
-msgstr ""
+msgstr "Server: {baseUrl}"
 
 #: src/pages/settings/ManagedRow.tsx
 msgid "Set by {source}"
-msgstr ""
+msgstr "Angitt av {source}"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Set up a team workspace"
-msgstr ""
+msgstr "Sett opp et arbeidsområde for team"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Set up AI summaries"
-msgstr ""
+msgstr "Sett opp AI-sammendrag"
 
 #: src/components/ChatPanel.tsx
 msgid "Set up an AI Chat provider in Settings → Chat to start chatting."
-msgstr ""
+msgstr "Sett opp en leverandør for AI-chat i Innstillinger → Chat for å begynne å chatte."
 
 #: src/components/ChatPanel.tsx
 msgid "Set up in Settings → Chat."
-msgstr ""
+msgstr "Sett opp i Innstillinger → Chat."
 
 #: src/components/WorkspaceSwitcher.tsx
 msgid "Set up two-factor authentication"
-msgstr ""
+msgstr "Sett opp tofaktorautentisering"
 
 #: src/components/Sidebar.tsx
 #: src/pages/settings/SettingsDialog.tsx
 #: src/pages/settings/SettingsLayout.tsx
 msgid "Settings"
-msgstr ""
+msgstr "Innstillinger"
 
 #. Written as in the other chat set-up messages
 #: src/components/ChatPanel.tsx
 msgid "Settings → Chat"
-msgstr ""
+msgstr "Innstillinger → Chat"
 
 #: src/pages/settings/sections.ts
 #: src/pages/settings/tabs/About.tsx
 msgid "Setup"
-msgstr ""
+msgstr "Oppsett"
 
 #: src/pages/settings/tabs/About.tsx
 msgid "Setup assistant"
-msgstr ""
+msgstr "Oppsettsassistent"
 
 #: src/pages/settings/tabs/Integrations.tsx
 msgid "Setup guide"
-msgstr ""
+msgstr "Oppsettsguide"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Setup needed"
-msgstr ""
+msgstr "Må settes opp"
 
 #: src/pages/onboarding/Onboarding.tsx
 msgid "Setup progress"
-msgstr ""
+msgstr "Fremdrift i oppsettet"
 
 #: src/lib/palette.ts
 msgid "SF Pro on white, DM Mono commands, compact ink chrome."
-msgstr ""
+msgstr "SF Pro på hvitt, DM Mono i kommandoer, kompakt blekksvart ramme."
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Share notes across your team — synced to every device, backed up, and ready for teammates."
-msgstr ""
+msgstr "Del notater med teamet ditt – synkronisert til alle enheter, sikkerhetskopiert og klare for kollegene dine."
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Shared"
-msgstr ""
+msgstr "Delt"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Shared in {workspaceName}"
-msgstr ""
+msgstr "Delt i {workspaceName}"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Shared with transcription and summaries."
-msgstr ""
+msgstr "Delt med transkripsjon og sammendrag."
 
 #: src/components/ChatKeyEntry.tsx
-msgid "Shares the key from Settings → Providers with this workspace. Everyone's chat then runs on your OpenAI account."
-msgstr ""
+msgid "Shares your own OpenAI key with this workspace. Everyone's chat then runs on your OpenAI account."
+msgstr "Deler din egen OpenAI-nøkkel med dette arbeidsområdet. Da går alles chat via OpenAI-kontoen din."
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/components/WorkspaceSwitcher.tsx
 #: src/pages/onboarding/steps/Cloud.tsx
 #: src/pages/settings/tabs/Account.tsx
 msgid "Sign in"
-msgstr ""
+msgstr "Logg inn"
 
 #: src/components/provider/useCopilot.ts
 msgid "Sign in to GitHub Copilot above."
-msgstr ""
+msgstr "Logg inn på GitHub Copilot ovenfor."
 
 #: src/components/provider/useCopilot.ts
 msgid "Sign in to GitHub Copilot in Settings → Chat."
-msgstr ""
+msgstr "Logg inn på GitHub Copilot i Innstillinger → Chat."
 
 #: src/components/provider/CopilotCard.tsx
 msgid "Sign in with GitHub"
-msgstr ""
+msgstr "Logg inn med GitHub"
 
 #: src/components/MicrosoftSignIn.tsx
 msgid "Sign in with Microsoft"
-msgstr ""
+msgstr "Logg inn med Microsoft"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Sign in with your password alone."
-msgstr ""
+msgstr "Logg inn bare med passordet."
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Sign in, or create an account for your admin to add."
-msgstr ""
+msgstr "Logg inn, eller opprett en konto som administratoren kan legge til."
 
 #: src/components/provider/CopilotCard.tsx
 #: src/pages/settings/tabs/Account.tsx
 msgid "Sign out"
-msgstr ""
+msgstr "Logg ut"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Signed in as {email}."
-msgstr ""
+msgstr "Logget inn som {email}."
 
 #. placeholder {0}: status.login
 #: src/components/provider/CopilotCard.tsx
 msgid "Signed in as <0>{0}</0>"
-msgstr ""
+msgstr "Logget inn som <0>{0}</0>"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Signed in."
-msgstr ""
+msgstr "Logget inn."
 
 #: src/components/WorkspaceSwitcher.tsx
 msgid "Signed out — sign in again to sync"
-msgstr ""
+msgstr "Logget ut – logg inn igjen for å synkronisere"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/onboarding/steps/Cloud.tsx
 #: src/pages/settings/tabs/Account.tsx
 msgid "Signing in…"
-msgstr ""
+msgstr "Logger inn…"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Signs in with two-factor authentication"
-msgstr ""
+msgstr "Logger inn med tofaktorautentisering"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Signs you out. Your notes stay on this Mac."
-msgstr ""
+msgstr "Logger deg ut. Notatene dine blir på denne Macen."
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Silence RMS threshold"
-msgstr ""
+msgstr "RMS-terskel for stillhet"
 
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Skip — I only record in-person meetings."
-msgstr ""
+msgstr "Hopp over – jeg tar bare opp fysiske møter."
 
 #: src/pages/onboarding/steps/Summary.tsx
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Skip for now"
-msgstr ""
+msgstr "Hopp over for nå"
 
 #: src/pages/onboarding/Onboarding.tsx
 msgid "Skip setup"
-msgstr ""
+msgstr "Hopp over oppsettet"
 
 #: src/pages/onboarding/steps/Done.tsx
 msgid "Skipped — in-person only"
-msgstr ""
+msgstr "Hoppet over – bare fysiske møter"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Some departments"
-msgstr ""
+msgstr "Noen avdelinger"
 
 #: src/lib/noteAccess.ts
 msgid "Someone"
-msgstr ""
+msgstr "Noen"
 
 #: src/components/ErrorBoundary.tsx
 msgid "Something crashed"
-msgstr ""
+msgstr "Noe krasjet"
 
 #. Menu: how the notes are ordered
 #: src/components/NoteFilters.tsx
 msgid "Sort"
-msgstr ""
+msgstr "Sorter"
 
 #: src/pages/settings/tabs/About.tsx
 msgid "Source code"
-msgstr ""
+msgstr "Kildekode"
 
 #. The space bar, in a keyboard shortcut
 #: src/lib/hotkey.ts
 msgid "Space"
-msgstr ""
+msgstr "Mellomrom"
 
 #: src/components/ChatPanel.tsx
 #: src/pages/Note.tsx
 msgid "Speaker"
-msgstr ""
+msgstr "Taler"
 
 #: src/pages/settings/components/RenameYouRow.tsx
 msgid "Speaker labelled \"{YOU_LABEL}\""
-msgstr ""
+msgstr "Taler med etiketten «{YOU_LABEL}»"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Speaker labels"
-msgstr ""
+msgstr "Talermerking"
 
 #: src/pages/ExportModal.tsx
 msgid "Speaker labels in transcript"
-msgstr ""
+msgstr "Talernavn i transkripsjonen"
 
 #: src/components/SpeakerLabels.tsx
 msgid "Speaker names"
-msgstr ""
+msgstr "Talernavn"
 
 #: src/pages/Note.tsx
 msgid "Speaker re-detection needs stored audio — turn on Keep recorded audio in Settings → Recording."
-msgstr ""
+msgstr "Ny taleridentifisering krever lagret lyd – slå på «Behold lydopptak» i Innstillinger → Opptak."
 
 #: src/pages/Note.tsx
 msgid "Speaker re-detection needs the recording's audio, which isn't saved for this note."
-msgstr ""
+msgstr "Ny taleridentifisering krever lyden fra opptaket, og den er ikke lagret for dette notatet."
 
 #: src/pages/Note.tsx
 msgid "Speaker: {editSpeaker}"
-msgstr ""
+msgstr "Taler: {editSpeaker}"
 
 #: src/components/ChatPanel.tsx
 #: src/components/ImportDialog.tsx
 #: src/pages/Note.tsx
 msgid "Speakers"
-msgstr ""
+msgstr "Talere"
 
 #: src/pages/Note.tsx
 msgid "Speakers are identified when you stop."
-msgstr ""
+msgstr "Talerne identifiseres når du stopper."
 
 #: src/components/Toaster.tsx
 msgid "Speakers merged"
-msgstr ""
+msgstr "Talerne er slått sammen"
 
 #: src/components/PlayerBar.tsx
 msgid "Speed {rate}×"
-msgstr ""
+msgstr "Hastighet {rate}×"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Start 14-day free trial"
-msgstr ""
+msgstr "Start 14 dagers gratis prøveperiode"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Start a 14-day free trial to unlock syncing and editing for everyone in it."
-msgstr ""
+msgstr "Start en gratis prøveperiode på 14 dager for å låse opp synkronisering og redigering for alle i det."
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Start a 14-day free trial to unlock syncing and editing for everyone in it. $5 per seat/mo · cancel anytime."
-msgstr ""
+msgstr "Start en gratis prøveperiode på 14 dager for å låse opp synkronisering og redigering for alle i det. $5 per bruker/mnd. · avslutt når som helst."
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Start and stop a recording from any app."
-msgstr ""
+msgstr "Start og stopp et opptak fra hvilken som helst app."
 
 #: src/lib/billing.ts
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Start free trial"
-msgstr ""
+msgstr "Start gratis prøveperiode"
 
 #: src/components/provider/useChatReadiness.ts
 msgid "Start or install Ollama — it's detected automatically."
-msgstr ""
+msgstr "Start eller installer Ollama – det oppdages automatisk."
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Start your free trial"
-msgstr ""
+msgstr "Start den gratis prøveperioden"
 
 #: src/components/RecordingBar.tsx
 #: src/pages/Note.tsx
 msgid "Starting"
-msgstr ""
+msgstr "Starter"
 
 #: src/components/provider/CopilotCard.tsx
 #: src/components/RecordingBar.tsx
 #: src/lib/noteActivity.ts
 msgid "Starting…"
-msgstr ""
+msgstr "Starter…"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Starts in the menu bar, without a window. If Humla is in Login Items in System Settings, remove it there."
-msgstr ""
+msgstr "Starter i menylinjen, uten vindu. Hvis Humla står under Påloggingsobjekter i Systeminnstillinger, fjerner du det der."
 
 #: src/components/NoteFilters.tsx
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Status"
-msgstr ""
+msgstr "Status"
 
 #: src/components/ChatPanel.tsx
 msgid "Still syncing your notes — this will be ready in a moment."
-msgstr ""
+msgstr "Synkroniserer fortsatt notatene dine – dette er klart om et øyeblikk."
 
 #: src/components/ChatPanel.tsx
 #: src/components/RecordingBar.tsx
 msgid "Stop"
-msgstr ""
+msgstr "Stopp"
 
 #: src/components/ChatPanel.tsx
 msgid "Stop generating"
-msgstr ""
+msgstr "Stopp generering"
 
 #: src/pages/Note.tsx
 msgid "Stopping"
-msgstr ""
+msgstr "Stopper"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Stops your Mac from going to sleep during a recording."
-msgstr ""
+msgstr "Hindrer Macen i å gå i dvale under et opptak."
 
 #: src/pages/settings/tabs/About.tsx
 msgid "Storage"
-msgstr ""
+msgstr "Lagring"
 
 #: src/components/OrgAudioNotice.tsx
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Stored audio"
-msgstr ""
+msgstr "Lagret lyd"
 
 #: src/components/ChatPanel.tsx
 msgid "Streaming — press Enter to stop"
-msgstr ""
+msgstr "Strømmer – trykk Enter for å stoppe"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/lib/billing.ts
@@ -4515,162 +4515,162 @@ msgstr ""
 #: src/pages/onboarding/steps/Cloud.tsx
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Subscribe"
-msgstr ""
+msgstr "Abonner"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Subscribe to unlock syncing and editing for everyone in it."
-msgstr ""
+msgstr "Tegn abonnement for å låse opp synkronisering og redigering for alle i det."
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Subscribe to unlock syncing and editing for everyone in it. $5 per seat/mo · cancel anytime."
-msgstr ""
+msgstr "Tegn abonnement for å låse opp synkronisering og redigering for alle i det. $5 per bruker/mnd. · avslutt når som helst."
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Subscription active — you're all set."
-msgstr ""
+msgstr "Abonnementet er aktivt – alt er klart."
 
 #: src/pages/settings/sections.ts
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Summaries"
-msgstr ""
+msgstr "Sammendrag"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "Summaries and chat run on your GitHub Copilot subscription."
-msgstr ""
+msgstr "Sammendrag og chat kjører på GitHub Copilot-abonnementet ditt."
 
 #: src/lib/chatPrompts.ts
 msgid "Summarise anything discussed that isn't in my typed notes."
-msgstr ""
+msgstr "Oppsummer alt som ble diskutert, men som ikke står i notatene jeg skrev."
 
 #. Feature heading: Humla summarizes a meeting
 #: src/pages/Note.tsx
 #: src/pages/onboarding/steps/Welcome.tsx
 msgid "Summarize"
-msgstr ""
+msgstr "Oppsummer"
 
 #. Note status
 #. Note status
 #: src/lib/noteList.ts
 msgid "Summarized"
-msgstr ""
+msgstr "Oppsummert"
 
 #: src/components/RecordingBar.tsx
 #: src/lib/noteActivity.ts
 msgid "Summarizing…"
-msgstr ""
+msgstr "Oppsummerer…"
 
 #: src/lib/noteSearch.ts
 #: src/pages/ExportModal.tsx
 #: src/pages/Note.tsx
 msgid "Summary"
-msgstr ""
+msgstr "Sammendrag"
 
 #: src/pages/Note.tsx
 msgid "Summary copied"
-msgstr ""
+msgstr "Sammendraget er kopiert"
 
 #: src/components/Toaster.tsx
 msgid "Summary failed"
-msgstr ""
+msgstr "Sammendraget mislyktes"
 
 #: src/pages/Note.tsx
 msgid "Summary preset"
-msgstr ""
+msgstr "Sammendragsmal"
 
 #: src/components/TopBar.tsx
 msgid "Switch to dark"
-msgstr ""
+msgstr "Bytt til mørkt"
 
 #: src/components/TopBar.tsx
 msgid "Switch to light"
-msgstr ""
+msgstr "Bytt til lyst"
 
 #: src/components/WorkspaceSwitcher.tsx
 msgid "Switch workspace"
-msgstr ""
+msgstr "Bytt arbeidsområde"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Sync and collaborate with your team. 14-day trial · $5 per seat/mo · cancel anytime."
-msgstr ""
+msgstr "Synkroniser og samarbeid med teamet ditt. 14 dagers prøveperiode · $5 per bruker/mnd. · avslutt når som helst."
 
 #: src/components/WorkspaceSwitcher.tsx
 msgid "Sync error — will retry"
-msgstr ""
+msgstr "Synkroniseringsfeil – prøver igjen"
 
 #: src/components/WorkspaceSwitcher.tsx
 msgid "Sync notes across your team"
-msgstr ""
+msgstr "Synkroniser notater i teamet ditt"
 
 #: src/components/WorkspaceSwitcher.tsx
 #: src/pages/Note.tsx
 msgid "Synced"
-msgstr ""
+msgstr "Synkronisert"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Synced across your devices and backed up off your Mac"
-msgstr ""
+msgstr "Synkronisert mellom enhetene dine og sikkerhetskopiert utenfor Macen"
 
 #: src/components/ChatPanel.tsx
 msgid "Syncing your notes…"
-msgstr ""
+msgstr "Synkroniserer notatene dine…"
 
 #: src/components/WorkspaceSwitcher.tsx
 #: src/pages/Note.tsx
 msgid "Syncing…"
-msgstr ""
+msgstr "Synkroniserer…"
 
 #. Short for system audio, beside its level meter
 #. Short for system audio, beside its level meter
 #: src/components/RecordingBar.tsx
 #: src/pages/Note.tsx
 msgid "sys"
-msgstr ""
+msgstr "sys"
 
 #: src/pages/settings/types.ts
 msgid "System"
-msgstr ""
+msgstr "System"
 
 #: src/components/Permissions.tsx
 #: src/pages/onboarding/steps/Done.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "System audio"
-msgstr ""
+msgstr "Systemlyd"
 
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "System audio is only needed for remote calls."
-msgstr ""
+msgstr "Systemlyd trengs bare for nettmøter."
 
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "System audio was just enabled. Humla needs to restart for it to take effect — you'll return right here."
-msgstr ""
+msgstr "Systemlyd ble nettopp slått på. Humla må starte på nytt for at det skal tre i kraft – du kommer tilbake hit."
 
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "System audio won't work until you quit and reopen Humla."
-msgstr ""
+msgstr "Systemlyd virker ikke før du avslutter og åpner Humla igjen."
 
 #: src/lib/slash.tsx
 msgid "Table"
-msgstr ""
+msgstr "Tabell"
 
 #: src/components/RecordingBar.tsx
 msgid "take {current} of {takes}"
-msgstr ""
+msgstr "opptak {current} av {takes}"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Team standup"
-msgstr ""
+msgstr "Daglig standup"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Team workspace"
-msgstr ""
+msgstr "Arbeidsområde for team"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Teammate's email"
-msgstr ""
+msgstr "Kollegaens e-postadresse"
 
 #: src/pages/settings/sections.ts
 msgid "Templates"
-msgstr ""
+msgstr "Maler"
 
 #. Button: tests the API key
 #. Button: tests the API key
@@ -4679,316 +4679,316 @@ msgstr ""
 #: src/pages/onboarding/steps/Summary.tsx
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Test"
-msgstr ""
+msgstr "Test"
 
 #: src/components/provider/CustomEndpoint.tsx
 #: src/components/provider/ProviderKeyCard.tsx
 #: src/pages/onboarding/steps/Summary.tsx
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Testing…"
-msgstr ""
+msgstr "Tester…"
 
 #. File type in the save dialog: plain text
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Text"
-msgstr ""
+msgstr "Tekst"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "The code expired before it was entered. Sign in again for a new one."
-msgstr ""
+msgstr "Koden utløp før den ble skrevet inn. Logg inn igjen for å få en ny."
 
 #: src/components/provider/CopilotCard.tsx
 msgid "The Copilot CLI on this Mac (version {cliVersion}) didn't start. Download the version Humla supports ({downloadVersion}, about 140 MB)."
-msgstr ""
+msgstr "Copilot CLI på denne Macen (versjon {cliVersion}) startet ikke. Last ned versjonen Humla støtter ({downloadVersion}, rundt 140 MB)."
 
 #: src/components/provider/CopilotCard.tsx
 msgid "The Copilot CLI on this Mac (version unknown) didn't start. Download the version Humla supports ({downloadVersion}, about 140 MB)."
-msgstr ""
+msgstr "Copilot CLI på denne Macen (ukjent versjon) startet ikke. Last ned versjonen Humla støtter ({downloadVersion}, rundt 140 MB)."
 
 #: src/components/provider/CopilotCard.tsx
 msgid "The download failed."
-msgstr ""
+msgstr "Nedlastingen mislyktes."
 
 #: src/components/ReleaseNotes.tsx
 msgid "The latest from Humla"
-msgstr ""
+msgstr "Det siste fra Humla"
 
 #: src/pages/Note.tsx
 msgid "The model checks where speakers change and rewrites every paragraph anew."
-msgstr ""
+msgstr "Modellen sjekker hvor taleren skifter, og skriver hvert avsnitt på nytt."
 
 #: src/pages/Note.tsx
 msgid "The model gave back nothing usable, so the title is unchanged."
-msgstr ""
+msgstr "Modellen ga ikke noe brukbart tilbake, så tittelen er uendret."
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "The old app stops working."
-msgstr ""
+msgstr "Den gamle appen slutter å virke."
 
 #: src/lib/orgInvites.ts
 msgid "The organisation sets no policies on this Mac."
-msgstr ""
+msgstr "Organisasjonen har ingen retningslinjer for denne Macen."
 
 #: src/lib/orgInvites.ts
 msgid "The organisation's policies will apply to Humla on this Mac:"
-msgstr ""
+msgstr "Organisasjonens retningslinjer vil gjelde for Humla på denne Macen:"
 
 #: src/lib/orgInvites.ts
 msgid "The organisation's policies will apply to Humla on this Mac. They can keep AI processing on this Mac, turn off keeping recorded audio, and delete notes after a set time."
-msgstr ""
+msgstr "Organisasjonens retningslinjer vil gjelde for Humla på denne Macen. De kan holde AI-behandlingen på denne Macen, slå av lagring av lydopptak og slette notater etter en fastsatt tid."
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "The recommended model isn't installed — Humla will use the one below. For better summaries, pull it:"
-msgstr ""
+msgstr "Den anbefalte modellen er ikke installert – Humla bruker den nedenfor. Hent den for bedre sammendrag:"
 
 #: src/pages/Note.tsx
 msgid "The summary is generated after you stop the recording."
-msgstr ""
+msgstr "Sammendraget lages når du stopper opptaket."
 
 #: src/pages/Note.tsx
 msgid "The transcript changed after you edited this."
-msgstr ""
+msgstr "Transkripsjonen er endret etter at du redigerte dette."
 
 #: src/components/ErrorBoundary.tsx
 msgid "The UI hit an error. Copy this and share it so it can be fixed."
-msgstr ""
+msgstr "Grensesnittet fikk en feil. Kopier dette og del det, så kan det bli rettet."
 
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "The URL and headers are kept in the macOS Keychain on this Mac and never synced. Audio is never sent."
-msgstr ""
+msgstr "URL-en og headerne lagres i nøkkelringen på denne Macen og synkroniseres aldri. Lyd sendes aldri."
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "the workspace owner"
-msgstr ""
+msgstr "eieren av arbeidsområdet"
 
 #: src/pages/settings/tabs/General.tsx
 msgid "Theme"
-msgstr ""
+msgstr "Tema"
 
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Thinking mode"
-msgstr ""
+msgstr "Tenkemodus"
 
 #: src/components/ChatPanel.tsx
 msgid "Thinking…"
-msgstr ""
+msgstr "Tenker…"
 
 #: src/components/ChatPanel.tsx
 msgid "This conversation is pinned to a Client that no longer exists, so searches return nothing. Remove the filter to search again."
-msgstr ""
+msgstr "Denne samtalen er festet til en kunde som ikke finnes lenger, så søk gir ingen treff. Fjern filteret for å søke igjen."
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "This is your own server, so there's no billing — the workspace is usable the moment it exists."
-msgstr ""
+msgstr "Dette er din egen server, så det er ingen fakturering – arbeidsområdet kan brukes så snart det finnes."
 
 #: src/lib/orgPolicy.ts
 msgid "This Mac's configuration"
-msgstr ""
+msgstr "Konfigurasjonen på denne Macen"
 
 #: src/components/ChatPanel.tsx
 msgid "This note"
-msgstr ""
+msgstr "Dette notatet"
 
 #: src/pages/Note.tsx
 msgid "This recording hasn't been transcribed yet."
-msgstr ""
+msgstr "Dette opptaket er ikke transkribert ennå."
 
 #: src/lib/chatPrompts.ts
 msgid "This week across your meetings"
-msgstr ""
+msgstr "Denne uken på tvers av møtene dine"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "This workspace is read-only until it has an active subscription."
-msgstr ""
+msgstr "Dette arbeidsområdet er skrivebeskyttet til det har et aktivt abonnement."
 
 #: src/components/WorkspaceSwitcher.tsx
 msgid "This workspace requires two-factor authentication"
-msgstr ""
+msgstr "Dette arbeidsområdet krever tofaktorautentisering"
 
 #: src/lib/chatSessions.ts
 msgid "This workspace's OpenAI account is out of quota — ask {ownerName} to check it."
-msgstr ""
+msgstr "OpenAI-kontoen til dette arbeidsområdet har brukt opp kvoten – be {ownerName} om å sjekke den."
 
 #: src/lib/chatSessions.ts
 msgid "This workspace's OpenAI account is out of quota — ask the workspace owner to check it."
-msgstr ""
+msgstr "OpenAI-kontoen til dette arbeidsområdet har brukt opp kvoten – be eieren av arbeidsområdet om å sjekke den."
 
 #: src/lib/chatSessions.ts
 msgid "This workspace's OpenAI account is out of quota. Check it in Settings → Account → Workspace chat."
-msgstr ""
+msgstr "OpenAI-kontoen til dette arbeidsområdet har brukt opp kvoten. Sjekk den i Innstillinger → Konto → Chat i arbeidsområdet."
 
 #: src/lib/chatSessions.ts
 msgid "This workspace's OpenAI key was rejected — ask {ownerName} to fix it."
-msgstr ""
+msgstr "OpenAI-nøkkelen til dette arbeidsområdet ble avvist – be {ownerName} om å rette det."
 
 #: src/lib/chatSessions.ts
 msgid "This workspace's OpenAI key was rejected — ask the workspace owner to fix it."
-msgstr ""
+msgstr "OpenAI-nøkkelen til dette arbeidsområdet ble avvist – be eieren av arbeidsområdet om å rette det."
 
 #: src/lib/chatSessions.ts
 msgid "This workspace's OpenAI key was rejected. Re-enter it in Settings → Account → Workspace chat."
-msgstr ""
+msgstr "OpenAI-nøkkelen til dette arbeidsområdet ble avvist. Skriv den inn på nytt i Innstillinger → Konto → Chat i arbeidsområdet."
 
 #: src/pages/Note.tsx
 msgid "Time"
-msgstr ""
+msgstr "Tid"
 
 #. Sort order: by note title
 #: src/lib/noteSort.ts
 msgid "Title"
-msgstr ""
+msgstr "Tittel"
 
 #: src/lib/noteDate.ts
 #: src/pages/Note.tsx
 msgid "Today"
-msgstr ""
+msgstr "I dag"
 
 #: src/pages/Note.tsx
 msgid "Toggle context panel"
-msgstr ""
+msgstr "Vis eller skjul panelet"
 
 #: src/pages/SaveAudioModal.tsx
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Total"
-msgstr ""
+msgstr "Totalt"
 
 #. Feature heading: Humla transcribes audio
 #: src/pages/Note.tsx
 #: src/pages/onboarding/steps/Welcome.tsx
 msgid "Transcribe"
-msgstr ""
+msgstr "Transkriber"
 
 #: src/pages/Note.tsx
 msgid "Transcribe again"
-msgstr ""
+msgstr "Transkriber på nytt"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Transcribe manually"
-msgstr ""
+msgstr "Transkriber manuelt"
 
 #: src/pages/Note.tsx
 msgid "Transcribe the recorded audio"
-msgstr ""
+msgstr "Transkriber lyden fra opptaket"
 
 #: src/pages/Note.tsx
 msgid "Transcribe the recorded audio. Uses the language and speaker count above."
-msgstr ""
+msgstr "Transkriber lyden fra opptaket. Bruker språket og antallet talere ovenfor."
 
 #: src/pages/Note.tsx
 msgid "Transcribe the take that hasn't been transcribed yet, leaving the rest of this transcript alone."
-msgstr ""
+msgstr "Transkriber opptaket som ikke er transkribert ennå, og la resten av transkripsjonen være."
 
 #. Note status
 #. Note status
 #: src/lib/noteList.ts
 msgid "Transcribed"
-msgstr ""
+msgstr "Transkribert"
 
 #: src/lib/recordingSteps.ts
 msgid "Transcribing"
-msgstr ""
+msgstr "Transkriberer"
 
 #: src/components/RecordingBar.tsx
 msgid "Transcribing audio"
-msgstr ""
+msgstr "Transkriberer lyd"
 
 #: src/components/RecordingBar.tsx
 #: src/lib/noteActivity.ts
 msgid "Transcribing audio…"
-msgstr ""
+msgstr "Transkriberer lyd…"
 
 #: src/pages/Note.tsx
 msgid "Transcribing…"
-msgstr ""
+msgstr "Transkriberer…"
 
 #: src/lib/noteSearch.ts
 #: src/pages/ExportModal.tsx
 #: src/pages/Note.tsx
 msgid "Transcript"
-msgstr ""
+msgstr "Transkripsjon"
 
 #: src/pages/Note.tsx
 msgid "Transcript copied"
-msgstr ""
+msgstr "Transkripsjonen er kopiert"
 
 #: src/pages/Note.tsx
 msgid "Transcript no longer editable"
-msgstr ""
+msgstr "Transkripsjonen kan ikke lenger redigeres"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Transcript only. No playback or speaker re-detection."
-msgstr ""
+msgstr "Bare transkripsjon. Ingen avspilling eller ny taleridentifisering."
 
 #: src/pages/ExportModal.tsx
 #: src/pages/Note.tsx
 msgid "Transcript version"
-msgstr ""
+msgstr "Transkripsjonsversjon"
 
 #: src/pages/onboarding/steps/Done.tsx
 #: src/pages/settings/sections.ts
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Transcription"
-msgstr ""
+msgstr "Transkripsjon"
 
 #: src/pages/Note.tsx
 msgid "Transcription language"
-msgstr ""
+msgstr "Transkripsjonsspråk"
 
 #: src/lib/store.ts
 msgid "Transcription model download failed: {message}"
-msgstr ""
+msgstr "Nedlastingen av transkripsjonsmodellen mislyktes: {message}"
 
 #: src/components/ImportDialog.tsx
 msgid "Transcription runs once. It can’t be re-run in another language."
-msgstr ""
+msgstr "Transkripsjonen kjøres én gang. Den kan ikke kjøres på nytt på et annet språk."
 
 #: src/pages/Note.tsx
 msgid "Transcription settings: {summary}"
-msgstr ""
+msgstr "Transkripsjonsinnstillinger: {summary}"
 
 #: src/lib/store.ts
 msgid "Transcription stays on this Mac for {source}."
-msgstr ""
+msgstr "Transkripsjonen holdes på denne Macen etter krav fra {source}."
 
 #: src/lib/store.ts
 msgid "Transcription stays on this Mac for your organisation."
-msgstr ""
+msgstr "Transkripsjonen holdes på denne Macen etter krav fra organisasjonen din."
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Transcripts and summaries always sync. Off keeps audio on this Mac. Personal notes never leave it."
-msgstr ""
+msgstr "Transkripsjoner og sammendrag synkroniseres alltid. Når dette er av, blir lyden på denne Macen. Personlige notater forlater den aldri."
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Transfer"
-msgstr ""
+msgstr "Overfør"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Transfer ownership"
-msgstr ""
+msgstr "Overfør eierskap"
 
 #: src/components/Sidebar.tsx
 #: src/pages/Trash.tsx
 msgid "Trash"
-msgstr ""
+msgstr "Papirkurv"
 
 #: src/pages/Trash.tsx
 msgid "Trash is empty"
-msgstr ""
+msgstr "Papirkurven er tom"
 
 #. Beside a workspace's name
 #: src/components/NewWorkspaceModal.tsx
 msgid "trial started"
-msgstr ""
+msgstr "prøveperiode startet"
 
 #: src/components/ErrorBoundary.tsx
 #: src/components/provider/CopilotCard.tsx
 #: src/pages/settings/components/DiarizeModelManager.tsx
 msgid "Try again"
-msgstr ""
+msgstr "Prøv igjen"
 
 #: src/pages/Note.tsx
 msgid "Turn deleted"
-msgstr ""
+msgstr "Replikken er slettet"
 
 #: src/components/MeetingNotice.tsx
 #: src/pages/onboarding/TelemetryNotice.tsx
@@ -4996,66 +4996,66 @@ msgstr ""
 #: src/pages/settings/tabs/About.tsx
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Turn off"
-msgstr ""
+msgstr "Slå av"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Turn off two-factor authentication"
-msgstr ""
+msgstr "Slå av tofaktorautentisering"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Turn off…"
-msgstr ""
+msgstr "Slå av…"
 
 #: src/pages/onboarding/TelemetryNotice.tsx
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Turn on"
-msgstr ""
+msgstr "Slå på"
 
 #: src/components/ChatPanel.tsx
 msgid "Turn on chat for this workspace with your own OpenAI key — your team's chat runs on your OpenAI relationship, free and unmetered."
-msgstr ""
+msgstr "Slå på chat for dette arbeidsområdet med din egen OpenAI-nøkkel – teamets chat kjører på din OpenAI-avtale, gratis og uten forbruksgrense."
 
 #: src/pages/SaveAudioModal.tsx
 msgid "Turn on Keep recorded audio in Settings → Recording to keep the audio of your next recording."
-msgstr ""
+msgstr "Slå på «Behold lydopptak» i Innstillinger → Opptak for å beholde lyden fra neste opptak."
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Turn on two-factor authentication"
-msgstr ""
+msgstr "Slå på tofaktorautentisering"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Turn on two-factor authentication for your own account first, under Two-factor authentication above."
-msgstr ""
+msgstr "Slå på tofaktorautentisering for din egen konto først, under Tofaktorautentisering ovenfor."
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Turn on…"
-msgstr ""
+msgstr "Slå på…"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/settings/tabs/Account.tsx
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Two-factor authentication"
-msgstr ""
+msgstr "Tofaktorautentisering"
 
 #: src/components/ChatPanel.tsx
 msgid "Type <0>/</0> for these any time."
-msgstr ""
+msgstr "Skriv <0>/</0> for disse når som helst."
 
 #: src/components/provider/useChatReadiness.ts
 msgid "Type a chat model for the custom endpoint above."
-msgstr ""
+msgstr "Skriv inn en chatmodell for det egne endepunktet ovenfor."
 
 #: src/components/provider/useChatReadiness.ts
 msgid "Type a chat model for the custom endpoint in Settings → Chat."
-msgstr ""
+msgstr "Skriv inn en chatmodell for det egne endepunktet i Innstillinger → Chat."
 
 #: src/components/provider/CustomEndpoint.tsx
 msgid "Type a model…"
-msgstr ""
+msgstr "Skriv inn en modell…"
 
 #: src/pages/settings/tabs/General.tsx
 msgid "Typeface, type scale and colours."
-msgstr ""
+msgstr "Skrift, skriftstørrelser og farger."
 
 #. Permission status
 #. Permission status
@@ -5063,15 +5063,15 @@ msgstr ""
 #: src/pages/onboarding/steps/Permissions.tsx
 #: src/pages/settings/components/LocalModelManager.tsx
 msgid "Unknown"
-msgstr ""
+msgstr "Ukjent"
 
 #: src/lib/chatPrompts.ts
 msgid "Unresolved, blocked, or waiting on you"
-msgstr ""
+msgstr "Uløst, fastlåst eller venter på deg"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Until it’s ready, recordings are labelled with Community-1."
-msgstr ""
+msgstr "Til den er klar, merkes opptakene med Community-1."
 
 #: src/components/NoteCard.tsx
 #: src/components/NoteSelection.tsx
@@ -5079,484 +5079,484 @@ msgstr ""
 #: src/pages/SendToWebhookModal.tsx
 #: src/pages/Trash.tsx
 msgid "Untitled"
-msgstr ""
+msgstr "Uten navn"
 
 #: src/components/ChatPanel.tsx
 msgid "Untitled note"
-msgstr ""
+msgstr "Notat uten navn"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Up to date ✓"
-msgstr ""
+msgstr "Oppdatert ✓"
 
 #: src/components/Updater.tsx
 msgid "Update available"
-msgstr ""
+msgstr "Oppdatering tilgjengelig"
 
 #: src/components/Updater.tsx
 msgid "Update failed"
-msgstr ""
+msgstr "Oppdateringen mislyktes"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Update your payment method to keep syncing and editing active for everyone in it."
-msgstr ""
+msgstr "Oppdater betalingsmåten for å holde synkronisering og redigering aktiv for alle i det."
 
 #: src/components/NemotronOffer.tsx
 msgid "Upgrade speaker labels"
-msgstr ""
+msgstr "Oppgrader talermerkingen"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Upgrade to Humla Cloud"
-msgstr ""
+msgstr "Oppgrader til Humla Cloud"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Upload recording audio"
-msgstr ""
+msgstr "Last opp lyden fra opptak"
 
 #: src/pages/settings/components/HotkeyField.tsx
 msgid "Use {defaultShortcut}"
-msgstr ""
+msgstr "Bruk {defaultShortcut}"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Use {label} for new recordings"
-msgstr ""
+msgstr "Bruk {label} for nye opptak"
 
 #: src/components/provider/ModelDownloadCard.tsx
 msgid "Use {modelLabel}"
-msgstr ""
+msgstr "Bruk {modelLabel}"
 
 #: src/components/TwoFactorCodeForm.tsx
 msgid "Use a recovery code instead"
-msgstr ""
+msgstr "Bruk en gjenopprettingskode i stedet"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Use a self-hosted server instead"
-msgstr ""
+msgstr "Bruk en egen server i stedet"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Use Humla Cloud"
-msgstr ""
+msgstr "Bruk Humla Cloud"
 
 #: src/pages/settings/components/ProviderConfigForm.tsx
 msgid "Use Metal (Apple GPU)"
-msgstr ""
+msgstr "Bruk Metal (Apple GPU)"
 
 #: src/pages/settings/components/ProviderConfigForm.tsx
 msgid "Use Metal (Apple GPU) for Whisper inference"
-msgstr ""
+msgstr "Bruk Metal (Apple GPU) for Whisper-inferens"
 
 #: src/components/ChatKeyEntry.tsx
 msgid "Use the OpenAI key from Settings"
-msgstr ""
+msgstr "Bruk OpenAI-nøkkelen fra Innstillinger"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Use the same OpenAI key"
-msgstr ""
+msgstr "Bruk den samme OpenAI-nøkkelen"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Use this app"
-msgstr ""
+msgstr "Bruk denne appen"
 
 #: src/components/TwoFactorCodeForm.tsx
 msgid "Use your authenticator app instead"
-msgstr ""
+msgstr "Bruk autentiseringsappen i stedet"
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Use your own OpenAI key instead to make chat free and unmetered."
-msgstr ""
+msgstr "Bruk heller din egen OpenAI-nøkkel for å gjøre chat gratis og uten forbruksgrense."
 
 #: src/components/ChatPanel.tsx
 msgid "Used a tool"
-msgstr ""
+msgstr "Brukte et verktøy"
 
 #: src/components/provider/CustomEndpoint.tsx
 msgid "Used exactly as typed: Humla adds <0>/chat/completions</0>, <1>/models</1> or <2>/audio/transcriptions</2> to it. Shared by summaries, chat and transcription."
-msgstr ""
+msgstr "Brukes nøyaktig slik den er skrevet: Humla legger til <0>/chat/completions</0>, <1>/models</1> eller <2>/audio/transcriptions</2>. Deles av sammendrag, chat og transkripsjon."
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Uses the note’s speaker count. On Auto it can merge a meeting one person dominates into one speaker. Keep it downloaded: it labels notes set above {NEMOTRON_MAX_SPEAKERS} speakers."
-msgstr ""
+msgstr "Bruker notatets antall talere. På Auto kan den slå sammen et møte der én person dominerer, til én taler. Behold den nedlastet: den merker notater som er satt til flere enn {NEMOTRON_MAX_SPEAKERS} talere."
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Uses your key, a few cents at most. Notes aren't changed."
-msgstr ""
+msgstr "Bruker nøkkelen din, høyst noen få cent. Notatene endres ikke."
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Using <0>{effectiveModel}</0>."
-msgstr ""
+msgstr "Bruker <0>{effectiveModel}</0>."
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Using your OpenAI key ({DEFAULT_OPENAI_SUMMARY_MODEL})"
-msgstr ""
+msgstr "Bruker OpenAI-nøkkelen din ({DEFAULT_OPENAI_SUMMARY_MODEL})"
 
 #. Transcript version: word for word
 #. Transcript version: word for word
 #: src/pages/ExportModal.tsx
 #: src/pages/Note.tsx
 msgid "Verbatim"
-msgstr ""
+msgstr "Ordrett"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Verification email sent — check your inbox."
-msgstr ""
+msgstr "Bekreftelses-e-posten er sendt – sjekk innboksen."
 
 #: src/components/TwoFactorCodeForm.tsx
 msgid "Verify"
-msgstr ""
+msgstr "Bekreft"
 
 #: src/components/TwoFactorCodeForm.tsx
 msgid "Verifying…"
-msgstr ""
+msgstr "Bekrefter…"
 
 #: src/pages/settings/tabs/About.tsx
 msgid "Version"
-msgstr ""
+msgstr "Versjon"
 
 #: src/pages/Note.tsx
 msgid "Version history"
-msgstr ""
+msgstr "Versjonslogg"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "View"
-msgstr ""
+msgstr "Vis"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "View {name}"
-msgstr ""
+msgstr "Vis {name}"
 
 #: src/pages/Note.tsx
 msgid "View-only — you have viewer access to this workspace, so this note can’t be edited."
-msgstr ""
+msgstr "Bare visning – du har lesetilgang til dette arbeidsområdet, så notatet kan ikke redigeres."
 
 #. A workspace role
 #: src/lib/cloud.ts
 msgid "Viewer"
-msgstr ""
+msgstr "Leser"
 
 #: src/pages/settings/sections.ts
 msgid "Vocabulary"
-msgstr ""
+msgstr "Ordliste"
 
 #: src/lib/presets.ts
 msgid "Voice memo"
-msgstr ""
+msgstr "Talenotat"
 
 #: src/components/PlaybackVolume.tsx
 msgid "Volume"
-msgstr ""
+msgstr "Volum"
 
 #: src/components/PlaybackVolume.tsx
 msgid "Volume {percent}%"
-msgstr ""
+msgstr "Volum {percent} %"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Waiting for checkout — finish it in your browser."
-msgstr ""
+msgstr "Venter på kassen – fullfør i nettleseren."
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Waiting for checkout… complete it in your browser."
-msgstr ""
+msgstr "Venter på kassen… fullfør i nettleseren."
 
 #: src/components/provider/CopilotCard.tsx
 msgid "Waiting for GitHub… <0>Open {verificationHost}</0>"
-msgstr ""
+msgstr "Venter på GitHub… <0>Åpne {verificationHost}</0>"
 
 #: src/components/MeetingNotice.tsx
 #: src/components/SystemAudioOffer.tsx
 #: src/pages/onboarding/steps/Meetings.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Waiting for macOS…"
-msgstr ""
+msgstr "Venter på macOS…"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Waiting for Ollama…"
-msgstr ""
+msgstr "Venter på Ollama…"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Waiting for payment — finish it in your browser."
-msgstr ""
+msgstr "Venter på betalingen – fullfør den i nettleseren."
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Waiting for payment… complete it in your browser."
-msgstr ""
+msgstr "Venter på betalingen… fullfør den i nettleseren."
 
 #: src/pages/Note.tsx
 msgid "waiting for the model…"
-msgstr ""
+msgstr "venter på modellen…"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Waiting for the model…"
-msgstr ""
+msgstr "Venter på modellen…"
 
 #: src/components/provider/OllamaConnect.tsx
 msgid "Waiting for the server… Install Ollama from ollama.com (or start your server) and it's detected automatically."
-msgstr ""
+msgstr "Venter på serveren… Installer Ollama fra ollama.com (eller start serveren din), så oppdages den automatisk."
 
 #: src/pages/SaveAudioModal.tsx
 msgid "WAV audio"
-msgstr ""
+msgstr "WAV-lyd"
 
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "Webhook URL"
-msgstr ""
+msgstr "Webhook-URL"
 
 #: src/lib/chatPrompts.ts
 msgid "Weekly recap"
-msgstr ""
+msgstr "Ukeoppsummering"
 
 #: src/lib/chatPrompts.ts
 msgid "What action items came out of this, and who owns them?"
-msgstr ""
+msgstr "Hvilke oppgaver kom ut av dette, og hvem har ansvaret for dem?"
 
 #: src/lib/chatPrompts.ts
 msgid "What decisions were made recently, and where?"
-msgstr ""
+msgstr "Hvilke beslutninger er tatt nylig, og hvor?"
 
 #: src/lib/chatPrompts.ts
 msgid "What I missed"
-msgstr ""
+msgstr "Det jeg gikk glipp av"
 
 #: src/pages/onboarding/steps/Language.tsx
 msgid "What language are your meetings mostly in?"
-msgstr ""
+msgstr "Hvilket språk er møtene dine stort sett på?"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "What the summary should contain."
-msgstr ""
+msgstr "Hva sammendraget skal inneholde."
 
 #: src/lib/chatPrompts.ts
 msgid "What this meeting actually settled"
-msgstr ""
+msgstr "Det møtet faktisk avgjorde"
 
 #: src/lib/chatPrompts.ts
 msgid "What was decided in this meeting?"
-msgstr ""
+msgstr "Hva ble bestemt i dette møtet?"
 
 #: src/lib/chatPrompts.ts
 msgid "What was decided, and where"
-msgstr ""
+msgstr "Hva som ble bestemt, og hvor"
 
 #: src/lib/chatPrompts.ts
 msgid "What was raised but left unresolved?"
-msgstr ""
+msgstr "Hva ble tatt opp, men ikke løst?"
 
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "What your receiver gets"
-msgstr ""
+msgstr "Hva mottakeren får"
 
 #: src/components/ReleaseNotes.tsx
 msgid "What’s new"
-msgstr ""
+msgstr "Nyheter"
 
 #. placeholder {0}: selected.version
 #: src/components/ReleaseNotes.tsx
 msgid "WHAT’S NEW <0>/</0> {0}"
-msgstr ""
+msgstr "Nyheter <0>/</0> {0}"
 
 #: src/lib/chatPrompts.ts
 msgid "What's the latest for each client I've met recently?"
-msgstr ""
+msgstr "Hva er det siste fra hver kunde jeg har møtt nylig?"
 
 #: src/components/provider/OllamaConnect.tsx
 msgid "Whatever the server lists. Load another one there and it appears here."
-msgstr ""
+msgstr "Det serveren viser. Last inn en annen der, så dukker den opp her."
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Where a change of speaker cuts a sentence, a model from your summary provider moves the words to whoever said them."
-msgstr ""
+msgstr "Der et talerbytte deler en setning, flytter en modell fra sammendragsleverandøren din ordene til den som sa dem."
 
 #: src/pages/settings/components/ProviderConfigForm.tsx
 msgid "Where audio is transcribed — on this Mac or a cloud API."
-msgstr ""
+msgstr "Hvor lyden transkriberes – på denne Macen eller via et sky-API."
 
 #: src/pages/Note.tsx
 msgid "Where this note's summary runs"
-msgstr ""
+msgstr "Hvor sammendraget for dette notatet lages"
 
 #: src/pages/settings/useSettings.ts
 msgid "Whisper model deleted"
-msgstr ""
+msgstr "Whisper-modellen er slettet"
 
 #: src/lib/chatPrompts.ts
 msgid "Who agreed to do what"
-msgstr ""
+msgstr "Hvem lovet å gjøre hva"
 
 #: src/components/NoteAccess.tsx
 msgid "Who can read this note"
-msgstr ""
+msgstr "Hvem som kan lese dette notatet"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Withdraw"
-msgstr ""
+msgstr "Trekk tilbake"
 
 #: src/pages/onboarding/steps/Meetings.tsx
 msgid "Without notifications, you won't see the offer."
-msgstr ""
+msgstr "Uten varslinger ser du ikke tilbudet."
 
 #: src/components/ChatPanel.tsx
 msgid "Working…"
-msgstr ""
+msgstr "Jobber…"
 
 #: src/lib/noteAccess.ts
 #: src/pages/Note.tsx
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Workspace"
-msgstr ""
+msgstr "Arbeidsområde"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Workspace “{name}” is ready."
-msgstr ""
+msgstr "Arbeidsområdet «{name}» er klart."
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Workspace chat"
-msgstr ""
+msgstr "Chat i arbeidsområdet"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Workspace chat is set under Account → Workspace chat."
-msgstr ""
+msgstr "Chat i arbeidsområdet stilles inn under Konto → Chat i arbeidsområdet."
 
 #: src/lib/chatSessions.ts
 msgid "Workspace chat is temporarily unavailable — try again shortly."
-msgstr ""
+msgstr "Chat i arbeidsområdet er midlertidig utilgjengelig – prøv igjen om litt."
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Workspace chat isn't activated for this workspace yet."
-msgstr ""
+msgstr "Chat i arbeidsområdet er ikke aktivert for dette arbeidsområdet ennå."
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Workspace chat isn't activated yet."
-msgstr ""
+msgstr "Chat i arbeidsområdet er ikke aktivert ennå."
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Workspace key failing — semantic search degraded."
-msgstr ""
+msgstr "Nøkkelen for arbeidsområdet feiler – semantisk søk fungerer dårligere."
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Workspace name"
-msgstr ""
+msgstr "Navn på arbeidsområdet"
 
 #: src/components/WorkspaceSwitcher.tsx
 msgid "Workspaces"
-msgstr ""
+msgstr "Arbeidsområder"
 
 #: src/components/Editor.tsx
 msgid "Write your notes here…"
-msgstr ""
+msgstr "Skriv notatene dine her…"
 
 #: src/pages/Note.tsx
 msgid "Writing a title"
-msgstr ""
+msgstr "Skriver en tittel"
 
 #: src/lib/recordingSteps.ts
 msgid "Writing playback"
-msgstr ""
+msgstr "Lager avspilling"
 
 #: src/lib/noteDate.ts
 msgid "Yesterday"
-msgstr ""
+msgstr "I går"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "You can invite more people any time in Settings → Account."
-msgstr ""
+msgstr "Du kan invitere flere når som helst i Innstillinger → Konto."
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "You lose access to its shared notes. Your local copies stay."
-msgstr ""
+msgstr "Du mister tilgangen til de delte notatene. De lokale kopiene dine blir værende."
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "You stay on as an admin."
-msgstr ""
+msgstr "Du fortsetter som administrator."
 
 #: src/components/ChatPanel.tsx
 msgid "You:"
-msgstr ""
+msgstr "Du:"
 
 #: src/pages/onboarding/steps/Done.tsx
 msgid "You're all set"
-msgstr ""
+msgstr "Alt er klart"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "You're in Personal (local-only). Create a workspace, or pick one in the sidebar."
-msgstr ""
+msgstr "Du er i Personlig (bare lokalt). Opprett et arbeidsområde, eller velg et i sidepanelet."
 
 #: src/components/Updater.tsx
 msgid "You're up to date."
-msgstr ""
+msgstr "Du har siste versjon."
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Your account asks for a second step when you sign in."
-msgstr ""
+msgstr "Kontoen din ber om et ekstra trinn når du logger inn."
 
 #: src/components/ChatKeyEntry.tsx
 msgid "Your key is sent straight to the server, tested against OpenAI, and stored encrypted — it's never kept on this device. Chat then runs on your OpenAI account, free and unmetered."
-msgstr ""
+msgstr "Nøkkelen sendes rett til serveren, testes mot OpenAI og lagres kryptert – den lagres aldri på denne enheten. Chat kjører da på OpenAI-kontoen din, gratis og uten forbruksgrense."
 
 #: src/lib/webhook.ts
 msgid "Your latest edits couldn’t be saved, so the note wasn’t sent. {reason}"
-msgstr ""
+msgstr "De siste endringene dine kunne ikke lagres, så notatet ble ikke sendt. {reason}"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/onboarding/steps/Cloud.tsx
 #: src/pages/settings/components/RenameYouRow.tsx
 #: src/pages/settings/tabs/Account.tsx
 msgid "Your name"
-msgstr ""
+msgstr "Navnet ditt"
 
 #: src/lib/orgInvites.ts
 msgid "Your name will show to {name}'s admins."
-msgstr ""
+msgstr "Navnet ditt blir synlig for administratorene i {name}."
 
 #: src/lib/orgInvites.ts
 msgid "Your name will show to the organisation's admins."
-msgstr ""
+msgstr "Navnet ditt blir synlig for organisasjonens administratorer."
 
 #: src/pages/onboarding/steps/Welcome.tsx
 msgid "Your notes + the transcript, fused."
-msgstr ""
+msgstr "Notatene dine + transkripsjonen, flettet sammen."
 
 #: src/pages/settings/tabs/About.tsx
 msgid "Your notes, audio, and transcripts stay on your Mac. Cloud transcription / summarisation only sends data to OpenAI when you explicitly select cloud providers."
-msgstr ""
+msgstr "Notatene, lyden og transkripsjonene dine blir på Macen. Transkripsjon og oppsummering i skyen sender bare data til OpenAI når du selv velger skyleverandører."
 
 #: src/pages/onboarding/TelemetryNotice.tsx
 msgid "your organisation"
-msgstr ""
+msgstr "organisasjonen din"
 
 #: src/components/NewWorkspaceModal.tsx
 msgid "Your own server — Humla bills nothing for it."
-msgstr ""
+msgstr "Din egen server – Humla fakturerer ingenting for den."
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Your role"
-msgstr ""
+msgstr "Din rolle"
 
 #: src/components/WorkspaceSwitcher.tsx
 #: src/pages/settings/tabs/Account.tsx
 msgid "Your session has ended. Sign in again to keep syncing."
-msgstr ""
+msgstr "Økten din er avsluttet. Logg inn igjen for å fortsette synkroniseringen."
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Your templates"
-msgstr ""
+msgstr "Malene dine"
 
 #: src/pages/settings/tabs/Vocabulary.tsx
 msgid "Your terms"
-msgstr ""
+msgstr "Ordene dine"
 
 #: src/pages/Note.tsx
 msgid "your workspace"
-msgstr ""
+msgstr "arbeidsområdet ditt"
 
 #: src/pages/onboarding/steps/Cloud.tsx
-msgid "Your workspace is saved. Finish billing in Settings → Organization."
-msgstr ""
+msgid "Your workspace is saved. Finish billing in Settings → Account."
+msgstr "Arbeidsområdet er lagret. Fullfør faktureringen i Innstillinger → Konto."
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Your workspaces"
-msgstr ""
+msgstr "Arbeidsområdene dine"
 
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Your workspaces:"
-msgstr ""
+msgstr "Arbeidsområdene dine:"

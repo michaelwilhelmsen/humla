@@ -72,6 +72,9 @@ Use the same word for the same thing everywhere. A term not listed here gets add
 | copy (to the clipboard) | kopier | 拷贝 |
 | Keep recorded audio | Behold lydopptak | 保留录音 |
 | Recorded (note status) | Tatt opp | 已录音 |
+| turn (chat usage quota) | spørsmål | 轮 |
+| sidebar | sidepanelet | 边栏 |
+| per month (prices) | /mnd. | 每月 |
 
 ## Style
 
@@ -81,9 +84,10 @@ Use the same word for the same thing everywhere. A term not listed here gets add
   - Use sentence case.
   - Write « » around quoted titles.
   - Avoid anglicisms where a common Norwegian word exists, but keep established terms like "chat" and "webhook".
+  - Use a spaced en dash (" – "), never an em dash. Questions that confirm a delete or send start "Vil du …?".
 - **简体中文:**
   - Use neutral, concise mainland usage and address the user as "你".
-  - Use full-width punctuation and “ ” for quotes.
+  - Use full-width punctuation and “ ” for quotes. Settings paths are written “设置”→“聊天”. No spaced em dashes: use Chinese punctuation instead.
   - Put a space between Chinese and Latin text or digits, as Apple's zh-Hans does (`打开 Humla`, `14 天`), but none next to full-width punctuation.
 - **Both:**
   - Keep placeholders (`{name}`, `#`), markup tags (`<0>…</0>`), keyboard shortcuts and product names exactly as they are.

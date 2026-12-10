@@ -658,7 +658,7 @@ function TrialStage({ ws, ctx }: { ws: CloudWorkspace; ctx: StepContext }) {
           style={{ background: "var(--color-accent-soft)" }}
         >
           <p className="text-xs leading-relaxed text-[var(--color-text-muted)]">
-            <Trans>Your workspace is saved. Finish billing in Settings → Organization.</Trans>
+            <Trans>Your workspace is saved. Finish billing in Settings → Account.</Trans>
           </p>
           <button
             type="button"

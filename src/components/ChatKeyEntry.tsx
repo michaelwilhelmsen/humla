@@ -27,7 +27,7 @@ export function ChatKeyEntry({
 }) {
   const { t } = useLingui();
   const [keyDraft, setKeyDraft] = useState("");
-  // Whether a personal OpenAI key is stored (Settings → Providers) — gates the
+  // Whether a personal OpenAI key is stored — gates the
   // shortcut. The key itself is read Rust-side; only this boolean is here.
   const [hasPersonalKey, setHasPersonalKey] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -121,7 +121,7 @@ export function ChatKeyEntry({
           </Btn>
           <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">
             <Trans>
-              Shares the key from Settings → Providers with this workspace. Everyone's chat then runs
+              Shares your own OpenAI key with this workspace. Everyone's chat then runs
               on your OpenAI account.
             </Trans>
           </p>

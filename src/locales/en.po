@@ -4258,8 +4258,8 @@ msgid "Shared with transcription and summaries."
 msgstr "Shared with transcription and summaries."
 
 #: src/components/ChatKeyEntry.tsx
-msgid "Shares the key from Settings → Providers with this workspace. Everyone's chat then runs on your OpenAI account."
-msgstr "Shares the key from Settings → Providers with this workspace. Everyone's chat then runs on your OpenAI account."
+msgid "Shares your own OpenAI key with this workspace. Everyone's chat then runs on your OpenAI account."
+msgstr "Shares your own OpenAI key with this workspace. Everyone's chat then runs on your OpenAI account."
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/components/WorkspaceSwitcher.tsx
@@ -5550,8 +5550,8 @@ msgid "your workspace"
 msgstr "your workspace"
 
 #: src/pages/onboarding/steps/Cloud.tsx
-msgid "Your workspace is saved. Finish billing in Settings → Organization."
-msgstr "Your workspace is saved. Finish billing in Settings → Organization."
+msgid "Your workspace is saved. Finish billing in Settings → Account."
+msgstr "Your workspace is saved. Finish billing in Settings → Account."
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Your workspaces"
