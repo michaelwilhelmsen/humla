@@ -1,3 +1,5 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
 import { useEffect, useState } from "react";
 import {
   ArrowRight,
@@ -11,7 +13,6 @@ import {
 } from "lucide-react";
 import {
   HUMLA_CLOUD_URL,
-  INVITE_PENDING,
   cloudApi,
   formatSeatPrice,
   useCloudStore,
@@ -143,6 +144,7 @@ function PricingPanel({
   seatCurrency?: string | null;
   trial: boolean;
 }) {
+  const { i18n } = useLingui();
   const price = typeof seatPriceCents === "number" ? seatPriceCents : 500;
   return (
     <div
@@ -154,17 +156,17 @@ function PricingPanel({
       </div>
       <ul className="flex flex-col gap-2">
         {[
-          { Icon: Users, text: "Notes, summaries and transcripts shared with your team" },
-          { Icon: RefreshCw, text: "Synced across your devices and backed up off your Mac" },
-          { Icon: MessageCircle, text: "Chat across everyone's notes, not just your own" },
+          { Icon: Users, text: msg`Notes, summaries and transcripts shared with your team` },
+          { Icon: RefreshCw, text: msg`Synced across your devices and backed up off your Mac` },
+          { Icon: MessageCircle, text: msg`Chat across everyone's notes, not just your own` },
         ].map(({ Icon, text }) => (
-          <li key={text} className="flex items-start gap-2 text-sm">
+          <li key={text.id} className="flex items-start gap-2 text-sm">
             <Icon
               size={14}
               strokeWidth={1.7}
               className="shrink-0 mt-[3px] text-[var(--color-accent-text)]"
             />
-            <span className="text-[var(--color-text-muted)] leading-snug">{text}</span>
+            <span className="text-[var(--color-text-muted)] leading-snug">{i18n._(text)}</span>
           </li>
         ))}
       </ul>
@@ -172,10 +174,12 @@ function PricingPanel({
         <span className="text-2xl font-semibold tracking-tight">
           {formatSeatPrice(price, seatCurrency)}
         </span>
-        <span className="text-xs text-[var(--color-text-muted)]">per seat, per month</span>
+        <span className="text-xs text-[var(--color-text-muted)]">
+          <Trans>per seat, per month</Trans>
+        </span>
       </div>
       <p className="text-xs text-[var(--color-text-muted)]">
-        {trial ? "14-day free trial · cancel anytime" : "Cancel anytime"}
+        {trial ? <Trans>14-day free trial · cancel anytime</Trans> : <Trans>Cancel anytime</Trans>}
       </p>
     </div>
   );
@@ -184,6 +188,7 @@ function PricingPanel({
 // ── stage: connect (no server configured) ────────────────────────────────────
 
 function ConnectStage({ onClose }: { onClose: () => void }) {
+  const { t } = useLingui();
   const refresh = useCloudStore((s) => s.refresh);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -205,8 +210,8 @@ function ConnectStage({ onClose }: { onClose: () => void }) {
     <>
       <Body>
         <Head
-          title="Create a team workspace"
-          blurb="Humla works fully offline and your notes live on your Mac. A workspace is how you share them with other people."
+          title={t`Create a team workspace`}
+          blurb={t`Humla works fully offline and your notes live on your Mac. A workspace is how you share them with other people.`}
         />
         <PricingPanel trial />
         <Err>{error}</Err>
@@ -219,7 +224,7 @@ function ConnectStage({ onClose }: { onClose: () => void }) {
           className="nd-btn nd-btn-primary"
         >
           <Cloud size={14} strokeWidth={2} />
-          {busy ? "Connecting…" : "Use Humla Cloud"}
+          {busy ? t`Connecting…` : t`Use Humla Cloud`}
         </button>
         <span className="flex-1" />
         <button
@@ -227,11 +232,11 @@ function ConnectStage({ onClose }: { onClose: () => void }) {
           onClick={onClose}
           className="text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
         >
-          Not now
+          <Trans>Not now</Trans>
         </button>
       </Footer>
       <p className="px-6 pb-4 -mt-1 text-[11px] text-[var(--color-text-muted)]">
-        Running your own server? Connect it under Settings → Account.
+        <Trans>Running your own server? Connect it under Settings → Account.</Trans>
       </p>
     </>
   );
@@ -240,6 +245,7 @@ function ConnectStage({ onClose }: { onClose: () => void }) {
 // ── stage: auth (configured, signed out) ─────────────────────────────────────
 
 function AuthStage() {
+  const { t } = useLingui();
   const status = useCloudStore((s) => s.status);
   const [mode, setMode] = useState<"signin" | "signup">("signup");
   const [name, setName] = useState("");
@@ -249,6 +255,7 @@ function AuthStage() {
   const { busy, error } = auth;
 
   const isSignup = mode === "signup";
+  const seatPrice = formatSeatPrice(status.seat_price_cents ?? 500, status.seat_currency);
   const canSubmit = !!email.trim() && !!password && (!isSignup || !!name.trim());
 
   async function submit() {
@@ -263,8 +270,8 @@ function AuthStage() {
     return (
       <Body>
         <Head
-          title="Two-factor authentication"
-          blurb="Your account asks for a second step when you sign in."
+          title={t`Two-factor authentication`}
+          blurb={t`Your account asks for a second step when you sign in.`}
         />
         <TwoFactorCodeForm
           busy={busy}
@@ -281,7 +288,7 @@ function AuthStage() {
     <>
       <Body>
         <Head
-          title={isSignup ? "Create your account" : "Sign in"}
+          title={isSignup ? t`Create your account` : t`Sign in`}
         />
         <div className="flex flex-col gap-2.5">
           {isSignup && (
@@ -289,17 +296,17 @@ function AuthStage() {
               className={inputCls}
               type="text"
               autoComplete="name"
-              aria-label="Your name"
+              aria-label={t`Your name`}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Your name"
+              placeholder={t`Your name`}
             />
           )}
           <input
             className={inputCls}
             type="email"
             autoComplete="username"
-            aria-label="Email"
+            aria-label={t`Email`}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             onBlur={auth.emailBlurred}
@@ -309,11 +316,11 @@ function AuthStage() {
             className={inputCls}
             type="password"
             autoComplete={isSignup ? "new-password" : "current-password"}
-            aria-label="Password"
+            aria-label={t`Password`}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && submit()}
-            placeholder={isSignup ? "At least 8 characters" : "••••••••"}
+            placeholder={isSignup ? t`At least 8 characters` : "••••••••"}
           />
         </div>
         <MicrosoftSignIn auth={auth} />
@@ -322,8 +329,8 @@ function AuthStage() {
             per-seat price here would be the app inventing a charge. */}
         <p className="text-xs text-[var(--color-text-muted)]">
           {status.billing_enabled
-            ? `${formatSeatPrice(status.seat_price_cents ?? 500, status.seat_currency)} per seat/mo after a 14-day free trial · cancel anytime`
-            : "Your own server — Humla bills nothing for it."}
+            ? t`${seatPrice} per seat/mo after a 14-day free trial · cancel anytime`
+            : t`Your own server — Humla bills nothing for it.`}
         </p>
       </Body>
       <Footer>
@@ -335,11 +342,11 @@ function AuthStage() {
         >
           {busy && !auth.waitingForMicrosoft
             ? isSignup
-              ? "Creating…"
-              : "Signing in…"
+              ? t`Creating…`
+              : t`Signing in…`
             : isSignup
-              ? "Create account"
-              : "Sign in"}
+              ? t`Create account`
+              : t`Sign in`}
           <ArrowRight size={14} strokeWidth={2} />
         </button>
         <span className="flex-1" />
@@ -351,7 +358,7 @@ function AuthStage() {
           }}
           className="text-xs text-[var(--color-interactive)] hover:underline"
         >
-          {isSignup ? "I already have an account" : "Create an account instead"}
+          {isSignup ? t`I already have an account` : t`Create an account instead`}
         </button>
       </Footer>
     </>
@@ -365,6 +372,7 @@ function NameStage({
 }: {
   onCreated: (ws: CloudWorkspace) => void;
 }) {
+  const { t } = useLingui();
   const status = useCloudStore((s) => s.status);
   const refreshCloud = useCloudStore((s) => s.refresh);
   const refreshNotes = useNotesStore((s) => s.refresh);
@@ -396,17 +404,17 @@ function NameStage({
     <>
       <Body>
         <Head
-          title="Name your workspace"
+          title={t`Name your workspace`}
         />
         <input
           autoFocus
           className={inputCls}
-          aria-label="Workspace name"
+          aria-label={t`Workspace name`}
           value={name}
           disabled={busy}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && create()}
-          placeholder="Acme Inc"
+          placeholder={t({ message: "Acme Inc", comment: "Placeholder: an example workspace name" })}
         />
         {status.billing_enabled ? (
           <PricingPanel
@@ -416,8 +424,10 @@ function NameStage({
           />
         ) : (
           <p className="text-xs leading-relaxed text-[var(--color-text-muted)]">
-            This is your own server, so there's no billing — the workspace is
-            usable the moment it exists.
+            <Trans>
+              This is your own server, so there's no billing — the workspace is usable the moment it
+              exists.
+            </Trans>
           </p>
         )}
         <Err>{error}</Err>
@@ -429,7 +439,7 @@ function NameStage({
           disabled={busy || !name.trim()}
           className="nd-btn nd-btn-primary"
         >
-          {busy ? "Creating…" : "Create workspace"}
+          {busy ? t`Creating…` : t`Create workspace`}
           <ArrowRight size={14} strokeWidth={2} />
         </button>
       </Footer>
@@ -454,21 +464,23 @@ function TrialStage({
    *  shouldn't mean the sheet can only ever return to it. */
   onStartOver?: () => void;
 }) {
+  const { t } = useLingui();
   const status = useCloudStore((s) => s.status);
   const { state, busy, error, start } = useCheckout(ws.id, source);
+  const wsName = ws.name;
   const { kind, trial, label } = billingCta(ws);
   const pastDue = kind === "portal";
 
   return (
     <>
       <Body>
-        <WorkspaceRow ws={ws} justCreated={justCreated} note={justCreated ? "created" : undefined} />
+        <WorkspaceRow ws={ws} justCreated={justCreated} note={justCreated ? t({ message: "created", comment: "Beside a workspace's name" }) : undefined} />
         <Head
-          title={pastDue ? "Fix the payment" : trial ? "Start your free trial" : "Subscribe"}
+          title={pastDue ? t`Fix the payment` : trial ? t`Start your free trial` : t`Subscribe`}
           blurb={
             pastDue
-              ? "A payment for this workspace didn't go through, so it's read-only for everyone in it until the payment method is updated."
-              : "A workspace is read-only until its plan is live — nothing syncs and nobody can edit. This unlocks it for everyone in it."
+              ? t`A payment for this workspace didn't go through, so it's read-only for everyone in it until the payment method is updated.`
+              : t`A workspace is read-only until its plan is live — nothing syncs and nobody can edit. This unlocks it for everyone in it.`
           }
         />
         {!pastDue && (
@@ -482,7 +494,11 @@ function TrialStage({
         {state === "waiting" && (
           <p className="text-xs text-[var(--color-text-muted)] flex items-center gap-2">
             <span className="inline-block w-2 h-2 rounded-full bg-[var(--color-warning)] animate-pulse" />
-            Waiting for {pastDue ? "payment" : "checkout"} — finish it in your browser.
+            {pastDue ? (
+              <Trans>Waiting for payment — finish it in your browser.</Trans>
+            ) : (
+              <Trans>Waiting for checkout — finish it in your browser.</Trans>
+            )}
           </p>
         )}
         {state === "timeout" && (
@@ -491,8 +507,10 @@ function TrialStage({
             style={{ background: "var(--color-accent-soft)" }}
           >
             <p className="text-xs leading-relaxed text-[var(--color-text-muted)]">
-              No rush — <strong className="font-medium text-[var(--color-text)]">{ws.name}</strong>{" "}
-              is saved. You can finish billing any time in Settings → Account.
+              <Trans>
+                No rush — <strong className="font-medium text-[var(--color-text)]">{wsName}</strong> is
+                saved. You can finish billing any time in Settings → Account.
+              </Trans>
             </p>
           </div>
         )}
@@ -507,11 +525,11 @@ function TrialStage({
         >
           <ExternalLink size={14} strokeWidth={2} />
           {busy
-            ? "Opening…"
+            ? t`Opening…`
             : state !== "idle"
               ? pastDue
-                ? "Reopen billing"
-                : "Reopen checkout"
+                ? t`Reopen billing`
+                : t`Reopen checkout`
               : label}
         </button>
         <span className="flex-1" />
@@ -521,7 +539,7 @@ function TrialStage({
             onClick={onStartOver}
             className="text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
           >
-            Create a different one
+            <Trans>Create a different one</Trans>
           </button>
         )}
         <button
@@ -529,11 +547,11 @@ function TrialStage({
           onClick={onClose}
           className="text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
         >
-          Later
+          <Trans>Later</Trans>
         </button>
       </Footer>
       <p className="px-6 pb-4 -mt-1 text-[11px] text-[var(--color-text-muted)]">
-        Billing opens Stripe in your browser. This updates itself when you're done.
+        <Trans>Billing opens Stripe in your browser. This updates itself when you're done.</Trans>
       </p>
     </>
   );
@@ -552,6 +570,7 @@ function InviteStage({
   justCreated: boolean;
   onClose: () => void;
 }) {
+  const { t } = useLingui();
   const billed = useCloudStore((s) => s.status.billing_enabled);
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
@@ -585,17 +604,23 @@ function InviteStage({
         <WorkspaceRow
           ws={ws}
           justCreated={justCreated}
-          note={live ? (ws.plan_status === "trialing" ? "trial started" : "active") : "ready"}
+          note={
+            live
+              ? ws.plan_status === "trialing"
+                ? t({ message: "trial started", comment: "Beside a workspace's name" })
+                : t({ message: "active", comment: "Beside a workspace's name" })
+              : t({ message: "ready", comment: "Beside a workspace's name" })
+          }
         />
         <Head
-          title="Invite your team"
+          title={t`Invite your team`}
           blurb={
             // The seat sentence is only true where something bills; `stageFor`
             // routes a self-hosted workspace straight here, so it reaches this
             // copy without ever passing a price.
             billed
-              ? "Anyone you add can read and write the workspace's notes. Each member is a seat on the next invoice, prorated."
-              : "Anyone you add can read and write the workspace's notes."
+              ? t`Anyone you add can read and write the workspace's notes. Each member is a seat on the next invoice, prorated.`
+              : t`Anyone you add can read and write the workspace's notes.`
           }
         />
         <div className="flex gap-2">
@@ -603,7 +628,7 @@ function InviteStage({
             autoFocus
             className={inputCls}
             type="email"
-            aria-label="Teammate's email"
+            aria-label={t`Teammate's email`}
             value={email}
             disabled={busy}
             onChange={(e) => setEmail(e.target.value)}
@@ -617,7 +642,7 @@ function InviteStage({
             className="nd-btn shrink-0"
           >
             <Mail size={14} strokeWidth={2} />
-            {busy ? "Sending…" : "Invite"}
+            {busy ? t`Sending…` : t`Invite`}
           </button>
         </div>
         {sent.length > 0 && (
@@ -634,10 +659,10 @@ function InviteStage({
                   {/* "invited" has no account yet, so nothing happens until they
                       sign up AND verify — saying "added" there would be a lie. */}
                   {s.status === "invited"
-                    ? "invited by email"
+                    ? t`invited by email`
                     : s.status === "pending"
-                      ? INVITE_PENDING
-                      : "added"}
+                      ? t`Invite sent. They join when they accept.`
+                      : t({ message: "added", comment: "Beside an email: they are now in the workspace" })}
                 </span>
               </li>
             ))}
@@ -647,11 +672,11 @@ function InviteStage({
       </Body>
       <Footer>
         <button type="button" onClick={onClose} className="nd-btn nd-btn-primary">
-          Done
+          <Trans>Done</Trans>
         </button>
         <span className="flex-1" />
         <span className="text-[11px] text-[var(--color-text-muted)]">
-          You can invite more people any time in Settings → Account.
+          <Trans>You can invite more people any time in Settings → Account.</Trans>
         </span>
       </Footer>
     </>
@@ -683,6 +708,7 @@ export function NewWorkspaceModal({
   workspaceId = null,
   source = "new_workspace",
 }: Props) {
+  const { t } = useLingui();
   const status = useCloudStore((s) => s.status);
   const [created, setCreated] = useState<CloudWorkspace | null>(null);
 
@@ -726,7 +752,7 @@ export function NewWorkspaceModal({
       size="sm"
       padded={false}
       showHeader={false}
-      title="Create a team workspace"
+      title={t`Create a team workspace`}
     >
       {stage === "connect" && <ConnectStage onClose={onClose} />}
       {stage === "auth" && <AuthStage />}

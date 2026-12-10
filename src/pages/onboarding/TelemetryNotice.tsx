@@ -12,15 +12,18 @@
 // would name a control the reader cannot use. The control is here. Settings takes over
 // afterwards, and the README says so.
 import { useEffect, useState } from "react";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { listen } from "@tauri-apps/api/event";
 import { ipc } from "../../lib/ipc";
 import { policySource, type PolicyRule } from "../../lib/orgPolicy";
 import { ManagedBadge } from "../settings/ManagedRow";
 
 // A policy that can't be read counts as `telemetry_off`, as it does in the backend.
-const UNREADABLE: PolicyRule = { kind: "telemetry_off", source: "your organisation", reason: "" };
+// Its empty source is named at render.
+const UNREADABLE: PolicyRule = { kind: "telemetry_off", source: "", reason: "" };
 
 export function TelemetryNotice() {
+  const { t } = useLingui();
   // null = still reading; true/false = known.
   const [on, setOn] = useState<boolean | null>(null);
   const [managed, setManaged] = useState<PolicyRule | null>(null);
@@ -89,9 +92,9 @@ export function TelemetryNotice() {
   if (managed) {
     return (
       <p className="flex items-center justify-center gap-1 text-[11px] leading-relaxed text-[var(--color-text-muted)] text-center max-w-md">
-        Anonymous setup counters are off
+        <Trans>Anonymous setup counters are off</Trans>
         <span className="no-drag">
-          <ManagedBadge source={managed.source} reason={managed.reason} />
+          <ManagedBadge source={managed.source || t`your organisation`} reason={managed.reason} />
         </span>
       </p>
     );
@@ -99,13 +102,13 @@ export function TelemetryNotice() {
 
   return (
     <p className="text-[11px] leading-relaxed text-[var(--color-text-muted)] text-center max-w-md">
-      {on ? "Anonymous setup counters are on" : "Anonymous setup counters are off"}{" "}
+      {on ? t`Anonymous setup counters are on` : t`Anonymous setup counters are off`}{" "}
       <button
         type="button"
         onClick={toggle}
         className="no-drag underline underline-offset-2 hover:text-[var(--color-text)] transition-colors"
       >
-        {on ? "Turn off" : "Turn on"}
+        {on ? t`Turn off` : t`Turn on`}
       </button>
     </p>
   );

@@ -1,4 +1,7 @@
+import { msg } from "@lingui/core/macro";
+import type { MessageDescriptor } from "@lingui/core";
 import { type Note } from "./ipc";
+import { intlLocale } from "./locale";
 import { stripSpeakerLabels } from "./speakers";
 
 // Shared helpers for the note-list views (All notes, Folder).
@@ -9,13 +12,13 @@ import { stripSpeakerLabels } from "./speakers";
 export function formatNoteDate(ts: number): string {
   const d = new Date(ts);
   const sameYear = d.getFullYear() === new Date().getFullYear();
-  const date = d.toLocaleDateString(undefined, {
+  const date = d.toLocaleDateString(intlLocale(), {
     weekday: "short",
     day: "numeric",
     month: "short",
     ...(sameYear ? {} : { year: "numeric" }),
   });
-  const time = d.toLocaleTimeString(undefined, {
+  const time = d.toLocaleTimeString(intlLocale(), {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
@@ -118,12 +121,12 @@ export function noteState(n: Note, recorded = false): NoteState {
   return "empty";
 }
 
-export const NOTE_STATE_LABEL: Record<NoteState, string> = {
-  summarized: "Summarized",
-  transcribed: "Transcribed",
-  recorded: "Recorded",
-  notes: "Notes only",
-  empty: "Empty",
+export const NOTE_STATE_LABEL: Record<NoteState, MessageDescriptor> = {
+  summarized: msg({ message: "Summarized", comment: "Note status" }),
+  transcribed: msg({ message: "Transcribed", comment: "Note status" }),
+  recorded: msg({ message: "Recorded", comment: "Note status" }),
+  notes: msg`Notes only`,
+  empty: msg({ message: "Empty", comment: "Note status: nothing in the note" }),
 };
 
 // The status filter asks what a note HAS, not where it stopped, so its rungs
@@ -131,12 +134,12 @@ export const NOTE_STATE_LABEL: Record<NoteState, string> = {
 // The ladder above cannot serve both — under it Recorded would mean "recorded
 // and nothing since", which on the default settings (where every take
 // transcribes as it records) is a filter that matches nothing at all.
-export const NOTE_FILTER_LABEL: Record<NoteState, string> = {
-  summarized: "Summarized",
-  transcribed: "Transcribed",
-  recorded: "Recorded",
-  notes: "Has notes",
-  empty: "Empty",
+export const NOTE_FILTER_LABEL: Record<NoteState, MessageDescriptor> = {
+  summarized: msg({ message: "Summarized", comment: "Note status" }),
+  transcribed: msg({ message: "Transcribed", comment: "Note status" }),
+  recorded: msg({ message: "Recorded", comment: "Note status" }),
+  notes: msg`Has notes`,
+  empty: msg({ message: "Empty", comment: "Note status: nothing in the note" }),
 };
 
 function hasStatus(n: Note, state: NoteState, recorded: boolean): boolean {

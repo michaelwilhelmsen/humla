@@ -7,6 +7,7 @@ import { MarkdownTablePaste } from "../lib/markdownPaste";
 import { useEffect, useRef } from "react";
 import { SlashCommand, makeSlashSuggestion } from "../lib/slash";
 import { cn } from "../lib/cn";
+import { useLingui } from "@lingui/react/macro";
 
 type Props = {
   initialHTML: string;
@@ -18,11 +19,14 @@ type Props = {
 export function NoteEditor({
   initialHTML,
   onChange,
-  placeholder = "Write your notes here…",
+  placeholder,
   editable = true,
 }: Props) {
+  const { t } = useLingui();
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
+  const placeholderRef = useRef("");
+  placeholderRef.current = placeholder ?? t`Write your notes here…`;
 
   const editor = useEditor({
     extensions: [
@@ -38,7 +42,7 @@ export function NoteEditor({
       TableKit,
       MarkdownTablePaste,
       Placeholder.configure({
-        placeholder,
+        placeholder: () => placeholderRef.current,
         emptyNodeClass:
           "before:content-[attr(data-placeholder)] before:text-[var(--color-text-muted)] before:float-left before:h-0 before:pointer-events-none",
       }),

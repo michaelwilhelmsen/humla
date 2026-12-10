@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro";
 import type { useCloudSignIn } from "../lib/useCloudSignIn";
 
 function MicrosoftLogo() {
@@ -18,13 +19,15 @@ export function MicrosoftSignIn({ auth }: { auth: ReturnType<typeof useCloudSign
   if (auth.waitingForMicrosoft) {
     return (
       <div className="flex items-center gap-3 text-xs text-[var(--color-text-muted)]">
-        <span>Continue in your browser…</span>
+        <span>
+          <Trans>Continue in your browser…</Trans>
+        </span>
         <button
           type="button"
           onClick={auth.cancelMicrosoft}
           className="text-xs text-[var(--color-interactive)] hover:underline"
         >
-          Cancel
+          <Trans>Cancel</Trans>
         </button>
       </div>
     );
@@ -38,7 +41,7 @@ export function MicrosoftSignIn({ auth }: { auth: ReturnType<typeof useCloudSign
         className="nd-btn"
       >
         <MicrosoftLogo />
-        Sign in with Microsoft
+        <Trans>Sign in with Microsoft</Trans>
       </button>
     </div>
   );

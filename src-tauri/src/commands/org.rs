@@ -312,6 +312,9 @@ pub(crate) fn refresh_managed_config(app: &tauri::AppHandle, state: &State<'_, A
             state.sync.config_changed();
         }
     }
+    if change.interface_language {
+        crate::menubar::apply_interface_language(app);
+    }
     if change.policy {
         let settings = apply_policy_to_settings(&state.db.lock());
         let _ = app.emit("org_policy_changed", ());

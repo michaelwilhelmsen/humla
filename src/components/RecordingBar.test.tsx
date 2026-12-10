@@ -132,6 +132,9 @@ describe("the recording bar's degradation ladder", () => {
       expect(ROW_STEPS.roomy[key]).toBe("");
       expect(px(ROW_STEPS.tight[key])).toBeGreaterThan(0);
     }
+    // The counter-less line shows exactly where the whole line hides.
+    expect(ROW_STEPS.roomy.counterFallback).toBe("hidden");
+    expect(px(ROW_STEPS.tight.counterFallback)).toBe(px(ROW_STEPS.tight.counter));
   });
 
   it("reaches for the cheapest step first and the bare spinner last", () => {
@@ -484,10 +487,13 @@ describe("the bar on a named step", () => {
     seedStep({ step: "matching_speakers", index: 1, count: 2 });
     render(<RecordingBar noteId="n1" />);
     const pill = screen.getByTitle("Matching speakers 1/2…");
-    expect(pill).toHaveTextContent("Matching speakers 1/2…");
-    // The class the row's ladder toggles, so a hidden counter still reads out.
-    expect(pill.querySelector(`.${CSS.escape(ROW_STEPS.tight.counter)}`)).toBeNull();
-    expect(screen.getByText("1/2", { exact: false })).toBeInTheDocument();
+    // The whole line, and the line without its counter for the narrowest step,
+    // which assistive tech skips since the whole line still reads out.
+    expect(screen.getByText("Matching speakers 1/2…")).toBeInTheDocument();
+    const short = screen.getByText("Matching speakers…");
+    expect(pill).toContainElement(short);
+    expect(short).toHaveAttribute("aria-hidden", "true");
+    expect(short).toHaveClass(ROW_STEPS.roomy.counterFallback);
   });
 
   it("keeps a counted step off the track, at both ends of the count", () => {

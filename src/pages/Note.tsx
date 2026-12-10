@@ -2,6 +2,9 @@ import { Link, useLocation, useNavigate, useOutletContext, useParams } from "rea
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { i18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import {
   Building2,
@@ -34,7 +37,7 @@ import { deletedAfter, redateBounds, useNoteOrgPolicy } from "../lib/orgPolicy";
 import { recordsOpens, reportCopied, reportOpened } from "../lib/audit";
 import { ipc, onNotesPurged, onSummaryThinkingDelta, onSummaryContentDelta, type CleanEdit, type CleanItem, type CleanRequest, type CleanView, type Note as TNote, type NoteRevision, type NoteSession, type SummaryPrompt, type TimelineEntry } from "../lib/ipc";
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { SUMMARY_CAPABLE, type SummaryProvider } from "../lib/providers";
+import { CUSTOM_LABEL, LOCAL_LABEL, SUMMARY_CAPABLE, type SummaryProvider } from "../lib/providers";
 import { useLiveSetting, writeSetting } from "../lib/settingsBus";
 import { escapeHtml } from "../lib/escapeHtml";
 import {
@@ -97,7 +100,7 @@ import { SaveAudioModal } from "./SaveAudioModal";
 import { useWebhookSends } from "../lib/webhook";
 import { SUMMARY_PRESETS, presetLabel } from "../lib/presets";
 import { templateOptions, useOrgContentVersion, useOrgs } from "../lib/orgContent";
-import { LANGUAGES, languageOptionLabel } from "../lib/languages";
+import { LANGUAGES, languageOptionLabel, useLanguagesByName } from "../lib/languages";
 import { useDeveloperMode } from "../lib/useDeveloperMode";
 import { useSpeakerSuggestions } from "../lib/useSpeakerSuggestions";
 import {
@@ -106,6 +109,7 @@ import {
   renameSpeakerAcrossNotes,
 } from "../lib/crossNoteRename";
 import { cn } from "../lib/cn";
+import { intlLocale, optionLabel, type OptionLabel } from "../lib/locale";
 import { NoteAccessPicker } from "../components/NoteAccess";
 import {
   PANEL_FLOOR,
@@ -239,6 +243,7 @@ export function NoteTitleBox({
   readOnly: boolean;
   writing: boolean;
 }) {
+  const { t } = useLingui();
   const ref = useRef<HTMLTextAreaElement | null>(null);
 
   // Auto-grow so long titles wrap onto a second line instead of horizontally
@@ -279,7 +284,7 @@ export function NoteTitleBox({
 
   if (writing) {
     return (
-      <div className="nd-title mb-4 relative" role="status" aria-label="Writing a title">
+      <div className="nd-title mb-4 relative" role="status" aria-label={t`Writing a title`}>
         <span className="invisible">&nbsp;</span>
         <span className="skeleton absolute left-0 top-[0.2em] bottom-[0.2em] w-[55%]" />
       </div>
@@ -300,7 +305,7 @@ export function NoteTitleBox({
           (e.currentTarget as HTMLTextAreaElement).blur();
         }
       }}
-      placeholder="New note"
+      placeholder={t`New note`}
       rows={1}
       className="nd-bare nd-title block w-full mb-4 placeholder:text-[var(--color-text-muted)]/50 resize-none overflow-hidden focus:outline-none"
     />
@@ -324,7 +329,7 @@ async function runGenerateTitle(noteId: string, onTitle: (title: string) => void
     useRecordingStore.getState().pushError({
       noteId,
       kind: "title",
-      message: "The model gave back nothing usable, so the title is unchanged.",
+      message: i18n._(msg`The model gave back nothing usable, so the title is unchanged.`),
     });
   } catch (e) {
     useRecordingStore.getState().pushError({ noteId, kind: "title", message: String(e) });
@@ -334,20 +339,21 @@ async function runGenerateTitle(noteId: string, onTitle: (title: string) => void
 // Why transcript editing is locked, in the words of the state it is in. The
 // post-stop chain rewrites the transcript wholesale, so the lock outlives the
 // recording by however long the tail and the diarize pass take.
-const LOCK_WHILE_RECORDING = "Editing is paused while recording";
+const LOCK_WHILE_RECORDING = msg`Editing is paused while recording`;
 
 function transcriptLockCopy(state: {
   stopping: boolean;
   diarizing: boolean;
   importing: boolean;
 }): string {
-  if (state.stopping) return "Editing is paused while the transcript finishes";
-  if (state.diarizing) return "Editing is paused while speakers are identified";
-  if (state.importing) return "Editing is paused while the audio is transcribed";
-  return LOCK_WHILE_RECORDING;
+  if (state.stopping) return i18n._(msg`Editing is paused while the transcript finishes`);
+  if (state.diarizing) return i18n._(msg`Editing is paused while speakers are identified`);
+  if (state.importing) return i18n._(msg`Editing is paused while the audio is transcribed`);
+  return i18n._(LOCK_WHILE_RECORDING);
 }
 
 export function Note() {
+  const { t } = useLingui();
   const { id } = useParams<{ id: string }>();
   const { sidebarCollapsed } = useOutletContext<LayoutOutletContext>();
   const upsert = useNotesStore((s) => s.upsertLocal);
@@ -418,6 +424,7 @@ export function Note() {
   // new summarize starts and again when the summary lands. Scoped by note id
   // so a delta from a different note's run doesn't leak into this view.
   const [thinkingStream, setThinkingStream] = useState<string>("");
+  const reasoningChars = thinkingStream.length;
   const [contentStream, setContentStream] = useState<string>("");
   const [thinkingExpanded, setThinkingExpanded] = useState<boolean>(true);
   const [panelOpen, setPanelOpen] = useState<boolean>(readPanelOpen);
@@ -763,10 +770,10 @@ export function Note() {
       }
     };
     poll();
-    const t = window.setInterval(poll, 10000);
+    const timer = window.setInterval(poll, 10000);
     return () => {
       cancelled = true;
-      window.clearInterval(t);
+      window.clearInterval(timer);
     };
   }, [id, noteWsId, isThisNoteActive, myUserId]);
 
@@ -907,14 +914,14 @@ export function Note() {
     ) {
       return;
     }
-    const t = window.setTimeout(() => {
+    const timer = window.setTimeout(() => {
       bodyTitledRef.current = draft.id;
       // Silent, like the post-stop path: the user didn't ask for a title, so a
       // provider they haven't configured must not toast them. The backend
       // re-checks eligibility, and `notes_changed` carries the result back.
       void ipc.noteGenerateTitle(draft.id, false).catch(() => {});
     }, TITLE_BODY_SETTLE_MS);
-    return () => window.clearTimeout(t);
+    return () => window.clearTimeout(timer);
   }, [draft?.id, draft?.title, draft?.body, draft?.transcript, recPhase.noteId, readOnly]);
 
   // Re-fetch the playback bundle whenever the note id or recording
@@ -1102,7 +1109,7 @@ export function Note() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft?.id, draft?.body, restoreNonce]);
 
-  const dateChip = useMemo(() => (draft ? formatDateChip(draft.created_at) : "Today"), [draft]);
+  const dateChip = useMemo(() => (draft ? formatDateChip(draft.created_at) : t`Today`), [draft, t]);
 
   // Drop a partial streamed response. The Summary panel falls back to
   // `contentStream` once `isSummarizing` clears, so a run that died mid-stream
@@ -1221,12 +1228,12 @@ export function Note() {
               noteId,
               view: {
                 ...st.view,
-                takes: st.view.takes.map((t) =>
-                  t.sessionId !== sessionId
-                    ? t
+                takes: st.view.takes.map((take) =>
+                  take.sessionId !== sessionId
+                    ? take
                     : {
-                        ...t,
-                        items: t.items.map((i) =>
+                        ...take,
+                        items: take.items.map((i) =>
                           i.kind === "turn" && i.id === turnId
                             ? { ...i, text: edit.text ?? i.text, speaker: edit.speaker ?? i.speaker }
                             : i,
@@ -1290,9 +1297,9 @@ export function Note() {
     timeline.length === 0 ? "editor" : timelineCoversTranscript ? "player" : "view";
   const findClean = showsClean ? cleanView : null;
   const findTranscript = useMemo<FindText>(() => {
-    const t = draft?.transcript ?? "";
-    if (!find.open || !t.trim()) return "";
-    return transcriptFindText(transcriptReader, t, timeline, findClean);
+    const text = draft?.transcript ?? "";
+    if (!find.open || !text.trim()) return "";
+    return transcriptFindText(transcriptReader, text, timeline, findClean);
   }, [find.open, draft?.transcript, transcriptReader, timeline, findClean]);
   const findData = useMemo<FindData | null>(
     () =>
@@ -1357,7 +1364,10 @@ export function Note() {
   ]
     .filter(Boolean)
     .join(" · ");
-  const transcriptLanguageCode = languageValue === "auto" ? "Auto" : languageValue.toUpperCase();
+  const transcriptLanguageCode =
+    languageValue === "auto"
+      ? t({ message: "Auto", comment: "Transcription language: detected automatically" })
+      : languageValue.toUpperCase();
   const cleanSwitch = cleanOn && timeline.length > 0 && timelineCoversTranscript;
   const canCleanAgain =
     cleanSwitch &&
@@ -1374,13 +1384,14 @@ export function Note() {
   // single capture slot until the previous stop has landed on idle (#182), so
   // a stop that is still draining or diarizing disables this button for what
   // can be minutes.
+  const holderName = lockedBy?.holderName;
   const recordBlock = lockedBy
-    ? `${lockedBy.holderName} is recording this note`
+    ? t`${holderName} is recording this note`
     : !otherActiveRecording
       ? null
       : recPhase.phase === "stopping" || recPhase.phase === "diarizing"
-        ? "Finishing the previous recording"
-        : "Another note is recording";
+        ? t`Finishing the previous recording`
+        : t`Another note is recording`;
   const transcriptLockReason = transcriptLockCopy({
     stopping: isStopping,
     diarizing: isDiarizing,
@@ -1391,8 +1402,8 @@ export function Note() {
   const isMine = !draft?.owner || draft.owner === myUserId;
   const authorInitial = (authorName ?? "?").slice(0, 1).toUpperCase();
   const noteWsName = draft.workspace_id
-    ? (noteWs?.name ?? sharedWorkspace ?? "Workspace")
-    : "Personal";
+    ? (noteWs?.name ?? sharedWorkspace ?? t`Workspace`)
+    : t`Personal`;
   const wsInitial = noteWsName.slice(0, 1).toUpperCase();
 
   return (
@@ -1446,12 +1457,12 @@ export function Note() {
             <Eye size={13} strokeWidth={1.5} className="shrink-0" />
             <span className="flex-1">
               {isViewer
-                ? "View-only — you have viewer access to this workspace, so this note can’t be edited."
+                ? t`View-only — you have viewer access to this workspace, so this note can’t be edited.`
                 : !canFixPlan
-                  ? "Read-only — this workspace needs an active subscription. Ask the workspace owner to start it."
+                  ? t`Read-only — this workspace needs an active subscription. Ask the workspace owner to start it.`
                   : noteWs?.plan_status === "past_due"
-                    ? "Read-only — a payment for this workspace didn’t go through, so nothing syncs and nobody can edit."
-                    : "Read-only until this workspace’s plan is live — nothing syncs and nobody can edit."}
+                    ? t`Read-only — a payment for this workspace didn’t go through, so nothing syncs and nobody can edit.`
+                    : t`Read-only until this workspace’s plan is live — nothing syncs and nobody can edit.`}
             </span>
             {canFixPlan && (
               <button
@@ -1462,7 +1473,7 @@ export function Note() {
                 {/* Shared with the sheet's own CTA: a third hand-rolled cascade
                     on plan_status is how "past_due opens the Portal, not a
                     second Checkout" drifts out of true in one of them. */}
-                {noteWs ? billingCta(noteWs).label : "Subscribe"}
+                {noteWs ? billingCta(noteWs).label : t`Subscribe`}
               </button>
             )}
           </div>
@@ -1471,7 +1482,11 @@ export function Note() {
           <div className="mb-4 flex items-center gap-2 px-3 py-2 rounded-md border border-[var(--color-line)] bg-[var(--color-pill-hover)] text-xs text-[var(--color-text-muted)]">
             <Circle size={9} fill="currentColor" strokeWidth={0} className="shrink-0 rec-dot text-[var(--color-record)]" />
             <span>
-              <strong className="font-medium text-[var(--color-text)]">{lockedBy.holderName}</strong> is recording this note. Only one person can record a shared note at a time — the transcript will sync here when they stop.
+              <Trans>
+                <strong className="font-medium text-[var(--color-text)]">{holderName}</strong> is recording this
+                note. Only one person can record a shared note at a time — the transcript will sync here when they
+                stop.
+              </Trans>
             </span>
           </div>
         )}
@@ -1538,12 +1553,12 @@ export function Note() {
                   return;
                 }
                 if (leaving) {
-                  const dest = workspaceId ? (name ?? "another workspace") : "Personal";
+                  const dest = workspaceId ? (name ?? t`another workspace`) : t`Personal`;
                   const title = draft.title.trim();
                   navigate(backTo);
                   useRecordingStore
                     .getState()
-                    .pushFlash(title ? `Moved “${title}” to ${dest}` : `Moved note to ${dest}`);
+                    .pushFlash(title ? t`Moved “${title}” to ${dest}` : t`Moved note to ${dest}`);
                 } else {
                   // The backend drops the folder and client with the move.
                   setDraft({ ...draft, workspace_id: workspaceId, folder_id: null, client_id: null });
@@ -1560,7 +1575,7 @@ export function Note() {
                 >
                   {wsInitial}
                 </span>
-                <span>{sharedWorkspace ?? "your workspace"}</span>
+                <span>{sharedWorkspace ?? t`your workspace`}</span>
               </span>
             )
           )}
@@ -1593,11 +1608,16 @@ export function Note() {
                 upsert(next);
               } catch (e) {
                 setDraft((d) => (d ? { ...d, created_at: draft.created_at } : d));
-                useRecordingStore.getState().pushFlash(`Couldn't change the date: ${e}`);
+                const error = String(e);
+                useRecordingStore.getState().pushFlash(t`Couldn't change the date: ${error}`);
               }
             }}
           />
-          {managedBy && <span className="nd-meta">Managed by {managedBy}</span>}
+          {managedBy && (
+            <span className="nd-meta">
+              <Trans>Managed by {managedBy}</Trans>
+            </span>
+          )}
           {retentionDays > 0 && <span className="nd-meta">{deletedAfter(retentionDays)}</span>}
           <FolderPicker
             value={draft.folder_id}
@@ -1629,19 +1649,19 @@ export function Note() {
                 }}
               />
               {isStarting
-                ? "Starting"
+                ? t`Starting`
                 : isPaused
-                ? "Paused"
+                ? t`Paused`
                 : isStopping
-                ? "Stopping"
+                ? t`Stopping`
                 : isDiarizing
-                ? "Identifying speakers"
-                : "Recording"}
+                ? t`Identifying speakers`
+                : t`Recording`}
             </span>
           ) : draft.workspace_id ? (
             <span className="nd-meta" style={{ color: "var(--color-success)" }}>
               <CircleCheck size={14} strokeWidth={1.7} style={{ opacity: 1 }} />
-              {notePending ? "Syncing…" : "Synced"}
+              {notePending ? t`Syncing…` : t`Synced`}
             </span>
           ) : null}
           </div>
@@ -1666,12 +1686,17 @@ export function Note() {
             className="flex items-center gap-1.5 text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
           >
             <History size={13} strokeWidth={1.5} />
-            <span>Version history{revisions.length ? ` · ${revisions.length}` : ""}</span>
+            <span>
+              <Trans>Version history</Trans>
+              {revisions.length ? ` · ${revisions.length}` : ""}
+            </span>
           </button>
           {historyOpen && (
             <div className="mt-3 flex flex-col gap-0.5">
               {revisions.length === 0 ? (
-                <div className="text-xs text-[var(--color-text-muted)]">No earlier versions yet.</div>
+                <div className="text-xs text-[var(--color-text-muted)]">
+                  <Trans>No earlier versions yet.</Trans>
+                </div>
               ) : (
                 revisions.map((rev) => (
                   <div
@@ -1679,7 +1704,7 @@ export function Note() {
                     className="flex items-center gap-3 text-xs px-2 py-1.5 rounded hover:bg-[var(--color-pill-hover)]"
                   >
                     <span className="text-[var(--color-text-muted)] tabular-nums min-w-32 shrink-0">
-                      {new Date(rev.created_at).toLocaleString(undefined, {
+                      {new Date(rev.created_at).toLocaleString(intlLocale(), {
                         month: "short",
                         day: "numeric",
                         hour: "2-digit",
@@ -1688,7 +1713,7 @@ export function Note() {
                       })}
                     </span>
                     <span className="flex-1 truncate text-[var(--color-text)]">
-                      {rev.title.trim() || "Untitled"}
+                      {rev.title.trim() || t`Untitled`}
                     </span>
                     {!readOnly && (
                       <button
@@ -1701,7 +1726,7 @@ export function Note() {
                         }}
                         className="shrink-0 text-[var(--color-interactive)] hover:underline"
                       >
-                        Restore
+                        <Trans>Restore</Trans>
                       </button>
                     )}
                   </div>
@@ -1730,7 +1755,7 @@ export function Note() {
           {panelOpen && (
             <div
               onMouseDown={beginResize}
-              title="Drag to resize"
+              title={t`Drag to resize`}
               className="group absolute left-0 top-0 bottom-0 z-40 w-2 cursor-col-resize"
             >
               <div className="absolute left-0 top-0 bottom-0 w-px bg-[var(--color-line-visible)] opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -1750,7 +1775,7 @@ export function Note() {
                 )}
               >
                 <FileText size={14} strokeWidth={1.6} />
-                Summary
+                <Trans>Summary</Trans>
               </button>
               <button
                 type="button"
@@ -1763,7 +1788,7 @@ export function Note() {
                 )}
               >
                 <MessageSquare size={14} strokeWidth={1.6} />
-                Transcript
+                <Trans>Transcript</Trans>
               </button>
               <button
                 type="button"
@@ -1776,7 +1801,7 @@ export function Note() {
                 )}
               >
                 <MessageCircle size={14} strokeWidth={1.6} />
-                Chat
+                <Trans>Chat</Trans>
               </button>
             </div>
             {activeTab === "chat" && chatControls?.targetKey === chatTargetKey && (
@@ -1785,8 +1810,8 @@ export function Note() {
             <button
               type="button"
               onClick={() => choosePanelOpen(false)}
-              title="Close panel"
-              aria-label="Close panel"
+              title={t`Close panel`}
+              aria-label={t`Close panel`}
               className="nd-btn-icon"
             >
               <X size={16} strokeWidth={1.6} />
@@ -1809,14 +1834,14 @@ export function Note() {
                   />
                   <div className="ml-auto flex items-center gap-0.5">
                     {hasSummary && (
-                      <CopyButton label="Summary" getText={() => draft.summary} onCopied={() => reportCopied(audit, draft)} />
+                      <CopyButton what="summary" getText={() => draft.summary} onCopied={() => reportCopied(audit, draft)} />
                     )}
                     {!readOnly && (
                       <button
                         type="button"
                         onClick={() => void runSummarize(draft.id, clearSummaryStream)}
-                        title="Regenerate summary"
-                        aria-label="Regenerate summary"
+                        title={t`Regenerate summary`}
+                        aria-label={t`Regenerate summary`}
                         className="nd-btn-icon nd-btn-icon-sm"
                       >
                         <RefreshCw size={15} strokeWidth={1.6} />
@@ -1836,9 +1861,11 @@ export function Note() {
                       className="flex items-center gap-1.5 text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
                     >
                       <span>
-                        Reasoning
-                        {thinkingStream.length > 0 && ` · ${thinkingStream.length.toLocaleString()} chars`}
-                        {isSummarizing && thinkingStream.length === 0 && " · waiting for the model…"}
+                        {reasoningChars > 0
+                          ? t`Reasoning · ${plural(reasoningChars, { one: "# char", other: "# chars" })}`
+                          : isSummarizing
+                            ? t`Reasoning · waiting for the model…`
+                            : t`Reasoning`}
                       </span>
                       <span aria-hidden className="inline-block w-3 text-center">{thinkingExpanded ? "▾" : "▸"}</span>
                     </button>
@@ -1859,8 +1886,8 @@ export function Note() {
                     icon={<Sparkles size={22} strokeWidth={1.5} />}
                     text={
                       recActive
-                        ? "The summary is generated after you stop the recording."
-                        : "No summary yet."
+                        ? t`The summary is generated after you stop the recording.`
+                        : t`No summary yet.`
                     }
                   />
                 )}
@@ -1873,13 +1900,16 @@ export function Note() {
                   <div className="flex flex-wrap items-center gap-x-1 gap-y-1.5 mb-1.5 shrink-0 min-w-0">
                     {cleanSwitch && (
                       <Segmented<TranscriptView>
-                        label="Transcript version"
+                        label={t`Transcript version`}
                         size="sm"
                         value={transcriptView}
                         onChange={(v) => void writeSetting("transcript_view", v)}
                         options={[
-                          { value: "clean", label: "Clean" },
-                          { value: "verbatim", label: "Verbatim" },
+                          { value: "clean", label: t({ message: "Clean", comment: "Transcript version: cleaned up" }) },
+                          {
+                            value: "verbatim",
+                            label: t({ message: "Verbatim", comment: "Transcript version: word for word" }),
+                          },
                         ]}
                       />
                     )}
@@ -1907,7 +1937,7 @@ export function Note() {
                         }
                         diagnostics={devMode ? <DiagnosticsLinks noteId={draft.id} /> : null}
                       />
-                      <CopyButton label="Transcript" getText={copyableTranscript} onCopied={() => reportCopied(audit, draft)} />
+                      <CopyButton what="transcript" getText={copyableTranscript} onCopied={() => reportCopied(audit, draft)} />
                     </div>
                   </div>
                 ) : (
@@ -1975,17 +2005,18 @@ export function Note() {
                       />
                       {!readOnly && pendingTranscription && (
                         <p className="mb-2 text-xs text-[var(--color-text-muted)]">
-                          {pendingTakes === 1
-                            ? "One recording hasn't been transcribed yet."
-                            : `${pendingTakes} recordings haven't been transcribed yet.`}{" "}
+                          {plural(pendingTakes, {
+                            one: "One recording hasn't been transcribed yet.",
+                            other: "# recordings haven't been transcribed yet.",
+                          })}{" "}
                           <button
                             type="button"
                             onClick={() => void runTranscribe(draft.id, "pending")}
                             disabled={isTranscribing || recActive}
-                            title="Transcribe the take that hasn't been transcribed yet, leaving the rest of this transcript alone."
+                            title={t`Transcribe the take that hasn't been transcribed yet, leaving the rest of this transcript alone.`}
                             className="nd-bare underline underline-offset-2 text-[var(--color-accent-text)] hover:text-[var(--color-text)] disabled:opacity-50"
                           >
-                            Transcribe
+                            <Trans>Transcribe</Trans>
                           </button>
                         </p>
                       )}
@@ -2023,8 +2054,10 @@ export function Note() {
                       // both of which need the timeline this note is missing.
                       <div className={cn("flex flex-col", "min-h-0 flex-1")}>
                         <p className="nd-meta mb-2 shrink-0">
-                          Part of this transcript has no recording timeline behind it, so
-                          playback highlighting and per-turn editing are unavailable here.
+                          <Trans>
+                            Part of this transcript has no recording timeline behind it, so playback highlighting
+                            and per-turn editing are unavailable here.
+                          </Trans>
                         </p>
                         <TranscriptView
                           transcript={draft.transcript}
@@ -2080,8 +2113,8 @@ export function Note() {
                       // the user to start a recording would be wrong advice —
                       // the meeting is already on disk.
                       pendingTranscription
-                        ? "This recording hasn't been transcribed yet."
-                        : "No transcript yet."
+                        ? t`This recording hasn't been transcribed yet.`
+                        : t`No transcript yet.`
                     }
                     action={
                       // The same action the toolbar carries, on the surface
@@ -2103,10 +2136,10 @@ export function Note() {
                           // pickers above are what this run reads, and language
                           // is the setting most worth a second look before a
                           // deferred capture is finally sent to a provider.
-                          title="Transcribe the recorded audio. Uses the language and speaker count above."
+                          title={t`Transcribe the recorded audio. Uses the language and speaker count above.`}
                         >
                           <FileText size={15} strokeWidth={1.6} />
-                          Transcribe
+                          <Trans>Transcribe</Trans>
                         </button>
                       ) : undefined
                     }
@@ -2130,6 +2163,15 @@ export function Note() {
 // the recording store so the parent Note doesn't re-render on every
 // diagnostic tick.
 function ListeningHeader({ noteId }: { noteId: string }) {
+  const { t } = useLingui();
+  const diagReadout = (d: { micFrames: number; sysFrames: number; chunks: number }) => {
+    const micWord = t({ message: "mic", comment: "Short for microphone, beside its level meter" });
+    const sysWord = t({ message: "sys", comment: "Short for system audio, beside its level meter" });
+    const micSeconds = (d.micFrames / 16000).toFixed(0);
+    const sysSeconds = (d.sysFrames / 16000).toFixed(0);
+    const chunkCount = plural(d.chunks, { one: "# chunk", other: "# chunks" });
+    return t`${micWord} ${micSeconds}s · ${sysWord} ${sysSeconds}s · ${chunkCount}`;
+  };
   const status = useRecordingStore((s) => s.status);
   const phase = status.noteId === noteId ? status.phase : "idle";
   const diag = useRecordingStore((s) => s.diag);
@@ -2144,8 +2186,8 @@ function ListeningHeader({ noteId }: { noteId: string }) {
     }
     if (phase === "paused") return; // hold the timer while paused
     const start = Date.now() - elapsed * 1000;
-    const t = window.setInterval(() => setElapsed(Math.floor((Date.now() - start) / 1000)), 250);
-    return () => window.clearInterval(t);
+    const timer = window.setInterval(() => setElapsed(Math.floor((Date.now() - start) / 1000)), 250);
+    return () => window.clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
@@ -2153,11 +2195,11 @@ function ListeningHeader({ noteId }: { noteId: string }) {
     <div className="shrink-0 mb-4 flex items-center gap-3 px-3 py-2.5 rounded-[var(--radius)] border border-[var(--color-line)] bg-[var(--color-surface-2)]">
       <span className="inline-flex items-center gap-[7px] shrink-0 text-[12.5px] font-semibold text-[var(--color-record)] whitespace-nowrap">
         <span className={cn("inline-block w-2 h-2 rounded-full bg-[var(--color-record)]", !paused && "rec-dot")} />
-        {paused ? "Paused" : "Recording"}
+        {paused ? t`Paused` : t`Recording`}
       </span>
       {showDiag && (
         <span className="min-w-0 truncate text-[12px] text-[var(--color-text-muted)] tabular-nums">
-          mic {(diag.micFrames / 16000).toFixed(0)}s · sys {(diag.sysFrames / 16000).toFixed(0)}s · {diag.chunks} chunk{diag.chunks === 1 ? "" : "s"}
+          {diagReadout(diag)}
         </span>
       )}
       <span className="ml-auto shrink-0 text-[11px] text-[var(--color-text-disabled)] tabular-nums">{formatElapsed(elapsed)}</span>
@@ -2172,7 +2214,7 @@ function LiveHint() {
   return (
     <div className="shrink-0 mt-3 flex items-center gap-1.5 text-[12px] text-[var(--color-text-muted)]">
       <Users size={13} strokeWidth={1.6} />
-      Speakers are identified when you stop.
+      <Trans>Speakers are identified when you stop.</Trans>
     </div>
   );
 }
@@ -2228,6 +2270,7 @@ export function NoteToolbar({
   flushEdits: () => Promise<void>;
   sidebarCollapsed: boolean;
 }) {
+  const { t } = useLingui();
   const navigate = useNavigate();
   const removeLocal = useNotesStore((s) => s.removeLocal);
   const note = useNotesStore((s) => s.notes.find((n) => n.id === noteId));
@@ -2274,18 +2317,18 @@ export function NoteToolbar({
       const setup = await computeSetupStatus();
       if (!setup.pipelineReady) {
         const downloading = useDownloadStore.getState().active;
+        const model = setup.stt.model;
+        const provider = setup.stt.provider;
         const message = !setup.micGranted
-          ? "Can't record — microphone permission isn't granted yet. Grant it in Settings."
+          ? t`Can't record — microphone permission isn't granted yet. Grant it in Settings.`
           : setup.stt.kind === "local"
-            ? downloading?.modelId === setup.stt.model
-              ? `Can't record yet — the transcription model (${setup.stt.model}) is still downloading. Try again when it finishes.`
-              : `Can't record — the selected transcription model (${setup.stt.model}) isn't downloaded. Download it in Settings → Transcription.`
-            : `Can't record — no API key stored for ${setup.stt.provider}. Add one in Settings → Transcription.`;
+            ? downloading?.modelId === model
+              ? t`Can't record yet — the transcription model (${model}) is still downloading. Try again when it finishes.`
+              : t`Can't record — the selected transcription model (${model}) isn't downloaded. Download it in Settings → Transcription.`
+            : t`Can't record — no API key stored for ${provider}. Add one in Settings → Transcription.`;
         // Sticky: this blocks the user's next action; auto-dismissing it
-        // read as "the button did nothing". NOTE: mentioning "Settings" in
-        // these messages is what makes the Toaster attach its Open Settings
-        // shortcut — keep that word if you rewrite the copy.
-        useRecordingStore.getState().pushError({ noteId, message, sticky: true });
+        // read as "the button did nothing".
+        useRecordingStore.getState().pushError({ noteId, message, sticky: true, settings: true });
         return;
       }
     } catch {
@@ -2354,51 +2397,60 @@ export function NoteToolbar({
             onClick={record}
             disabled={!!recordBlock}
             className="no-drag nd-btn"
-            title={recordBlock ?? "Record (⌘R)"}
-            aria-label="Record"
+            title={recordBlock ?? t`Record (⌘R)`}
+            aria-label={t`Record`}
           >
             <Circle size={10} fill="currentColor" strokeWidth={0} className="text-[var(--color-record)]" />
-            <span className={ACTION_LABEL}>Record</span>
+            <span className={ACTION_LABEL}>
+              <Trans>Record</Trans>
+            </span>
           </button>
           {(pendingTranscription || isTranscribing) && (
             <button
               onClick={() => void runTranscribe(noteId, "pending")}
               disabled={isTranscribing}
               className="no-drag nd-btn"
-              title="Transcribe the recorded audio"
+              title={t`Transcribe the recorded audio`}
               // The label is hidden below ACTION_LABEL's threshold, so the
               // accessible name has to come from here — and has to track the
               // state, or a run in flight reads as an idle button.
-              aria-label={isTranscribing ? "Transcribing…" : "Transcribe"}
+              aria-label={isTranscribing ? t`Transcribing…` : t`Transcribe`}
             >
               <FileText size={15} strokeWidth={1.6} />
               <span className={ACTION_LABEL}>
-                {isTranscribing ? "Transcribing…" : "Transcribe"}
+                {isTranscribing ? t`Transcribing…` : t`Transcribe`}
               </span>
             </button>
           )}
           <button
             onClick={() => void runSummarize(noteId, onSummarizeFailed)}
             className="no-drag nd-btn nd-btn-primary"
-            title="Summarize"
-            aria-label="Summarize"
+            title={t`Summarize`}
+            aria-label={t`Summarize`}
           >
             <Sparkles size={15} strokeWidth={1.6} />
-            <span className={ACTION_LABEL}>Summarize</span>
+            <span className={ACTION_LABEL}>
+              <Trans>Summarize</Trans>
+            </span>
           </button>
         </>
       )}
       <button
         onClick={onTogglePanel}
         className={cn("no-drag nd-btn-icon", panelOpen && "is-active")}
-        title="Toggle context panel"
-        aria-label="Toggle context panel"
+        title={t`Toggle context panel`}
+        aria-label={t`Toggle context panel`}
         aria-pressed={panelOpen}
       >
         <PanelRight size={16} strokeWidth={1.7} />
       </button>
       {!readOnly && (
-        <button onClick={openMenu} className="no-drag nd-btn-icon" title="More" aria-label="More">
+        <button
+          onClick={openMenu}
+          className="no-drag nd-btn-icon"
+          title={t({ message: "More", comment: "Button: opens the note's actions menu" })}
+          aria-label={t({ message: "More", comment: "Button: opens the note's actions menu" })}
+        >
           <MoreHorizontal size={16} strokeWidth={1.7} />
         </button>
       )}
@@ -2411,7 +2463,7 @@ export function NoteToolbar({
                 setExportOpen(true);
               }}
             >
-              Export…
+              <Trans>Export…</Trans>
             </ContextMenuItem>
           )}
           {note && (
@@ -2422,7 +2474,7 @@ export function NoteToolbar({
                 setAudioOpen(true);
               }}
             >
-              Save audio…
+              <Trans>Save audio…</Trans>
             </ContextMenuItem>
           )}
           {note && webhookEnabled && (
@@ -2433,7 +2485,7 @@ export function NoteToolbar({
                 setWebhookOpen(true);
               }}
             >
-              {sendingToWebhook ? "Sending to webhook…" : "Send to webhook…"}
+              {sendingToWebhook ? t`Sending to webhook…` : t`Send to webhook…`}
             </ContextMenuItem>
           )}
           <ContextMenuItem
@@ -2443,10 +2495,10 @@ export function NoteToolbar({
               onRegenerateTitle();
             }}
           >
-            Regenerate title
+            <Trans>Regenerate title</Trans>
           </ContextMenuItem>
           <ContextMenuItem onClick={onDelete} danger>
-            Delete note
+            <Trans>Delete note</Trans>
           </ContextMenuItem>
         </ContextMenu>
       )}
@@ -2587,6 +2639,7 @@ function DatePicker({
   bounds: (() => { min: number; max: number }) | null;
   onChange: (createdAt: number) => void;
 }) {
+  const { t } = useLingui();
   const [open, setOpen] = useState(false);
   const [day, setDay] = useState(() => startOfDay(value));
   const [month, setMonth] = useState(() => startOfDay(value));
@@ -2621,8 +2674,8 @@ function DatePicker({
           type="button"
           className="nd-meta is-interactive"
           disabled={disabled}
-          aria-label="Date"
-          title={new Date(value).toLocaleString()}
+          aria-label={t`Date`}
+          title={new Date(value).toLocaleString(intlLocale())}
         >
           <Calendar size={14} strokeWidth={1.7} />
           <span>{label}</span>
@@ -2642,16 +2695,16 @@ function DatePicker({
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between pl-1">
               <span className="block text-sm font-medium text-[var(--color-text)] first-letter:uppercase">
-                {month.toLocaleDateString(undefined, { month: "long", year: "numeric" })}
+                {month.toLocaleDateString(intlLocale(), { month: "long", year: "numeric" })}
               </span>
               <div className="flex items-center">
-                <button type="button" className="nd-btn-icon nd-btn-icon-sm" aria-label="Previous month" onClick={() => shiftMonth(-1)}>
+                <button type="button" className="nd-btn-icon nd-btn-icon-sm" aria-label={t`Previous month`} onClick={() => shiftMonth(-1)}>
                   <ChevronLeft size={15} strokeWidth={1.7} />
                 </button>
                 <button
                   type="button"
                   className={cn("nd-btn-icon nd-btn-icon-sm", atThisMonth && "invisible")}
-                  aria-label="Next month"
+                  aria-label={t`Next month`}
                   disabled={atThisMonth}
                   onClick={() => shiftMonth(1)}
                 >
@@ -2662,7 +2715,7 @@ function DatePicker({
             <div className="grid grid-cols-7 gap-y-0.5 text-center">
               {days.slice(0, 7).map((d) => (
                 <span key={`h${d.getDay()}`} className="h-7 grid place-items-center text-[11px] text-[var(--color-text-muted)]">
-                  {d.toLocaleDateString(undefined, { weekday: "narrow" })}
+                  {d.toLocaleDateString(intlLocale(), { weekday: "narrow" })}
                 </span>
               ))}
               {days.map((d) => {
@@ -2675,7 +2728,7 @@ function DatePicker({
                     key={d.getTime()}
                     type="button"
                     disabled={unavailable}
-                    aria-label={d.toLocaleDateString(undefined, { dateStyle: "full" })}
+                    aria-label={d.toLocaleDateString(intlLocale(), { dateStyle: "full" })}
                     aria-pressed={selected}
                     onClick={() => {
                       setDay(d);
@@ -2699,7 +2752,7 @@ function DatePicker({
             </div>
           </div>
           <label className="flex items-center justify-between gap-3 text-sm text-[var(--color-text-muted)]">
-            Time
+            <Trans>Time</Trans>
             <span className="relative">
               <input
                 type="time"
@@ -2718,10 +2771,10 @@ function DatePicker({
           </label>
           <div className="flex justify-end gap-2">
             <button type="button" className="nd-btn" onClick={() => setOpen(false)}>
-              Cancel
+              <Trans>Cancel</Trans>
             </button>
             <button type="submit" className="nd-btn nd-btn-primary" disabled={picked === null || outside}>
-              Save
+              <Trans>Save</Trans>
             </button>
           </div>
         </form>
@@ -2743,16 +2796,17 @@ function FolderPicker({
   value: string | null;
   onChange: (folderId: string | null) => void;
 }) {
+  const { t } = useLingui();
   const folders = useNotesStore((s) => s.folders);
   const upsertFolder = useNotesStore((s) => s.upsertFolder);
-  const label = (value ? folders.find((f) => f.id === value)?.name : null) ?? "No folder";
+  const label = (value ? folders.find((f) => f.id === value)?.name : null) ?? t`No folder`;
 
   // Same shape as the Client picker below — a none row, the list, and inline
   // creation — so it's the same primitive (#114). It owns the whole chip so the
   // trigger's hit area matches the old full-chip transparent <select> overlay.
   return (
     <SelectablePopover
-      ariaLabel="Folder"
+      ariaLabel={t`Folder`}
       trigger={
         <span className="nd-meta is-interactive">
           <Folder size={14} strokeWidth={1.6} />
@@ -2762,9 +2816,9 @@ function FolderPicker({
       items={folders.map((f) => ({ id: f.id, label: f.name }))}
       activeId={value}
       onSelect={onChange}
-      noneLabel="No folder"
-      createLabel="New folder"
-      createPlaceholder="Folder name"
+      noneLabel={t`No folder`}
+      createLabel={t`New folder`}
+      createPlaceholder={t`Folder name`}
       onCreate={async (name) => {
         const folder = await ipc.createFolder(name);
         upsertFolder(folder);
@@ -2786,6 +2840,7 @@ function ClientPicker({
   value: string | null;
   onChange: (clientId: string | null) => void;
 }) {
+  const { t } = useLingui();
   const clients = useNotesStore((s) => s.clients);
   const upsertClient = useNotesStore((s) => s.upsertClient);
   const removeClient = useNotesStore((s) => s.removeClient);
@@ -2793,12 +2848,12 @@ function ClientPicker({
 
   return (
     <SelectablePopover
-      ariaLabel="Client"
+      ariaLabel={t`Client`}
       trigger={
         <span className="nd-meta is-interactive">
           <Building2 size={14} strokeWidth={1.6} />
           <span className="truncate" style={{ maxWidth: 150 }}>
-            {current?.name ?? "No client"}
+            {current?.name ?? t`No client`}
           </span>
           <ChevronDown size={12} strokeWidth={2} />
         </span>
@@ -2806,9 +2861,9 @@ function ClientPicker({
       items={clients.map((c) => ({ id: c.id, label: c.name }))}
       activeId={value}
       onSelect={onChange}
-      noneLabel="No client"
-      createLabel="New client"
-      createPlaceholder="Client name"
+      noneLabel={t`No client`}
+      createLabel={t`New client`}
+      createPlaceholder={t`Client name`}
       onCreate={async (name) => {
         const client = await ipc.createClient(name);
         upsertClient(client);
@@ -2845,10 +2900,11 @@ function WorkspacePicker({
   badge: React.ReactNode;
   disabled?: boolean;
 }) {
+  const { t } = useLingui();
   const workspaces = useCloudStore((s) => s.status.workspaces);
   const label = value
-    ? (workspaces.find((w) => w.id === value)?.name ?? "Workspace")
-    : "Personal (this device)";
+    ? (workspaces.find((w) => w.id === value)?.name ?? t`Workspace`)
+    : t`Personal (this device)`;
 
   // Locked: show the workspace as plain text rather than an editable dropdown.
   // Used when the current user isn't allowed to move this note (not its creator
@@ -2857,16 +2913,16 @@ function WorkspacePicker({
     return (
       <span
         className="nd-meta text-[var(--color-text-muted)]"
-        title="Only the note’s creator or a workspace admin can move it to another workspace."
+        title={t`Only the note’s creator or a workspace admin can move it to another workspace.`}
       >
         {badge}
-        {value ? (workspaces.find((w) => w.id === value)?.name ?? "a workspace") : label}
+        {value ? (workspaces.find((w) => w.id === value)?.name ?? t`a workspace`) : label}
       </span>
     );
   }
   return (
     <SelectablePopover
-      ariaLabel="Workspace"
+      ariaLabel={t`Workspace`}
       trigger={
         <span className="nd-meta is-interactive">
           {badge}
@@ -2876,7 +2932,7 @@ function WorkspacePicker({
       items={workspaces.map((w) => ({ id: w.id, label: w.name }))}
       activeId={value || null}
       onSelect={(id) => onChange(id ?? "")}
-      noneLabel="Personal (this device)"
+      noneLabel={t`Personal (this device)`}
     />
   );
 }
@@ -2890,6 +2946,7 @@ function PresetPicker({
   workspaceId: string;
   onChange: (v: string) => void;
 }) {
+  const { t } = useLingui();
   const [userPrompts, setUserPrompts] = useState<SummaryPrompt[]>([]);
   const orgVersion = useOrgContentVersion();
   const orgs = useOrgs();
@@ -2914,9 +2971,9 @@ function PresetPicker({
     : customPrompt
     ? customPrompt.name
     : value === "custom"
-    ? "Custom (legacy)"
+    ? t`Custom (legacy)`
     : value.startsWith("custom:")
-    ? "(deleted prompt)"
+    ? t`(deleted prompt)`
     : value;
   return (
     <CtlSelect
@@ -2924,14 +2981,14 @@ function PresetPicker({
       label={label}
       value={value}
       onChange={onChange}
-      title="Summary preset"
+      title={t`Summary preset`}
       options={[
         ...options,
         // An organisation template this note already uses stays selectable
         // after it stops being offered in the note's workspace.
         ...(customPrompt && !options.some((o) => o.value === value) ? [{ value, label: customPrompt.name }] : []),
-        ...(valueIsMissingUserPrompt ? [{ value, label: "(deleted prompt)" }] : []),
-        ...(value === "custom" ? [{ value: "custom", label: "Custom (legacy)" }] : []),
+        ...(valueIsMissingUserPrompt ? [{ value, label: t`(deleted prompt)` }] : []),
+        ...(value === "custom" ? [{ value: "custom", label: t`Custom (legacy)` }] : []),
       ]}
     />
   );
@@ -2944,15 +3001,17 @@ function LanguagePicker({
   value: string;
   onChange: (v: string) => void;
 }) {
+  const { t } = useLingui();
   const current = LANGUAGES.find((l) => l.value === value);
+  const languages = useLanguagesByName();
   return (
     <CtlSelect
       icon={<Languages size={14} strokeWidth={1.6} />}
       label={current ? languageOptionLabel(current) : value}
       value={value}
       onChange={onChange}
-      title="Transcription language"
-      options={LANGUAGES.map((l) => ({ value: l.value, label: languageOptionLabel(l) }))}
+      title={t`Transcription language`}
+      options={languages.map((l) => ({ value: l.value, label: languageOptionLabel(l) }))}
     />
   );
 }
@@ -2972,17 +3031,23 @@ function SpeakersPicker({
   value: number | null;
   onChange: (n: number | null) => void;
 }) {
+  const { t } = useLingui();
   const selected = value ?? 0;
+  const max = NEMOTRON_MAX_SPEAKERS;
   return (
     <CtlSelect
       icon={<Users size={14} strokeWidth={1.6} />}
-      label={selected === 0 ? "Auto" : speakerCountLabel(selected)}
+      label={
+        selected === 0
+          ? t({ message: "Auto", comment: "Speaker count: let diarization decide" })
+          : speakerCountLabel(selected)
+      }
       value={String(selected)}
       onChange={(v) => {
         const n = parseInt(v, 10);
         onChange(n > 0 ? n : null);
       }}
-      title={`Expected speakers. Community-1 uses this count; Nemotron 3 counts up to ${NEMOTRON_MAX_SPEAKERS} by itself, and a note set above ${NEMOTRON_MAX_SPEAKERS} always uses Community-1.`}
+      title={t`Expected speakers. Community-1 uses this count; Nemotron 3 counts up to ${max} by itself, and a note set above ${max} always uses Community-1.`}
       options={SPEAKER_COUNT_OPTIONS}
     />
   );
@@ -2992,12 +3057,12 @@ function SpeakersPicker({
 // global Settings value when the note has no explicit choice (value === "").
 // Each summary-capable provider's one-word name on the chip; which ones are
 // offered comes from the registry.
-const CHIP_LABEL: Record<SummaryProvider, string> = {
-  openai: "Cloud",
+const CHIP_LABEL: Record<SummaryProvider, OptionLabel> = {
+  openai: msg({ message: "Cloud", comment: "Where a summary runs: a cloud provider" }),
   anthropic: "Claude",
   copilot: "Copilot",
-  local: "Local",
-  custom: "Custom",
+  local: LOCAL_LABEL,
+  custom: CUSTOM_LABEL,
 };
 
 function SummaryProviderChip({
@@ -3009,16 +3074,17 @@ function SummaryProviderChip({
   globalDefault: string;
   onChange: (v: string) => void;
 }) {
+  const { t } = useLingui();
   const effective = value.length > 0 ? value : globalDefault;
-  const label = CHIP_LABEL[effective as SummaryProvider] ?? "Cloud";
+  const label = optionLabel(i18n, CHIP_LABEL[Object.hasOwn(CHIP_LABEL, effective) ? (effective as SummaryProvider) : "openai"]);
   return (
     <CtlSelect
       icon={<Cloud size={14} strokeWidth={1.6} />}
       label={label}
       value={effective}
       onChange={onChange}
-      title="Where this note's summary runs"
-      options={SUMMARY_CAPABLE.map((id) => ({ value: id, label: CHIP_LABEL[id] }))}
+      title={t`Where this note's summary runs`}
+      options={SUMMARY_CAPABLE.map((id) => ({ value: id, label: optionLabel(i18n, CHIP_LABEL[id]) }))}
     />
   );
 }
@@ -3028,8 +3094,25 @@ function SummaryProviderChip({
 // closure rather than the component reaching for a field itself.
 // 1.5s "Copied" feedback via a Check icon swap. stopPropagation keeps
 // the click from reaching a header row that acts on clicks of its own.
-function CopyButton({ getText, label, onCopied }: { getText: () => string; label: string; onCopied?: () => void }) {
+function CopyButton({
+  getText,
+  what,
+  onCopied,
+}: {
+  getText: () => string;
+  what: "summary" | "transcript";
+  onCopied?: () => void;
+}) {
+  const { t } = useLingui();
   const [copied, setCopied] = useState(false);
+  const name =
+    what === "summary"
+      ? copied
+        ? t`Summary copied`
+        : t`Copy Summary`
+      : copied
+        ? t`Transcript copied`
+        : t`Copy Transcript`;
   return (
     <button
       type="button"
@@ -3046,8 +3129,8 @@ function CopyButton({ getText, label, onCopied }: { getText: () => string; label
           console.warn("[note] clipboard write failed:", err);
         }
       }}
-      title={copied ? `${label} copied` : `Copy ${label}`}
-      aria-label={copied ? `${label} copied` : `Copy ${label}`}
+      title={name}
+      aria-label={name}
       className="p-1.5 rounded-md text-[var(--color-text-muted)] hover:bg-[var(--color-pill-hover)] hover:text-[var(--color-text)] transition-colors"
     >
       {copied
@@ -3083,6 +3166,7 @@ export const TranscriptEditor = memo(function TranscriptEditor({
   fill?: boolean;
   bottomAligned: boolean;
 }) {
+  const { t } = useLingui();
   const [editing, setEditing] = useState(false);
   const taRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -3126,14 +3210,14 @@ export const TranscriptEditor = memo(function TranscriptEditor({
   // `null` on first render (and only then) keeps opening the panel silent:
   // the ref guard skips the effect's initial run, so nothing is announced
   // until an actual transition happens.
-  const [announcement, setAnnouncement] = useState<string | null>(null);
+  const [announcement, setAnnouncement] = useState<"editing" | "done" | null>(null);
   const announcedOnce = useRef(false);
   useEffect(() => {
     if (!announcedOnce.current) {
       announcedOnce.current = true;
       return;
     }
-    setAnnouncement(showEditor ? "Editing transcript" : "Transcript no longer editable");
+    setAnnouncement(showEditor ? "editing" : "done");
   }, [showEditor]);
 
   // Persistent header slot (#168). Before this, entering edit mode was an
@@ -3158,11 +3242,13 @@ export const TranscriptEditor = memo(function TranscriptEditor({
     >
       {disabled ? (
         <span aria-hidden="true" className="invisible text-xs shrink-0">
-          Edit
+          <Trans>Edit</Trans>
         </span>
       ) : showEditor ? (
         <>
-          <span className="text-xs text-[var(--color-text-muted)]">Editing</span>
+          <span className="text-xs text-[var(--color-text-muted)]">
+            <Trans>Editing</Trans>
+          </span>
           <button
             type="button"
             // blur fires before the click would land, and the blur handler
@@ -3173,12 +3259,12 @@ export const TranscriptEditor = memo(function TranscriptEditor({
             onClick={() => setEditing(false)}
             className={modeLink}
           >
-            Done
+            <Trans>Done</Trans>
           </button>
         </>
       ) : (
         <button type="button" onClick={() => setEditing(true)} className={modeLink}>
-          Edit
+          <Trans>Edit</Trans>
         </button>
       )}
     </div>
@@ -3187,13 +3273,17 @@ export const TranscriptEditor = memo(function TranscriptEditor({
   return (
     <div className={cn("flex flex-col", fill && "min-h-0 flex-1")}>
       <span data-testid="transcript-mode-live" className="sr-only" role="status" aria-live="polite">
-        {announcement ?? ""}
+        {announcement === "editing"
+          ? t`Editing transcript`
+          : announcement === "done"
+            ? t`Transcript no longer editable`
+            : ""}
       </span>
       {header}
       {showEditor ? (
         <textarea
           ref={taRef}
-          aria-label="Transcript"
+          aria-label={t`Transcript`}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onBlur={() => setEditing(false)}
@@ -3396,7 +3486,7 @@ const TranscriptView = memo(function TranscriptView({
   disabled,
   // Named by the caller, because only the note knows which state the lock is
   // for: a recording, the tail still landing, or the diarize pass.
-  disabledReason = LOCK_WHILE_RECORDING,
+  disabledReason,
   fill,
   bottomAligned,
 }: {
@@ -3407,6 +3497,7 @@ const TranscriptView = memo(function TranscriptView({
   fill?: boolean;
   bottomAligned: boolean;
 }) {
+  const { t } = useLingui();
   const labels = useMemo(() => extractSpeakerLabels(transcript), [transcript]);
   const colors = useMemo(() => speakerColorMap(labels), [labels]);
   const rows = useMemo(() => viewRows(transcript), [transcript]);
@@ -3439,7 +3530,7 @@ const TranscriptView = memo(function TranscriptView({
     <div
       ref={scrollRef}
       onClick={onClick}
-      title={disabled ? disabledReason : "Click to edit"}
+      title={disabled ? (disabledReason ?? i18n._(LOCK_WHILE_RECORDING)) : t`Click to edit`}
       className={
         READER_TEXT + " overflow-y-auto " +
         (fill ? "flex-1 min-h-0 " : "") +
@@ -3557,6 +3648,7 @@ export const TranscriptPlayer = memo(function TranscriptPlayer({
   cleanPending?: boolean;
   onCleanEdit?: (sessionId: string, turnId: string, edit: CleanEdit) => Promise<void>;
 }) {
+  const { t } = useLingui();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   // Which session's audio is loaded in the player. Defaults to the first
   // session that has a playback file. Picking a recording in the player (or a word in another
@@ -3664,7 +3756,7 @@ export const TranscriptPlayer = memo(function TranscriptPlayer({
   }, [clean]);
 
   const labels = useMemo(
-    () => Array.from(new Set(timeline.map((t) => t.label).filter(Boolean))),
+    () => Array.from(new Set(timeline.map((e) => e.label).filter(Boolean))),
     [timeline],
   );
   const colors = useMemo(() => speakerColorMap(labels), [labels]);
@@ -3950,12 +4042,12 @@ export const TranscriptPlayer = memo(function TranscriptPlayer({
     // remaining indices in that file.
     const targets = g.indices
       .map((ci) => ({ sessionId: timeline[ci]?.sessionId, chunkIdx: timeline[ci]?.chunkIdx }))
-      .filter((t): t is { sessionId: string; chunkIdx: number } => t.sessionId != null)
+      .filter((x): x is { sessionId: string; chunkIdx: number } => x.sessionId != null)
       .sort((a, b) => b.chunkIdx - a.chunkIdx);
     setTimeline((tl) => tl.filter((_, i) => !set.has(i)));
-    for (const t of targets) {
+    for (const target of targets) {
       try {
-        await ipc.noteTimelineDeleteChunk(noteId, t.sessionId, t.chunkIdx);
+        await ipc.noteTimelineDeleteChunk(noteId, target.sessionId, target.chunkIdx);
       } catch (err) {
         console.error("noteTimelineDeleteChunk failed", err);
       }
@@ -3965,7 +4057,7 @@ export const TranscriptPlayer = memo(function TranscriptPlayer({
     void ipc.uploadNoteSessions(noteId);
     useRecordingStore
       .getState()
-      .pushFlash(g.indices.length === 1 ? "Line deleted" : "Turn deleted");
+      .pushFlash(g.indices.length === 1 ? t`Line deleted` : t`Turn deleted`);
   }
 
   // Click a turn's speaker dot to cycle the whole turn to the next
@@ -3983,13 +4075,13 @@ export const TranscriptPlayer = memo(function TranscriptPlayer({
     const set = new Set(g.indices);
     const targets = g.indices
       .map((ci) => ({ sessionId: timeline[ci]?.sessionId, chunkIdx: timeline[ci]?.chunkIdx }))
-      .filter((t): t is { sessionId: string; chunkIdx: number } => t.sessionId != null);
+      .filter((x): x is { sessionId: string; chunkIdx: number } => x.sessionId != null);
     setTimeline((tl) =>
       tl.map((e, i) => (set.has(i) ? { ...e, label: next } : e)),
     );
-    for (const t of targets) {
+    for (const target of targets) {
       try {
-        await ipc.noteTimelineSetChunkLabel(noteId, t.sessionId, t.chunkIdx, next);
+        await ipc.noteTimelineSetChunkLabel(noteId, target.sessionId, target.chunkIdx, next);
       } catch (err) {
         console.error("noteTimelineSetChunkLabel failed", err);
       }
@@ -4189,7 +4281,7 @@ export const TranscriptPlayer = memo(function TranscriptPlayer({
                       }
                     }}
                     rows={1}
-                    aria-label="Edit this turn"
+                    aria-label={t`Edit this turn`}
                     // `w-full` AND `flex-1`: a titled turn's body is a block
                     // child of the row, where `flex-1` is inert and a textarea
                     // falls back to its ~20-column intrinsic width (measured:
@@ -4204,7 +4296,7 @@ export const TranscriptPlayer = memo(function TranscriptPlayer({
                   <button
                     type="button"
                     onClick={() => seekInSession(g.sessionId, g.startMs)}
-                    title="Click to play from here"
+                    title={t`Click to play from here`}
                     // `w-full` for the same reason as the textarea above: a
                     // button shrink-wraps its text outside a flex row.
                     className="text-left w-full flex-1 nd-bare cursor-text"
@@ -4219,6 +4311,7 @@ export const TranscriptPlayer = memo(function TranscriptPlayer({
             // Whether this turn has a name to hang a title — and therefore a
             // title line for its actions to sit on.
             const titled = !!g.label && !!color;
+            const speaker = g.label;
             const actions = (
               <>
                 {!disabled && !isEditingGroup && (
@@ -4242,8 +4335,8 @@ export const TranscriptPlayer = memo(function TranscriptPlayer({
                       setEditText(g.text);
                       setEditingKey(groupKey);
                     }}
-                    title="Edit this turn"
-                    aria-label="Edit this turn"
+                    title={t`Edit this turn`}
+                    aria-label={t`Edit this turn`}
                     className="nd-bare shrink-0 self-start opacity-0 group-hover:opacity-100 transition-opacity p-0.5 rounded text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-pill-hover)]"
                   >
                     <Pencil size={14} strokeWidth={1.5} />
@@ -4256,16 +4349,8 @@ export const TranscriptPlayer = memo(function TranscriptPlayer({
                       e.stopPropagation();
                       void deleteGroup(g);
                     }}
-                    title={
-                      g.indices.length === 1
-                        ? "Delete this line"
-                        : "Delete this turn"
-                    }
-                    aria-label={
-                      g.indices.length === 1
-                        ? "Delete this line"
-                        : "Delete this turn"
-                    }
+                    title={g.indices.length === 1 ? t`Delete this line` : t`Delete this turn`}
+                    aria-label={g.indices.length === 1 ? t`Delete this line` : t`Delete this turn`}
                     className="nd-bare shrink-0 self-start opacity-0 group-hover:opacity-100 transition-opacity p-0.5 rounded text-[var(--color-text-muted)] hover:text-[var(--color-danger)] hover:bg-[var(--color-pill-hover)]"
                   >
                     <X size={14} strokeWidth={1.5} />
@@ -4336,11 +4421,7 @@ export const TranscriptPlayer = memo(function TranscriptPlayer({
                           void cycleGroupLabel(g);
                         }}
                         disabled={!cyclable || disabled}
-                        title={
-                          cyclable
-                            ? `${g.label} — click to reassign`
-                            : g.label
-                        }
+                        title={cyclable ? t`${speaker} — click to reassign` : speaker}
                         className="nd-speaker-dot"
                         style={{
                           background: color,
@@ -4350,7 +4431,7 @@ export const TranscriptPlayer = memo(function TranscriptPlayer({
                         // Named for what the control DOES, not for who spoke:
                         // the name is visible beside it now, so repeating it
                         // here read the speaker out twice per turn.
-                        aria-label={`Reassign ${g.label}`}
+                        aria-label={t`Reassign ${speaker}`}
                       />
                     }
                   />
@@ -4390,7 +4471,7 @@ export const TranscriptPlayer = memo(function TranscriptPlayer({
               <RecordingSelect sessions={sessions} activeSessionId={activePillId} onSelect={selectSession} />
             )}
             <p className="text-xs text-[var(--color-text-muted)]">
-              {keepAudio ? "No audio saved for this recording." : "Audio not stored on this device."}
+              {keepAudio ? t`No audio saved for this recording.` : t`Audio not stored on this device.`}
             </p>
           </div>
         )}
@@ -4438,6 +4519,7 @@ function SessionDivider({
 // only on `noteId` (which doesn't change) would leave the link hidden
 // until the user navigated away and back.
 function DiagnosticsLinks({ noteId }: { noteId: string }) {
+  const { t } = useLingui();
   const [diagFiles, setDiagFiles] = useState<string[]>([]);
   const [audioFiles, setAudioFiles] = useState<string[]>([]);
   const phase = useRecordingStore((s) => s.status.phase);
@@ -4462,8 +4544,10 @@ function DiagnosticsLinks({ noteId }: { noteId: string }) {
     };
   }, [noteId, phase, rediarizing]);
 
-  const hasDiag = diagFiles.length > 0;
-  const hasAudio = audioFiles.length > 0;
+  const diagCount = diagFiles.length;
+  const audioCount = audioFiles.length;
+  const hasDiag = diagCount > 0;
+  const hasAudio = audioCount > 0;
   if (!hasDiag && !hasAudio) return null;
 
   async function openDiag() {
@@ -4482,9 +4566,9 @@ function DiagnosticsLinks({ noteId }: { noteId: string }) {
           type="button"
           onClick={openDiag}
           className="underline hover:text-[var(--color-text)]"
-          title="Open diagnostics folder in Finder"
+          title={t`Open diagnostics folder in Finder`}
         >
-          Diagnostics ({diagFiles.length})
+          <Trans>Diagnostics ({diagCount})</Trans>
         </button>
       )}
       {hasAudio && (
@@ -4492,9 +4576,9 @@ function DiagnosticsLinks({ noteId }: { noteId: string }) {
           type="button"
           onClick={openAudio}
           className="underline hover:text-[var(--color-text)]"
-          title="Open retained audio folder in Finder"
+          title={t`Open retained audio folder in Finder`}
         >
-          Audio ({audioFiles.length})
+          <Trans>Audio ({audioCount})</Trans>
         </button>
       )}
     </div>
@@ -4524,6 +4608,7 @@ function CleanParagraphs({
   disabled: boolean;
   onEdit?: (sessionId: string, turnId: string, edit: CleanEdit) => Promise<void>;
 }) {
+  const { t } = useLingui();
   const [editing, setEditing] = useState<{ sessionId: string; item: CleanTurn } | null>(null);
   const [editText, setEditText] = useState("");
   const [editSpeaker, setEditSpeaker] = useState("");
@@ -4545,7 +4630,7 @@ function CleanParagraphs({
   }, [editingId, editText]);
   const sessionById = useMemo(() => new Map(sessions.map((s) => [s.id, s])), [sessions]);
   const allSpeakers = useMemo(() => {
-    const named = view.takes.flatMap((t) => t.items.map((i) => i.speaker));
+    const named = view.takes.flatMap((take) => take.items.map((i) => i.speaker));
     return Array.from(new Set([...speakers, ...named].filter(Boolean)));
   }, [speakers, view]);
 
@@ -4606,7 +4691,7 @@ function CleanParagraphs({
                       {pending ? (
                         <PendingLines words={item.words} />
                       ) : (
-                        <p className="text-[var(--color-text-muted)]" title="Not cleaned yet">
+                        <p className="text-[var(--color-text-muted)]" title={t`Not cleaned yet`}>
                           {item.text}
                         </p>
                       )}
@@ -4646,7 +4731,7 @@ function CleanParagraphs({
                           }
                         }}
                         rows={1}
-                        aria-label="Edit this paragraph"
+                        aria-label={t`Edit this paragraph`}
                         className="nd-bare block w-full text-[var(--color-text)]"
                       />
                       <div className="flex items-center gap-2 pt-2">
@@ -4655,7 +4740,7 @@ function CleanParagraphs({
                             <MenuTrigger asChild>
                               <button
                                 type="button"
-                                aria-label={`Speaker: ${editSpeaker}`}
+                                aria-label={t`Speaker: ${editSpeaker}`}
                                 className="inline-flex items-center gap-1.5 h-7 min-w-0 pl-2.5 pr-2 rounded-full text-[13px] text-[var(--color-text)] bg-[var(--color-surface-2)] hover:bg-[var(--color-surface-raised)] transition-colors"
                               >
                                 <span
@@ -4668,7 +4753,7 @@ function CleanParagraphs({
                               </button>
                             </MenuTrigger>
                             <MenuContent
-                              aria-label="Speaker"
+                              aria-label={t`Speaker`}
                               onCloseAutoFocus={(e) => {
                                 e.preventDefault();
                                 taRef.current?.focus();
@@ -4692,10 +4777,10 @@ function CleanParagraphs({
                         )}
                         <div className="flex-1" />
                         <button type="button" className="nd-btn" onClick={() => setEditing(null)}>
-                          Cancel
+                          <Trans>Cancel</Trans>
                         </button>
                         <button type="button" className="nd-btn nd-btn-primary" onClick={save}>
-                          Save
+                          <Trans>Save</Trans>
                         </button>
                       </div>
                     </div>
@@ -4769,12 +4854,13 @@ function CleanStatus({
   error: string | undefined;
   onClean?: (request: CleanRequest) => void;
 }) {
+  const { t } = useLingui();
   const percent = cleaning ? cleanPercent(cleaning) : null;
   let caption = "";
-  if (cleaning) caption = percent === null ? "Cleaning…" : `Cleaning… ${percent}%`;
-  else if (cleanedWords === 0) caption = error ? `Not cleaned: ${error}` : "Not cleaned yet.";
-  else if (stale) caption = "The transcript changed after you edited this.";
-  else if (cleanedWords < words) caption = error ? `Partly cleaned: ${error}` : "Partly cleaned.";
+  if (cleaning) caption = percent === null ? t`Cleaning…` : t`Cleaning… ${percent}%`;
+  else if (cleanedWords === 0) caption = error ? t`Not cleaned: ${error}` : t`Not cleaned yet.`;
+  else if (stale) caption = t`The transcript changed after you edited this.`;
+  else if (cleanedWords < words) caption = error ? t`Partly cleaned: ${error}` : t`Partly cleaned.`;
   if (!caption) return null;
   return (
     <div className="mb-2 text-xs text-[var(--color-text-muted)]" aria-live="polite">
@@ -4787,7 +4873,7 @@ function CleanStatus({
             onClick={() => onClean("missing")}
             className="nd-bare underline underline-offset-2 text-[var(--color-accent-text)] hover:text-[var(--color-text)]"
           >
-            Clean now
+            <Trans>Clean now</Trans>
           </button>
         </>
       )}
@@ -4879,6 +4965,7 @@ function TranscriptSettings({
   cleanAgain: { edited: number; run: () => void } | null;
   diagnostics: React.ReactNode;
 }) {
+  const { t } = useLingui();
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const row =
@@ -4902,7 +4989,7 @@ function TranscriptSettings({
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={`Transcription settings: ${summary}`}
+          aria-label={t`Transcription settings: ${summary}`}
           title={summary}
           className="inline-flex shrink-0 items-center gap-1 h-8 pl-2 pr-1.5 rounded-full text-[13px] whitespace-nowrap tabular-nums text-[var(--color-text-muted)] hover:bg-[var(--color-pill-hover)] hover:text-[var(--color-text)] data-[state=open]:bg-[var(--color-pill-hover)] data-[state=open]:text-[var(--color-text)] transition-colors"
         >
@@ -4921,27 +5008,32 @@ function TranscriptSettings({
         {confirming && cleanAgain ? (
           <div className="flex flex-col gap-3 px-2.5 py-2">
             <p className="text-sm text-[var(--color-text)]">
-              {cleanAgain.edited === 1
-                ? "Clean again replaces the paragraph you edited."
-                : `Clean again replaces the ${cleanAgain.edited} paragraphs you edited.`}
+              {plural(cleanAgain.edited, {
+                one: "Clean again replaces the paragraph you edited.",
+                other: "Clean again replaces the # paragraphs you edited.",
+              })}
             </p>
             <div className="flex justify-end gap-2">
               <button type="button" className="nd-btn" onClick={() => setConfirming(false)}>
-                Cancel
+                <Trans>Cancel</Trans>
               </button>
               <button type="button" className="nd-btn nd-btn-primary" onClick={() => act(cleanAgain.run)}>
-                Clean again
+                <Trans>Clean again</Trans>
               </button>
             </div>
           </div>
         ) : (
           <div className="flex flex-col">
             <div className="flex items-center gap-2 pl-2.5 pr-1 py-1">
-              <span className="flex-1 text-sm text-[var(--color-text)]">Language</span>
+              <span className="flex-1 text-sm text-[var(--color-text)]">
+                <Trans>Language</Trans>
+              </span>
               {language}
             </div>
             <div className="flex items-center gap-2 pl-2.5 pr-1 py-1">
-              <span className="flex-1 text-sm text-[var(--color-text)]">Speakers</span>
+              <span className="flex-1 text-sm text-[var(--color-text)]">
+                <Trans>Speakers</Trans>
+              </span>
               {speakers}
             </div>
             {actions && <div className="h-px bg-[var(--color-line)] my-1 mx-1" aria-hidden />}
@@ -4954,18 +5046,20 @@ function TranscriptSettings({
                 title={
                   !rediarize.hasAudio
                     ? keepAudio
-                      ? "Speaker re-detection needs the recording's audio, which isn't saved for this note."
-                      : "Speaker re-detection needs stored audio — turn on Keep recorded audio in Settings → Recording."
+                      ? t`Speaker re-detection needs the recording's audio, which isn't saved for this note.`
+                      : t`Speaker re-detection needs stored audio — turn on Keep recorded audio in Settings → Recording.`
                     : rediarize.multiSession
-                      ? "Re-run speaker detection across all recordings on this note, so the same voice gets one label everywhere"
-                      : "Re-run speaker detection using the saved audio and the speaker count above"
+                      ? t`Re-run speaker detection across all recordings on this note, so the same voice gets one label everywhere`
+                      : t`Re-run speaker detection using the saved audio and the speaker count above`
                 }
               >
                 <Users size={15} strokeWidth={1.6} className={cn(icon, "self-start mt-0.5")} />
                 <span className="flex-1 flex flex-col">
-                  {rediarize.busy ? "Detecting speakers…" : "Detect speakers again"}
+                  {rediarize.busy ? t`Detecting speakers…` : t`Detect speakers again`}
                   {!rediarize.hasAudio && (
-                    <span className="text-xs text-[var(--color-text-muted)]">Needs stored audio</span>
+                    <span className="text-xs text-[var(--color-text-muted)]">
+                      <Trans>Needs stored audio</Trans>
+                    </span>
                   )}
                 </span>
               </button>
@@ -4976,10 +5070,10 @@ function TranscriptSettings({
                 className={row}
                 disabled={retranscribe.disabled}
                 onClick={() => act(retranscribe.run)}
-                title="Re-transcribe from the saved audio, replacing this transcript. Uses the language and speaker count above."
+                title={t`Re-transcribe from the saved audio, replacing this transcript. Uses the language and speaker count above.`}
               >
                 <FileText size={15} strokeWidth={1.6} className={icon} />
-                Transcribe again
+                <Trans>Transcribe again</Trans>
               </button>
             )}
             {cleanAgain && (
@@ -4987,10 +5081,10 @@ function TranscriptSettings({
                 type="button"
                 className={row}
                 onClick={() => (cleanAgain.edited > 0 ? setConfirming(true) : act(cleanAgain.run))}
-                title="The model checks where speakers change and rewrites every paragraph anew."
+                title={t`The model checks where speakers change and rewrites every paragraph anew.`}
               >
                 <Sparkles size={15} strokeWidth={1.6} className={icon} />
-                Clean again
+                <Trans>Clean again</Trans>
               </button>
             )}
             {diagnostics}

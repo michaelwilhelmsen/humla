@@ -7,23 +7,26 @@ import { useEffect, useRef, useState } from "react";
 import { ShieldCheck, Mic, MonitorSpeaker, Bell, RotateCw, ArrowRight } from "lucide-react";
 import { ipc, type PermissionStatus, type PermissionsStatus } from "../../../lib/ipc";
 import { systemAudioKind, systemAudioReady } from "../../../lib/systemAudio";
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import type { StepContext } from "../types";
 import { StepShell } from "../StepShell";
 
 type Tone = "ok" | "bad" | "muted";
 
-function pill(status: PermissionStatus): { text: string; tone: Tone } {
+function pill(status: PermissionStatus): { text: MessageDescriptor; tone: Tone } {
   switch (status) {
     case "granted":
-      return { text: "Granted", tone: "ok" };
+      return { text: msg({ message: "Granted", comment: "Permission status" }), tone: "ok" };
     case "denied":
-      return { text: "Denied", tone: "bad" };
+      return { text: msg({ message: "Denied", comment: "Permission status" }), tone: "bad" };
     case "restricted":
-      return { text: "Restricted", tone: "bad" };
+      return { text: msg({ message: "Restricted", comment: "Permission status" }), tone: "bad" };
     case "not_determined":
-      return { text: "Not requested", tone: "muted" };
+      return { text: msg({ message: "Not requested", comment: "Permission status" }), tone: "muted" };
     default:
-      return { text: "Unknown", tone: "muted" };
+      return { text: msg({ message: "Unknown", comment: "Permission status" }), tone: "muted" };
   }
 }
 
@@ -42,15 +45,17 @@ function pillColors(tone: Tone): { color: string; borderColor: string } {
 }
 
 function StatusPill({ status }: { status: PermissionStatus }) {
+  const { i18n } = useLingui();
   const p = pill(status);
   return (
     <span className="nd-chip" style={pillColors(p.tone)}>
-      {p.text}
+      {i18n._(p.text)}
     </span>
   );
 }
 
 export function PermissionsStep({ ctx }: { ctx: StepContext }) {
+  const { t } = useLingui();
   const [status, setStatus] = useState<PermissionsStatus | null>(null);
   const [busy, setBusy] = useState<"microphone" | "screen" | "systemAudio" | null>(null);
   const [askingNotifications, setAskingNotifications] = useState(false);
@@ -181,8 +186,8 @@ export function PermissionsStep({ ctx }: { ctx: StepContext }) {
     return (
       <StepShell
         icon={<ShieldCheck size={26} strokeWidth={1.6} />}
-        title="Grant recording permissions"
-        subtitle="System audio is only needed for remote calls."
+        title={t`Grant recording permissions`}
+        subtitle={t`System audio is only needed for remote calls.`}
       />
     );
   }
@@ -197,8 +202,8 @@ export function PermissionsStep({ ctx }: { ctx: StepContext }) {
   return (
     <StepShell
       icon={<ShieldCheck size={26} strokeWidth={1.6} />}
-      title="Grant recording permissions"
-      subtitle="System audio is only needed for remote calls."
+      title={t`Grant recording permissions`}
+      subtitle={t`System audio is only needed for remote calls.`}
     >
       <div className="w-full max-w-md flex flex-col gap-3 text-left">
         {/* Microphone — required */}
@@ -212,17 +217,19 @@ export function PermissionsStep({ ctx }: { ctx: StepContext }) {
                   className="shrink-0 text-[var(--color-text-muted)]"
                 />
                 <span className="text-sm font-semibold text-[var(--color-text)]">
-                  Microphone
+                  <Trans>Microphone</Trans>
                 </span>
                 <StatusPill status={status.microphone} />
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-text-muted)]">
-                Required.
+                <Trans>Required.</Trans>
               </p>
               {micBlocked && (
                 <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-danger)]">
-                  Microphone access was declined. Enable it in System Settings,
-                  then return here.
+                  <Trans>
+                    Microphone access was declined. Enable it in System Settings,
+                    then return here.
+                  </Trans>
                 </p>
               )}
             </div>
@@ -233,7 +240,7 @@ export function PermissionsStep({ ctx }: { ctx: StepContext }) {
                   onClick={() => openSettings("microphone")}
                   className="nd-btn"
                 >
-                  Open System Settings
+                  <Trans>Open System Settings</Trans>
                 </button>
               ) : (
                 <button
@@ -242,7 +249,7 @@ export function PermissionsStep({ ctx }: { ctx: StepContext }) {
                   disabled={busy !== null}
                   className="nd-btn nd-btn-primary"
                 >
-                  {busy === "microphone" ? "Requesting…" : "Allow microphone"}
+                  {busy === "microphone" ? t`Requesting…` : t`Allow microphone`}
                 </button>
               )}
             </div>
@@ -260,14 +267,14 @@ export function PermissionsStep({ ctx }: { ctx: StepContext }) {
                   className="shrink-0 text-[var(--color-text-muted)]"
                 />
                 <span className="text-sm font-semibold text-[var(--color-text)]">
-                  System audio
+                  <Trans>System audio</Trans>
                 </span>
                 <StatusPill status={audioStatus} />
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-text-muted)]">
                 {audioKind === "systemAudio"
-                  ? "Optional. For the other side of your calls."
-                  : `macOS bundles system-audio capture under "Screen Recording." Humla uses it to hear the other side of your calls — it never captures your screen.`}
+                  ? t`Optional. For the other side of your calls.`
+                  : t`macOS bundles system-audio capture under "Screen Recording." Humla uses it to hear the other side of your calls — it never captures your screen.`}
               </p>
             </div>
             <div className="shrink-0">
@@ -279,12 +286,12 @@ export function PermissionsStep({ ctx }: { ctx: StepContext }) {
                   className="nd-btn"
                 >
                   {busy === "screen"
-                    ? "Opening…"
+                    ? t`Opening…`
                     : busy === "systemAudio"
-                      ? "Waiting for macOS…"
+                      ? t`Waiting for macOS…`
                       : audioStatus === "denied" && audioKind === "systemAudio"
-                        ? "Open System Settings"
-                        : "Enable system audio"}
+                        ? t`Open System Settings`
+                        : t`Enable system audio`}
                 </button>
               )}
             </div>
@@ -299,11 +306,13 @@ export function PermissionsStep({ ctx }: { ctx: StepContext }) {
             >
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-[var(--color-warning-text)]">
-                  Restart required
+                  <Trans>Restart required</Trans>
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-[var(--color-text-muted)]">
-                  System audio was just enabled. Humla needs to restart for it to
-                  take effect — you'll return right here.
+                  <Trans>
+                    System audio was just enabled. Humla needs to restart for it to
+                    take effect — you'll return right here.
+                  </Trans>
                 </p>
               </div>
               <button
@@ -312,7 +321,7 @@ export function PermissionsStep({ ctx }: { ctx: StepContext }) {
                 className="nd-btn nd-btn-primary shrink-0"
               >
                 <RotateCw size={14} strokeWidth={2} />
-                Restart Humla
+                <Trans>Restart Humla</Trans>
               </button>
             </div>
           )}
@@ -329,12 +338,12 @@ export function PermissionsStep({ ctx }: { ctx: StepContext }) {
                   className="shrink-0 text-[var(--color-text-muted)]"
                 />
                 <span className="text-sm font-semibold text-[var(--color-text)]">
-                  Notifications
+                  <Trans>Notifications</Trans>
                 </span>
                 <StatusPill status={status.notifications} />
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-text-muted)]">
-                Optional. For recordings started from the menu bar or a link.
+                <Trans>Optional. For recordings started from the menu bar or a link.</Trans>
               </p>
             </div>
             <div className="shrink-0">
@@ -345,7 +354,7 @@ export function PermissionsStep({ ctx }: { ctx: StepContext }) {
                   disabled={askingNotifications}
                   className="nd-btn"
                 >
-                  {askingNotifications ? "Waiting for macOS…" : "Allow notifications"}
+                  {askingNotifications ? t`Waiting for macOS…` : t`Allow notifications`}
                 </button>
               ) : status.notifications === "denied" ? (
                 <button
@@ -353,7 +362,7 @@ export function PermissionsStep({ ctx }: { ctx: StepContext }) {
                   onClick={() => openSettings("notifications")}
                   className="nd-btn"
                 >
-                  Open System Settings
+                  <Trans>Open System Settings</Trans>
                 </button>
               ) : null}
             </div>
@@ -371,13 +380,13 @@ export function PermissionsStep({ ctx }: { ctx: StepContext }) {
           disabled={!micGranted || needsRestart}
           onClick={ctx.goNext}
         >
-          Continue
+          <Trans>Continue</Trans>
           <ArrowRight size={15} strokeWidth={2} />
         </button>
 
         {!micGranted && (
           <p className="text-xs text-[var(--color-text-muted)] text-center max-w-xs">
-            Allow microphone access to continue — Humla can't record without it.
+            <Trans>Allow microphone access to continue — Humla can't record without it.</Trans>
           </p>
         )}
 
@@ -389,9 +398,9 @@ export function PermissionsStep({ ctx }: { ctx: StepContext }) {
             onClick={ctx.goNext}
             className="text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors text-center max-w-sm leading-relaxed"
           >
-            Continue without restarting
+            <Trans>Continue without restarting</Trans>
             <span className="block text-[var(--color-text-muted)]">
-              System audio won't work until you quit and reopen Humla.
+              <Trans>System audio won't work until you quit and reopen Humla.</Trans>
             </span>
           </button>
         )}
@@ -403,10 +412,12 @@ export function PermissionsStep({ ctx }: { ctx: StepContext }) {
             onClick={ctx.goNext}
             className="text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors text-center max-w-sm leading-relaxed"
           >
-            Skip — I only record in-person meetings.
+            <Trans>Skip — I only record in-person meetings.</Trans>
             <span className="block text-[var(--color-text-muted)]">
-              Remote call audio won't be captured. You can enable it later in
-              Settings.
+              <Trans>
+                Remote call audio won't be captured. You can enable it later in
+                Settings.
+              </Trans>
             </span>
           </button>
         )}

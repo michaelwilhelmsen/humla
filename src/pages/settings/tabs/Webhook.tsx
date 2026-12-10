@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { open as openExternal } from "@tauri-apps/plugin-shell";
 import { Plus, Trash2 } from "lucide-react";
 import { ipc, type WebhookEndpointInput } from "../../../lib/ipc";
@@ -51,17 +52,18 @@ export function WebhookRows({
   /** Who keeps notes on this Mac (`local_only`): only a loopback URL is accepted. */
   managed?: PolicyRule | null;
 }) {
+  const { t } = useLingui();
   const enabled = s.webhook_enabled === "true";
   return (
     <>
       <Row
-        label="Send notes to a webhook"
-        description="Adds Send to webhook… to each note’s ⋯ menu. A note is sent only when you send it."
+        label={t`Send notes to a webhook`}
+        description={t`Adds Send to webhook… to each note’s ⋯ menu. A note is sent only when you send it.`}
         control={
           <Toggle
             checked={enabled}
             onChange={(next) => update("webhook_enabled", next ? "true" : "false")}
-            label="Enable sending to a webhook"
+            label={t`Enable sending to a webhook`}
           />
         }
       />
@@ -71,6 +73,7 @@ export function WebhookRows({
 }
 
 function EndpointForm({ managed }: { managed: PolicyRule | null }) {
+  const { t } = useLingui();
   const [loaded, setLoaded] = useState(false);
   const [url, setUrl] = useState("");
   const [headers, setHeaders] = useState<HeaderRow[]>([]);
@@ -131,7 +134,7 @@ function EndpointForm({ managed }: { managed: PolicyRule | null }) {
   if (!loaded) {
     return (
       <p className="py-3.5 text-sm text-[var(--color-text-muted)]" role="status">
-        Loading webhook…
+        <Trans>Loading webhook…</Trans>
       </p>
     );
   }
@@ -140,11 +143,13 @@ function EndpointForm({ managed }: { managed: PolicyRule | null }) {
     <>
       <div className="py-3.5">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-1.5">
-          <span className="text-sm">Webhook URL</span>
+          <span className="text-sm">
+            <Trans>Webhook URL</Trans>
+          </span>
           {managed && <ManagedBadge source={managed.source} reason={managed.reason} />}
         </div>
         <input
-          aria-label="Webhook URL"
+          aria-label={t`Webhook URL`}
           type="url"
           autoComplete="off"
           spellCheck={false}
@@ -155,15 +160,15 @@ function EndpointForm({ managed }: { managed: PolicyRule | null }) {
           onChange={(e) => edit(() => setUrl(e.target.value))}
         />
       </div>
-      <Row label="Headers">
+      <Row label={t`Headers`}>
         <p className="text-xs text-[var(--color-text-muted)] mb-2">
-          Saved values aren’t shown again. Leave one empty to keep it.
+          <Trans>Saved values aren’t shown again. Leave one empty to keep it.</Trans>
         </p>
         <div className="space-y-2">
           {headers.map((header, index) => (
             <div className="flex items-center gap-2" key={index}>
               <input
-                aria-label={`Header ${index + 1} name`}
+                aria-label={t`Header ${index + 1} name`}
                 placeholder="Authorization"
                 autoComplete="off"
                 spellCheck={false}
@@ -173,8 +178,12 @@ function EndpointForm({ managed }: { managed: PolicyRule | null }) {
                 onChange={(e) => setHeader(index, { name: e.target.value })}
               />
               <input
-                aria-label={`Header ${index + 1} value`}
-                placeholder={header.stored ? "Saved" : "Bearer your-token"}
+                aria-label={t`Header ${index + 1} value`}
+                placeholder={
+                  header.stored
+                    ? t({ message: "Saved", comment: "Placeholder: this header's value is stored and hidden" })
+                    : "Bearer your-token"
+                }
                 type="password"
                 autoComplete="off"
                 className={`${inputClass} min-w-0 flex-1`}
@@ -185,7 +194,7 @@ function EndpointForm({ managed }: { managed: PolicyRule | null }) {
               <button
                 type="button"
                 className="nd-btn-icon shrink-0"
-                aria-label={`Remove header ${index + 1}`}
+                aria-label={t`Remove header ${index + 1}`}
                 disabled={saving}
                 onClick={() => edit(() => setHeaders((rows) => rows.filter((_, i) => i !== index)))}
               >
@@ -201,20 +210,22 @@ function EndpointForm({ managed }: { managed: PolicyRule | null }) {
               edit(() => setHeaders((rows) => [...rows, { name: "", value: "", stored: false }]))
             }
           >
-            <Plus size={14} /> Add header
+            <Plus size={14} /> <Trans>Add header</Trans>
           </button>
         </div>
       </Row>
       <div className="py-3.5 space-y-3">
         <p className="text-xs text-[var(--color-text-muted)]">
-          The URL and headers are kept in the macOS Keychain on this Mac and never synced. Audio
-          is never sent.{" "}
+          <Trans>
+            The URL and headers are kept in the macOS Keychain on this Mac and never synced. Audio
+            is never sent.
+          </Trans>{" "}
           <button
             type="button"
             onClick={() => void openExternal(DOCS_URL)}
             className="underline hover:text-[var(--color-text)]"
           >
-            What your receiver gets
+            <Trans>What your receiver gets</Trans>
           </button>
         </p>
         {error && (
@@ -224,11 +235,11 @@ function EndpointForm({ managed }: { managed: PolicyRule | null }) {
         )}
         <div className="flex items-center gap-3">
           <Btn disabled={saving} onClick={() => void save()}>
-            {saving ? "Saving…" : "Save webhook"}
+            {saving ? t`Saving…` : t`Save webhook`}
           </Btn>
           {saved && (
             <span role="status" className="text-xs text-[var(--color-text-muted)]">
-              Saved
+              <Trans>Saved</Trans>
             </span>
           )}
         </div>

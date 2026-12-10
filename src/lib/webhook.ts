@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { create } from "zustand";
 import { ipc } from "./ipc";
 import { useRecordingStore } from "./store";
@@ -36,10 +37,11 @@ export async function sendNoteToWebhook(
   const { pushError, pushFlash } = useRecordingStore.getState();
   try {
     await flushEdits().catch((e) => {
-      throw new Error(`Your latest edits couldn’t be saved, so the note wasn’t sent. ${String(e)}`);
+      const reason = String(e);
+      throw new Error(t`Your latest edits couldn’t be saved, so the note wasn’t sent. ${reason}`);
     });
     await ipc.webhookSendNote(noteId);
-    pushFlash(`Sent to ${destination}`);
+    pushFlash(t`Sent to ${destination}`);
   } catch (e) {
     // The backend rejects with a plain string; only the flush above is an Error.
     pushError({ noteId, message: e instanceof Error ? e.message : String(e), kind: "webhook" });

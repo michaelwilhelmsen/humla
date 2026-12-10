@@ -8,7 +8,8 @@
 import { useEffect, useState } from "react";
 import { Languages } from "lucide-react";
 import { ipc } from "../../../lib/ipc";
-import { LANGUAGES, languageOptionLabel } from "../../../lib/languages";
+import { languageOptionLabel, useLanguagesByName } from "../../../lib/languages";
+import { Trans, useLingui } from "@lingui/react/macro";
 import type { StepContext } from "../types";
 import { StepShell } from "../StepShell";
 import { Select } from "../../../components/ui/Select";
@@ -19,6 +20,8 @@ import { Select } from "../../../components/ui/Select";
 const DEFAULT_LANGUAGE = "no";
 
 export function LanguageStep({ ctx }: { ctx: StepContext }) {
+  const { t } = useLingui();
+  const languages = useLanguagesByName();
   const [value, setValue] = useState<string | null>(null);
 
   useEffect(() => {
@@ -59,15 +62,15 @@ export function LanguageStep({ ctx }: { ctx: StepContext }) {
   return (
     <StepShell
       icon={<Languages size={26} strokeWidth={1.6} />}
-      title="What language are your meetings mostly in?"
+      title={t`What language are your meetings mostly in?`}
     >
       <div className="w-full max-w-xs">
         <Select
-          ariaLabel="Meeting language"
+          ariaLabel={t`Meeting language`}
           value={value ?? DEFAULT_LANGUAGE}
           disabled={value === null}
           onChange={change}
-          options={LANGUAGES.map((l) => ({ value: l.value, label: languageOptionLabel(l) }))}
+          options={languages.map((l) => ({ value: l.value, label: languageOptionLabel(l) }))}
           className="w-full max-w-none justify-between px-3 py-2.5 bg-[var(--color-input-bg)] border-[var(--color-line)] hover:bg-[var(--color-input-bg)] focus:border-[var(--color-text-muted)]"
         />
       </div>
@@ -79,7 +82,7 @@ export function LanguageStep({ ctx }: { ctx: StepContext }) {
           disabled={value === null}
           onClick={ctx.goNext}
         >
-          Continue
+          <Trans>Continue</Trans>
         </button>
       </div>
     </StepShell>

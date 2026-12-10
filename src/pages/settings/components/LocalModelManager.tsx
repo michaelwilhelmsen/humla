@@ -1,13 +1,8 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import type { ProviderConfig } from "../../../lib/ipc";
 import { LANGUAGES } from "../../../lib/languages";
 import type { LocalState } from "../types";
 import { ModelDownloadCard } from "../../../components/provider/ModelDownloadCard";
-
-function languageLabel(code: string | null): string {
-  if (!code) return "Unknown";
-  const found = LANGUAGES.find((l) => l.value === code);
-  return found?.label ?? code;
-}
 
 // The settings model list: one ModelDownloadCard per registry entry.
 // Multilingual models carry the default-model radio (they're candidates for
@@ -34,10 +29,15 @@ export function LocalModelManager({
   // language-specific model is downloaded.
   setLanguageOverride: (language: string, cfg: ProviderConfig) => Promise<void>;
 }) {
+  const { t } = useLingui();
+  const languageLabel = (code: string | null): string =>
+    code ? (LANGUAGES.find((l) => l.value === code)?.label ?? code) : t`Unknown`;
+  const overrideLanguage =
+    state.flash?.kind === "suggest_language_override" ? languageLabel(state.flash.language) : "";
   return (
     <>
       <p className="text-xs text-[var(--color-text-muted)] py-3">
-        Language-specific models are used through per-language overrides.
+        <Trans>Language-specific models are used through per-language overrides.</Trans>
       </p>
       {state.models.map((m) => {
         const selectable = m.kind === "multilingual";
@@ -48,7 +48,7 @@ export function LocalModelManager({
             model={m}
             tag={
               m.kind === "multilingual"
-                ? "Multilingual"
+                ? t`Multilingual`
                 : languageLabel(m.specificLanguage)
             }
             selected={isActive}
@@ -62,7 +62,7 @@ export function LocalModelManager({
               // where the user is already looking, instead of letting
               // Record fail.
               isActive && !m.downloaded
-                ? "Not downloaded. Recording won't start until it is."
+                ? t`Not downloaded. Recording won't start until it is.`
                 : undefined
             }
           />
@@ -88,7 +88,8 @@ export function LocalModelManager({
               }}
               className="ml-auto text-xs px-2 py-1 rounded border border-[var(--color-line)] hover:bg-[var(--color-canvas)] whitespace-nowrap"
             >
-              Add as {languageLabel(state.flash.language)} override
+              <Trans>Add as {overrideLanguage} override</Trans>
+
             </button>
           )}
         </div>

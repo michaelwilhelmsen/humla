@@ -6,6 +6,8 @@ import { Extension, ReactRenderer, type Editor, type Range } from "@tiptap/react
 import Suggestion, { type SuggestionOptions } from "@tiptap/suggestion";
 import tippy, { type Instance as TippyInstance } from "tippy.js";
 import { useEffect, useImperativeHandle, useState, forwardRef } from "react";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 
 export type SlashItem = {
   title: string;
@@ -15,55 +17,81 @@ export type SlashItem = {
 
 export const SLASH_ITEMS: SlashItem[] = [
   {
-    title: "Heading 1",
+    get title() {
+      return t`Heading 1`;
+    },
     hint: "# ",
     command: ({ editor, range }) =>
       editor.chain().focus().deleteRange(range).toggleHeading({ level: 1 }).run(),
   },
   {
-    title: "Heading 2",
+    get title() {
+      return t`Heading 2`;
+    },
     hint: "## ",
     command: ({ editor, range }) =>
       editor.chain().focus().deleteRange(range).toggleHeading({ level: 2 }).run(),
   },
   {
-    title: "Heading 3",
+    get title() {
+      return t`Heading 3`;
+    },
     hint: "### ",
     command: ({ editor, range }) =>
       editor.chain().focus().deleteRange(range).toggleHeading({ level: 3 }).run(),
   },
   {
-    title: "Heading 4",
+    get title() {
+      return t`Heading 4`;
+    },
     hint: "#### ",
     command: ({ editor, range }) =>
       editor.chain().focus().deleteRange(range).toggleHeading({ level: 4 }).run(),
   },
   {
-    title: "Paragraph",
-    hint: "Plain text",
+    get title() {
+      return t`Paragraph`;
+    },
+    get hint() {
+      return t`Plain text`;
+    },
     command: ({ editor, range }) =>
       editor.chain().focus().deleteRange(range).setParagraph().run(),
   },
   {
-    title: "Bullet list",
-    hint: "- item",
+    get title() {
+      return t`Bullet list`;
+    },
+    get hint() {
+      return t({ message: "- item", comment: "Markdown example for a bullet list" });
+    },
     command: ({ editor, range }) =>
       editor.chain().focus().deleteRange(range).toggleBulletList().run(),
   },
   {
-    title: "Numbered list",
-    hint: "1. item",
+    get title() {
+      return t`Numbered list`;
+    },
+    get hint() {
+      return t({ message: "1. item", comment: "Markdown example for a numbered list" });
+    },
     command: ({ editor, range }) =>
       editor.chain().focus().deleteRange(range).toggleOrderedList().run(),
   },
   {
-    title: "Quote",
-    hint: "> quote",
+    get title() {
+      return t`Quote`;
+    },
+    get hint() {
+      return t({ message: "> quote", comment: "Markdown example for a quote" });
+    },
     command: ({ editor, range }) =>
       editor.chain().focus().deleteRange(range).toggleBlockquote().run(),
   },
   {
-    title: "Table",
+    get title() {
+      return t`Table`;
+    },
     hint: "| a | b |",
     command: ({ editor, range }) =>
       editor
@@ -74,7 +102,9 @@ export const SLASH_ITEMS: SlashItem[] = [
         .run(),
   },
   {
-    title: "Divider",
+    get title() {
+      return t`Divider`;
+    },
     hint: "---",
     command: ({ editor, range }) =>
       editor.chain().focus().deleteRange(range).setHorizontalRule().run(),
@@ -117,7 +147,7 @@ const SlashList = forwardRef<ListHandle, ListProps>(({ items, command }, ref) =>
   if (items.length === 0) {
     return (
       <div className="slash-menu px-3 py-2 text-sm text-[var(--color-text-muted)]">
-        No matches
+        <Trans>No matches</Trans>
       </div>
     );
   }

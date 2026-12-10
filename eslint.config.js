@@ -2,6 +2,7 @@ import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 import reactHooks from "eslint-plugin-react-hooks";
 import globals from "globals";
+import lingui from "eslint-plugin-lingui";
 
 // Lint config for the frontend, added after a hook placed below an early return
 // shipped and broke the whole note view ("Rendered more hooks than during the
@@ -44,6 +45,108 @@ export default tseslint.config(
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_", caughtErrors: "none" },
       ],
     },
+  },
+  {
+    // Interface text goes through Lingui, so every language has it. A
+    // string the rule flags that no person reads (a key, a CSS value, a
+    // command) gets its name or pattern added below, not a translation.
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/**/*.test.{ts,tsx}", "src/test/**", "src/mock*", "src/content/**", "src/locales/**"],
+    plugins: { lingui },
+    rules: {
+      "lingui/no-unlocalized-strings": [
+        "error",
+        {
+          ignore: [
+            // One "word" not starting with a capital: keys, ids, CSS, paths.
+            "^(?![A-Z])\\S+$",
+            "^[A-Z0-9_:-]+$",
+            // HTTP header examples.
+            "^(Authorization|Bearer .*)$",
+            // Crash diagnostics.
+            "^\\s*Component stack:$",
+            // No letters at all: separators, symbols, numbers.
+            "^[^A-Za-z]*$",
+            // Markdown table syntax shown as is.
+            "^\\|( [a-z]+ \\|)+$",
+            // Product and provider names.
+            "^(Humla|Humla Cloud|Claude Code|Codex|Claude|Nemotron 3|Community-1|OpenAI|Anthropic|Deepgram|Groq|Ollama|LM Studio|GitHub Copilot|Copilot|Whisper|Nemotron|FluidAudio)( \\(.*\\))?$",
+            // Tailwind/CSS class lists and values.
+            "^(?=.*[-:/\\[#@%])[a-z0-9:/\\[\\]().%#@,_ -]+$",
+          ],
+          ignoreNames: [
+            { regex: { pattern: "className|class$|style|color|variant|key$|id$|Id$|href|src|type|role|tone|kind|mode|icon|cmd|command|path|url|Url|mime|accept", flags: "i" } },
+            { regex: { pattern: "^[A-Z0-9_]+$" } },
+            "displayName",
+            // Language names in their own language, and model prompts.
+            "native",
+            "english",
+            "prompt_no",
+            "prompt_en",
+            "LANGUAGE_LABELS",
+            // Month names matched against stored titles.
+            "MONTHS",
+            // Config snippets to copy.
+            { regex: { pattern: "claudeCode|codex", flags: "i" } },
+            "fill",
+            "d",
+            "viewBox",
+            "transform",
+            "inputMode",
+            "autoComplete",
+            "lang",
+          ],
+          ignoreFunctions: [
+            "console.*",
+            // Accelerator tokens for the backend.
+            "mods.push",
+            // What a failed follow-up write is logged as.
+            "settle",
+            "invoke",
+            "listen",
+            "emit",
+            "*.setAttribute",
+            "*.getAttribute",
+            "*.querySelector",
+            "*.querySelectorAll",
+            "*.closest",
+            "*.addEventListener",
+            "*.removeEventListener",
+            "*.getItem",
+            "*.setItem",
+            "*.includes",
+            "*.startsWith",
+            "*.endsWith",
+            "*.split",
+            "*.join",
+            "*.replace",
+            "*.match",
+            "*.test",
+            "*.getSetting",
+            "*.setSetting",
+            "writeSetting",
+            "useLiveSetting",
+            "navigate",
+            "matchMedia",
+            "new URL",
+            "URLSearchParams",
+            "RegExp",
+            "Intl.*",
+            "*.toLocaleDateString",
+            "*.toLocaleTimeString",
+            "*.toLocaleString",
+            "document.*",
+            "window.*",
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // Registries whose names are pinned to Rust, shown in their own language,
+    // or sent to a model; their displayed text is translated where it renders.
+    files: ["src/lib/providers.ts", "src/lib/palette.ts", "src/lib/locale.ts", "src/lib/presets.ts", "src/lib/noteSync.ts"],
+    rules: { "lingui/no-unlocalized-strings": "off" },
   },
   {
     // Tests reach for `any` when stubbing IPC payloads, and asserting on a

@@ -4,22 +4,25 @@
 
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
+import type { MessageDescriptor } from "@lingui/core";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useSearchParams } from "react-router-dom";
 import { SECTION_GROUPS, resolveSectionId, type SectionId } from "./sections";
 
 export type SettingsSection = {
   id: SectionId;
-  label: string;
+  label: MessageDescriptor;
   icon: LucideIcon;
   content: ReactNode;
 };
 
 export function SettingsLayout({ sections }: { sections: SettingsSection[] }) {
+  const { i18n } = useLingui();
   const [params, setParams] = useSearchParams();
   const activeId = resolveSectionId(params.get("tab"));
   const active = sections.find((s) => s.id === activeId) ?? sections[0];
   const groups = SECTION_GROUPS.map((g) => ({
-    label: g.label,
+    label: i18n._(g.label),
     sections: g.sections.flatMap((spec) => sections.filter((s) => s.id === spec.id)),
   })).filter((g) => g.sections.length > 0);
 
@@ -29,7 +32,7 @@ export function SettingsLayout({ sections }: { sections: SettingsSection[] }) {
         {/* No search field until the cross-section filter actually works —
             a dead search box promises more than the dialog delivers. */}
         <h1 className="text-2xl font-light tracking-[-0.02em] mb-4 px-3">
-          Settings
+          <Trans>Settings</Trans>
         </h1>
         <nav className="flex flex-col" role="tablist" aria-orientation="vertical">
           {groups.map((group, gi) => (
@@ -56,7 +59,7 @@ export function SettingsLayout({ sections }: { sections: SettingsSection[] }) {
                       className={"nd-navrow text-left" + (isActive ? " is-active font-medium" : "")}
                     >
                       <Icon size={16} strokeWidth={1.6} aria-hidden className="shrink-0 opacity-85" />
-                      <span className="truncate">{section.label}</span>
+                      <span className="truncate">{i18n._(section.label)}</span>
                     </button>
                   );
                 })}

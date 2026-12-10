@@ -1,0 +1,3 @@
+NSMicrophoneUsageDescription = "Humla tar opp mikrofonen under møter for å transkribere og oppsummere dem.";
+NSScreenCaptureUsageDescription = "Humla tar opp systemlyd (den andre siden av møtet) for å transkribere og oppsummere møter. Ingen video blir tatt opp.";
+NSAudioCaptureUsageDescription = "Humla tar opp systemlyd (den andre siden av møtet) for å transkribere og oppsummere møter.";

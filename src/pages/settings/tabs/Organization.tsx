@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { plural, t } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { LogOut, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 import { open as openExternal } from "@tauri-apps/plugin-shell";
 import {
   cloudApi,
   cloudError,
   formatSeatPrice,
-  INVITE_PENDING,
   roleColorVar,
   roleLabel,
   useCloudStore,
@@ -43,21 +44,22 @@ function RolePill({ role }: { role: CloudRole }) {
 type TwoFactorRoster = Record<string, boolean> | "failed" | null;
 
 function TwoFactorBadge({ on }: { on: boolean }) {
+  const { t } = useLingui();
   return on ? (
     <span
       className="shrink-0 inline-flex items-center gap-1 text-xs"
       style={{ color: "var(--color-success)" }}
-      title="Signs in with two-factor authentication"
+      title={t`Signs in with two-factor authentication`}
     >
       <ShieldCheck size={12} strokeWidth={1.8} />
-      2FA
+      <Trans comment="Badge: this member uses two-factor authentication">2FA</Trans>
     </span>
   ) : (
     <span
       className="shrink-0 text-xs text-[var(--color-text-muted)]"
-      title="Hasn't set up two-factor authentication"
+      title={t`Hasn't set up two-factor authentication`}
     >
-      No 2FA
+      <Trans comment="Badge: this member has no two-factor authentication">No 2FA</Trans>
     </span>
   );
 }
@@ -70,30 +72,40 @@ function requireDescription(
   hasTwoFactor: TwoFactorRoster,
 ): string {
   if (required) {
-    return "Members sign in with an authenticator code to open this workspace. Anyone without it can't until they set it up.";
+    return t`Members sign in with an authenticator code to open this workspace. Anyone without it can't until they set it up.`;
   }
   if (!youHaveIt) {
-    return "Turn on two-factor authentication for your own account first, under Two-factor authentication above.";
+    return t`Turn on two-factor authentication for your own account first, under Two-factor authentication above.`;
   }
-  const base = "Only members with two-factor authentication can open this workspace.";
-  if (hasTwoFactor === "failed") return `${base} Couldn't check which members have it.`;
+  if (hasTwoFactor === "failed") {
+    return t`Only members with two-factor authentication can open this workspace. Couldn't check which members have it.`;
+  }
   const without = hasTwoFactor ? members.filter((m) => hasTwoFactor[m.id] === false).length : 0;
-  if (without === 0) return base;
-  return `${base} ${without} ${without === 1 ? "member doesn't" : "members don't"} have it yet and would lose access until they set it up.`;
+  if (without === 0) return t`Only members with two-factor authentication can open this workspace.`;
+  return t`${plural(without, {
+    one: "Only members with two-factor authentication can open this workspace. # member doesn't have it yet and would lose access until they set it up.",
+    other:
+      "Only members with two-factor authentication can open this workspace. # members don't have it yet and would lose access until they set it up.",
+  })}`;
+}
+
+/** A formatted price per month. */
+function perMonth(price: string): string {
+  return t`${price}/mo`;
 }
 
 function planMeta(status: CloudWorkspace["plan_status"]): { label: string; color: string } {
   switch (status) {
     case "trialing":
-      return { label: "Free trial", color: "var(--color-success)" };
+      return { label: t`Free trial`, color: "var(--color-success)" };
     case "active":
-      return { label: "Active", color: "var(--color-success)" };
+      return { label: t({ message: "Active", comment: "A workspace's plan status" }), color: "var(--color-success)" };
     case "past_due":
-      return { label: "Payment past due", color: "var(--color-warning)" };
+      return { label: t`Payment past due`, color: "var(--color-warning)" };
     case "canceled":
-      return { label: "Canceled", color: "var(--color-danger)" };
+      return { label: t({ message: "Canceled", comment: "A workspace's plan status" }), color: "var(--color-danger)" };
     default:
-      return { label: "Not subscribed", color: "var(--color-text-muted)" };
+      return { label: t`Not subscribed`, color: "var(--color-text-muted)" };
   }
 }
 
@@ -112,6 +124,7 @@ function BillingPanel({
   seatCurrency?: string | null;
   onChanged: () => void;
 }) {
+  const { t } = useLingui();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const isOwner = ws.role === "owner";
@@ -150,48 +163,56 @@ function BillingPanel({
   return (
     <div className="flex flex-col gap-3 py-3.5">
       <div className="flex items-center justify-between gap-6">
-        <div className="text-sm">Plan</div>
+        <div className="text-sm">
+          <Trans>Plan</Trans>
+        </div>
         <ValuePill color={meta.color}>{meta.label}</ValuePill>
       </div>
       {seats != null && seatsBilled && (
         <>
           <div className="flex items-center justify-between gap-6">
-            <div className="text-sm">Seats</div>
+            <div className="text-sm">
+              <Trans>Seats</Trans>
+            </div>
             <ValuePill>{seats}</ValuePill>
           </div>
           {typeof seatPriceCents === "number" && (
             <>
               <div className="flex items-center justify-between gap-6">
-                <div className="text-sm">Per seat</div>
-                <ValuePill>{`${formatSeatPrice(seatPriceCents, seatCurrency)}/mo`}</ValuePill>
+                <div className="text-sm">
+                  <Trans>Per seat</Trans>
+                </div>
+                <ValuePill>{perMonth(formatSeatPrice(seatPriceCents, seatCurrency))}</ValuePill>
               </div>
               <div className="flex items-center justify-between gap-6">
-                <div className="text-sm">Total</div>
-                <ValuePill>{`${formatSeatPrice(seatPriceCents * seats, seatCurrency)}/mo`}</ValuePill>
+                <div className="text-sm">
+                  <Trans>Total</Trans>
+                </div>
+                <ValuePill>{perMonth(formatSeatPrice(seatPriceCents * seats, seatCurrency))}</ValuePill>
               </div>
             </>
           )}
           <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">
-            Each member is a seat. Changes are prorated.
+            <Trans>Each member is a seat. Changes are prorated.</Trans>
           </p>
         </>
       )}
       {pastDue ? (
         <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">
-          A payment for this workspace didn't go through.{" "}
+          <Trans>A payment for this workspace didn't go through.</Trans>{" "}
           {isOwner
-            ? "Update your payment method to keep syncing and editing active for everyone in it."
-            : "Ask the workspace owner to update the payment method."}
+            ? t`Update your payment method to keep syncing and editing active for everyone in it.`
+            : t`Ask the workspace owner to update the payment method.`}
         </p>
       ) : (
         !active && (
           <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">
-            This workspace is read-only until it has an active subscription.{" "}
+            <Trans>This workspace is read-only until it has an active subscription.</Trans>{" "}
             {isOwner
               ? firstSub
-                ? "Start a 14-day free trial to unlock syncing and editing for everyone in it."
-                : "Subscribe to unlock syncing and editing for everyone in it."
-              : "Ask the workspace owner to subscribe."}
+                ? t`Start a 14-day free trial to unlock syncing and editing for everyone in it.`
+                : t`Subscribe to unlock syncing and editing for everyone in it.`
+              : t`Ask the workspace owner to subscribe.`}
           </p>
         )
       )}
@@ -199,25 +220,25 @@ function BillingPanel({
         <div className="flex items-center gap-2">
           {active ? (
             <Btn onClick={() => go("portal")} disabled={busy}>
-              {busy ? "Opening…" : "Manage billing"}
+              {busy ? t`Opening…` : t`Manage billing`}
             </Btn>
           ) : pastDue ? (
             <Btn onClick={() => go("portal")} disabled={busy}>
-              {busy ? "Opening…" : "Fix payment"}
+              {busy ? t`Opening…` : t`Fix payment`}
             </Btn>
           ) : (
             <Btn onClick={() => go("checkout")} disabled={busy}>
-              {busy ? "Opening…" : firstSub ? "Start 14-day free trial" : "Subscribe"}
+              {busy ? t`Opening…` : firstSub ? t`Start 14-day free trial` : t`Subscribe`}
             </Btn>
           )}
           <Btn onClick={onChanged} disabled={busy}>
-            Refresh
+            <Trans>Refresh</Trans>
           </Btn>
         </div>
       )}
       {err && <p className="text-xs text-[var(--color-danger)] break-all">{err}</p>}
       <p className="text-[11px] text-[var(--color-text-muted)]">
-        Opens Stripe in your browser.
+        <Trans>Opens Stripe in your browser.</Trans>
       </p>
     </div>
   );
@@ -236,6 +257,7 @@ export function ownedSubscriptions(workspaces: CloudWorkspace[]): CloudWorkspace
 // the open one). Portal only, never Checkout: every row here has a live
 // subscription, and a second Checkout would bill the owner twice.
 function OwnedBillingSection({ workspaces }: { workspaces: CloudWorkspace[] }) {
+  const { t } = useLingui();
   const refreshCloud = useCloudStore((s) => s.refresh);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [err, setErr] = useState<{ id: string; message: string } | null>(null);
@@ -253,11 +275,13 @@ function OwnedBillingSection({ workspaces }: { workspaces: CloudWorkspace[] }) {
   }
 
   return (
-    <Section title="Billing">
+    <Section title={t`Billing`}>
       {workspaces.map((w) => {
         const meta = planMeta(w.plan_status);
-        const action = w.plan_status === "past_due" ? "Fix payment" : "Manage billing";
+        const pastDue = w.plan_status === "past_due";
+        const action = pastDue ? t`Fix payment` : t`Manage billing`;
         const opening = busyId === w.id;
+        const name = w.name;
         return (
           <div key={w.id} className="flex flex-col gap-2 py-3.5">
             <div className="flex items-center justify-between gap-6">
@@ -268,9 +292,15 @@ function OwnedBillingSection({ workspaces }: { workspaces: CloudWorkspace[] }) {
               <Btn
                 onClick={() => openPortal(w.id)}
                 disabled={busyId !== null}
-                aria-label={opening ? `Opening billing for ${w.name}` : `${action} for ${w.name}`}
+                aria-label={
+                  opening
+                    ? t`Opening billing for ${name}`
+                    : pastDue
+                      ? t`Fix payment for ${name}`
+                      : t`Manage billing for ${name}`
+                }
               >
-                {opening ? "Opening…" : action}
+                {opening ? t`Opening…` : action}
               </Btn>
             </div>
             {err?.id === w.id && (
@@ -281,10 +311,10 @@ function OwnedBillingSection({ workspaces }: { workspaces: CloudWorkspace[] }) {
       })}
       <div className="flex items-center justify-between gap-6 py-3.5">
         <p className="text-[11px] text-[var(--color-text-muted)]">
-          Opens Stripe in your browser, where you can change or cancel the subscription.
+          <Trans>Opens Stripe in your browser, where you can change or cancel the subscription.</Trans>
         </p>
         <Btn onClick={() => void refreshCloud()} disabled={busyId !== null}>
-          Refresh
+          <Trans>Refresh</Trans>
         </Btn>
       </div>
     </Section>
@@ -292,6 +322,7 @@ function OwnedBillingSection({ workspaces }: { workspaces: CloudWorkspace[] }) {
 }
 
 export function OrganizationTab() {
+  const { t } = useLingui();
   const status = useCloudStore((s) => s.status);
   const refreshCloud = useCloudStore((s) => s.refresh);
   const refreshNotes = useNotesStore((s) => s.refresh);
@@ -383,18 +414,18 @@ export function OrganizationTab() {
 
   // No active workspace -----------------------------------------------------
   if (!ws) {
-    const locked = status.locked_current_workspace;
+    const lockedName = status.locked_current_workspace?.name ?? null;
     const billable = status.billing_enabled ? ownedSubscriptions(status.workspaces) : [];
     return (
       <>
-        <Section title="Workspace">
+        <Section title={t`Workspace`}>
           <p className="text-sm text-[var(--color-text-muted)] py-3.5">
-            {locked
-              ? `${locked.name} requires two-factor authentication before you can open it. Turn it on under Two-factor authentication, above.`
-              : "You're in Personal (local-only). Create a workspace, or pick one in the sidebar."}
+            {lockedName !== null
+              ? t`${lockedName} requires two-factor authentication before you can open it. Turn it on under Two-factor authentication, above.`
+              : t`You're in Personal (local-only). Create a workspace, or pick one in the sidebar.`}
           </p>
           {status.workspaces.length > 0 && (
-            <Row label="Your workspaces">
+            <Row label={t`Your workspaces`}>
               <div className="flex flex-col gap-1">
                 {status.workspaces.map((w) => (
                   <button
@@ -416,8 +447,10 @@ export function OrganizationTab() {
           {/* One create flow, not two: this used to be a second bare name input
               (the switcher had the other), and both left the new workspace
               read-only with no hint of what to do next. */}
-          <Row label="Team workspace">
-            <Btn onClick={() => setCreatingOpen(true)}>Create team workspace…</Btn>
+          <Row label={t`Team workspace`}>
+            <Btn onClick={() => setCreatingOpen(true)}>
+              <Trans>Create team workspace…</Trans>
+            </Btn>
           </Row>
           <NewWorkspaceModal open={creatingOpen} onClose={() => setCreatingOpen(false)} />
         </Section>
@@ -438,10 +471,10 @@ export function OrganizationTab() {
       setAddEmail("");
       setNotice(
         status === "pending"
-          ? INVITE_PENDING
+          ? t`Invite sent. They join when they accept.`
           : status === "invited"
-            ? `Invitation emailed to ${email} — they'll join automatically when they sign up and verify their email.`
-            : `Added ${email} to the workspace — they've been notified by email.`,
+            ? t`Invitation emailed to ${email} — they'll join automatically when they sign up and verify their email.`
+            : t`Added ${email} to the workspace — they've been notified by email.`,
       );
       await loadMembers(ws.id);
       if (showPending) await loadPending(ws.id);
@@ -568,10 +601,12 @@ export function OrganizationTab() {
     }
   }
 
+  const memberCount = members.length;
+  const wsName = ws.name;
   return (
     <>
-      <Section title="Workspace">
-        <Row label="Name">
+      <Section title={t`Workspace`}>
+        <Row label={t`Name`}>
           {canManage ? (
             <div className="flex gap-2">
               <input
@@ -579,13 +614,13 @@ export function OrganizationTab() {
                 value={nameDraft}
                 onChange={(e) => setNameDraft(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && rename()}
-                placeholder="Workspace name"
+                placeholder={t`Workspace name`}
               />
               <Btn
                 onClick={rename}
                 disabled={busy || !nameDraft.trim() || nameDraft.trim() === ws.name}
               >
-                Save
+                <Trans>Save</Trans>
               </Btn>
             </div>
           ) : (
@@ -593,23 +628,23 @@ export function OrganizationTab() {
           )}
         </Row>
         <Row
-          label="Your role"
+          label={t`Your role`}
           description={
             ws.role === "owner"
-              ? "Full control, including billing and deletion."
+              ? t`Full control, including billing and deletion.`
               : ws.role === "admin"
-              ? "Can manage members and settings."
-              : "Can create and edit notes."
+              ? t`Can manage members and settings.`
+              : t`Can create and edit notes.`
           }
           control={<RolePill role={ws.role} />}
         />
         {manageTwoFactor && (
           <Row
-            label="Require two-factor authentication"
+            label={t`Require two-factor authentication`}
             description={requireDescription(ws.require_2fa ?? false, twoFactor.enabled, members, hasTwoFactor)}
             control={
               <Toggle
-                label="Require two-factor authentication"
+                label={t`Require two-factor authentication`}
                 checked={ws.require_2fa ?? false}
                 disabled={busy || (!twoFactor.enabled && !ws.require_2fa)}
                 onChange={setRequireTwoFactor}
@@ -620,7 +655,7 @@ export function OrganizationTab() {
       </Section>
 
       {status.billing_enabled && ws && (
-        <Section title="Billing">
+        <Section title={t`Billing`}>
           <BillingPanel
             ws={ws}
             seatPriceCents={status.seat_price_cents}
@@ -630,12 +665,16 @@ export function OrganizationTab() {
         </Section>
       )}
 
-      <Section title="Workspace chat">
+      <Section title={t`Workspace chat`}>
         <ChatKeyPanel ws={ws} />
       </Section>
 
-      <Section title={`Members${members.length ? ` · ${members.length}` : ""}`}>
-        {loading && <div className="text-sm text-[var(--color-text-muted)] py-3.5">Loading…</div>}
+      <Section title={memberCount ? t`Members · ${memberCount}` : t`Members`}>
+        {loading && (
+          <div className="text-sm text-[var(--color-text-muted)] py-3.5">
+            <Trans>Loading…</Trans>
+          </div>
+        )}
         {error && <div className="text-xs text-[var(--color-danger)] py-3.5">{error}</div>}
 
         <div className="flex flex-col gap-1 py-3.5">
@@ -662,13 +701,13 @@ export function OrganizationTab() {
                     value={m.role}
                     onChange={(v) => changeRole(m.id, v as CloudRole)}
                     options={[
-                      { value: "viewer", label: "Viewer" },
-                      { value: "member", label: "Member" },
+                      { value: "viewer", label: roleLabel("viewer") },
+                      { value: "member", label: roleLabel("member") },
                       // Only the owner can grant admin (the server reverts an
                       // admin's change to the admins set). Keep the option visible
                       // when the member already is an admin so it displays.
                       ...(ws?.role === "owner" || m.role === "admin"
-                        ? [{ value: "admin", label: "Admin" }]
+                        ? [{ value: "admin", label: roleLabel("admin") }]
                         : []),
                     ]}
                   />
@@ -680,8 +719,8 @@ export function OrganizationTab() {
                 <button
                   onClick={() => remove(m.id)}
                   disabled={busy}
-                  aria-label="Remove member"
-                  title="Remove from workspace"
+                  aria-label={t`Remove member`}
+                  title={t`Remove from workspace`}
                   className="shrink-0 p-1.5 rounded text-[var(--color-text-muted)] hover:text-[var(--color-danger)] hover:bg-[var(--color-pill-hover)] transition-colors"
                 >
                   <Trash2 size={14} strokeWidth={1.5} />
@@ -692,9 +731,11 @@ export function OrganizationTab() {
         </div>
 
         {pending.length > 0 && (
-          <Row label="Invited">
+          <Row label={t`Invited`}>
             <div className="flex flex-col gap-1">
-              {pending.map((p) => (
+              {pending.map((p) => {
+                const inviter = p.invited_by_name;
+                return (
                 <div
                   key={p.id}
                   className="flex items-center gap-3 px-3 py-2 rounded-md border border-[var(--color-line)]"
@@ -703,21 +744,22 @@ export function OrganizationTab() {
                     <div className="text-sm truncate">{p.email}</div>
                     {p.invited_by_name && (
                       <div className="text-xs text-[var(--color-text-muted)] truncate">
-                        Invited by {p.invited_by_name}
+                        <Trans>Invited by {inviter}</Trans>
                       </div>
                     )}
                   </div>
                   <Btn onClick={() => withdraw(p.id)} disabled={busy}>
-                    Withdraw
+                    <Trans>Withdraw</Trans>
                   </Btn>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </Row>
         )}
 
         {canManage && (
-          <Row label="Add member by email">
+          <Row label={t`Add member by email`}>
             <div className="flex gap-2">
               <input
                 className={inputCls}
@@ -729,21 +771,21 @@ export function OrganizationTab() {
               />
               <Btn onClick={addMember} disabled={busy || !addEmail.trim()}>
                 <span className="inline-flex items-center gap-1.5">
-                  <UserPlus size={14} strokeWidth={1.5} /> Invite
+                  <UserPlus size={14} strokeWidth={1.5} /> <Trans>Invite</Trans>
                 </span>
               </Btn>
             </div>
             {notice && <p className="text-xs text-[var(--color-success)] mt-2">{notice}</p>}
             <p className="text-xs text-[var(--color-text-muted)] mt-2">
-              Everyone gets an email. New people join when they sign up with this address.
+              <Trans>Everyone gets an email. New people join when they sign up with this address.</Trans>
             </p>
           </Row>
         )}
       </Section>
 
       {ws.role === "owner" && members.some((m) => m.id !== status.user?.id) && (
-        <Section title="Ownership">
-          <Row label="Transfer ownership">
+        <Section title={t`Ownership`}>
+          <Row label={t`Transfer ownership`}>
             <div className="flex flex-col gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <Select
@@ -753,7 +795,7 @@ export function OrganizationTab() {
                     setConfirmTransfer(false);
                   }}
                   options={[
-                    { value: "", label: "Choose a member…" },
+                    { value: "", label: t`Choose a member…` },
                     ...members
                       .filter((m) => m.id !== status.user?.id)
                       .map((m) => ({ value: m.id, label: m.name || m.email })),
@@ -761,7 +803,7 @@ export function OrganizationTab() {
                 />
                 {!confirmTransfer ? (
                   <Btn onClick={() => setConfirmTransfer(true)} disabled={busy || !transferTo}>
-                    Transfer
+                    <Trans>Transfer</Trans>
                   </Btn>
                 ) : (
                   <>
@@ -771,16 +813,16 @@ export function OrganizationTab() {
                       className="px-3 py-2 rounded-md text-sm border border-[var(--color-danger)] disabled:opacity-50 transition-opacity hover:opacity-90"
                       style={{ background: "var(--color-danger)", color: "#fff" }}
                     >
-                      Confirm transfer
+                      <Trans>Confirm transfer</Trans>
                     </button>
                     <Btn onClick={() => setConfirmTransfer(false)} disabled={busy}>
-                      Cancel
+                      <Trans>Cancel</Trans>
                     </Btn>
                   </>
                 )}
               </div>
               <p className="text-xs text-[var(--color-text-muted)]">
-                You stay on as an admin.
+                <Trans>You stay on as an admin.</Trans>
               </p>
             </div>
           </Row>
@@ -788,8 +830,8 @@ export function OrganizationTab() {
       )}
 
       {ws.role === "owner" && (
-        <Section title="Danger zone">
-          <Row label="Delete workspace">
+        <Section title={t`Danger zone`}>
+          <Row label={t`Delete workspace`}>
             <div className="flex flex-col gap-2">
               {!confirmDelete ? (
                 <button
@@ -798,13 +840,13 @@ export function OrganizationTab() {
                   className="self-start px-3 py-2 rounded-md text-sm border border-[var(--color-danger)] text-[var(--color-danger)] hover:bg-[var(--color-pill-hover)] disabled:opacity-50 transition-colors"
                 >
                   <span className="inline-flex items-center gap-1.5">
-                    <Trash2 size={14} strokeWidth={1.5} /> Delete workspace
+                    <Trash2 size={14} strokeWidth={1.5} /> <Trans>Delete workspace</Trans>
                   </span>
                 </button>
               ) : (
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs text-[var(--color-text-muted)]">
-                    Delete “{ws.name}” for everyone?
+                    <Trans>Delete “{wsName}” for everyone?</Trans>
                   </span>
                   <button
                     onClick={deleteWorkspace}
@@ -812,16 +854,18 @@ export function OrganizationTab() {
                     className="px-3 py-2 rounded-md text-sm border border-[var(--color-danger)] disabled:opacity-50 transition-opacity hover:opacity-90"
                     style={{ background: "var(--color-danger)", color: "#fff" }}
                   >
-                    Delete permanently
+                    <Trans>Delete permanently</Trans>
                   </button>
                   <Btn onClick={() => setConfirmDelete(false)} disabled={busy}>
-                    Cancel
+                    <Trans>Cancel</Trans>
                   </Btn>
                 </div>
               )}
               <p className="text-xs text-[var(--color-text-muted)]">
-                Removes the workspace and its notes, folders and prompts from the server for all
-                members. Your local copies stay on this device.
+                <Trans>
+                  Removes the workspace and its notes, folders and prompts from the server for all
+                  members. Your local copies stay on this device.
+                </Trans>
               </p>
             </div>
           </Row>
@@ -829,8 +873,8 @@ export function OrganizationTab() {
       )}
 
       {ws.role !== "owner" && (
-        <Section title="Danger zone">
-          <Row label="Leave workspace">
+        <Section title={t`Danger zone`}>
+          <Row label={t`Leave workspace`}>
             <div className="flex flex-col gap-2">
               {!confirmLeave ? (
                 <button
@@ -839,27 +883,29 @@ export function OrganizationTab() {
                   className="self-start px-3 py-2 rounded-md text-sm border border-[var(--color-danger)] text-[var(--color-danger)] hover:bg-[var(--color-pill-hover)] disabled:opacity-50 transition-colors"
                 >
                   <span className="inline-flex items-center gap-1.5">
-                    <LogOut size={14} strokeWidth={1.5} /> Leave workspace
+                    <LogOut size={14} strokeWidth={1.5} /> <Trans>Leave workspace</Trans>
                   </span>
                 </button>
               ) : (
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs text-[var(--color-text-muted)]">Leave “{ws.name}”?</span>
+                  <span className="text-xs text-[var(--color-text-muted)]">
+                    <Trans>Leave “{wsName}”?</Trans>
+                  </span>
                   <button
                     onClick={leaveWorkspace}
                     disabled={busy}
                     className="px-3 py-2 rounded-md text-sm border border-[var(--color-danger)] disabled:opacity-50 transition-opacity hover:opacity-90"
                     style={{ background: "var(--color-danger)", color: "#fff" }}
                   >
-                    Leave
+                    <Trans>Leave</Trans>
                   </button>
                   <Btn onClick={() => setConfirmLeave(false)} disabled={busy}>
-                    Cancel
+                    <Trans>Cancel</Trans>
                   </Btn>
                 </div>
               )}
               <p className="text-xs text-[var(--color-text-muted)]">
-                You lose access to its shared notes. Your local copies stay.
+                <Trans>You lose access to its shared notes. Your local copies stay.</Trans>
               </p>
             </div>
           </Row>

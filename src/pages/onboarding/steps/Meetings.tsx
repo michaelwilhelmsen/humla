@@ -7,6 +7,7 @@ import { markMeetingNoticeSeen } from "../../../lib/meetingDetection";
 import { writeSetting } from "../../../lib/settingsBus";
 import { useNotificationPermission } from "../../../lib/useNotificationPermission";
 import { Toggle } from "../../settings/components/Toggle";
+import { Trans, useLingui } from "@lingui/react/macro";
 import type { StepContext } from "../types";
 import { StepShell } from "../StepShell";
 
@@ -14,6 +15,7 @@ const ROW =
   "rounded-[var(--radius)] border border-[var(--color-line)] bg-[var(--color-surface)] px-4 py-3.5";
 
 export function MeetingsStep({ ctx }: { ctx: StepContext }) {
+  const { t } = useLingui();
   const [detect, setDetect] = useState<boolean | null>(null);
   const notifications = useNotificationPermission();
 
@@ -37,14 +39,14 @@ export function MeetingsStep({ ctx }: { ctx: StepContext }) {
   return (
     <StepShell
       icon={<Video size={26} strokeWidth={1.6} />}
-      title="Humla can notice your meetings"
-      subtitle="Let Humla offer to take notes when you start a meeting. It never starts recording on its own."
+      title={t`Humla can notice your meetings`}
+      subtitle={t`Let Humla offer to take notes when you start a meeting. It never starts recording on its own.`}
     >
       <div className="w-full max-w-md flex flex-col gap-3 text-left">
         <div className={`${ROW} flex items-center justify-between gap-4`}>
-          <span className="text-sm font-semibold text-[var(--color-text)]">Detect meetings</span>
+          <span className="text-sm font-semibold text-[var(--color-text)]"><Trans>Detect meetings</Trans></span>
           <Toggle
-            label="Detect meetings"
+            label={t`Detect meetings`}
             checked={detect ?? true}
             disabled={detect === null}
             onChange={change}
@@ -56,12 +58,12 @@ export function MeetingsStep({ ctx }: { ctx: StepContext }) {
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <Bell size={16} strokeWidth={1.8} className="shrink-0 text-[var(--color-text-muted)]" />
-                <span className="text-sm font-semibold text-[var(--color-text)]">Notifications</span>
+                <span className="text-sm font-semibold text-[var(--color-text)]"><Trans>Notifications</Trans></span>
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-text-muted)]">
                 {notifications.off
-                  ? "Notifications are off for Humla, so you won't see the offer."
-                  : "Without notifications, you won't see the offer."}
+                  ? t`Notifications are off for Humla, so you won't see the offer.`
+                  : t`Without notifications, you won't see the offer.`}
               </p>
             </div>
             <div className="shrink-0">
@@ -72,11 +74,11 @@ export function MeetingsStep({ ctx }: { ctx: StepContext }) {
                   disabled={notifications.asking}
                   onClick={() => void notifications.ask()}
                 >
-                  {notifications.asking ? "Waiting for macOS…" : "Allow notifications"}
+                  {notifications.asking ? t`Waiting for macOS…` : t`Allow notifications`}
                 </button>
               ) : (
                 <button type="button" className="nd-btn" onClick={notifications.openSettings}>
-                  Open System Settings
+                  <Trans>Open System Settings</Trans>
                 </button>
               )}
             </div>
@@ -86,7 +88,7 @@ export function MeetingsStep({ ctx }: { ctx: StepContext }) {
 
       <div className="mt-8">
         <button type="button" className="nd-btn nd-btn-primary" onClick={ctx.goNext}>
-          Continue
+          <Trans>Continue</Trans>
           <ArrowRight size={15} strokeWidth={2} />
         </button>
       </div>

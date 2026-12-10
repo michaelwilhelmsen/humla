@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { ipc } from "../../../lib/ipc";
 import {
   DEFAULT_RECORD_HOTKEY,
@@ -16,6 +17,7 @@ import {
 // showed a shortcut nothing had registered would be the worst outcome here —
 // the user would press it and nothing would happen.
 export function HotkeyField() {
+  const { t } = useLingui();
   // `null` while loading, so the row doesn't flash "None" on the way in.
   const [accel, setAccel] = useState<string | null>(null);
   const [capturing, setCapturing] = useState(false);
@@ -72,13 +74,11 @@ export function HotkeyField() {
       }
       // A modifier on its own is the user mid-press — stay armed and quiet.
       if (isModifierOnly(e.code)) return;
-      setHint(
-        "A global shortcut needs ⌘, ⌃ or ⌥ — otherwise it would swallow that key in every app.",
-      );
+      setHint(t`A global shortcut needs ⌘, ⌃ or ⌥ — otherwise it would swallow that key in every app.`);
     }
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [capturing, accel]);
+  }, [capturing, accel, t]);
 
   async function apply(next: string) {
     const previous = accel;
@@ -93,6 +93,8 @@ export function HotkeyField() {
   }
 
   if (accel === null) return null;
+  const defaultShortcut = formatAccel(DEFAULT_RECORD_HOTKEY);
+
 
   return (
     <div className="flex flex-col items-end gap-1">
@@ -110,14 +112,16 @@ export function HotkeyField() {
           }}
         >
           {capturing ? (
-            <span className="text-[var(--color-text-muted)]">Press a shortcut…</span>
+            <span className="text-[var(--color-text-muted)]">
+              <Trans>Press a shortcut…</Trans>
+            </span>
           ) : (
             formatAccel(accel)
           )}
         </button>
         {accel ? (
           <button type="button" className="nd-btn" onClick={() => void apply("")}>
-            Turn off
+            <Trans>Turn off</Trans>
           </button>
         ) : (
           <button
@@ -125,7 +129,7 @@ export function HotkeyField() {
             className="nd-btn"
             onClick={() => void apply(DEFAULT_RECORD_HOTKEY)}
           >
-            Use {formatAccel(DEFAULT_RECORD_HOTKEY)}
+            <Trans>Use {defaultShortcut}</Trans>
           </button>
         )}
       </div>

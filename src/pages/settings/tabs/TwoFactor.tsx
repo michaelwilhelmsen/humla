@@ -1,4 +1,7 @@
 import { useCallback, useState } from "react";
+import { msg, plural } from "@lingui/core/macro";
+import type { MessageDescriptor } from "@lingui/core";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { save } from "@tauri-apps/plugin-dialog";
 import {
   cloudApi,
@@ -19,27 +22,23 @@ const inputCls =
 
 type FlowKind = "enable" | "replace" | "codes" | "disable";
 
-const FLOW_TITLE: Record<FlowKind, string> = {
-  enable: "Turn on two-factor authentication",
-  replace: "Replace your authenticator app",
-  codes: "New recovery codes",
-  disable: "Turn off two-factor authentication",
+const FLOW_TITLE: Record<FlowKind, MessageDescriptor> = {
+  enable: msg`Turn on two-factor authentication`,
+  replace: msg`Replace your authenticator app`,
+  codes: msg`New recovery codes`,
+  disable: msg`Turn off two-factor authentication`,
 };
 
-const CONFIRM_LABEL: Record<Exclude<FlowKind, "enable">, string> = {
-  replace: "Continue",
-  codes: "Make new codes",
-  disable: "Turn off",
+const CONFIRM_LABEL: Record<Exclude<FlowKind, "enable">, MessageDescriptor> = {
+  replace: msg`Continue`,
+  codes: msg`Make new codes`,
+  disable: msg`Turn off`,
 };
-
-/** "require" agrees with however many workspaces are named. */
-function requires(names: string[]): string {
-  return `${joinNames(names)} ${names.length === 1 ? "requires" : "require"}`;
-}
 
 // Settings → Account → Two-factor authentication. Shown only on a
 // server that offers it.
 export function TwoFactorSection() {
+  const { t } = useLingui();
   const status = useCloudStore((s) => s.status);
   const [flow, setFlow] = useState<FlowKind | null>(null);
   const closeFlow = useCallback(() => setFlow(null), []);
@@ -49,39 +48,56 @@ export function TwoFactorSection() {
   const locked = (status.locked_workspaces ?? []).map((w) => w.name);
   const requiredBy = tf.required_by.map((w) => w.name);
   const left = tf.recovery_codes_left;
+  const requiredNames = joinNames(requiredBy);
+  const lockedNames = joinNames(locked);
 
   return (
-    <Section title="Two-factor authentication">
+    <Section title={t`Two-factor authentication`}>
       {tf.enabled ? (
         <>
           <Row
-            label="Authenticator app"
-            control={<ValuePill color="var(--color-success)">On</ValuePill>}
+            label={t`Authenticator app`}
+            control={
+              <ValuePill color="var(--color-success)">
+                <Trans comment="Status: two-factor authentication is turned on">On</Trans>
+              </ValuePill>
+            }
           />
           <Row
-            label="Recovery codes"
+            label={t`Recovery codes`}
             description={
               left === 0
-                ? "No recovery codes left. Make new ones in case you lose your phone."
-                : `${left} left. Each works once.`
+                ? t`No recovery codes left. Make new ones in case you lose your phone.`
+                : t`${plural(left, { one: "# left. Each works once.", other: "# left. Each works once." })}`
             }
-            control={<Btn onClick={() => setFlow("codes")}>New codes…</Btn>}
+            control={
+              <Btn onClick={() => setFlow("codes")}>
+                <Trans>New codes…</Trans>
+              </Btn>
+            }
           />
           <Row
-            label="Replace authenticator"
-            description="The old app stops working."
-            control={<Btn onClick={() => setFlow("replace")}>Replace…</Btn>}
+            label={t`Replace authenticator`}
+            description={t`The old app stops working.`}
+            control={
+              <Btn onClick={() => setFlow("replace")}>
+                <Trans>Replace…</Trans>
+              </Btn>
+            }
           />
           <Row
-            label="Turn off"
+            label={t`Turn off`}
             description={
               requiredBy.length > 0
-                ? `${requires(requiredBy)} it, so it stays on while you're a member.`
-                : "Sign in with your password alone."
+                ? t`${plural(requiredBy.length, {
+                    one: `${requiredNames} requires it, so it stays on while you're a member.`,
+                    other: `${requiredNames} require it, so it stays on while you're a member.`,
+                  })}`
+                : t`Sign in with your password alone.`
             }
             control={
               <Btn onClick={() => setFlow("disable")} disabled={requiredBy.length > 0}>
-                Turn off…
+                <Trans>Turn off…</Trans>
               </Btn>
             }
           />
@@ -91,14 +107,20 @@ export function TwoFactorSection() {
           {locked.length > 0 && (
             <div className="py-3.5">
               <div className="rounded-md border border-[var(--color-warning)] bg-[var(--color-pill-hover)] px-3 py-2 text-xs">
-                {requires(locked)} two-factor authentication. Turn it on to open{" "}
-                {locked.length === 1 ? "it" : "them"}.
+                {t`${plural(locked.length, {
+                  one: `${lockedNames} requires two-factor authentication. Turn it on to open it.`,
+                  other: `${lockedNames} require two-factor authentication. Turn it on to open them.`,
+                })}`}
               </div>
             </div>
           )}
           <Row
-            label="Authenticator app"
-            control={<Btn onClick={() => setFlow("enable")}>Turn on…</Btn>}
+            label={t`Authenticator app`}
+            control={
+              <Btn onClick={() => setFlow("enable")}>
+                <Trans>Turn on…</Trans>
+              </Btn>
+            }
           />
         </>
       )}
@@ -108,6 +130,7 @@ export function TwoFactorSection() {
 }
 
 function TwoFactorFlow({ kind, onClose }: { kind: FlowKind; onClose: () => void }) {
+  const { t, i18n } = useLingui();
   const refresh = useCloudStore((s) => s.refresh);
   const [stage, setStage] = useState<"confirm" | "scan" | "codes">("confirm");
   const [password, setPassword] = useState("");
@@ -160,19 +183,19 @@ function TwoFactorFlow({ kind, onClose }: { kind: FlowKind; onClose: () => void 
     });
 
   return (
-    <Modal open onClose={close} title={FLOW_TITLE[kind]} size="sm">
+    <Modal open onClose={close} title={i18n._(FLOW_TITLE[kind])} size="sm">
       <div className="flex flex-col gap-4">
         {stage === "confirm" && (
           <>
             <p className="text-sm text-[var(--color-text-muted)]">
               {kind === "enable"
-                ? "Enter your password to start. You'll need an authenticator app on your phone, like 1Password, Google Authenticator, Apple Passwords or Authy."
-                : "Enter your password, and a code from your authenticator app or one of your recovery codes."}
+                ? t`Enter your password to start. You'll need an authenticator app on your phone, like 1Password, Google Authenticator, Apple Passwords or Authy.`
+                : t`Enter your password, and a code from your authenticator app or one of your recovery codes.`}
             </p>
             <input
               className={inputCls}
               type="password"
-              aria-label="Password"
+              aria-label={t`Password`}
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -188,7 +211,7 @@ function TwoFactorFlow({ kind, onClose }: { kind: FlowKind; onClose: () => void 
                     disabled={busy || !password}
                     className="nd-btn nd-btn-primary"
                   >
-                    {busy ? "Checking…" : "Continue"}
+                    {busy ? t`Checking…` : t`Continue`}
                   </button>
                 </div>
               </>
@@ -198,7 +221,7 @@ function TwoFactorFlow({ kind, onClose }: { kind: FlowKind; onClose: () => void 
                 error={error}
                 disabled={!password}
                 autoFocus={false}
-                submitLabel={CONFIRM_LABEL[kind]}
+                submitLabel={i18n._(CONFIRM_LABEL[kind])}
                 onSubmit={(factor) => void confirm(factor)}
               />
             )}
@@ -208,12 +231,12 @@ function TwoFactorFlow({ kind, onClose }: { kind: FlowKind; onClose: () => void 
         {stage === "scan" && setup && (
           <>
             <p className="text-sm text-[var(--color-text-muted)]">
-              Scan this with your authenticator app, then enter the code it shows.
+              <Trans>Scan this with your authenticator app, then enter the code it shows.</Trans>
             </p>
             {setup.qr && <QrImage qr={setup.qr} />}
             <div className="flex flex-col gap-1">
               <span className="text-xs text-[var(--color-text-muted)]">
-                Can't scan it? Enter this key instead:
+                <Trans>Can't scan it? Enter this key instead:</Trans>
               </span>
               <code className="nd-code text-sm select-all break-all">{groupKey(setup.secret)}</code>
             </div>
@@ -221,7 +244,7 @@ function TwoFactorFlow({ kind, onClose }: { kind: FlowKind; onClose: () => void 
               busy={busy}
               error={error}
               allowRecovery={false}
-              submitLabel={kind === "enable" ? "Turn on" : "Use this app"}
+              submitLabel={kind === "enable" ? t`Turn on` : t`Use this app`}
               onSubmit={(factor) => void link(factor)}
             />
           </>
@@ -239,13 +262,14 @@ function groupKey(secret: string): string {
 }
 
 function QrImage({ qr }: { qr: { size: number; path: string } }) {
+  const { t } = useLingui();
   const quiet = 4;
   const side = qr.size + quiet * 2;
   // Scanners need dark modules on a light ground, whatever the theme.
   return (
     <svg
       role="img"
-      aria-label="QR code for your authenticator app"
+      aria-label={t`QR code for your authenticator app`}
       viewBox={`${-quiet} ${-quiet} ${side} ${side}`}
       shapeRendering="crispEdges"
       className="w-44 h-44 self-center rounded-md"
@@ -257,26 +281,27 @@ function QrImage({ qr }: { qr: { size: number; path: string } }) {
 }
 
 function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
+  const { t } = useLingui();
   const [note, setNote] = useState<string | null>(null);
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(codes.join("\n"));
-      setNote("Copied.");
+      setNote(t`Copied.`);
     } catch {
-      setNote("Couldn't copy. Select the codes and copy them yourself.");
+      setNote(t`Couldn't copy. Select the codes and copy them yourself.`);
     }
   }
 
   async function saveToFile() {
     try {
       const path = await save({
-        defaultPath: "Humla recovery codes.txt",
-        filters: [{ name: "Text", extensions: ["txt"] }],
+        defaultPath: t`Humla recovery codes.txt`,
+        filters: [{ name: t({ message: "Text", comment: "File type in the save dialog: plain text" }), extensions: ["txt"] }],
       });
       if (!path) return;
       await cloudApi.saveRecoveryCodes(path, codes);
-      setNote("Saved.");
+      setNote(t`Saved.`);
     } catch (e) {
       setNote(cloudError(e).message);
     }
@@ -285,8 +310,10 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
   return (
     <>
       <p className="text-sm text-[var(--color-text-muted)]">
-        Keep these somewhere safe. Each one signs you in once if you lose your phone, and this is
-        the only time they're shown.
+        <Trans>
+          Keep these somewhere safe. Each one signs you in once if you lose your phone, and this is
+          the only time they're shown.
+        </Trans>
       </p>
       <ul className="grid grid-cols-2 gap-x-6 gap-y-1 font-code text-sm select-all">
         {codes.map((c) => (
@@ -296,10 +323,14 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
       {note && <p className="text-xs text-[var(--color-text-muted)]">{note}</p>}
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={onDone} className="nd-btn nd-btn-primary">
-          Done
+          <Trans>Done</Trans>
         </button>
-        <Btn onClick={copy}>Copy</Btn>
-        <Btn onClick={saveToFile}>Save…</Btn>
+        <Btn onClick={copy}>
+          <Trans>Copy</Trans>
+        </Btn>
+        <Btn onClick={saveToFile}>
+          <Trans>Save…</Trans>
+        </Btn>
       </div>
     </>
   );

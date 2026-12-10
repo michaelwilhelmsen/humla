@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { DiarizeModelManager } from "../components/DiarizeModelManager";
 import { Disclosure } from "../components/Disclosure";
 import { LocalModelManager } from "../components/LocalModelManager";
@@ -13,7 +14,7 @@ import { ProviderKeyCard, type KeyProvider } from "../../../components/provider/
 import { CustomEndpointCard } from "../../../components/provider/CustomEndpoint";
 import { NEMOTRON_MAX_SPEAKERS } from "../../../lib/diarizeEngine";
 import { KEY_ONLY_PROVIDERS } from "../../../lib/providers";
-import { LANGUAGES, languageOptionLabel } from "../../../lib/languages";
+import { languageOptionLabel, useLanguagesByName } from "../../../lib/languages";
 import { enforceLocalOnly, useWorkspaceScope, useLocalOnly } from "../../../lib/orgPolicy";
 import type { SettingsHook } from "../useSettings";
 
@@ -39,6 +40,7 @@ function EngineOption({
   onPick: () => void;
   children: ReactNode;
 }) {
+  const { t } = useLingui();
   return (
     <div className="py-3.5">
       <div className="flex items-start justify-between gap-6">
@@ -54,7 +56,7 @@ function EngineOption({
           checked={checked}
           disabled={disabled}
           onChange={onPick}
-          aria-label={`Use ${label} for new recordings`}
+          aria-label={t`Use ${label} for new recordings`}
           className="mt-1 shrink-0"
         />
       </div>
@@ -125,6 +127,8 @@ export function TranscriptionTab({
   | "downloadDiarize"
   | "deleteDiarize"
 >) {
+  const { t } = useLingui();
+  const languages = useLanguagesByName();
   const { managed, known } = useLocalOnly();
   const workspaceScope = useWorkspaceScope();
   const def = managed
@@ -133,7 +137,7 @@ export function TranscriptionTab({
 
   return (
     <>
-      <Section title="Transcription" scope={workspaceScope}>
+      <Section title={t`Transcription`} scope={workspaceScope}>
         <ProviderConfigForm
           value={def}
           onChange={setDefaultConfig}
@@ -142,7 +146,7 @@ export function TranscriptionTab({
         />
         {def.provider === "local" && !local.models.some((m) => m.downloaded) && (
           <p className="text-xs text-[var(--color-danger)] py-3">
-            No local model downloaded. Download one under Advanced.
+            <Trans>No local model downloaded. Download one under Advanced.</Trans>
           </p>
         )}
         {def.provider === "custom" && (
@@ -155,22 +159,25 @@ export function TranscriptionTab({
           <ProviderKeyCard provider={def.provider as KeyProvider} />
         )}
         <Row
-          label="Language"
-          description="Default for new notes."
+          label={t`Language`}
+          description={t`Default for new notes.`}
           control={
             <Select
               value={s.language}
               onChange={(v) => update("language", v)}
-              options={LANGUAGES.map((l) => ({
+              options={languages.map((l) => ({
+
                 value: l.value,
                 label: languageOptionLabel(l),
               }))}
             />
           }
         />
-        <Disclosure label="Advanced">
+        <Disclosure label={t`Advanced`}>
           <div>
-            <div className="text-sm mb-2">Per-language overrides</div>
+            <div className="text-sm mb-2">
+              <Trans>Per-language overrides</Trans>
+            </div>
             <PerLanguageOverrides
               config={transcribeConfig}
               setLanguageOverride={setLanguageOverride}
@@ -181,7 +188,9 @@ export function TranscriptionTab({
             />
           </div>
           <div>
-            <div className="text-sm">Local models</div>
+            <div className="text-sm">
+              <Trans>Local models</Trans>
+            </div>
             <LocalModelManager
               state={local}
               activeId={def.provider === "local" ? def.model_id : ""}
@@ -209,9 +218,11 @@ export function TranscriptionTab({
           </div>
           {known && !managed && (
             <div>
-              <div className="text-sm">Other API keys</div>
+              <div className="text-sm">
+                <Trans>Other API keys</Trans>
+              </div>
               <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
-                For per-language overrides.
+                <Trans>For per-language overrides.</Trans>
               </p>
               {KEY_ONLY_PROVIDERS.filter((p) => p !== def.provider).map((p) => (
                 <ProviderKeyCard key={p} provider={p} />
@@ -220,9 +231,11 @@ export function TranscriptionTab({
           )}
           {def.provider !== "custom" && (
             <div>
-              <div className="text-sm">Custom endpoint</div>
+              <div className="text-sm">
+                <Trans>Custom endpoint</Trans>
+              </div>
               <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
-                For a per-language override.
+                <Trans>For a per-language override.</Trans>
               </p>
               <CustomEndpointCard
                 baseUrl={s.custom_base_url}
@@ -233,17 +246,17 @@ export function TranscriptionTab({
         </Disclosure>
       </Section>
 
-      <Section title="Speaker labels">
+      <Section title={t`Speaker labels`}>
         <EngineOption
-          label="Nemotron 3 (end-to-end)"
-          description={`Limit: ${NEMOTRON_MAX_SPEAKERS} speakers.`}
+          label={t`Nemotron 3 (end-to-end)`}
+          description={t`Limit: ${NEMOTRON_MAX_SPEAKERS} speakers.`}
           checked={s.diarize_model === "nemotron3"}
           disabled={!diarize.nemotron3.status?.downloaded}
           onPick={() => update("diarize_model", "nemotron3")}
         >
           <DiarizeModelManager
             state={diarize.nemotron3}
-            cost="193 MB. Setup takes about 2 minutes, once."
+            cost={t`193 MB. Setup takes about 2 minutes, once.`}
             onDownload={() => downloadDiarize("nemotron3")}
             onDelete={() => deleteDiarize("nemotron3")}
           />
@@ -251,50 +264,52 @@ export function TranscriptionTab({
             diarize.nemotron3.status?.downloaded === false &&
             diarize.community1.status?.downloaded && (
               <p className="text-xs text-[var(--color-text-muted)] mt-2">
-                Until it’s ready, recordings are labelled with Community-1.
+                <Trans>Until it’s ready, recordings are labelled with Community-1.</Trans>
               </p>
             )}
         </EngineOption>
         <EngineOption
-          label="Community-1 (clustering)"
-          description={`Uses the note’s speaker count. On Auto it can merge a meeting one person dominates into one speaker. Keep it downloaded: it labels notes set above ${NEMOTRON_MAX_SPEAKERS} speakers.`}
+          label={t`Community-1 (clustering)`}
+          description={t`Uses the note’s speaker count. On Auto it can merge a meeting one person dominates into one speaker. Keep it downloaded: it labels notes set above ${NEMOTRON_MAX_SPEAKERS} speakers.`}
           checked={s.diarize_model === "community1"}
           disabled={!diarize.community1.status?.downloaded}
           onPick={() => update("diarize_model", "community1")}
         >
           <DiarizeModelManager
             state={diarize.community1}
-            cost="22 MB. Setup takes 20–30 s."
+            cost={t`22 MB. Setup takes 20–30 s.`}
+
             onDownload={() => downloadDiarize("community1")}
             onDelete={() => deleteDiarize("community1")}
           />
         </EngineOption>
-        <Disclosure label="Advanced">
+        <Disclosure label={t`Advanced`}>
           <ThresholdRow
-            label="Community-1 clustering threshold"
-            description="Higher means more speakers. Default 0.5."
+            label={t`Community-1 clustering threshold`}
+            description={t`Higher means more speakers. Default 0.5.`}
             value={s.community1_threshold}
             placeholder="0.5"
             onChange={(v) => update("community1_threshold", v)}
           />
           <ThresholdRow
-            label="Silence RMS threshold"
-            description="Quieter audio is skipped. Too high cuts quiet speech. Default 0.008."
+            label={t`Silence RMS threshold`}
+            description={t`Quieter audio is skipped. Too high cuts quiet speech. Default 0.008.`}
             value={s.silence_rms_threshold}
             placeholder="0.008"
             onChange={(v) => update("silence_rms_threshold", v)}
           />
           <p className="text-xs text-[var(--color-text-muted)]">
-            Applies from the next recording or re-diarize.
+            <Trans>Applies from the next recording or re-diarize.</Trans>
+
           </p>
         </Disclosure>
 
         <Row
-          label="Fix speaker changes"
-          description="Where a change of speaker cuts a sentence, a model from your summary provider moves the words to whoever said them."
+          label={t`Fix speaker changes`}
+          description={t`Where a change of speaker cuts a sentence, a model from your summary provider moves the words to whoever said them.`}
           control={
             <Toggle
-              label="Fix speaker changes"
+              label={t`Fix speaker changes`}
               checked={s.speaker_check !== "false"}
               onChange={(on) => update("speaker_check", on ? "true" : "false")}
             />
@@ -307,13 +322,13 @@ export function TranscriptionTab({
         <RenameYouRow />
       </Section>
 
-      <Section title="Clean transcripts">
+      <Section title={t`Clean transcripts`}>
         <Row
-          label="Clean transcripts"
-          description="After a recording, a model from your summary provider writes a clean read of the transcript: filler words, stutters and false starts gone, broken grammar mended. The Transcript tab shows it as Clean; Verbatim keeps every word as it was said."
+          label={t`Clean transcripts`}
+          description={t`After a recording, a model from your summary provider writes a clean read of the transcript: filler words, stutters and false starts gone, broken grammar mended. The Transcript tab shows it as Clean; Verbatim keeps every word as it was said.`}
           control={
             <Toggle
-              label="Clean transcripts"
+              label={t`Clean transcripts`}
               checked={s.clean_transcripts !== "false"}
               onChange={(on) => update("clean_transcripts", on ? "true" : "false")}
             />

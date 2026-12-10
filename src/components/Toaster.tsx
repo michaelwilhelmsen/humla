@@ -1,17 +1,21 @@
 import { useNavigate } from "react-router-dom";
+import { msg } from "@lingui/core/macro";
+import type { MessageDescriptor } from "@lingui/core";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useRecordingStore, type ErrorKind } from "../lib/store";
 
 // One heading per kind, so a failure says which action failed. An export used
 // to arrive under "Recording issue", the heading for errors with no kind.
-const HEADING: Record<ErrorKind, string> = {
-  recording: "Recording issue",
-  summary: "Summary failed",
-  title: "Couldn’t write a title",
-  export: "Export failed",
-  webhook: "Couldn’t send to webhook",
+const HEADING: Record<ErrorKind, MessageDescriptor> = {
+  recording: msg`Recording issue`,
+  summary: msg`Summary failed`,
+  title: msg`Couldn’t write a title`,
+  export: msg`Export failed`,
+  webhook: msg`Couldn’t send to webhook`,
 };
 
 export function Toaster() {
+  const { t, i18n } = useLingui();
   const errors = useRecordingStore((s) => s.errors);
   const flashes = useRecordingStore((s) => s.flashes);
   const dismissError = useRecordingStore((s) => s.dismissError);
@@ -43,25 +47,24 @@ export function Toaster() {
                   : "font-medium text-red-600 dark:text-red-400 mb-1"
               }
             >
-              {isNotice ? "Speakers merged" : HEADING[e.kind ?? "recording"]}
+              {isNotice ? t`Speakers merged` : i18n._(HEADING[e.kind ?? "recording"])}
             </div>
             <div className="text-[var(--color-text)]">{e.message}</div>
-            {/* Copy-coupled: error messages that mention "permission" or
-                "Settings" (see Note.tsx's record pre-flight and the backend's
-                recording_error strings) get a shortcut into Settings. */}
-            {/permission|settings/i.test(e.message) && (
+            {/* The backend's recording errors are English and name Settings or
+                a permission when that's where the fix is. */}
+            {(e.settings || /permission|settings/i.test(e.message)) && (
               <button
                 onClick={() => { navigate("/settings"); dismissError(e.id); }}
                 className="mt-2 text-xs underline text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
               >
-                Open Settings
+                <Trans>Open Settings</Trans>
               </button>
             )}
           </div>
           <button
             onClick={() => dismissError(e.id)}
             className="text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
-            aria-label="Dismiss"
+            aria-label={t`Dismiss`}
           >×</button>
         </div>
         );
@@ -75,7 +78,7 @@ export function Toaster() {
           <button
             onClick={() => dismissFlash(f.id)}
             className="text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
-            aria-label="Dismiss"
+            aria-label={t`Dismiss`}
           >×</button>
         </div>
       ))}

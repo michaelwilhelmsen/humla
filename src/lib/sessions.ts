@@ -2,7 +2,9 @@
 // metadata for the carousel, and grouping the merged (multi-session) timeline
 // into render groups with session boundaries for dividers.
 
+import { t } from "@lingui/core/macro";
 import type { NoteSession, TimelineEntry } from "./ipc";
+import { intlLocale } from "./locale";
 
 /// Format a millisecond duration as `m:ss` (or `h:mm:ss` past an hour).
 export function formatDuration(ms: number): string {
@@ -24,9 +26,9 @@ export function formatDurationWords(ms: number): string {
   const h = Math.floor(totalSec / 3600);
   const m = Math.floor((totalSec % 3600) / 60);
   const s = totalSec % 60;
-  if (h > 0) return m > 0 ? `${h} h ${m} min` : `${h} h`;
-  if (m > 0) return s > 0 ? `${m} min ${s} s` : `${m} min`;
-  return `${s} s`;
+  if (h > 0) return m > 0 ? t`${h} h ${m} min` : t`${h} h`;
+  if (m > 0) return s > 0 ? t`${m} min ${s} s` : t`${m} min`;
+  return t`${s} s`;
 }
 
 /// What a session is called wherever one is named — the reader's divider and
@@ -37,7 +39,7 @@ export function formatDurationWords(ms: number): string {
 /// it is named rather than numbered: "Recording 0" would promise a take there
 /// is nothing to play.
 export function sessionTitle(index: number): string {
-  return index > 0 ? `Recording ${index}` : "Earlier transcript";
+  return index > 0 ? t`Recording ${index}` : t`Earlier transcript`;
 }
 
 /// One-line caption for a session pill's tooltip / divider: local date-time
@@ -49,7 +51,7 @@ export function formatSessionCaption(session: NoteSession): string {
     const d = new Date(session.startedAt);
     if (!Number.isNaN(d.getTime())) {
       parts.push(
-        d.toLocaleString(undefined, {
+        d.toLocaleString(intlLocale(), {
           month: "short",
           day: "numeric",
           hour: "2-digit",

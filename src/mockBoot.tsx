@@ -13,6 +13,9 @@ import ReactDOM from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { StrictMode, useState } from "react";
 import { mockIPC } from "@tauri-apps/api/mocks";
+import { I18nProvider } from "@lingui/react";
+import { i18n } from "@lingui/core";
+import { activateLocale, isInterfaceLocale, type InterfaceLocale } from "./lib/locale";
 import {
   Check,
   Copy,
@@ -2396,6 +2399,12 @@ const CASES: Record<string, Scenario> = {
     render: () => null, // unused — `route` renders the app
     ipc: devicePolicyIpc({ notice: false }),
   },
+  // A configuration profile sets Norwegian as the interface language's default.
+  "general-managed-language": {
+    route: "/settings?tab=general",
+    render: () => null, // unused — `route` renders the app
+    ipc: { interface_language_get: () => ({ choice: null, locale: "nb", managed: "nb" }) },
+  },
   "org-audio-notice": {
     route: "/",
     render: () => null, // unused — `route` renders the app
@@ -2880,6 +2889,13 @@ if (mode === "light" || mode === "dark") {
   document.documentElement.setAttribute("data-theme", mode);
 }
 
+// ?lang=nb|zh-Hans renders the interface in that language, through the same
+// answer the app hydrates from.
+const lang = params.get("lang");
+const langLocale: InterfaceLocale = isInterfaceLocale(lang) ? lang : "en";
+const langAnswer = { choice: lang, locale: langLocale, managed: null };
+activateLocale(langLocale);
+
 if (scenario.route) {
   // A whole-app scenario needs every command the boot path fires, which is the
   // unit tests' problem too — so it borrows their answers rather than growing a
@@ -2894,6 +2910,7 @@ if (scenario.route) {
   // them — a `settings_get` handler here replaces `mockTauri`'s entirely, and
   // without it every note scenario opens on the wizard.
   mockTauri({
+    interface_language_get: () => langAnswer,
     ...scenario.ipc,
     settings_get: (args) => {
       const key = (args as { key?: string } | undefined)?.key;
@@ -2906,6 +2923,7 @@ if (scenario.route) {
 } else {
   mockIPC(async (cmd, args) => {
     if (cmd in scenario.ipc) return scenario.ipc[cmd](args);
+    if (cmd === "interface_language_get") return langAnswer;
     if (cmd === "settings_set") {
       console.log("[mock] settings_set", args);
       return null;
@@ -2944,6 +2962,7 @@ const onboardingCanvas = (node: React.ReactNode) => (
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <StrictMode>
+    <I18nProvider i18n={i18n}>
     <div className="relative h-screen w-full flex flex-col bg-[var(--color-canvas)]">
       <p hidden={which === "home"} className="pt-4 text-center text-xs text-[var(--color-text-muted)]">
         mock case: <code>{which}</code> — {Object.keys(CASES).join(" · ")}
@@ -2956,5 +2975,6 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
         (scenario.wrap ?? onboardingCanvas)(scenario.render(ctx))
       )}
     </div>
+    </I18nProvider>
   </StrictMode>,
 );

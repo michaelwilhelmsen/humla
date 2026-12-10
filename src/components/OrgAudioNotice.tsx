@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { ipc } from "../lib/ipc";
@@ -8,6 +9,7 @@ import { Modal } from "../pages/settings/components/Modal";
 // is closed from the moment the policy arrives; this deletes what is already
 // stored. It returns at every launch until its button is pressed.
 export function OrgAudioNotice() {
+  const { t } = useLingui();
   const [due, setDue] = useState<AudioSweep | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -32,6 +34,8 @@ export function OrgAudioNotice() {
     };
   }, []);
 
+  const org = due?.org_name;
+
   async function sweep() {
     if (!due) return;
     setBusy(true);
@@ -50,20 +54,23 @@ export function OrgAudioNotice() {
     <Modal
       open={due !== null && !dismissed}
       onClose={() => setDismissed(true)}
-      title="Stored audio"
+      title={t`Stored audio`}
       showHeader={false}
       size="sm"
     >
       {due && (
         <div className="flex flex-col gap-4">
           <p className="text-sm leading-relaxed">
-            {due.org_name} doesn't allow stored audio.{" "}
-            {due.all ? "Audio on this Mac will be deleted." : "Audio of its notes on this Mac will be deleted."}
+            {due.all ? (
+              <Trans>{org} doesn't allow stored audio. Audio on this Mac will be deleted.</Trans>
+            ) : (
+              <Trans>{org} doesn't allow stored audio. Audio of its notes on this Mac will be deleted.</Trans>
+            )}
           </p>
           {error && <p className="text-xs text-[var(--color-danger)]">{error}</p>}
           <div className="flex justify-end">
             <button type="button" className="nd-btn nd-btn-primary" onClick={() => void sweep()} disabled={busy}>
-              {busy ? "Deleting…" : "Delete audio"}
+              {busy ? t`Deleting…` : t`Delete audio`}
             </button>
           </div>
         </div>

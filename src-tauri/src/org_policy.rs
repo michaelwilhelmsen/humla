@@ -563,7 +563,8 @@ pub(crate) fn governed_workspaces(config: Option<&OrgConfig>) -> BTreeMap<String
 pub(crate) const MANAGED_SOURCE: &str = "This Mac's configuration";
 const MANAGED_FLAGS: [&str; 3] = ["local_only", "telemetry_off", "audio_forbidden"];
 #[cfg(target_os = "macos")]
-const MANAGED_KEYS: [&str; 5] = ["local_only", "telemetry_off", "audio_forbidden", "policy_reason", "server_url"];
+const MANAGED_KEYS: [&str; 6] =
+    ["local_only", "telemetry_off", "audio_forbidden", "policy_reason", "server_url", "interface_language"];
 
 /// A forced preference value, as far as the profile's keys care.
 #[derive(Clone, Debug, PartialEq)]
@@ -583,6 +584,8 @@ pub(crate) struct Managed {
     /// `audio_forbidden` is forced to `true` itself, not read as on from a
     /// value of the wrong type: only then may it delete stored audio.
     pub sweeps_audio: bool,
+    /// The interface language for users who haven't picked one; never overrides their choice.
+    pub interface_language: Option<String>,
 }
 
 /// Read the forced values of the profile's keys. A flag forced to anything but
@@ -616,7 +619,11 @@ pub(crate) fn parse_managed(forced: &BTreeMap<String, ManagedValue>) -> Managed 
         }
     };
     let sweeps_audio = forced.get("audio_forbidden") == Some(&ManagedValue::Bool(true));
-    Managed { layer, server_url, sweeps_audio }
+    let interface_language = match forced.get("interface_language") {
+        Some(ManagedValue::Text(s)) if !s.trim().is_empty() => Some(s.trim().to_string()),
+        _ => None,
+    };
+    Managed { layer, server_url, sweeps_audio, interface_language }
 }
 
 fn is_server_url(s: &str) -> bool {
@@ -674,6 +681,7 @@ pub(crate) fn managed() -> Managed {
 pub(crate) struct ManagedChange {
     pub policy: bool,
     pub server_url: bool,
+    pub interface_language: bool,
 }
 
 /// Read the managed configuration again; profiles can arrive while the app runs.
@@ -683,6 +691,7 @@ pub(crate) fn reload_managed() -> ManagedChange {
     ManagedChange {
         policy: old.layer != fresh.layer || old.sweeps_audio != fresh.sweeps_audio,
         server_url: old.server_url != fresh.server_url,
+        interface_language: old.interface_language != fresh.interface_language,
     }
 }
 
@@ -1471,6 +1480,16 @@ mod tests {
     }
 
     #[test]
+    fn an_interface_language_sets_no_policy() {
+        let m = parse_managed(&forced(&[("interface_language", ManagedValue::Text(" nb ".into()))]));
+        assert_eq!(m.interface_language.as_deref(), Some("nb"));
+        assert_eq!(m.layer, None);
+        for bad in [ManagedValue::Bool(true), ManagedValue::Other, ManagedValue::Text("  ".into())] {
+            assert_eq!(parse_managed(&forced(&[("interface_language", bad)])), Managed::default());
+        }
+    }
+
+    #[test]
     fn a_server_url_alone_sets_no_policy() {
         let m = parse_managed(&forced(&[("server_url", ManagedValue::Text("http://localhost:8090".into()))]));
         assert_eq!(m.layer, None);
@@ -2117,11 +2136,22 @@ mod tests {
         assert_eq!(managed(), Managed::default());
         force_for_test(&[("local_only", ManagedValue::Bool(true)), ("server_url", ManagedValue::Text("https://s.example".into()))]);
         assert_eq!(managed().layer, None, "cached until re-read");
-        assert_eq!(reload_managed(), ManagedChange { policy: true, server_url: true });
+        assert_eq!(reload_managed(), ManagedChange { policy: true, server_url: true, interface_language: false });
         assert!(managed().layer.unwrap().policy.local_only);
         assert_eq!(reload_managed(), ManagedChange::default(), "nothing new");
         force_for_test(&[]);
-        assert_eq!(reload_managed(), ManagedChange { policy: true, server_url: true });
+        assert_eq!(reload_managed(), ManagedChange { policy: true, server_url: true, interface_language: false });
         assert_eq!(managed(), Managed::default());
+    }
+
+    #[test]
+    fn a_reload_sees_a_new_interface_language() {
+        force_for_test(&[("interface_language", ManagedValue::Text("nb".into()))]);
+        assert_eq!(
+            reload_managed(),
+            ManagedChange { policy: false, server_url: false, interface_language: true }
+        );
+        force_for_test(&[]);
+        assert!(reload_managed().interface_language);
     }
 }

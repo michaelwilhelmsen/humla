@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { Volume1, Volume2, VolumeX } from "lucide-react";
+import { useLingui } from "@lingui/react/macro";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/Popover";
 import { cn } from "../lib/cn";
 import {
@@ -20,6 +21,7 @@ export function PlaybackVolume({
   audioRef: RefObject<HTMLAudioElement | null>;
   src: string | null;
 }) {
+  const { t } = useLingui();
   const [volume, setVolume] = useState(readPlaybackVolume);
   const dragging = useRef(false);
 
@@ -45,8 +47,8 @@ export function PlaybackVolume({
         <button
           type="button"
           className="nd-btn-icon nd-btn-icon-sm"
-          aria-label={`Volume ${percent}%`}
-          title={`Volume ${percent}%`}
+          aria-label={t`Volume ${percent}%`}
+          title={t`Volume ${percent}%`}
         >
           <Icon size={16} />
         </button>
@@ -66,7 +68,7 @@ export function PlaybackVolume({
               change(dragging.current ? snapToUnity(next) : next);
             }}
             onDoubleClick={() => change(VOLUME_DEFAULT)}
-            aria-label="Volume"
+            aria-label={t`Volume`}
             aria-valuetext={`${percent}%`}
             style={track}
             className={cn("nd-volume flex-1", volume > 1 && "is-boost")}

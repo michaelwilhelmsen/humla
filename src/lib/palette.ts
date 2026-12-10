@@ -1,5 +1,7 @@
 import { useEffect } from "react";
 import { create } from "zustand";
+import { msg } from "@lingui/core/macro";
+import type { MessageDescriptor } from "@lingui/core";
 import { ipc } from "./ipc";
 
 // The theme registry. One row per file in src/styles/themes/ — this is the only
@@ -18,7 +20,7 @@ import { ipc } from "./ipc";
 export type PaletteDef = {
   id: string;
   label: string;
-  description: string;
+  description: MessageDescriptor;
   mode: "light" | "dark";
 };
 
@@ -28,13 +30,13 @@ export const PALETTE_REGISTRY = [
   {
     id: "warm",
     label: "Warm",
-    description: "Humla's own: cream paper, Hanken Grotesk, gold accent.",
+    description: msg`Humla's own: cream paper, Hanken Grotesk, gold accent.`,
     mode: "light",
   },
   {
     id: "graphite",
     label: "Graphite",
-    description: "SF Pro on white, DM Mono commands, compact ink chrome.",
+    description: msg`SF Pro on white, DM Mono commands, compact ink chrome.`,
     mode: "light",
   },
 ] as const satisfies readonly PaletteDef[];

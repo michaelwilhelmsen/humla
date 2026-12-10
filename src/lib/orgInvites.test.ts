@@ -21,7 +21,8 @@ describe("an invite's origin", () => {
   });
 
   it("says when it is an admin invite and leaves out a missing inviter", () => {
-    expect(inviteFrom({ ...INVITE, role: "admin", invited_by_name: "" })).toBe("Bergen kommune · as admin");
+    expect(inviteFrom({ ...INVITE, role: "admin", invited_by_name: "" })).toBe("Bergen kommune · Invited as admin");
+    expect(inviteFrom({ ...INVITE, role: "admin" })).toBe("Bergen kommune · Invited by Kari as admin");
   });
 });
 

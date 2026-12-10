@@ -1,3 +1,6 @@
+import { msg } from "@lingui/core/macro";
+import type { I18n, MessageDescriptor } from "@lingui/core";
+import { useLingui } from "@lingui/react/macro";
 import type { ProviderConfig } from "../../../lib/ipc";
 import {
   DEEPGRAM_MODELS,
@@ -8,6 +11,7 @@ import {
   WHISPER_PRESETS,
   type Provider,
 } from "../types";
+import { optionLabel } from "../../../lib/locale";
 import type { TranscribeProvider } from "../../../lib/providers";
 import { Row } from "./Section";
 import { Select } from "../../../components/ui/Select";
@@ -24,18 +28,18 @@ type LocalModelSummary = {
   downloaded: boolean;
 };
 
-// Model-row description per provider; an empty string shows none.
-const MODEL_DESCRIPTIONS: Record<TranscribeProvider, string> = {
-  openai:
-    "",
-  deepgram:
-    "",
-  groq: "",
-  local:
-    "Downloaded models only.",
-  custom:
-    "Enter exactly as the endpoint names it, e.g. elevenlabs/scribe-v2.",
+// Model-row description per provider; null shows none.
+const MODEL_DESCRIPTIONS: Record<TranscribeProvider, MessageDescriptor | null> = {
+  openai: null,
+  deepgram: null,
+  groq: null,
+  local: msg`Downloaded models only.`,
+  custom: msg`Enter exactly as the endpoint names it, e.g. elevenlabs/scribe-v2.`,
 };
+
+function described(i18n: I18n, d: MessageDescriptor | null): string {
+  return d ? i18n._(d) : "";
+}
 
 // Reusable provider+model picker rendered as self-describing rows. Used by
 // the Default provider section and the per-language override editor. Keeps
@@ -74,7 +78,14 @@ export function ProviderConfigForm({
    *  enforced config; the provider shows disabled. */
   managed?: PolicyRule | null;
 }) {
+  const { t, i18n } = useLingui();
   const provider = value.provider;
+  const providerOptions = (withLocal: boolean) =>
+    (withLocal ? [...PROVIDERS_BASE, LOCAL_PROVIDER] : PROVIDERS_BASE).map((o) => ({
+
+      value: o.value,
+      label: optionLabel(i18n, o.label),
+    }));
   const localAvailable = !hideLocal && localModels.some((m) => m.downloaded);
 
   const localModelOptions = localModels
@@ -88,6 +99,7 @@ export function ProviderConfigForm({
     })
     .map((m) => ({ value: m.id, label: m.label }));
 
+  const localModelId = value.provider === "local" ? value.model_id : "";
   const modelSelect =
     value.provider === "openai" ? (
       <Select
@@ -117,7 +129,7 @@ export function ProviderConfigForm({
             : [
                 {
                   value: value.model_id,
-                  label: `${value.model_id} (not downloaded)`,
+                  label: t`${localModelId} (not downloaded)`,
                 },
               ]
         }
@@ -128,22 +140,22 @@ export function ProviderConfigForm({
     <>
       {managed ? (
         <ManagedRow
-          label="Provider"
+          label={t`Provider`}
           source={managed.source}
           reason={managed.reason}
           control={
             <Select
               value={provider}
               onChange={() => {}}
-              options={[...PROVIDERS_BASE, LOCAL_PROVIDER]}
+              options={providerOptions(true)}
               disabled
             />
           }
         />
       ) : (
         <Row
-          label="Provider"
-          description="Where audio is transcribed — on this Mac or a cloud API."
+          label={t`Provider`}
+          description={t`Where audio is transcribed — on this Mac or a cloud API.`}
           control={
             <Select
               value={provider}
@@ -174,9 +186,7 @@ export function ProviderConfigForm({
                   onChange({ provider: "custom", model: "" });
                 }
               }}
-              options={
-                localAvailable ? [...PROVIDERS_BASE, LOCAL_PROVIDER] : PROVIDERS_BASE
-              }
+              options={providerOptions(localAvailable)}
             />
           }
         />
@@ -186,30 +196,31 @@ export function ProviderConfigForm({
         <CustomModelField
           value={value.model}
           onChange={(model) => onChange({ provider: "custom", model })}
-          description={MODEL_DESCRIPTIONS.custom}
+          description={described(i18n, MODEL_DESCRIPTIONS.custom)}
         />
       ) : (
-        <Row label="Model" description={MODEL_DESCRIPTIONS[provider]} control={modelSelect} />
+        <Row label={t`Model`} description={described(i18n, MODEL_DESCRIPTIONS[provider])} control={modelSelect} />
       )}
 
       {value.provider === "local" && (
         <>
           <Row
-            label="Quality"
+            label={t`Quality`}
             control={
               <Select
                 value={value.preset}
                 onChange={(v) => onChange({ ...value, preset: v })}
-                options={WHISPER_PRESETS}
+                options={WHISPER_PRESETS.map((o) => ({ value: o.value, label: i18n._(o.label) }))}
+
               />
             }
           />
           <Row
-            label="Use Metal (Apple GPU)"
-            description="Optimize speed for Apple Silicon."
+            label={t`Use Metal (Apple GPU)`}
+            description={t`Optimize speed for Apple Silicon.`}
             control={
               <Toggle
-                label="Use Metal (Apple GPU) for Whisper inference"
+                label={t`Use Metal (Apple GPU) for Whisper inference`}
                 checked={value.use_gpu}
                 onChange={(on) => onChange({ ...value, use_gpu: on })}
               />

@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { NOTE_FILTER_LABEL, UNASSIGNED, type NoteFilter, type NoteState } from "./noteList";
@@ -96,12 +97,12 @@ export function backLink(
   const list = listFrom(state);
   if (list) {
     const { pathname } = splitList(list);
-    if (pathname === "/all-notes") return { to: list, label: "All notes" };
+    if (pathname === "/all-notes") return { to: list, label: t`All notes` };
     const from = folders.find((f) => pathname === `/folder/${f.id}`);
     if (from) return { to: list, label: from.name };
   }
   const own = folders.find((f) => f.id === folderId);
-  return own ? { to: `/folder/${own.id}`, label: own.name } : { to: "/all-notes", label: "All notes" };
+  return own ? { to: `/folder/${own.id}`, label: own.name } : { to: "/all-notes", label: t`All notes` };
 }
 
 /** The current list's search and filters, read from and written to its URL. */

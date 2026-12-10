@@ -36,6 +36,7 @@ import { ipc } from "../../../lib/ipc";
 import { useOllamaProbe } from "../../../components/provider/useOllamaProbe";
 import { useProviderKey } from "../../../components/provider/useProviderKey";
 import { CommandSnippet } from "../../../components/CommandSnippet";
+import { Trans, useLingui } from "@lingui/react/macro";
 import type { StepContext } from "../types";
 import { StepShell } from "../StepShell";
 import {
@@ -73,6 +74,7 @@ async function seedChatProvider(chatProvider: "openai" | "ollama", chatModel: st
 }
 
 export function SummaryStep({ ctx }: { ctx: StepContext }) {
+  const { t } = useLingui();
   // null = still resolving whether an OpenAI key exists.
   const [hasOpenAiKey, setHasOpenAiKey] = useState<boolean | null>(null);
   const [selection, setSelection] = useState<Option>(null);
@@ -225,8 +227,7 @@ export function SummaryStep({ ctx }: { ctx: StepContext }) {
   }
 
   function copyPullCommand() {
-    const cmd = `ollama pull ${RECOMMENDED_OLLAMA_MODEL}`;
-    navigator.clipboard?.writeText(cmd).then(
+    navigator.clipboard?.writeText(PULL_COMMAND).then(
       () => {
         setCopied(true);
         window.setTimeout(() => setCopied(false), 2000);
@@ -259,8 +260,8 @@ export function SummaryStep({ ctx }: { ctx: StepContext }) {
     return (
       <StepShell
         icon={<Sparkles size={26} strokeWidth={1.6} />}
-        title="Set up AI summaries"
-        subtitle="Also used for chat."
+        title={t`Set up AI summaries`}
+        subtitle={t`Also used for chat.`}
       />
     );
   }
@@ -268,11 +269,11 @@ export function SummaryStep({ ctx }: { ctx: StepContext }) {
   return (
     <StepShell
       icon={<Sparkles size={26} strokeWidth={1.6} />}
-      title="Set up AI summaries"
+      title={t`Set up AI summaries`}
       subtitle={
         neutral
-          ? "Also used for chat."
-          : "Also used for chat. Optional."
+          ? t`Also used for chat.`
+          : t`Also used for chat. Optional.`
       }
     >
       <div className="w-full max-w-md flex flex-col gap-3 text-left">
@@ -306,7 +307,7 @@ export function SummaryStep({ ctx }: { ctx: StepContext }) {
                   )}
                 </div>
                 <p className="mt-1 text-xs leading-relaxed text-[var(--color-text-muted)]">
-                  Better summaries. Sends the transcript to OpenAI.
+                  <Trans>Better summaries. Sends the transcript to OpenAI.</Trans>
                 </p>
               </div>
             </div>
@@ -318,7 +319,7 @@ export function SummaryStep({ ctx }: { ctx: StepContext }) {
                 openaiConfigured ? (
                   <p className="text-xs text-[var(--color-success)] flex items-center gap-1.5">
                     <Check size={13} strokeWidth={2.5} />
-                    Using your OpenAI key ({DEFAULT_OPENAI_SUMMARY_MODEL})
+                    <Trans>Using your OpenAI key ({DEFAULT_OPENAI_SUMMARY_MODEL})</Trans>
                   </p>
                 ) : (
                   <button
@@ -326,7 +327,7 @@ export function SummaryStep({ ctx }: { ctx: StepContext }) {
                     onClick={useSameOpenAiKey}
                     className="nd-btn nd-btn-primary"
                   >
-                    Use the same OpenAI key
+                    <Trans>Use the same OpenAI key</Trans>
                   </button>
                 )
               ) : (
@@ -336,7 +337,7 @@ export function SummaryStep({ ctx }: { ctx: StepContext }) {
                       type="password"
                       value={key.draft}
                       onChange={(e) => key.setDraft(e.target.value)}
-                      placeholder={key.hasKey ? "•••••••• stored" : "sk-…"}
+                      placeholder={key.hasKey ? t`•••••••• stored` : "sk-…"}
                       className="flex-1 min-w-0 px-3 py-2 rounded-md text-sm bg-[var(--color-input-bg)] border border-[var(--color-line)] focus:border-[var(--color-text-muted)]"
                     />
                     <button
@@ -345,7 +346,7 @@ export function SummaryStep({ ctx }: { ctx: StepContext }) {
                       disabled={!key.draft.trim()}
                       className="nd-btn"
                     >
-                      Save
+                      <Trans>Save</Trans>
                     </button>
                     <button
                       type="button"
@@ -353,13 +354,13 @@ export function SummaryStep({ ctx }: { ctx: StepContext }) {
                       disabled={!key.hasKey || key.testing}
                       className="nd-btn nd-btn-primary"
                     >
-                      {key.testing ? "Testing…" : "Test"}
+                      {key.testing ? t`Testing…` : t({ message: "Test", comment: "Button: tests the API key" })}
                     </button>
                   </div>
                   {key.result?.ok === true && (
                     <p className="text-xs text-[var(--color-success)] flex items-center gap-1.5">
                       <Check size={13} strokeWidth={2.5} />
-                      Connected
+                      <Trans>Connected</Trans>
                     </p>
                   )}
                   {key.result?.ok === false && (
@@ -392,7 +393,7 @@ export function SummaryStep({ ctx }: { ctx: StepContext }) {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-sm font-semibold text-[var(--color-text)]">
-                    Local (Ollama)
+                    <Trans>Local (Ollama)</Trans>
                   </span>
                   {localConfigured && (
                     <Check
@@ -403,7 +404,7 @@ export function SummaryStep({ ctx }: { ctx: StepContext }) {
                   )}
                 </div>
                 <p className="mt-1 text-xs leading-relaxed text-[var(--color-text-muted)]">
-                  Private — keeps the transcript on your Mac. Needs Ollama + ~6 GB RAM.
+                  <Trans>Private — keeps the transcript on your Mac. Needs Ollama + ~6 GB RAM.</Trans>
                 </p>
               </div>
             </div>
@@ -413,7 +414,7 @@ export function SummaryStep({ ctx }: { ctx: StepContext }) {
             <div className="mt-4 flex flex-col gap-3">
               {reachable === null && (
                 <p className="text-xs text-[var(--color-text-muted)]">
-                  Checking for Ollama…
+                  <Trans>Checking for Ollama…</Trans>
                 </p>
               )}
 
@@ -421,21 +422,23 @@ export function SummaryStep({ ctx }: { ctx: StepContext }) {
               {reachable === false && (
                 <div className="flex flex-col gap-3">
                   <p className="text-xs leading-relaxed text-[var(--color-text-muted)]">
-                    Ollama isn't running. Install it, then pull the recommended
-                    model:
+                    <Trans>
+                      Ollama isn't running. Install it, then pull the recommended
+                      model:
+                    </Trans>
                   </p>
                   <button
                     type="button"
                     onClick={() => openExternal("https://ollama.com/download")}
                     className="text-xs inline-flex items-center gap-1.5 self-start underline text-[var(--color-text)] hover:text-[var(--color-accent-text)]"
                   >
-                    Download Ollama
+                    <Trans>Download Ollama</Trans>
                     <ExternalLink size={12} strokeWidth={2} />
                   </button>
                   <PullCommand copied={copied} onCopy={copyPullCommand} />
                   <p className="text-xs text-[var(--color-text-muted)] flex items-center gap-2">
                     <span className="inline-block w-2 h-2 rounded-full bg-[var(--color-warning)] animate-pulse" />
-                    Waiting for Ollama…
+                    <Trans>Waiting for Ollama…</Trans>
                   </p>
                 </div>
               )}
@@ -453,20 +456,20 @@ export function SummaryStep({ ctx }: { ctx: StepContext }) {
                     <>
                       <p className="text-xs leading-relaxed text-[var(--color-text-muted)]">
                         {installed.length === 0
-                          ? "Ollama is running, but no models are installed. Pull the recommended one:"
-                          : "Ollama is running, but none of your installed models can write summaries. Pull the recommended one:"}
+                          ? t`Ollama is running, but no models are installed. Pull the recommended one:`
+                          : t`Ollama is running, but none of your installed models can write summaries. Pull the recommended one:`}
                       </p>
                       <PullCommand copied={copied} onCopy={copyPullCommand} />
                       <p className="text-xs text-[var(--color-text-muted)] flex items-center gap-2">
                         <span className="inline-block w-2 h-2 rounded-full bg-[var(--color-warning)] animate-pulse" />
-                        Waiting for the model…
+                        <Trans>Waiting for the model…</Trans>
                       </p>
                     </>
                   ) : (
                     <>
                       <p className="text-xs text-[var(--color-success)] flex items-center gap-1.5">
                         <Check size={13} strokeWidth={2.5} />
-                        Ollama is running
+                        <Trans>Ollama is running</Trans>
                       </p>
                       {/* Neither recommendation installed: the model below is
                           already committed, so this is an upgrade hint, not a
@@ -476,8 +479,10 @@ export function SummaryStep({ ctx }: { ctx: StepContext }) {
                       {!recommendedInstalled && (
                         <>
                           <p className="text-xs leading-relaxed text-[var(--color-text-muted)]">
-                            The recommended model isn't installed — Humla will
-                            use the one below. For better summaries, pull it:
+                            <Trans>
+                              The recommended model isn't installed — Humla will
+                              use the one below. For better summaries, pull it:
+                            </Trans>
                           </p>
                           <PullCommand copied={copied} onCopy={copyPullCommand} />
                         </>
@@ -489,7 +494,9 @@ export function SummaryStep({ ctx }: { ctx: StepContext }) {
                       />
                       {localConfigured && (
                         <p className="text-xs text-[var(--color-text-muted)]">
-                          Using <code>{effectiveModel}</code>.
+                          <Trans>
+                            Using <code>{effectiveModel}</code>.
+                          </Trans>
                         </p>
                       )}
                     </>
@@ -504,16 +511,16 @@ export function SummaryStep({ ctx }: { ctx: StepContext }) {
                   {isModelInstalled(installed, EMBEDDING_OLLAMA_MODEL) ? (
                     <p className="text-xs text-[var(--color-success)] flex items-center gap-1.5">
                       <Check size={13} strokeWidth={2.5} />
-                      Semantic chat search ready ({EMBEDDING_OLLAMA_MODEL})
+                      <Trans>Semantic chat search ready ({EMBEDDING_OLLAMA_MODEL})</Trans>
                     </p>
                   ) : (
                     <>
                       <p className="text-xs text-[var(--color-text-muted)]">
-                        Optional, for chat search by meaning:
+                        <Trans>Optional, for chat search by meaning:</Trans>
                       </p>
                       <CommandSnippet
                         command={`ollama pull ${EMBEDDING_OLLAMA_MODEL}`}
-                        ariaLabel="Copy embedding-model pull command"
+                        ariaLabel={t`Copy embedding-model pull command`}
                       />
                     </>
                   )}
@@ -532,7 +539,7 @@ export function SummaryStep({ ctx }: { ctx: StepContext }) {
           disabled={!canContinue}
           onClick={ctx.goNext}
         >
-          Continue
+          <Trans>Continue</Trans>
         </button>
 
         <button
@@ -540,14 +547,17 @@ export function SummaryStep({ ctx }: { ctx: StepContext }) {
           onClick={ctx.goNext}
           className="text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
         >
-          Skip for now
+          <Trans>Skip for now</Trans>
         </button>
       </div>
     </StepShell>
   );
 }
 
+const PULL_COMMAND = `ollama pull ${RECOMMENDED_OLLAMA_MODEL}`;
+
 function PullCommand({ copied, onCopy }: { copied: boolean; onCopy: () => void }) {
+  const { t } = useLingui();
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center gap-2">
@@ -558,30 +568,32 @@ function PullCommand({ copied, onCopy }: { copied: boolean; onCopy: () => void }
           // model's CommandSnippet, which already uses it.
           style={{ fontFamily: "var(--font-code)" }}
         >
-          ollama pull {RECOMMENDED_OLLAMA_MODEL}
+          {PULL_COMMAND}
         </code>
         <button
           type="button"
           onClick={onCopy}
           className="nd-btn shrink-0"
-          aria-label="Copy pull command"
+          aria-label={t`Copy pull command`}
         >
           {copied ? (
             <>
               <Check size={13} strokeWidth={2.5} />
-              Copied
+              <Trans>Copied</Trans>
             </>
           ) : (
             <>
               <Copy size={13} strokeWidth={2} />
-              Copy
+              <Trans>Copy</Trans>
             </>
           )}
         </button>
       </div>
       <p className="text-[11px] text-[var(--color-text-muted)]">
-        On a 16 GB Mac, use <code>ollama pull {RECOMMENDED_OLLAMA_MODEL_16GB}</code> instead
-        — {RECOMMENDED_OLLAMA_MODEL} needs ~24 GB+.
+        <Trans>
+          On a 16 GB Mac, use <code>ollama pull {RECOMMENDED_OLLAMA_MODEL_16GB}</code> instead
+          — {RECOMMENDED_OLLAMA_MODEL} needs ~24 GB+.
+        </Trans>
       </p>
     </div>
   );
@@ -599,25 +611,25 @@ function ModelSelect({
   value: string;
   onChange: (v: string) => void;
 }) {
+  const { t } = useLingui();
   return (
     <Select
-      ariaLabel="Model"
+      ariaLabel={t`Model`}
       value={value}
       onChange={onChange}
       options={[
         // Placeholder only when there is genuinely nothing selected. Offering
         // it alongside a committed model made "— pick a model —" a no-op that
         // snapped straight back to the preselect.
-        ...(value === "" ? [{ value: "", label: "— pick a model —" }] : []),
+        ...(value === "" ? [{ value: "", label: t`— pick a model —` }] : []),
         ...models.map((m) => ({
           value: m,
           label:
-            m +
-            (m === RECOMMENDED_OLLAMA_MODEL
-              ? " (recommended)"
+            m === RECOMMENDED_OLLAMA_MODEL
+              ? t`${m} (recommended)`
               : m === RECOMMENDED_OLLAMA_MODEL_16GB
-                ? " (16 GB Macs)"
-                : ""),
+                ? t`${m} (16 GB Macs)`
+                : m,
         })),
       ]}
       className="w-full max-w-none justify-between px-3 py-2 bg-[var(--color-input-bg)] border-[var(--color-line)] hover:bg-[var(--color-input-bg)] focus:border-[var(--color-text-muted)]"

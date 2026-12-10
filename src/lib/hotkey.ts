@@ -7,6 +7,7 @@
 // leaning on by luck: it's why the recorder can hand `e.code` straight to Rust
 // with no translation table between the two sides to keep in sync.
 
+import { t } from "@lingui/core/macro";
 import type { RecordingPhase } from "./ipc";
 
 // ⌃⌘R. See `DEFAULT_RECORD_HOTKEY` in `src-tauri/src/menubar.rs` for why this
@@ -96,8 +97,8 @@ const KEY_GLYPHS: Record<string, string> = {
 
 /** An accelerator as macOS would print it — `"Alt+Shift+KeyH"` → `"⌥⇧H"`. */
 export function formatAccel(accel: string): string {
-  if (!accel.trim()) return "None";
-  const tokens = accel.split("+").map((t) => t.trim()).filter(Boolean);
+  if (!accel.trim()) return t({ message: "None", comment: "No keyboard shortcut set" });
+  const tokens = accel.split("+").map((token) => token.trim()).filter(Boolean);
   const glyphs: string[] = [];
   let key = "";
   for (const token of tokens) {
@@ -114,6 +115,7 @@ export function formatAccel(accel: string): string {
 
 function keyGlyph(code: string): string {
   if (KEY_GLYPHS[code]) return KEY_GLYPHS[code];
+  if (code === "Space") return t({ message: "Space", comment: "The space bar, in a keyboard shortcut" });
   if (/^Key[A-Z]$/.test(code)) return code.slice(3);
   if (/^Digit[0-9]$/.test(code)) return code.slice(5);
   return code;

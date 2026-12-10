@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { formatTime, useCaptureElapsed } from "../lib/captureClock";
 import { MicOff, Pause, Play, Square } from "lucide-react";
+import { plural, t } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react";
 import { ipc, type RecordingPhase, type RecordingStatus, type Step } from "../lib/ipc";
 import { useRecordingStore, type ReplayRun } from "../lib/store";
-import { STEP_LABELS } from "../lib/recordingSteps";
+import { STEP_LABELS, inProgress } from "../lib/recordingSteps";
 import { cn } from "../lib/cn";
 import { ProgressTrack } from "./ui/ProgressTrack";
 
@@ -31,7 +33,7 @@ const MAX_DEVICE_NAME = 40;
  */
 export function noAudioWarning(device?: string | null): string {
   const name = device?.trim();
-  if (!name) return "No audio detected — check your microphone";
+  if (!name) return t`No audio detected — check your microphone`;
   // Clamp by code point, not by UTF-16 code unit: people put emoji in device
   // names, and `slice` can cut a surrogate pair in half, which renders as a
   // U+FFFD replacement glyph — a broken character inside a warning reads as a
@@ -42,7 +44,7 @@ export function noAudioWarning(device?: string | null): string {
     chars.length > MAX_DEVICE_NAME
       ? `${chars.slice(0, MAX_DEVICE_NAME - 1).join("").trimEnd()}…`
       : name;
-  return `No audio from ${shown} — check your input device in System Settings`;
+  return t`No audio from ${shown} — check your input device in System Settings`;
 }
 
 /**
@@ -92,6 +94,7 @@ export const ROW_STEPS = {
     busyLabel: "",
     stopTimer: "",
     counter: "",
+    counterFallback: "hidden",
   },
   // The same, with the busy pill a running summary adds.
   tight: {
@@ -107,6 +110,9 @@ export const ROW_STEPS = {
     // `busyLabel` because the pill carries the counter in a `title` a sighted
     // user can still reach, which a `role="status"` live region cannot.
     counter: "@max-[490px]:sr-only",
+    // The line without its counter, shown where `counter` hides the whole
+    // line. Same threshold as `counter`.
+    counterFallback: "hidden @max-[490px]:inline",
   },
 } as const;
 
@@ -121,17 +127,30 @@ export const ROW_STEPS = {
  * not started and retreats to 50% at the next step. `(index - 1) / count`
  * leaves the track at zero for the whole first unit, which reads as stuck.
  *
- * Returning both fields together is what keeps that from being re-decided per
- * call site: a caller cannot pair a counter with a fraction.
+ * Returning the lines and the value together is what keeps that from being
+ * re-decided per call site: a caller cannot pair a counter with a fraction.
  *
  * Compact — `1/2`, not "stream 1 of 2" — because what the step IS is the point
  * of the pill. The backend omits `index` / `count` below two units, so the
  * guard is only ever hiding a malformed pair.
  */
-function discreteCounter(index?: number, count?: number): { counter: string; value: null } {
-  if (!index || !count || count < 2) return { counter: "", value: null };
-  return { counter: ` ${Math.min(index, count)}/${count}`, value: null };
+function discreteCounter(name: string, index?: number, count?: number): Progress & { value: null } {
+  const short = inProgress(name);
+  if (!index || !count || count < 2) return { label: short, short, value: null };
+  const position = Math.min(index, count);
+  return {
+    label: t({
+      message: `${name} ${position}/${count}…`,
+      comment: "A running step and which unit of how many it is on, e.g. Identifying speakers 1/2…",
+    }),
+    short,
+    value: null,
+  };
 }
+
+/** A progress pill's whole line, the same line without its counter (equal to
+    it when there is nothing to count), and the track's fraction. */
+type Progress = { label: string; short: string; value: number | null };
 
 /** What drawing a stop's progress reads off a `recording_status`. Its own type
     rather than a wide `Pick`: the flat optional fields are the wire format's
@@ -170,24 +189,16 @@ type StopProgress = {
  * in a few hundred milliseconds, so a bar drawn for it appears and vanishes
  * without ever having measured anything.
  */
-function captureProgress(
-  status: StopProgress,
-): { label: string; counter: string; value: number | null } | null {
+function captureProgress(status: StopProgress): Progress | null {
   if (status.deferred) return null;
   if (status.phase === "stopping") {
     const pending = status.pending ?? 0;
     const done = status.done ?? 0;
-    return {
-      label: "Finishing transcript",
-      counter: "",
-      value: pending > 0 ? Math.min(1, done / pending) : 1,
-    };
+    const label = t`Finishing transcript…`;
+    return { label, short: label, value: pending > 0 ? Math.min(1, done / pending) : 1 };
   }
   if (status.phase === "diarizing") {
-    return {
-      label: status.step ? STEP_LABELS[status.step] : "Identifying speakers",
-      ...discreteCounter(status.index, status.count),
-    };
+    return discreteCounter(STEP_LABELS[status.step ?? "diarizing"], status.index, status.count);
   }
   return null;
 }
@@ -213,22 +224,27 @@ function captureProgress(
  * Transcribe on. A single-take run has no take clause, so its steps show their
  * stream counter instead.
  */
-function replayProgress(run: ReplayRun): { label: string; counter: string; value: number | null } {
+function replayProgress(run: ReplayRun): Progress {
   const takes = run.takes ?? 1;
-  const take = takes > 1 ? ` take ${run.take ?? 1} of ${takes}` : "";
+  const current = run.take ?? 1;
   const step = run.step ?? "transcribing";
+  const name = STEP_LABELS[step];
   if (step !== "transcribing") {
-    const stream = discreteCounter(run.index, run.count);
+    if (takes < 2) return discreteCounter(name, run.index, run.count);
     return {
-      label: STEP_LABELS[step],
-      counter: take ? ` in${take}` : stream.counter,
-      value: stream.value,
+      label: t({
+        message: `${name} in take ${current} of ${takes}…`,
+        comment: "A running step, e.g. Identifying speakers in take 2 of 3…",
+      }),
+      short: inProgress(name),
+      value: null,
     };
   }
   const total = run.totalMs ?? 0;
+  const short = inProgress(name);
   return {
-    label: STEP_LABELS.transcribing,
-    counter: take,
+    label: takes > 1 ? t`Transcribing take ${current} of ${takes}…` : short,
+    short,
     value: total > 0 ? Math.min(1, (run.doneMs ?? 0) / total) : 1,
   };
 }
@@ -254,14 +270,12 @@ export type IndicatorState = {
   /** `progress` draws a labelled track, `live` the elapsed timer, `spinner` a
       phase with no measure of its own. */
   kind: "progress" | "live" | "spinner";
-  /** What the pill says, without the trailing ellipsis every one of these
-      labels carries — the pill owns that, so the counter can sit between the
-      words and it. */
+  /** What the pill says, whole: a replay's take clause or a step's stream
+      counter included. Empty for `live`. */
   label: string;
-  /** Which unit of how many the step is on — a replay's take clause, or a
-      step's stream counter. Split off because the row's narrowest step drops it
-      from view. Empty where there is nothing to count. */
-  counter: string;
+  /** `label` without its counter, for the row's narrowest step; equal to
+      `label` where there is nothing to count. */
+  short: string;
   value: number | null;
   /** `live` only: a paused capture takes the pause glyph over the record dot. */
   paused: boolean;
@@ -294,17 +308,18 @@ export function indicatorState(
         noteId: capture.noteId,
         kind: "live",
         label: "",
-        counter: "",
+        short: "",
         value: null,
         paused: capture.phase === "paused",
       };
     }
     if (capture.phase === "starting" || capture.phase === "importing") {
+      const label = capture.phase === "starting" ? t`Starting…` : t`Transcribing audio…`;
       return {
         noteId: capture.noteId,
         kind: "spinner",
-        label: capture.phase === "starting" ? "Starting" : "Transcribing audio",
-        counter: "",
+        label,
+        short: label,
         value: null,
         paused: false,
       };
@@ -339,6 +354,7 @@ export function CaptureIndicator({
   noteId,
   elapsed = 0,
   counterStep = "",
+  counterFallback = "hidden",
   onOpen,
 }: {
   variant: "bar" | "compact";
@@ -351,15 +367,19 @@ export function CaptureIndicator({
       knowledge, not this pill's. The compact variant has a screen edge to
       itself and passes nothing. */
   counterStep?: string;
+  /** `ROW_STEPS.counterFallback`, paired with `counterStep`. */
+  counterFallback?: string;
   onOpen?: () => void;
 }) {
+  useLingui();
   const global = useRecordingStore((s) => s.status);
   const transcribing = useRecordingStore((s) => s.transcribing);
   const state = indicatorState(global, transcribing, noteId);
   const progress = state?.kind === "progress" ? state : null;
-  // Named from the whole label, not from the visible text: a step hides the
+  // Named from the whole line, not from the visible text: a step hides the
   // counter at the narrowest widths and it must stay in the name.
-  const name = progress ? `${progress.label}${progress.counter}…` : "";
+  const name = progress?.label ?? "";
+  const counted = !!progress && progress.short !== progress.label;
   const live = state?.kind === "live";
   if (variant === "bar") {
     if (!progress) return null;
@@ -368,13 +388,20 @@ export function CaptureIndicator({
         // Only where a step can hide part of it: the counter survives in the
         // tooltip the way the diagnostics pill's numbers do. A tooltip
         // repeating text that is fully visible is noise.
-        title={progress.counter ? name : undefined}
+        title={counted ? name : undefined}
         className="nd-recpill no-drag shrink-0 whitespace-nowrap flex items-center gap-2.5 h-[38px] px-4 rounded-full border border-[var(--color-line-visible)]"
       >
         <span className="shrink-0 whitespace-nowrap text-[13px] font-medium text-[var(--color-text-muted)]">
-          {progress.label}
-          {progress.counter && <span className={counterStep}>{progress.counter}</span>}
-          …
+          {counted ? (
+            <>
+              <span className={counterStep}>{progress.label}</span>
+              <span aria-hidden className={counterFallback}>
+                {progress.short}
+              </span>
+            </>
+          ) : (
+            progress.label
+          )}
         </span>
         {/* Narrow: the row has to clear a body column allowed down to
             `BODY_MIN`, and every pill in it is `shrink-0`. */}
@@ -392,9 +419,9 @@ export function CaptureIndicator({
       // Named explicitly: the visible content is the state (a timer, or a
       // label the progressbar inside already carries as its own name), and
       // what this control DOES is go to the note.
-      aria-label="Open the recording"
+      aria-label={t`Open the recording`}
       className="no-drag nd-recpill fixed bottom-6 right-6 z-[60] flex items-center gap-2.5 h-[32px] pl-3 pr-3.5 rounded-full border border-[var(--color-line-visible)] text-[12.5px] font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
-      title="Open the recording"
+      title={t`Open the recording`}
     >
       {live ? (
         <>
@@ -413,7 +440,7 @@ export function CaptureIndicator({
       ) : (
         <>
           <span className="w-3 h-3 rounded-full border-2 border-current border-t-transparent animate-spin" />
-          <span className="whitespace-nowrap">{state.label}…</span>
+          <span className="whitespace-nowrap">{state.label}</span>
         </>
       )}
     </button>
@@ -427,6 +454,7 @@ export function CaptureIndicator({
 // onboarding safety net — a live mic level meter plus a "no audio detected"
 // warning if the mic stays silent for the first ~10s.
 export function RecordingBar({ noteId }: { noteId: string }) {
+  useLingui();
   const status = useRecordingStore((s) => s.status);
   const isThisNote = status.noteId === noteId;
   const phase = isThisNote ? status.phase : "idle";
@@ -497,8 +525,8 @@ export function RecordingBar({ noteId }: { noteId: string }) {
       setShowNoAudio(active >= NO_AUDIO_WARN_MS);
     };
     check();
-    const t = window.setInterval(check, 500);
-    return () => window.clearInterval(t);
+    const timer = window.setInterval(check, 500);
+    return () => window.clearInterval(timer);
   }, [phase, micHeard, activeSince, activeAccumMs]);
 
   const elapsed = useCaptureElapsed();
@@ -536,10 +564,12 @@ export function RecordingBar({ noteId }: { noteId: string }) {
       : ROW_STEPS.roomy;
   // What the diagnostics pill says once its numbers are hidden by step 1. The
   // pill is the only place they survive from there, so it carries them whole.
-  const readout = diag
-    ? `mic ${(diag.micFrames / 16000).toFixed(0)}s · sys ${(diag.sysFrames / 16000).toFixed(0)}s` +
-      ` · ${diag.chunks} chunk${diag.chunks === 1 ? "" : "s"}`
-    : "";
+  const micSeconds = diag ? (diag.micFrames / 16000).toFixed(0) : "";
+  const sysSeconds = diag ? (diag.sysFrames / 16000).toFixed(0) : "";
+  const chunkCount = diag ? plural(diag.chunks, { one: "# chunk", other: "# chunks" }) : "";
+  const micWord = t({ message: "mic", comment: "Short for microphone, beside its level meter" });
+  const sysWord = t({ message: "sys", comment: "Short for system audio, beside its level meter" });
+  const readout = diag ? t`${micWord} ${micSeconds}s · ${sysWord} ${sysSeconds}s · ${chunkCount}` : "";
   // The control pill's inner dividers + button hovers tint red while live,
   // neutral while paused — keeps the red reserved for the active state.
   const ctrlEdge = recording
@@ -597,17 +627,19 @@ export function RecordingBar({ noteId }: { noteId: string }) {
           <span className="inline-flex items-center gap-[8px]">
             <Meter level={micMeter} active={micActive} />
             <span>
-              mic<span className={steps.detail}> {(diag.micFrames / 16000).toFixed(0)}s</span>
+              {micWord}
+              <span className={steps.detail}> {micSeconds}s</span>
             </span>
           </span>
           <span className="inline-flex items-center gap-[8px]">
             <Meter level={sysMeter} active={sysActive} />
             <span>
-              sys<span className={steps.detail}> {(diag.sysFrames / 16000).toFixed(0)}s</span>
+              {sysWord}
+              <span className={steps.detail}> {sysSeconds}s</span>
             </span>
           </span>
           <span className={cn("text-[var(--color-text-disabled)]", steps.detail)}>
-            · {diag.chunks} chunk{diag.chunks === 1 ? "" : "s"}
+            · {chunkCount}
           </span>
         </div>
       )}
@@ -615,9 +647,9 @@ export function RecordingBar({ noteId }: { noteId: string }) {
       {/* None of these four phases coexists with the controls pill, so their
           labels never have to give — only `isSummarizing`, which can run over a
           live recording, carries a threshold (`steps.busyLabel`). */}
-      {phase === "starting" && <BusyPill label="Starting…" />}
-      {phase === "importing" && <BusyPill label="Transcribing audio…" />}
-      {isSummarizing && <BusyPill label="Summarizing…" labelClass={steps.busyLabel} />}
+      {phase === "starting" && <BusyPill label={t`Starting…`} />}
+      {phase === "importing" && <BusyPill label={t`Transcribing audio…`} />}
+      {isSummarizing && <BusyPill label={t`Summarizing…`} labelClass={steps.busyLabel} />}
 
       {hasTimer && (
         <div
@@ -649,7 +681,7 @@ export function RecordingBar({ noteId }: { noteId: string }) {
                   steps.pausedWord,
                 )}
               >
-                Paused
+                {t`Paused`}
               </span>
             )}
           </div>
@@ -658,8 +690,8 @@ export function RecordingBar({ noteId }: { noteId: string }) {
           <button
             onClick={recording ? pause : resume}
             className={cn("no-drag grid place-items-center w-[46px] border-l text-[var(--color-text)] transition-colors", ctrlEdge)}
-            title={recording ? "Pause (⌘R)" : "Resume (⌘R)"}
-            aria-label={recording ? "Pause" : "Resume"}
+            title={recording ? t`Pause (⌘R)` : t`Resume (⌘R)`}
+            aria-label={recording ? t`Pause` : t`Resume`}
           >
             {recording
               ? <Pause size={16} strokeWidth={1.6} />
@@ -668,8 +700,8 @@ export function RecordingBar({ noteId }: { noteId: string }) {
           <button
             onClick={stop}
             className={cn("no-drag grid place-items-center w-[46px] border-l text-[var(--color-record)] transition-colors", ctrlEdge)}
-            title="Stop"
-            aria-label="Stop"
+            title={t`Stop`}
+            aria-label={t`Stop`}
           >
             <Square size={15} fill="currentColor" strokeWidth={0} />
           </button>
@@ -681,7 +713,12 @@ export function RecordingBar({ noteId }: { noteId: string }) {
       {/* Where the pause and stop buttons were. The transcript's tail is
           landing into the panel beside this, so the row's remaining job is to
           say how much of it is still coming. */}
-      <CaptureIndicator variant="bar" noteId={noteId} counterStep={steps.counter} />
+      <CaptureIndicator
+        variant="bar"
+        noteId={noteId}
+        counterStep={steps.counter}
+        counterFallback={steps.counterFallback}
+      />
       </div>
     </div>
   );

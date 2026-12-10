@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { ipc } from "../lib/ipc";
 import { useNotesStore, useRecordingStore } from "../lib/store";
 import { type SelectIntent } from "./NoteCard";
@@ -79,6 +81,7 @@ export type NoteSelection = ReturnType<typeof useNoteSelection>;
 
 /** The action bar for a selection, with its delete confirmation. */
 export function NoteBulkActions({ selection }: { selection: NoteSelection }) {
+  const { t } = useLingui();
   const { selected, drop, clear } = selection;
   const folders = useNotesStore((s) => s.folders);
   const upsert = useNotesStore((s) => s.upsertLocal);
@@ -88,13 +91,16 @@ export function NoteBulkActions({ selection }: { selection: NoteSelection }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const noteById = (id: string) => useNotesStore.getState().notes.find((n) => n.id === id);
-  const titleFor = (id: string) => noteById(id)?.title.trim() || "Untitled";
+  const titleFor = (id: string) => noteById(id)?.title.trim() || t`Untitled`;
 
   // Each selected note in turn, through the single-note command so each fires
   // its own sync hook (`note_deleted`'s tombstone, `note_upserted`). A note is
   // dropped from the selection once done; the first failure stops and is
   // reported, never skipped.
-  async function eachSelected(verb: string, act: (id: string) => Promise<void>) {
+  async function eachSelected(
+    failure: (title: string, error: string) => string,
+    act: (id: string) => Promise<void>,
+  ) {
     setBusy(true);
     try {
       for (const id of [...selected]) {
@@ -102,7 +108,7 @@ export function NoteBulkActions({ selection }: { selection: NoteSelection }) {
           await act(id);
           drop(id);
         } catch (e) {
-          pushError({ noteId: id, message: `Couldn't ${verb} "${titleFor(id)}": ${String(e)}` });
+          pushError({ noteId: id, message: failure(titleFor(id), String(e)) });
           return;
         }
       }
@@ -113,14 +119,14 @@ export function NoteBulkActions({ selection }: { selection: NoteSelection }) {
   }
 
   const doDelete = () =>
-    eachSelected("delete", async (id) => {
+    eachSelected((title, error) => t`Couldn't delete "${title}": ${error}`, async (id) => {
       await ipc.deleteNote(id);
       removeLocal(id);
     }).finally(() => setConfirmDelete(false));
 
   // `folderId` null is "no folder".
   const doMove = (folderId: string | null) =>
-    eachSelected("move", async (id) => {
+    eachSelected((title, error) => t`Couldn't move "${title}": ${error}`, async (id) => {
       await ipc.moveNote(id, folderId);
       const note = noteById(id);
       if (note) upsert({ ...note, folder_id: folderId });
@@ -146,15 +152,17 @@ export function NoteBulkActions({ selection }: { selection: NoteSelection }) {
         onClose={() => {
           if (!busy) setConfirmDelete(false);
         }}
-        title="Delete notes"
+        title={t`Delete notes`}
       >
         <p className="text-[14px] text-[var(--color-text)]">
-          Move {selected.size} {selected.size === 1 ? "note" : "notes"} to Trash? You can restore
-          {selected.size === 1 ? " it" : " them"} later.
+          {t`${plural(selected.size, {
+            one: "Move # note to Trash? You can restore it later.",
+            other: "Move # notes to Trash? You can restore them later.",
+          })}`}
         </p>
         <div className="flex justify-end gap-2 mt-5">
           <button className="nd-btn" onClick={() => setConfirmDelete(false)} disabled={busy}>
-            Cancel
+            <Trans>Cancel</Trans>
           </button>
           <button
             className="nd-btn"
@@ -162,7 +170,7 @@ export function NoteBulkActions({ selection }: { selection: NoteSelection }) {
             onClick={doDelete}
             disabled={busy}
           >
-            Delete
+            <Trans>Delete</Trans>
           </button>
         </div>
       </Modal>

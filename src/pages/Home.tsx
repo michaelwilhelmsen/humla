@@ -1,6 +1,8 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Plus } from "lucide-react";
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { ipc } from "../lib/ipc";
 import { useNotesStore } from "../lib/store";
 import { NemotronOffer } from "../components/NemotronOffer";
@@ -13,14 +15,13 @@ export function Home() {
   const navigate = useNavigate();
   const notes = useNotesStore((s) => s.notes);
   const upsert = useNotesStore((s) => s.upsertLocal);
+  const { t } = useLingui();
 
   const { total, summarized } = useMemo(() => {
     let summarized = 0;
     for (const n of notes) if (n.summary.trim()) summarized += 1;
     return { total: notes.length, summarized };
   }, [notes]);
-
-  const notesLabel = total === 1 ? "1 note" : `${total} notes`;
 
   async function newNote() {
     const note = await ipc.createNote();
@@ -43,11 +44,11 @@ export function Home() {
             <h1 className="text-4xl font-semibold tracking-tight leading-none">Humla</h1>
           </div>
           <p className="text-sm text-[var(--color-text-muted)] tabular-nums">
-            {notesLabel}, {summarized} summarized
+            {t`${plural(total, { one: "# note", other: "# notes" })}, ${summarized} summarized`}
           </p>
           <button onClick={newNote} className="nd-btn nd-btn-primary no-drag mt-1">
             <Plus size={15} strokeWidth={1.8} />
-            New note
+            <Trans>New note</Trans>
           </button>
         </div>
         <SystemAudioOffer />

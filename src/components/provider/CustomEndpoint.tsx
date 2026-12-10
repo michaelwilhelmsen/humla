@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Pencil } from "lucide-react";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { Btn } from "../../pages/settings/components/Btn";
 import { Row } from "../../pages/settings/components/Section";
 import { Combobox } from "../ui/Combobox";
@@ -43,6 +44,7 @@ export function CustomEndpointCard({
    *  and then the Test reports the listing alone. */
   testModel?: string;
 }) {
+  const { t } = useLingui();
   const key = useProviderKey("custom");
   const [testing, setTesting] = useState(false);
   const [report, setReport] = useState<Report | null>(null);
@@ -66,10 +68,14 @@ export function CustomEndpointCard({
     <div className="py-3.5 flex flex-col gap-3">
       <div className="flex items-center justify-between gap-6">
         <div className="min-w-0">
-          <div className="text-sm">Base URL</div>
+          <div className="text-sm">
+            <Trans>Base URL</Trans>
+          </div>
           <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
-            Used exactly as typed: Humla adds <code>/chat/completions</code>, <code>/models</code>{" "}
-            or <code>/audio/transcriptions</code> to it. Shared by summaries, chat and transcription.
+            <Trans>
+              Used exactly as typed: Humla adds <code>/chat/completions</code>, <code>/models</code>{" "}
+              or <code>/audio/transcriptions</code> to it. Shared by summaries, chat and transcription.
+            </Trans>
           </p>
         </div>
         <input
@@ -77,17 +83,21 @@ export function CustomEndpointCard({
           value={baseUrl}
           onChange={(e) => onBaseUrlChange(e.target.value)}
           placeholder="https://openrouter.ai/api/v1"
-          aria-label="Custom endpoint base URL"
+          aria-label={t`Custom endpoint base URL`}
           spellCheck={false}
           className={`w-64 shrink-0 ${fieldClass}`}
         />
       </div>
 
       <div>
-        <div className="text-sm">API key</div>
+        <div className="text-sm">
+          <Trans>API key</Trans>
+        </div>
         <p className="text-xs text-[var(--color-text-muted)] mt-0.5 mb-2">
-          Optional, and kept in the Keychain. Sent as a bearer token; an endpoint that takes no
-          key gets no Authorization header.
+          <Trans>
+            Optional, and kept in the Keychain. Sent as a bearer token; an endpoint that takes no
+            key gets no Authorization header.
+          </Trans>
         </p>
         <div className="flex gap-2">
           <input
@@ -95,20 +105,20 @@ export function CustomEndpointCard({
             value={key.draft}
             onChange={(e) => key.setDraft(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && key.save()}
-            placeholder={key.hasKey ? "•••••••• stored" : "Optional"}
-            aria-label="Custom endpoint API key"
+            placeholder={key.hasKey ? t`•••••••• stored` : t`Optional`}
+            aria-label={t`Custom endpoint API key`}
             className={`flex-1 min-w-0 ${fieldClass}`}
           />
           <Btn onClick={key.save} disabled={!key.draft.trim()}>
-            Save
+            <Trans>Save</Trans>
           </Btn>
           {key.hasKey && (
-            <Btn onClick={key.remove} aria-label="Remove key">
-              Remove
+            <Btn onClick={key.remove} aria-label={t`Remove key`}>
+              <Trans>Remove</Trans>
             </Btn>
           )}
           <Btn onClick={test} disabled={!baseUrl.trim() || testing}>
-            {testing ? "Testing…" : "Test"}
+            {testing ? t`Testing…` : t`Test`}
           </Btn>
         </div>
         {key.result?.ok === false && (
@@ -119,8 +129,8 @@ export function CustomEndpointCard({
         )}
         {report && "listing" in report && (
           <div className="mt-1">
-            <ProbeLine label="Model list" probe={report.listing} />
-            {testModel !== undefined && <ProbeLine label="Completion" probe={report.completion} />}
+            <ProbeLine label={t`Model list`} probe={report.listing} />
+            {testModel !== undefined && <ProbeLine label={t`Completion`} probe={report.completion} />}
           </div>
         )}
       </div>
@@ -144,6 +154,7 @@ export function CustomModelField({
   onChange: (model: string) => void;
   description: string;
 }) {
+  const { t } = useLingui();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
   const [listed, setListed] = useState<string[]>([]);
@@ -171,7 +182,7 @@ export function CustomModelField({
 
   return (
     <Row
-      label="Model"
+      label={t`Model`}
       description={description}
       control={
         editing ? (
@@ -185,8 +196,8 @@ export function CustomModelField({
               options={options}
               onCommit={commit}
               onCancel={() => setEditing(false)}
-              aria-label="Custom endpoint model"
-              listLabel="Models the endpoint lists"
+              aria-label={t`Custom endpoint model`}
+              listLabel={t`Models the endpoint lists`}
               spellCheck={false}
               className={`w-64 ${fieldClass}`}
             />
@@ -194,7 +205,8 @@ export function CustomModelField({
         ) : (
           <button type="button" onClick={start} className={selectTriggerClass}>
             <span className={`truncate ${value ? "" : "text-[var(--color-text-muted)]"}`}>
-              {value || "Type a model…"}
+              {value || t`Type a model…`}
+
             </span>
             <Pencil size={12} strokeWidth={1.8} className="shrink-0 text-[var(--color-text-muted)]" aria-hidden />
           </button>

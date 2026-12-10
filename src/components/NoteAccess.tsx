@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Building2, Check, Lock, Search, Users, X } from "lucide-react";
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/Popover";
 import { Combobox } from "./ui/Combobox";
 import { useCloudStore, type CloudMember } from "../lib/cloud";
@@ -22,6 +24,7 @@ export function NoteAccessPicker({
   disabled?: boolean;
   onChange: (next: NoteAccess) => void;
 }) {
+  const { t } = useLingui();
   const members = useCloudStore((s) => s.members);
   const me = useCloudStore((s) => s.status.user);
   const workspace = useCloudStore((s) => s.status.current_workspace?.name);
@@ -35,6 +38,12 @@ export function NoteAccessPicker({
   const label = accessLabel(access, ownerId, me?.id, known, workspace);
   const matches = editable && query.trim() ? addableMembers(known, ownerId, access, query) : [];
   const Icon = !access.private ? Building2 : access.shared_with.length ? Users : Lock;
+  const everyone = workspace ? t`Everyone in ${workspace}` : t`Everyone in the workspace`;
+  const memberCount = Object.keys(known).length;
+  const removeLabel = (member: CloudMember | undefined) => {
+    const who = member?.name || member?.email;
+    return who ? t`Remove ${who}` : t`Remove this person`;
+  };
 
   function add(id: string) {
     onChange(withMember(access, id));
@@ -46,21 +55,21 @@ export function NoteAccessPicker({
       <PopoverTrigger
         className="nd-meta is-interactive"
         disabled={disabled}
-        aria-label="Who can read this note"
-        title="Who can read this note"
+        aria-label={t`Who can read this note`}
+        title={t`Who can read this note`}
       >
         <Icon size={14} strokeWidth={1.7} />
         <span>{label}</span>
       </PopoverTrigger>
-      <PopoverContent aria-label="Who can read this note" className="w-[300px] p-3" maxHeight={460}>
+      <PopoverContent aria-label={t`Who can read this note`} className="w-[300px] p-3" maxHeight={460}>
         {editable && (
           <label className="mb-3 flex items-center gap-2 px-2.5 py-1.5 rounded-md border border-[var(--color-line-visible)] text-sm">
             <Search size={14} strokeWidth={1.7} aria-hidden className="shrink-0 text-[var(--color-text-muted)]" />
             <Combobox
-              aria-label="Add people"
-              listLabel="Matching members"
+              aria-label={t`Add people`}
+              listLabel={t`Matching members`}
               className="nd-bare flex-1 min-w-0 bg-transparent outline-none"
-              placeholder={workspace ? `Add people from ${workspace}` : "Add people"}
+              placeholder={workspace ? t`Add people from ${workspace}` : t`Add people`}
               value={query}
               onValueChange={setQuery}
               options={matches.map((m) => ({
@@ -81,9 +90,11 @@ export function NoteAccessPicker({
           </label>
         )}
 
-        <div className="nd-label mb-1">People with access</div>
-        <ul aria-label="People with access">
-          <PersonRow member={known[ownerId]} you={ownerId === me?.id} trailing="Owner" />
+        <div className="nd-label mb-1">
+          <Trans>People with access</Trans>
+        </div>
+        <ul aria-label={t`People with access`}>
+          <PersonRow member={known[ownerId]} you={ownerId === me?.id} trailing={t`Owner`} />
           {access.private ? (
             access.shared_with.map((id) => (
               <PersonRow
@@ -95,7 +106,7 @@ export function NoteAccessPicker({
                     <button
                       type="button"
                       className="nd-btn-icon-sm"
-                      aria-label={`Remove ${known[id]?.name || known[id]?.email || "this person"}`}
+                      aria-label={removeLabel(known[id])}
                       onClick={() => onChange(withoutMember(access, id))}
                     >
                       <X size={14} strokeWidth={1.7} />
@@ -110,40 +121,45 @@ export function NoteAccessPicker({
                 <Users size={13} strokeWidth={1.7} aria-hidden />
               </span>
               <span className="truncate">
-                Everyone in {workspace ?? "the workspace"}
-                <span className="text-[var(--color-text-muted)]"> · {Object.keys(known).length} people</span>
+                {everyone}
+                <span className="text-[var(--color-text-muted)]">
+                  {" · "}
+                  {plural(memberCount, { one: "# person", other: "# people" })}
+                </span>
               </span>
             </li>
           )}
         </ul>
 
         <div className="mt-3 pt-3 border-t border-[var(--color-line)]">
-          <div className="nd-label mb-1">General access</div>
+          <div className="nd-label mb-1">
+            <Trans>General access</Trans>
+          </div>
           {editable ? (
-            <div role="radiogroup" aria-label="General access">
+            <div role="radiogroup" aria-label={t`General access`}>
               <GeneralOption
                 checked={!access.private}
                 icon={<Building2 size={14} strokeWidth={1.7} aria-hidden />}
-                label={`Everyone in ${workspace ?? "the workspace"}`}
-                hint="All members can find and open it"
+                label={everyone}
+                hint={t`All members can find and open it`}
                 onSelect={() => onChange({ private: false, shared_with: [] })}
               />
               <GeneralOption
                 checked={access.private}
                 icon={<Lock size={14} strokeWidth={1.7} aria-hidden />}
-                label="Only people added"
-                hint="Others in the workspace can't see it"
+                label={t`Only people added`}
+                hint={t`Others in the workspace can't see it`}
                 onSelect={() => onChange({ private: true, shared_with: access.shared_with })}
               />
             </div>
           ) : (
             <p className="text-sm">
-              {access.private ? "Only people added" : `Everyone in ${workspace ?? "the workspace"}`}
+              {access.private ? t`Only people added` : everyone}
             </p>
           )}
           {editable && access.private && access.shared_with.length > 0 && (
             <p className="mt-2 text-xs text-[var(--color-text-muted)]">
-              Anyone you remove loses their copy on their next sync.
+              <Trans>Anyone you remove loses their copy on their next sync.</Trans>
             </p>
           )}
         </div>
@@ -174,12 +190,13 @@ function PersonRow({
   you: boolean;
   trailing?: React.ReactNode;
 }) {
+  const { t } = useLingui();
   return (
     <li className="flex items-center gap-2 py-1.5 text-sm">
       <Avatar member={member} />
       <span className="flex-1 min-w-0 truncate">
-        {member ? member.name || member.email : "Former member"}
-        {you && <span className="text-[var(--color-text-muted)]"> (you)</span>}
+        {member ? member.name || member.email : t`Former member`}
+        {you && <span className="text-[var(--color-text-muted)]"> {t`(you)`}</span>}
       </span>
       {typeof trailing === "string" ? (
         <span className="text-xs text-[var(--color-text-muted)]">{trailing}</span>

@@ -3,6 +3,8 @@
 // when the two drift. Which key cards to show, which ids may be sent over
 // IPC and which providers can summarise all derive from here.
 
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { isLoopbackUrl } from "./loopback";
 
 export const PROVIDERS = [
@@ -50,7 +52,13 @@ export const KEY_ONLY_PROVIDERS: readonly KeyOnlyProvider[] = KEY_PROVIDERS.filt
   (p): p is KeyOnlyProvider => p !== "custom",
 );
 
+export const LOCAL_LABEL = msg({ message: "Local", comment: "A provider: a model on this Mac or on a server you run" });
+export const CUSTOM_LABEL = msg({ message: "Custom", comment: "A provider: a custom OpenAI-compatible endpoint" });
+
+/** `label` stays English to match providers.rs; this is the displayed name. */
 export function providerLabel(p: Provider): string {
+  if (p === "local") return i18n._(LOCAL_LABEL);
+  if (p === "custom") return i18n._(CUSTOM_LABEL);
   return PROVIDERS.find((s) => s.id === p)!.label;
 }
 

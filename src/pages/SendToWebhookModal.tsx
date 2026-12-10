@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { ipc, type Note } from "../lib/ipc";
 import { sendNoteToWebhook } from "../lib/webhook";
 import { Modal } from "./settings/components/Modal";
@@ -26,6 +27,7 @@ export function SendToWebhookModal({
   /** Saves the note's queued edits; the backend sends what the database holds. */
   flushEdits: () => Promise<void>;
 }) {
+  const { t } = useLingui();
   const navigate = useNavigate();
   const [destination, setDestination] = useState<Destination | null>(null);
 
@@ -44,10 +46,11 @@ export function SendToWebhookModal({
     };
   }, [open]);
 
-  const title = note.title.trim() || "Untitled";
+  const title = note.title.trim() || t`Untitled`;
+  const host = destination && !("error" in destination) ? destination.host : "…";
 
   return (
-    <Modal open={open} onClose={onClose} title="Send to webhook" size="sm">
+    <Modal open={open} onClose={onClose} title={t`Send to webhook`} size="sm">
       <div className="flex flex-col gap-3">
         {destination && "error" in destination ? (
           <p role="alert" className="text-sm text-[var(--color-danger)]">
@@ -55,15 +58,18 @@ export function SendToWebhookModal({
           </p>
         ) : (
           <p className="text-sm">
-            Send “{title}” to{" "}
-            <span className="font-medium">{destination ? destination.host : "…"}</span>?
+            <Trans>
+              Send “{title}” to <span className="font-medium">{host}</span>?
+            </Trans>
           </p>
         )}
         <p className="text-xs text-[var(--color-text-muted)]">
-          It receives the notes, summary and transcript, with who spoke. Audio is never sent.
+          <Trans>It receives the notes, summary and transcript, with who spoke. Audio is never sent.</Trans>
         </p>
         <div className="flex justify-end gap-2 pt-2">
-          <Btn onClick={onClose}>Cancel</Btn>
+          <Btn onClick={onClose}>
+            <Trans>Cancel</Trans>
+          </Btn>
           {destination && "error" in destination ? (
             <Btn
               onClick={() => {
@@ -71,7 +77,7 @@ export function SendToWebhookModal({
                 navigate("/settings?tab=general");
               }}
             >
-              Open Settings
+              <Trans>Open Settings</Trans>
             </Btn>
           ) : (
             <Btn
@@ -82,7 +88,7 @@ export function SendToWebhookModal({
                 void sendNoteToWebhook(note.id, destination.host, flushEdits);
               }}
             >
-              Send
+              <Trans>Send</Trans>
             </Btn>
           )}
         </div>

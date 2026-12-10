@@ -22,6 +22,7 @@
 //! in order to name it in the "saved to …" notification.
 
 use parking_lot::Mutex;
+use crate::interface_language::{self, tr, Text};
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{TrayIcon, TrayIconBuilder};
@@ -76,6 +77,8 @@ pub struct MenuBar {
     tray: TrayIcon,
     start: MenuItem<tauri::Wry>,
     stop: MenuItem<tauri::Wry>,
+    open: MenuItem<tauri::Wry>,
+    quit: MenuItem<tauri::Wry>,
     /// Note id of the recording to name in a "saved" notification: one started
     /// with no window on screen, or started or stopped by a link. Cleared when
     /// that recording finishes.
@@ -337,10 +340,11 @@ fn icon_for(glyph: TrayGlyph) -> (Image<'static>, bool) {
 
 /// Build the tray and register the stored hotkey. Called from Tauri `setup`.
 pub fn install(app: &AppHandle) -> tauri::Result<()> {
-    let start = MenuItem::with_id(app, ID_START, "Start recording", true, None::<&str>)?;
-    let stop = MenuItem::with_id(app, ID_STOP, "Stop recording", false, None::<&str>)?;
-    let open = MenuItem::with_id(app, ID_OPEN, "Open Humla", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, ID_QUIT, "Quit Humla", true, None::<&str>)?;
+    let locale = interface_language::for_app(app);
+    let start = MenuItem::with_id(app, ID_START, Text::StartRecording.get(locale), true, None::<&str>)?;
+    let stop = MenuItem::with_id(app, ID_STOP, Text::StopRecording.get(locale), false, None::<&str>)?;
+    let open = MenuItem::with_id(app, ID_OPEN, Text::OpenHumla.get(locale), true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, ID_QUIT, Text::QuitHumla.get(locale), true, None::<&str>)?;
     let menu = Menu::with_items(
         app,
         &[
@@ -376,6 +380,8 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         tray,
         start,
         stop,
+        open,
+        quit,
         headless_note: Mutex::new(None),
         showing_glyph: Mutex::new(TrayGlyph::Idle),
         registered: Mutex::new(String::new()),
@@ -390,6 +396,33 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         eprintln!("[menubar] could not register {stored:?}: {e}");
     }
     Ok(())
+}
+
+/// Put the menu's items in the interface language in force now.
+/// Puts the menu bar, the app menu and the window in the interface language now
+/// in force.
+pub fn apply_interface_language(app: &AppHandle) {
+    relabel(app);
+    match crate::build_menu(app) {
+        Ok(menu) => {
+            let _ = app.set_menu(menu);
+        }
+        Err(e) => eprintln!("[interface-language] app menu: {e}"),
+    }
+    let _ = app.emit("interface_language_changed", ());
+}
+
+fn relabel(app: &AppHandle) {
+    let Some(mb) = app.try_state::<MenuBar>() else { return };
+    let locale = interface_language::for_app(app);
+    for (item, text) in [
+        (&mb.start, Text::StartRecording),
+        (&mb.stop, Text::StopRecording),
+        (&mb.open, Text::OpenHumla),
+        (&mb.quit, Text::QuitHumla),
+    ] {
+        let _ = item.set_text(text.get(locale));
+    }
 }
 
 /// The configured accelerator: the stored row, or the default when no row was
@@ -544,10 +577,10 @@ pub fn starts_hidden(args: impl IntoIterator<Item = String>, onboarded: bool) ->
 /// Why the running copy can't be registered as a login item, if it can't. The
 /// login item records this path, and a copy run from the mounted DMG or from
 /// App Translocation's temporary location is gone by the next login.
-pub fn login_item_path_problem(exe: &std::path::Path) -> Option<&'static str> {
+pub fn login_item_path_problem(exe: &std::path::Path) -> Option<Text> {
     let path = exe.to_string_lossy();
     if path.starts_with("/Volumes/") || path.contains("/AppTranslocation/") {
-        Some("Move Humla to your Applications folder and open it from there first.")
+        Some(Text::MoveToApplications)
     } else {
         None
     }
@@ -690,7 +723,7 @@ pub(crate) async fn headless_start(app: &AppHandle, title: &str) -> bool {
             // A silent headless failure is the worst thing this feature can do:
             // revoked mic permission or a missing key/model normally surfaces as
             // an in-app toast, and there is no app on screen to show one.
-            notify(app, "Couldn't start recording", &e);
+            notify(app, tr(app, Text::CouldntStartRecording), &e);
             false
         }
     }
@@ -732,7 +765,7 @@ pub(crate) async fn start_recording(app: &AppHandle, note_id: String, headless: 
 pub(crate) async fn headless_stop(app: &AppHandle) {
     let state = app.state::<AppState>();
     if let Err(e) = crate::commands::recording_stop(app.clone(), state).await {
-        notify(app, "Couldn't stop recording", &e);
+        notify(app, tr(app, Text::CouldntStopRecording), &e);
     }
     // The "saved to …" notification waits for Phase::Idle — the transcript
     // isn't written until the post-stop chain finishes.
@@ -855,7 +888,8 @@ pub fn on_phase(app: &AppHandle, phase: Phase) {
         let claimed = mb.headless_note.lock().take();
         if let Some(note_id) = claimed {
             let title = note_title(app, &note_id);
-            notify(app, "Recording saved", &format!("Saved to \"{title}\""));
+            let locale = interface_language::for_app(app);
+            notify(app, Text::RecordingSaved.get(locale), &interface_language::saved_to(locale, &title));
         }
     }
 }
@@ -868,13 +902,11 @@ fn capture_in_flight(app: &AppHandle) -> bool {
 }
 
 fn note_title(app: &AppHandle, note_id: &str) -> String {
-    let fallback = "Untitled note".to_string();
-    let Some(state) = app.try_state::<AppState>() else { return fallback };
-    let conn = state.db.lock();
-    match db::get_note(&conn, note_id) {
-        Ok(n) if !n.title.trim().is_empty() => n.title,
-        _ => fallback,
-    }
+    let title = app.try_state::<AppState>().and_then(|state| {
+        let conn = state.db.lock();
+        db::get_note(&conn, note_id).ok().map(|n| n.title).filter(|t| !t.trim().is_empty())
+    });
+    title.unwrap_or_else(|| tr(app, Text::UntitledNote).to_string())
 }
 
 pub(crate) fn notify(app: &AppHandle, title: &str, body: &str) {

@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { open as openExternal } from "@tauri-apps/plugin-shell";
 import { Check, Copy } from "lucide-react";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { Btn } from "../../pages/settings/components/Btn";
 import { Row } from "../../pages/settings/components/Section";
 import { Select } from "../ui/Select";
@@ -21,11 +24,11 @@ type Download =
 export function signInFailureMessage(e: CopilotSignInEvent): string {
   switch (e.status) {
     case "denied":
-      return "GitHub sign-in was declined. Sign in again to use Copilot.";
+      return i18n._(msg`GitHub sign-in was declined. Sign in again to use Copilot.`);
     case "expired":
-      return "The code expired before it was entered. Sign in again for a new one.";
+      return i18n._(msg`The code expired before it was entered. Sign in again for a new one.`);
     default:
-      return e.message || "Couldn't sign in to GitHub. Try again.";
+      return e.message || i18n._(msg`Couldn't sign in to GitHub. Try again.`);
   }
 }
 
@@ -42,6 +45,7 @@ export function CopilotCard({
   onModelChange: (v: string) => void;
   modelDescription: string;
 }) {
+  const { t } = useLingui();
   const { status, error, refresh, setLogin, ready } = copilot;
   const [download, setDownload] = useState<Download>({ kind: "idle" });
   const [code, setCode] = useState<CopilotDeviceCode | null>(null);
@@ -63,7 +67,7 @@ export function CopilotCard({
         setDownload({ kind: "idle" });
         refresh();
       } else {
-        setDownload({ kind: "failed", message: e.message || "The download failed." });
+        setDownload({ kind: "failed", message: e.message || t`The download failed.` });
       }
     }).then(claim);
     onCopilotSignIn((e) => {
@@ -79,7 +83,7 @@ export function CopilotCard({
       cancelled = true;
       unsubs.forEach((u) => u());
     };
-  }, [refresh, setLogin]);
+  }, [refresh, setLogin, t]);
 
   async function startDownload() {
     setDownload({ kind: "running", fraction: null });
@@ -132,7 +136,7 @@ export function CopilotCard({
   if (!status) {
     return (
       <p className="text-xs text-[var(--color-text-muted)] py-3.5">
-        {error ? `Couldn't check GitHub Copilot: ${error}` : "Checking GitHub Copilot…"}
+        {error ? t`Couldn't check GitHub Copilot: ${error}` : t`Checking GitHub Copilot…`}
       </p>
     );
   }
@@ -145,21 +149,28 @@ export function CopilotCard({
   // A CLI that won't start is most likely on a protocol the SDK can't speak; the
   // supported download is found ahead of it once it exists.
   const brokenCli = !!status.cliPath && !!status.cliError && !status.cliIsDownload;
+  const cliVersion = status.cliVersion;
+  const downloadVersion = status.downloadVersion;
+  const verificationHost = code ? code.verificationUri.replace(/^https?:\/\//, "") : "";
 
   return (
     <>
       <div className="py-3.5">
-        <div className="text-sm">Copilot CLI</div>
+        <div className="text-sm">
+          <Trans>Copilot CLI</Trans>
+        </div>
         {status.cliPath && !brokenCli ? (
           <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
-            {status.cliVersion ? `Installed · ${status.cliVersion}` : "Installed"}
+            {cliVersion ? t`Installed · ${cliVersion}` : t`Installed`}
           </p>
         ) : (
           <>
             <p className="text-xs text-[var(--color-text-muted)] mt-0.5 mb-2">
               {brokenCli
-                ? `The Copilot CLI on this Mac (version ${status.cliVersion ?? "unknown"}) didn't start. Download the version Humla supports (${status.downloadVersion}, about 140 MB).`
-                : `Humla reaches Copilot through GitHub's Copilot CLI, which isn't on this Mac yet (version ${status.downloadVersion}, about 140 MB).`}
+                ? cliVersion
+                  ? t`The Copilot CLI on this Mac (version ${cliVersion}) didn't start. Download the version Humla supports (${downloadVersion}, about 140 MB).`
+                  : t`The Copilot CLI on this Mac (version unknown) didn't start. Download the version Humla supports (${downloadVersion}, about 140 MB).`
+                : t`Humla reaches Copilot through GitHub's Copilot CLI, which isn't on this Mac yet (version ${downloadVersion}, about 140 MB).`}
             </p>
             {brokenCli && (
               <p className="text-xs text-[var(--color-danger)] mb-2 break-words">{status.cliError}</p>
@@ -167,11 +178,11 @@ export function CopilotCard({
             {download.kind === "running" ? (
               <>
                 <p className="text-xs text-[var(--color-text-muted)]">
-                  Downloading{pct !== null ? ` — ${pct}%` : "…"}
+                  {pct !== null ? t`Downloading — ${pct}%` : t`Downloading…`}
                 </p>
                 <div
                   role="progressbar"
-                  aria-label="Copilot CLI download"
+                  aria-label={t`Copilot CLI download`}
                   aria-valuenow={pct ?? undefined}
                   aria-valuemin={0}
                   aria-valuemax={100}
@@ -186,7 +197,7 @@ export function CopilotCard({
             ) : (
               <>
                 <Btn onClick={() => void startDownload()}>
-                  {download.kind === "failed" ? "Try again" : "Download Copilot CLI"}
+                  {download.kind === "failed" ? t`Try again` : t`Download Copilot CLI`}
                 </Btn>
                 {download.kind === "failed" && (
                   <p className="text-xs text-[var(--color-danger)] mt-2 break-words">
@@ -200,59 +211,69 @@ export function CopilotCard({
       </div>
 
       <div className="py-3.5">
-        <div className="text-sm">GitHub account</div>
+        <div className="text-sm">
+          <Trans>GitHub account</Trans>
+        </div>
         {status.login ? (
           <div className="flex items-center justify-between gap-4 mt-0.5">
             <p className="text-xs text-[var(--color-text-muted)]">
-              Signed in as <span className="text-[var(--color-text)]">{status.login}</span>
+              <Trans>
+                Signed in as <span className="text-[var(--color-text)]">{status.login}</span>
+              </Trans>
             </p>
-            <Btn onClick={() => void signOut()}>Sign out</Btn>
+            <Btn onClick={() => void signOut()}>
+              <Trans>Sign out</Trans>
+            </Btn>
           </div>
         ) : code ? (
           <div className="mt-1 space-y-2">
             <p className="text-xs text-[var(--color-text-muted)]">
-              Enter this code on GitHub to let Humla use your Copilot subscription:
+              <Trans>Enter this code on GitHub to let Humla use your Copilot subscription:</Trans>
             </p>
             <div className="flex items-center gap-2">
               <code
-                aria-label="GitHub sign-in code"
+                aria-label={t`GitHub sign-in code`}
                 className="nd-code text-2xl font-semibold tracking-widest px-3 py-2 rounded-md bg-[var(--color-pill-hover)] select-all"
               >
                 {code.userCode}
               </code>
-              <button type="button" onClick={copyCode} className="nd-btn shrink-0" aria-label="Copy code">
+              <button type="button" onClick={copyCode} className="nd-btn shrink-0" aria-label={t`Copy code`}>
                 {copied ? (
                   <>
                     <Check size={13} strokeWidth={2.5} />
-                    Copied
+                    <Trans>Copied</Trans>
                   </>
                 ) : (
                   <>
                     <Copy size={13} strokeWidth={2} />
-                    Copy
+                    <Trans>Copy</Trans>
                   </>
                 )}
               </button>
             </div>
             <p className="text-xs text-[var(--color-text-muted)]">
-              Waiting for GitHub…{" "}
-              <button
-                type="button"
-                onClick={() => void openExternal(code.verificationUri).catch(() => {})}
-                className="underline hover:text-[var(--color-text)]"
-              >
-                Open {code.verificationUri.replace(/^https?:\/\//, "")}
-              </button>
+              <Trans>
+                Waiting for GitHub…{" "}
+                <button
+                  type="button"
+                  onClick={() => void openExternal(code.verificationUri).catch(() => {})}
+                  className="underline hover:text-[var(--color-text)]"
+                >
+                  Open {verificationHost}
+                </button>
+              </Trans>
             </p>
-            <Btn onClick={() => void cancelSignIn()}>Cancel</Btn>
+            <Btn onClick={() => void cancelSignIn()}>
+              <Trans>Cancel</Trans>
+            </Btn>
           </div>
         ) : (
           <>
             <p className="text-xs text-[var(--color-text-muted)] mt-0.5 mb-2">
-              Summaries and chat run on your GitHub Copilot subscription.
+              <Trans>Summaries and chat run on your GitHub Copilot subscription.</Trans>
             </p>
             <Btn onClick={() => void signIn()} disabled={starting}>
-              {starting ? "Starting…" : "Sign in with GitHub"}
+              {starting ? t`Starting…` : t`Sign in with GitHub`}
             </Btn>
           </>
         )}
@@ -263,7 +284,8 @@ export function CopilotCard({
 
       {ready && (
         <Row
-          label="Model"
+          label={t`Model`}
+
           description={modelDescription}
           control={<Select value={model || "auto"} onChange={onModelChange} options={models} />}
         />

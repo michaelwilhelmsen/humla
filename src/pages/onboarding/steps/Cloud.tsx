@@ -70,6 +70,7 @@ import {
   type CloudWorkspace,
 } from "../../../lib/cloud";
 import { checkoutKind, offersTrial, planIsLive, useCheckout } from "../../../lib/billing";
+import { Trans, useLingui } from "@lingui/react/macro";
 import type { StepContext } from "../types";
 import { useCloudSignIn } from "../../../lib/useCloudSignIn";
 import { TwoFactorCodeForm } from "../../../components/TwoFactorCodeForm";
@@ -82,6 +83,7 @@ const inputCls =
   "w-full min-w-0 px-3 py-2 rounded-md text-sm bg-[var(--color-input-bg)] border border-[var(--color-line)] focus:border-[var(--color-text-muted)]";
 
 export function CloudStep({ ctx }: { ctx: StepContext }) {
+  const { t } = useLingui();
   const status = useCloudStore((s) => s.status);
   const ready = useCloudStore((s) => s.ready);
   const refresh = useCloudStore((s) => s.refresh);
@@ -117,7 +119,7 @@ export function CloudStep({ ctx }: { ctx: StepContext }) {
       <StepShell
         icon={<Cloud size={26} strokeWidth={1.6} />}
         title="Humla Cloud"
-        subtitle="Humla is free on your Mac — Cloud is for teams: $5 per seat/mo after a 14-day trial."
+        subtitle={t`Humla is free on your Mac — Cloud is for teams: $5 per seat/mo after a 14-day trial.`}
       />
     );
   }
@@ -126,14 +128,14 @@ export function CloudStep({ ctx }: { ctx: StepContext }) {
     <StepShell
       icon={<Cloud size={26} strokeWidth={1.6} />}
       title="Humla Cloud"
-      subtitle="Humla is free on your Mac — Cloud is for teams: $5 per seat/mo after a 14-day trial."
+      subtitle={t`Humla is free on your Mac — Cloud is for teams: $5 per seat/mo after a 14-day trial.`}
     >
       <div className="w-full max-w-md flex flex-col gap-3 text-left">
         {/* Option 1 — Just me (free, preselected). */}
         <OptionCard
           icon={<User size={18} strokeWidth={1.8} />}
-          title="Just me, on this Mac"
-          blurb="Free forever. No account, nothing leaves your Mac."
+          title={t`Just me, on this Mac`}
+          blurb={t`Free forever. No account, nothing leaves your Mac.`}
           selected={option === "solo"}
           onSelect={() => setOption("solo")}
         />
@@ -141,8 +143,8 @@ export function CloudStep({ ctx }: { ctx: StepContext }) {
         {/* Option 2 — Team workspace (the funnel). */}
         <OptionCard
           icon={<Users size={18} strokeWidth={1.8} />}
-          title="Set up a team workspace"
-          blurb="Sync and collaborate with your team. 14-day trial · $5 per seat/mo · cancel anytime."
+          title={t`Set up a team workspace`}
+          blurb={t`Sync and collaborate with your team. 14-day trial · $5 per seat/mo · cancel anytime.`}
           selected={option === "team"}
           onSelect={() => setOption("team")}
         >
@@ -152,8 +154,8 @@ export function CloudStep({ ctx }: { ctx: StepContext }) {
         {/* Option 3 — Join a team that already uses Humla (account or not). */}
         <OptionCard
           icon={<LogIn size={18} strokeWidth={1.8} />}
-          title="Join an existing team"
-          blurb="Sign in, or create an account for your admin to add."
+          title={t`Join an existing team`}
+          blurb={t`Sign in, or create an account for your admin to add.`}
           selected={option === "existing"}
           onSelect={() => setOption("existing")}
         >
@@ -171,7 +173,7 @@ export function CloudStep({ ctx }: { ctx: StepContext }) {
           className="nd-btn nd-btn-primary"
           onClick={ctx.goNext}
         >
-          Continue
+          <Trans>Continue</Trans>
           <ArrowRight size={15} strokeWidth={2} />
         </button>
       </div>
@@ -272,6 +274,7 @@ function TeamFunnel({
 // action, never a card).
 
 function ConnectStage() {
+  const { t } = useLingui();
   const refresh = useCloudStore((s) => s.refresh);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -302,7 +305,7 @@ function ConnectStage() {
         className="nd-btn nd-btn-primary self-start"
       >
         <Cloud size={14} strokeWidth={2} />
-        {busy ? "Connecting…" : "Use Humla Cloud"}
+        {busy ? t`Connecting…` : t`Use Humla Cloud`}
       </button>
 
       {error && <p className="text-xs text-[var(--color-danger)] break-all">{error}</p>}
@@ -315,12 +318,12 @@ function ConnectStage() {
           className="self-start text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text)] inline-flex items-center gap-1.5 transition-colors"
         >
           <Server size={12} strokeWidth={2} />
-          Use a self-hosted server instead
+          <Trans>Use a self-hosted server instead</Trans>
         </button>
       ) : (
         <div className="flex flex-col gap-2 pt-1">
           <p className="text-xs text-[var(--color-text-muted)]">
-            Point Humla at your own server:
+            <Trans>Point Humla at your own server:</Trans>
           </p>
           <div className="flex gap-2">
             <input
@@ -339,7 +342,7 @@ function ConnectStage() {
               disabled={busy || !serverUrl.trim()}
               className="nd-btn shrink-0"
             >
-              {busy ? "Connecting…" : "Connect"}
+              {busy ? t`Connecting…` : t`Connect`}
             </button>
           </div>
         </div>
@@ -363,7 +366,9 @@ function AuthStage({ mode: initialMode }: { mode: "signup" | "signin" }) {
   const [password, setPassword] = useState("");
   const { busy, error } = auth;
 
+  const { t } = useLingui();
   const isSignup = mode === "signup";
+  const baseUrl = status.base_url;
 
   function toggleMode() {
     setMode(isSignup ? "signin" : "signup");
@@ -395,7 +400,7 @@ function AuthStage({ mode: initialMode }: { mode: "signup" | "signin" }) {
   return (
     <div className="flex flex-col gap-3">
       <p className="text-xs text-[var(--color-text-muted)] break-all">
-        Server: {status.base_url}
+        <Trans>Server: {baseUrl}</Trans>
       </p>
       {isSignup && (
         <input
@@ -403,7 +408,7 @@ function AuthStage({ mode: initialMode }: { mode: "signup" | "signin" }) {
           autoComplete="name"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Your name"
+          placeholder={t`Your name`}
           className={inputCls}
         />
       )}
@@ -422,7 +427,7 @@ function AuthStage({ mode: initialMode }: { mode: "signup" | "signin" }) {
         value={password}
         onChange={(e) => setPassword(e.target.value)}
         onKeyDown={(e) => e.key === "Enter" && submit()}
-        placeholder={isSignup ? "At least 8 characters" : "••••••••"}
+        placeholder={isSignup ? t`At least 8 characters` : "••••••••"}
         className={inputCls}
       />
       {error && <p className="text-xs text-[var(--color-danger)] break-all">{error}</p>}
@@ -435,18 +440,18 @@ function AuthStage({ mode: initialMode }: { mode: "signup" | "signin" }) {
         >
           {busy && !auth.waitingForMicrosoft
             ? isSignup
-              ? "Creating…"
-              : "Signing in…"
+              ? t`Creating…`
+              : t`Signing in…`
             : isSignup
-              ? "Create account"
-              : "Sign in"}
+              ? t`Create account`
+              : t`Sign in`}
         </button>
         <button
           type="button"
           onClick={toggleMode}
           className="text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text)] underline transition-colors"
         >
-          {isSignup ? "Already have an account? Sign in" : "New here? Create an account"}
+          {isSignup ? t`Already have an account? Sign in` : t`New here? Create an account`}
         </button>
       </div>
       <MicrosoftSignIn auth={auth} />
@@ -473,6 +478,8 @@ function WorkspaceStage({ mode }: { mode: "signup" | "signin" }) {
   // fallback — the store's workspace watcher surfaces the "Added to…" moment
   // whenever the admin gets around to it.
   const joining = mode === "signin" && status.workspaces.length === 0;
+  const { t } = useLingui();
+  const email = status.user?.email;
 
   async function create() {
     const name = newWs.trim();
@@ -516,19 +523,19 @@ function WorkspaceStage({ mode }: { mode: "signup" | "signin" }) {
         <div className="flex flex-col gap-1.5">
           <p className="text-xs text-[var(--color-text-muted)] flex items-center gap-2">
             <Check size={14} strokeWidth={2.5} className="text-[var(--color-success)] shrink-0" />
-            Signed in{status.user ? ` as ${status.user.email}` : ""}.
+            {email ? t`Signed in as ${email}.` : t`Signed in.`}
           </p>
           <p className="text-xs leading-relaxed text-[var(--color-text-muted)]">
-            Ask your workspace admin to add{" "}
-            {status.user ? status.user.email : "your email"} — workspaces you're
-            added to appear automatically. You can finish setup now.
+            {email
+              ? t`Ask your workspace admin to add ${email} — workspaces you're added to appear automatically. You can finish setup now.`
+              : t`Ask your workspace admin to add your email — workspaces you're added to appear automatically. You can finish setup now.`}
           </p>
         </div>
       )}
 
       {status.workspaces.length > 0 && (
         <div className="flex flex-col gap-1">
-          <p className="text-xs text-[var(--color-text-muted)]">Your workspaces:</p>
+          <p className="text-xs text-[var(--color-text-muted)]"><Trans>Your workspaces:</Trans></p>
           {status.workspaces.map((w) => (
             <button
               key={w.id}
@@ -549,8 +556,8 @@ function WorkspaceStage({ mode }: { mode: "signup" | "signin" }) {
       <div className="flex flex-col gap-2">
         <p className="text-xs text-[var(--color-text-muted)]">
           {status.workspaces.length > 0 || joining
-            ? "Or create a new workspace:"
-            : "Name your workspace:"}
+            ? t`Or create a new workspace:`
+            : t`Name your workspace:`}
         </p>
         <div className="flex gap-2">
           <input
@@ -558,7 +565,7 @@ function WorkspaceStage({ mode }: { mode: "signup" | "signin" }) {
             value={newWs}
             onChange={(e) => setNewWs(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && newWs.trim() && create()}
-            placeholder="Acme Inc"
+            placeholder={t({ message: "Acme Inc", comment: "Example company name" })}
             className={inputCls}
           />
           <button
@@ -567,7 +574,7 @@ function WorkspaceStage({ mode }: { mode: "signup" | "signin" }) {
             disabled={busy || !newWs.trim()}
             className="nd-btn nd-btn-primary shrink-0"
           >
-            {busy ? "Creating…" : "Create"}
+            {busy ? t`Creating…` : t`Create`}
           </button>
         </div>
       </div>
@@ -594,27 +601,24 @@ function TrialStage({ ws, ctx }: { ws: CloudWorkspace; ctx: StepContext }) {
   const kind = checkoutKind(ws);
   const pastDue = kind === "portal";
   const { state: checkout, busy, error, start } = useCheckout(ws.id, "onboarding");
+  const { t } = useLingui();
+  const name = ws.name;
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
         <Check size={14} strokeWidth={2.5} className="text-[var(--color-success)]" />
         <span className="text-xs text-[var(--color-text-muted)]">
-          Workspace “{ws.name}” is ready.
+          <Trans>Workspace “{name}” is ready.</Trans>
         </span>
       </div>
 
       <p className="text-xs leading-relaxed text-[var(--color-text-muted)]">
-        {pastDue ? (
-          "A payment for this workspace didn't go through. Update your payment method to keep syncing and editing active for everyone in it."
-        ) : (
-          <>
-            {firstSub
-              ? "Start a 14-day free trial to unlock syncing and editing for everyone in it."
-              : "Subscribe to unlock syncing and editing for everyone in it."}{" "}
-            $5 per seat/mo · cancel anytime.
-          </>
-        )}
+        {pastDue
+          ? t`A payment for this workspace didn't go through. Update your payment method to keep syncing and editing active for everyone in it.`
+          : firstSub
+            ? t`Start a 14-day free trial to unlock syncing and editing for everyone in it. $5 per seat/mo · cancel anytime.`
+            : t`Subscribe to unlock syncing and editing for everyone in it. $5 per seat/mo · cancel anytime.`}
       </p>
 
       {checkout === "idle" && (
@@ -625,7 +629,7 @@ function TrialStage({ ws, ctx }: { ws: CloudWorkspace; ctx: StepContext }) {
           className="nd-btn nd-btn-primary self-start"
         >
           <ExternalLink size={14} strokeWidth={2} />
-          {busy ? "Opening…" : pastDue ? "Fix payment" : firstSub ? "Start free trial" : "Subscribe"}
+          {busy ? t`Opening…` : pastDue ? t`Fix payment` : firstSub ? t`Start free trial` : t`Subscribe`}
         </button>
       )}
 
@@ -634,8 +638,8 @@ function TrialStage({ ws, ctx }: { ws: CloudWorkspace; ctx: StepContext }) {
           <p className="text-xs text-[var(--color-text-muted)] flex items-center gap-2">
             <span className="inline-block w-2 h-2 rounded-full bg-[var(--color-warning)] animate-pulse" />
             {pastDue
-              ? "Waiting for payment… complete it in your browser."
-              : "Waiting for checkout… complete it in your browser."}
+              ? t`Waiting for payment… complete it in your browser.`
+              : t`Waiting for checkout… complete it in your browser.`}
           </p>
           <button
             type="button"
@@ -643,7 +647,7 @@ function TrialStage({ ws, ctx }: { ws: CloudWorkspace; ctx: StepContext }) {
             disabled={busy}
             className="self-start text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text)] underline transition-colors"
           >
-            {pastDue ? "Reopen billing" : "Reopen checkout"}
+            {pastDue ? t`Reopen billing` : t`Reopen checkout`}
           </button>
         </div>
       )}
@@ -654,14 +658,14 @@ function TrialStage({ ws, ctx }: { ws: CloudWorkspace; ctx: StepContext }) {
           style={{ background: "var(--color-accent-soft)" }}
         >
           <p className="text-xs leading-relaxed text-[var(--color-text-muted)]">
-            Your workspace is saved. Finish billing in Settings → Organization.
+            <Trans>Your workspace is saved. Finish billing in Settings → Account.</Trans>
           </p>
           <button
             type="button"
             onClick={ctx.goNext}
             className="mt-2 text-xs text-[var(--color-text)] hover:text-[var(--color-accent-text)] underline transition-colors"
           >
-            Continue for now
+            <Trans>Continue for now</Trans>
           </button>
         </div>
       )}
@@ -674,7 +678,7 @@ function TrialStage({ ws, ctx }: { ws: CloudWorkspace; ctx: StepContext }) {
 // ── Stage: success ───────────────────────────────────────────────────────────
 
 function SuccessStage({ ws }: { ws: CloudWorkspace }) {
-  const label = ws.plan_status === "trialing" ? "Free trial started" : "Subscription active";
+  const { t } = useLingui();
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
@@ -685,7 +689,11 @@ function SuccessStage({ ws }: { ws: CloudWorkspace }) {
           {ws.name}
         </span>
       </div>
-      <p className="text-xs text-[var(--color-success)]">{label} — you're all set.</p>
+      <p className="text-xs text-[var(--color-success)]">
+        {ws.plan_status === "trialing"
+          ? t`Free trial started — you're all set.`
+          : t`Subscription active — you're all set.`}
+      </p>
     </div>
   );
 }

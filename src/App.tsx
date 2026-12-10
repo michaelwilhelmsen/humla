@@ -23,12 +23,14 @@ import { useCloudStore } from "./lib/cloud";
 import { bindDeepLinks } from "./lib/deepLink";
 import { useThemeBoot } from "./lib/theme";
 import { usePaletteBoot } from "./lib/palette";
+import { useLocaleBoot } from "./lib/locale";
 import { useZoomBoot } from "./lib/zoom";
 
 export default function App() {
   useGlobalShortcuts();
   useThemeBoot();
   usePaletteBoot();
+  useLocaleBoot();
   useZoomBoot();
   const refresh = useNotesStore((s) => s.refresh);
   const refreshCloud = useCloudStore((s) => s.refresh);

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Video } from "lucide-react";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { markMeetingNoticeSeen, showsMeetingNotice } from "../lib/meetingDetection";
 import { writeSetting } from "../lib/settingsBus";
 import { notificationsOff, useNotificationPermission } from "../lib/useNotificationPermission";
@@ -7,6 +8,7 @@ import { notificationsOff, useNotificationPermission } from "../lib/useNotificat
 // Home's card explaining meeting detection to an install that didn't meet it
 // in the onboarding wizard.
 export function MeetingNotice() {
+  const { t } = useLingui();
   const [due, setDue] = useState(false);
   const [closed, setClosed] = useState(false);
   const notifications = useNotificationPermission(due);
@@ -46,18 +48,20 @@ export function MeetingNotice() {
     <section className="home-offer" aria-labelledby="meeting-notice-heading">
       <h2 id="meeting-notice-heading">
         <Video size={16} strokeWidth={1.7} className="home-offer-icon" />
-        Humla now notices meetings
+        <Trans>Humla now notices meetings</Trans>
       </h2>
-      <p>It offers to take notes when you start a meeting, and never records on its own.</p>
+      <p>
+        <Trans>It offers to take notes when you start a meeting, and never records on its own.</Trans>
+      </p>
       {notifications.off && (
         <p className="home-offer-meta">
-          Notifications are off for Humla, so you won't see the offer.{" "}
+          <Trans>Notifications are off for Humla, so you won't see the offer.</Trans>{" "}
           <button
             type="button"
             className="no-drag underline underline-offset-2 hover:text-[var(--color-text)] transition-colors"
             onClick={notifications.openSettings}
           >
-            Open System Settings
+            <Trans>Open System Settings</Trans>
           </button>
         </p>
       )}
@@ -69,11 +73,11 @@ export function MeetingNotice() {
             disabled={notifications.asking}
             onClick={() => void allow()}
           >
-            {notifications.asking ? "Waiting for macOS…" : "Allow notifications"}
+            {notifications.asking ? t`Waiting for macOS…` : t`Allow notifications`}
           </button>
         ) : (
           <button type="button" className="nd-btn nd-btn-primary no-drag" onClick={close}>
-            Got it
+            <Trans>Got it</Trans>
           </button>
         )}
         <button
@@ -82,7 +86,7 @@ export function MeetingNotice() {
           disabled={notifications.asking}
           onClick={turnOff}
         >
-          Turn off
+          <Trans>Turn off</Trans>
         </button>
       </div>
     </section>

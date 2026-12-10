@@ -5,12 +5,20 @@
 // they're tightly coupled to how the form is shaped — moving them out
 // would create a layer of indirection without buying us reuse.
 
+import { msg } from "@lingui/core/macro";
+import { i18n as globalI18n, type MessageDescriptor } from "@lingui/core";
+import type { OptionLabel } from "../../lib/locale";
 import type { DiarizeDownloadProgress, DiarizeModelStatus, LocalWhisperModelStatus, SettingsKey } from "../../lib/ipc";
 import { DEFAULT_DIARIZE_ENGINE } from "../../lib/diarizeEngine";
 import { SUMMARY_PRESETS, presetPromptForLang } from "../../lib/presets";
 import type { Theme } from "../../lib/theme";
 import { PALETTE_REGISTRY, type Palette } from "../../lib/palette";
-import { CHAT_CAPABLE, SUMMARY_CAPABLE, type Provider } from "../../lib/providers";
+import {
+  CHAT_CAPABLE,
+  SUMMARY_CAPABLE,
+  type ChatCapableProvider,
+  type SummaryProvider,
+} from "../../lib/providers";
 
 // The Settings form manages every key except the ones with their own
 // dedicated controls (theme/palette) and the onboarding wizard's internal
@@ -77,57 +85,56 @@ export const DEFAULTS: Record<EditableKey, string> = {
   webhook_enabled: "false",
 };
 
-export const PROVIDERS_BASE = [
+export const PROVIDERS_BASE: { value: string; label: OptionLabel }[] = [
   { value: "openai", label: "OpenAI" },
   { value: "deepgram", label: "Deepgram" },
   { value: "groq", label: "Groq (Whisper Large v3 Turbo)" },
-  { value: "custom", label: "Custom (OpenAI-compatible API)" },
+  { value: "custom", label: msg`Custom (OpenAI-compatible API)` },
 ];
-export const LOCAL_PROVIDER = {
+export const LOCAL_PROVIDER: { value: string; label: OptionLabel } = {
   value: "local",
-  label: "Local (Whisper turbo, on-device)",
+  label: msg`Local (Whisper turbo, on-device)`,
 };
 
 // How each capable provider is named in the two pickers. Which providers
 // appear is derived from the registry's capability flags; only the wording is
 // stated here.
-const PROVIDER_PICKER_LABEL: Record<Provider, string> = {
-  openai: "Cloud (OpenAI)",
-  anthropic: "Cloud (Anthropic)",
-  copilot: "Cloud (GitHub Copilot)",
-  local: "Local (any OpenAI-compatible server)",
-  custom: "Custom (OpenAI-compatible API)",
-  deepgram: "Deepgram",
-  groq: "Groq",
+const PROVIDER_PICKER_LABEL: Record<SummaryProvider | ChatCapableProvider, MessageDescriptor> = {
+  openai: msg`Cloud (OpenAI)`,
+  anthropic: msg`Cloud (Anthropic)`,
+  copilot: msg`Cloud (GitHub Copilot)`,
+  local: msg`Local (any OpenAI-compatible server)`,
+  custom: msg`Custom (OpenAI-compatible API)`,
 };
 
-export const SUMMARY_PROVIDERS = SUMMARY_CAPABLE.map((id) => ({
-  value: id,
-  label: PROVIDER_PICKER_LABEL[id],
-}));
+export const SUMMARY_PROVIDERS: { value: SummaryProvider; label: MessageDescriptor }[] = SUMMARY_CAPABLE.map(
+  (id) => ({ value: id, label: PROVIDER_PICKER_LABEL[id] }),
+);
 
-// Chat stores the local provider as `ollama` from before the vocabularies were
-// unified; the stored rows are never rewritten, so the value stays.
-export const CHAT_PROVIDERS = CHAT_CAPABLE.map((id) => ({
+// Chat stores the local provider as `ollama`; the stored rows are never
+// rewritten, so the value stays.
+export const CHAT_PROVIDERS: { value: string; label: string }[] = CHAT_CAPABLE.map((id) => ({
   value: id === "local" ? "ollama" : id,
-  label: PROVIDER_PICKER_LABEL[id],
+  get label() {
+    return globalI18n._(PROVIDER_PICKER_LABEL[id]);
+  },
 }));
 
-export const WHISPER_PRESETS = [
-  { value: "fast", label: "Fast — lower latency, may drop borderline words" },
-  { value: "balanced", label: "Balanced — good speed and accuracy" },
-  { value: "quality", label: "Quality — slowest, best for meetings" },
+export const WHISPER_PRESETS: { value: string; label: MessageDescriptor }[] = [
+  { value: "fast", label: msg`Fast — lower latency, may drop borderline words` },
+  { value: "balanced", label: msg`Balanced — good speed and accuracy` },
+  { value: "quality", label: msg`Quality — slowest, best for meetings` },
 ];
 
-export const THEMES: { value: Theme; label: string }[] = [
-  { value: "system", label: "System" },
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
+export const THEMES: { value: Theme; label: MessageDescriptor }[] = [
+  { value: "system", label: msg`System` },
+  { value: "light", label: msg`Light` },
+  { value: "dark", label: msg`Dark` },
 ];
 
 // Derived from the theme registry rather than restated: a new theme file plus a
 // registry row is all it takes to appear here.
-export const PALETTES: { value: Palette; label: string; description: string }[] =
+export const PALETTES: { value: Palette; label: string; description: MessageDescriptor }[] =
   PALETTE_REGISTRY.map((p) => ({
     value: p.id,
     label: p.label,

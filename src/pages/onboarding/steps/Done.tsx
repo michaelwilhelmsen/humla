@@ -28,6 +28,8 @@ import { ipc } from "../../../lib/ipc";
 import { useDownloadStore, useNotesStore } from "../../../lib/store";
 import { computeSetupStatus, type SetupStatus } from "../../../lib/setupStatus";
 import { LANGUAGES } from "../../../lib/languages";
+import { t } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import type { StepContext } from "../types";
 import { StepShell } from "../StepShell";
 
@@ -42,20 +44,21 @@ function providerLabel(provider: string): string {
     case "groq":
       return "Groq";
     case "local":
-      return "On-device";
+      return t`On-device`;
     default:
       return provider;
   }
 }
 
 function languageDisplay(code: string): string {
-  if (code === "auto" || !code) return "Auto-detect";
+  if (code === "auto" || !code) return t`Auto-detect`;
   const l = LANGUAGES.find((x) => x.value === code);
   if (!l) return code;
   return l.native && l.native !== l.label ? l.native : l.label;
 }
 
 export function DoneStep({ ctx }: { ctx: StepContext }) {
+  const { t } = useLingui();
   const [status, setStatus] = useState<SetupStatus | null>(null);
   const [creating, setCreating] = useState(false);
   // Live download progress from the global slice — drives the transcription
@@ -118,20 +121,20 @@ export function DoneStep({ ctx }: { ctx: StepContext }) {
   return (
     <StepShell
       icon={<Check size={26} strokeWidth={1.9} />}
-      title="You're all set"
-      subtitle="Click a row to change it."
+      title={t`You're all set`}
+      subtitle={t`Click a row to change it.`}
     >
       <div className="w-full max-w-md flex flex-col gap-2 text-left">
         {/* Microphone — required; the only row that reads as a gap when unmet. */}
         <ChecklistRow
           icon={<Mic size={16} strokeWidth={1.8} />}
-          label="Microphone"
+          label={t`Microphone`}
           value={
             s == null
-              ? "Checking…"
+              ? t`Checking…`
               : s.micGranted
-                ? "Granted"
-                : "Not granted"
+                ? t({ message: "Granted", comment: "Permission status" })
+                : t({ message: "Not granted", comment: "Permission status" })
           }
           tone={s == null ? "muted" : s.micGranted ? "ok" : "warn"}
           onClick={() => ctx.goTo("permissions")}
@@ -140,13 +143,13 @@ export function DoneStep({ ctx }: { ctx: StepContext }) {
         {/* System audio — skippable; "Skipped" is NOT a failure state. */}
         <ChecklistRow
           icon={<MonitorSpeaker size={16} strokeWidth={1.8} />}
-          label="System audio"
+          label={t`System audio`}
           value={
             s == null
-              ? "Checking…"
+              ? t`Checking…`
               : s.systemAudioReady
-                ? "Granted"
-                : "Skipped — in-person only"
+                ? t({ message: "Granted", comment: "Permission status" })
+                : t`Skipped — in-person only`
           }
           tone={s == null ? "muted" : s.systemAudioReady ? "ok" : "muted"}
           onClick={() => ctx.goTo("permissions")}
@@ -155,15 +158,15 @@ export function DoneStep({ ctx }: { ctx: StepContext }) {
         {/* Transcription — provider + model; live progress bar while downloading. */}
         <ChecklistRow
           icon={<HardDriveDownload size={16} strokeWidth={1.8} />}
-          label="Transcription"
+          label={t`Transcription`}
           value={
             s == null
-              ? "Checking…"
+              ? t`Checking…`
               : s.stt.downloading
-                ? "Downloading model…"
+                ? t`Downloading model…`
                 : s.stt.working
                   ? transcriptionValue(s)
-                  : "Not set up"
+                  : t`Not set up`
           }
           tone={
             s == null
@@ -198,13 +201,13 @@ export function DoneStep({ ctx }: { ctx: StepContext }) {
         {/* AI Summary — optional; "Not set up — add this later" is neutral. */}
         <ChecklistRow
           icon={<Sparkles size={16} strokeWidth={1.8} />}
-          label="AI Summary"
+          label={t`AI Summary`}
           value={
             s == null
-              ? "Checking…"
+              ? t`Checking…`
               : s.summaryConfigured
                 ? providerLabel(s.summaryProvider)
-                : "Not set up — add this later"
+                : t`Not set up — add this later`
           }
           tone={s == null ? "muted" : s.summaryConfigured ? "ok" : "muted"}
           onClick={() => ctx.goTo("summary")}
@@ -214,7 +217,7 @@ export function DoneStep({ ctx }: { ctx: StepContext }) {
         <ChecklistRow
           icon={<Cloud size={16} strokeWidth={1.8} />}
           label="Humla Cloud"
-          value={s == null ? "Checking…" : (s.cloudWorkspace ?? "Local only")}
+          value={s == null ? t`Checking…` : (s.cloudWorkspace ?? t`Local only`)}
           tone={s == null ? "muted" : s.cloudWorkspace ? "ok" : "muted"}
           onClick={() => ctx.goTo("cloud")}
         />
@@ -222,8 +225,8 @@ export function DoneStep({ ctx }: { ctx: StepContext }) {
         {/* Language — meeting language display name. */}
         <ChecklistRow
           icon={<Languages size={16} strokeWidth={1.8} />}
-          label="Language"
-          value={s == null ? "Checking…" : languageDisplay(s.language)}
+          label={t`Language`}
+          value={s == null ? t`Checking…` : languageDisplay(s.language)}
           tone="muted"
           onClick={() => ctx.goTo("language")}
         />
@@ -238,11 +241,13 @@ export function DoneStep({ ctx }: { ctx: StepContext }) {
           disabled={creating}
         >
           <PlusCircle size={15} strokeWidth={2} />
-          {creating ? "Creating…" : "Create your first note"}
+          {creating ? t`Creating…` : t`Create your first note`}
         </button>
         <p className="text-xs text-[var(--color-text-muted)] text-center max-w-sm leading-relaxed">
-          Meetings in several languages? Set per-language transcription in
-          Settings → Transcription.
+          <Trans>
+            Meetings in several languages? Set per-language transcription in
+            Settings → Transcription.
+          </Trans>
         </p>
       </div>
     </StepShell>

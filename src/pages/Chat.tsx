@@ -25,6 +25,7 @@
 // pretends to. Also absent: a scope picker (its only option would be "All notes";
 // narrowing stays a tool argument the model chooses, per #81).
 
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useMemo, useState } from "react";
 import { useOutletContext, useParams } from "react-router-dom";
 import { Folder as FolderIcon, Lock, MoreHorizontal, Sparkles, Users, type LucideIcon } from "lucide-react";
@@ -97,6 +98,7 @@ export function Chat({
   target = GLOBAL_TARGET,
   reachName = null,
 }: { target?: ChatTarget; reachName?: string | null } = {}) {
+  const { t } = useLingui();
   const { sidebarCollapsed } = useOutletContext<LayoutOutletContext>();
   const controls = useGlobalChatStore((s) => s.controls);
   const setControls = useGlobalChatStore((s) => s.setControls);
@@ -115,11 +117,15 @@ export function Chat({
   // until then and gives way as soon as there's something to name.
   const active =
     controls?.conversations.find((c) => c.id === controls.activeConversationId) ?? null;
-  const barTitle = active?.title.trim() || "Chat";
+  const title = active?.title.trim() || t`Chat`;
 
   // The ⋯ menu only has something to offer once a conversation exists to act on —
   // an empty new chat has nothing to delete, and offering a disabled item would be
   // noise. Same reasoning the Note toolbar uses to gate Export on `note`.
+  const tenant = workspaceName ?? t`Personal`;
+  const model = controls?.status?.model;
+  const provider = controls?.status?.provider;
+
   const canActOnConversation = controls !== null && active !== null;
 
   async function deleteActive() {
@@ -152,8 +158,8 @@ export function Chat({
           sidebarCollapsed ? "pl-[116px]" : "pl-3",
         )}
       >
-        <span className="truncate text-[13.5px] font-medium" title={barTitle}>
-          {barTitle}
+        <span className="truncate text-[13.5px] font-medium" title={title}>
+          {title}
         </span>
 
         {/* Tenant, with the same initial badge the note's meta row uses. */}
@@ -162,15 +168,15 @@ export function Chat({
             className="grid place-items-center w-[17px] h-[17px] rounded-[5px] text-[9px] font-semibold"
             style={{ background: "var(--color-surface-raised)", color: "var(--color-text)" }}
           >
-            {(workspaceName ?? "Personal").charAt(0).toUpperCase()}
+            {tenant.charAt(0).toUpperCase()}
           </span>
-          {workspaceName ?? "Personal"}
+          {tenant}
         </span>
 
         {/* Who can read this — the highest-stakes fact on the screen, so it gets
             the pill treatment rather than being tucked into a sentence. */}
         <StatusPill icon={workspaceName ? Users : Lock}>
-          {workspaceName ? "All members" : "Private"}
+          {workspaceName ? t`All members` : t`Private`}
         </StatusPill>
 
         {/* What this chat can reach (#110). Only shown when the reach is narrower
@@ -188,7 +194,7 @@ export function Chat({
         {controls?.status && (
           <span
             className="nd-meta shrink-0"
-            title={`Answering with ${controls.status.model} (${controls.status.provider}) — change it in Settings → Chat`}
+            title={t`Answering with ${model} (${provider}) — change it in Settings → Chat`}
           >
             <Sparkles size={14} strokeWidth={1.7} />
             <span className="max-w-[200px] truncate">{controls.status.model}</span>
@@ -206,7 +212,7 @@ export function Chat({
             this is for acting on the one you're reading. Without it, deleting the
             open conversation would mean hunting for its row. */}
         {canActOnConversation && (
-          <button onClick={openMenu} className="no-drag nd-btn-icon" title="More" aria-label="More">
+          <button onClick={openMenu} className="no-drag nd-btn-icon" title={t`More`} aria-label={t`More`}>
             <MoreHorizontal size={16} strokeWidth={1.7} />
           </button>
         )}
@@ -219,7 +225,7 @@ export function Chat({
               }}
               danger
             >
-              Delete conversation
+              <Trans>Delete conversation</Trans>
             </ContextMenuItem>
           </ContextMenu>
         )}
@@ -231,14 +237,14 @@ export function Chat({
         onClose={() => {
           if (!deleting) setConfirmDelete(false);
         }}
-        title="Delete conversation"
+        title={t`Delete conversation`}
       >
         <p className="text-[14px] text-[var(--color-text)]">
-          Delete “{barTitle}”? Its messages go with it, and this can’t be undone.
+          <Trans>Delete “{title}”? Its messages go with it, and this can’t be undone.</Trans>
         </p>
         <div className="flex justify-end gap-2 mt-5">
           <button className="nd-btn" onClick={() => setConfirmDelete(false)} disabled={deleting}>
-            Cancel
+            <Trans>Cancel</Trans>
           </button>
           <button
             className="nd-btn"
@@ -246,7 +252,7 @@ export function Chat({
             onClick={() => void deleteActive()}
             disabled={deleting}
           >
-            Delete
+            <Trans>Delete</Trans>
           </button>
         </div>
       </Modal>

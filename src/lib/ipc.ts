@@ -165,6 +165,9 @@ export type WebhookEndpointInput = {
   headers: { name: string; value: string | null }[];
 };
 
+/** `managed`: the locale a configuration profile sets as the default, or null. */
+export type InterfaceLanguage = { choice: string | null; locale: string; managed: string | null };
+
 export type SettingsKey =
   | "language"
   | "default_summary_preset"
@@ -538,6 +541,11 @@ export const ipc = {
    *  first (`flushEdits`), or the receiver gets an older copy. */
   webhookSendNote: (noteId: string) => invoke<void>("webhook_send_note", { noteId }),
   setSetting: (key: SettingsKey, value: string) => invoke<void>("settings_set", { key, value }),
+  /** The interface language: the user's pick (`null` = match macOS) and what it resolves to. */
+  interfaceLanguageGet: () => invoke<InterfaceLanguage>("interface_language_get"),
+  /** `""` goes back to matching macOS. */
+  interfaceLanguageSet: (choice: string) =>
+    invoke<InterfaceLanguage>("interface_language_set", { choice }),
   /** Report one anonymous milestone. Fire-and-forget: the backend gates on the
    *  setting and on a once-per-install marker, so callers may call it freely and
    *  never need to know whether anything was sent. */

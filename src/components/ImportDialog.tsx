@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { FileAudio } from "lucide-react";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { Modal } from "../pages/settings/components/Modal";
 import { Select } from "./ui/Select";
-import { LANGUAGES, languageOptionLabel } from "../lib/languages";
+import { LANGUAGES, languageOptionLabel, useLanguagesByName } from "../lib/languages";
 import { SPEAKER_COUNT_OPTIONS } from "../lib/speakerCount";
 import { ipc } from "../lib/ipc";
 
@@ -12,11 +13,6 @@ import { ipc } from "../lib/ipc";
 // have already been transcribed. So we collect them up front instead of
 // seeding from the global default (which produced wrong-language transcripts
 // when the file's language didn't match the app default).
-
-const LANGUAGE_OPTIONS = LANGUAGES.map((l) => ({
-  value: l.value,
-  label: languageOptionLabel(l),
-}));
 
 function basename(path: string): string {
   const parts = path.split(/[\\/]/);
@@ -32,6 +28,8 @@ export function ImportDialog({
   onCancel: () => void;
   onConfirm: (language: string, expectedSpeakers: number | null) => Promise<void>;
 }) {
+  const { t } = useLingui();
+  const languageOptions = useLanguagesByName().map((l) => ({ value: l.value, label: languageOptionLabel(l) }));
   // Preseed language from the global default as a convenience; the user is
   // free to override it — that's the whole point of this dialog.
   const [language, setLanguage] = useState<string>(LANGUAGES[0]?.value ?? "en");
@@ -67,7 +65,7 @@ export function ImportDialog({
   }
 
   return (
-    <Modal open onClose={busy ? () => {} : onCancel} title="Import audio">
+    <Modal open onClose={busy ? () => {} : onCancel} title={t`Import audio`}>
       <div className="flex flex-col gap-5">
         <div className="flex items-center gap-2 text-sm text-[var(--color-text-muted)]">
           <FileAudio size={16} strokeWidth={1.6} className="shrink-0" />
@@ -77,16 +75,16 @@ export function ImportDialog({
         </div>
 
         <p className="text-sm text-[var(--color-text-muted)]">
-          Transcription runs once. It can’t be re-run in another language.
+          <Trans>Transcription runs once. It can’t be re-run in another language.</Trans>
         </p>
 
         <div className="flex items-center justify-between gap-4">
-          <label htmlFor="import-language" className="text-sm">Language</label>
-          <Select id="import-language" value={language} onChange={setLanguage} options={LANGUAGE_OPTIONS} />
+          <label htmlFor="import-language" className="text-sm"><Trans>Language</Trans></label>
+          <Select id="import-language" value={language} onChange={setLanguage} options={languageOptions} />
         </div>
 
         <div className="flex items-center justify-between gap-4">
-          <label htmlFor="import-speakers" className="text-sm">Speakers</label>
+          <label htmlFor="import-speakers" className="text-sm"><Trans>Speakers</Trans></label>
           <Select id="import-speakers" value={speakers} onChange={setSpeakers} options={SPEAKER_COUNT_OPTIONS} />
         </div>
 
@@ -101,7 +99,7 @@ export function ImportDialog({
             disabled={busy}
             className="text-sm px-3 py-1.5 rounded-md border border-[var(--color-line-visible)] hover:bg-[var(--color-pill-hover)] transition-colors disabled:opacity-50"
           >
-            Cancel
+            <Trans>Cancel</Trans>
           </button>
           <button
             type="button"
@@ -109,7 +107,7 @@ export function ImportDialog({
             disabled={busy}
             className="text-sm px-3 py-1.5 rounded-md bg-[var(--color-text)] text-[var(--color-canvas)] hover:opacity-90 transition-opacity disabled:opacity-50"
           >
-            {busy ? "Importing…" : "Import"}
+            {busy ? t`Importing…` : t`Import`}
           </button>
         </div>
       </div>

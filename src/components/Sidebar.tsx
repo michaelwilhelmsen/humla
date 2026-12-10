@@ -15,6 +15,8 @@ import {
   X,
 } from "lucide-react";
 import { open } from "@tauri-apps/plugin-dialog";
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useNotesStore } from "../lib/store";
 import { ipc, type Folder } from "../lib/ipc";
 import { cn } from "../lib/cn";
@@ -92,6 +94,7 @@ function useSearchField(): [string, (next: string) => void] {
 }
 
 export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
+  const { t } = useLingui();
   const navigate = useNavigate();
   const location = useLocation();
   const notes = useNotesStore((s) => s.notes);
@@ -120,7 +123,7 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
         multiple: false,
         filters: [
           {
-            name: "Audio",
+            name: t({ message: "Audio", comment: "File type filter in the import dialog" }),
             // Whatever AVFoundation decodes — the sidecar handles the rest.
             extensions: ["m4a", "mp3", "wav", "aac", "caf", "aiff", "aif", "m4b", "mp4"],
           },
@@ -201,8 +204,8 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
           onClick={onCollapse}
           data-tauri-drag-region="false"
           className="no-drag p-1.5 rounded-[var(--radius)] hover:bg-[var(--color-pill-hover)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
-          aria-label="Collapse sidebar"
-          title="Collapse sidebar"
+          aria-label={t`Collapse sidebar`}
+          title={t`Collapse sidebar`}
         >
           <ChevronLeft size={16} strokeWidth={1.5} />
         </button>
@@ -233,7 +236,7 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
               }
             }
           }}
-          placeholder="Search notes"
+          placeholder={t`Search notes`}
           className="flex-1 text-sm min-w-0 bg-transparent"
         />
         {q ? (
@@ -244,8 +247,8 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
               setQ("");
               searchRef.current?.focus();
             }}
-            title="Clear search (Esc)"
-            aria-label="Clear search"
+            title={t`Clear search (Esc)`}
+            aria-label={t`Clear search`}
             className="nd-btn-icon nd-btn-icon-sm -mr-1.5"
           >
             <X size={14} strokeWidth={1.7} />
@@ -260,11 +263,11 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
       {/* Scrollable nav body: primary links, then the Folders section. */}
       <div className="flex-1 overflow-y-auto -mx-1 px-1 mt-3.5">
         <div className="flex flex-col gap-1">
-          <NavItem to="/" icon={HomeIcon} label="Home" active={location.pathname === "/"} />
+          <NavItem to="/" icon={HomeIcon} label={t`Home`} active={location.pathname === "/"} />
           <NavItem
             to="/all-notes"
             icon={Files}
-            label="All notes"
+            label={t`All notes`}
             active={location.pathname === "/all-notes"}
             count={notes.length}
           />
@@ -273,17 +276,19 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
           <NavItem
             to="/chat"
             icon={MessageCircle}
-            label="Chat"
+            label={t({ message: "Chat", comment: "Navigation: chat with your notes" })}
             active={location.pathname === "/chat"}
           />
           <button
             type="button"
             onClick={importAudio}
-            title="Import an existing audio file as a new note"
+            title={t`Import an existing audio file as a new note`}
             className="no-drag nd-navrow w-full"
           >
             <FileAudio size={16} strokeWidth={1.6} className="shrink-0 opacity-85" />
-            <span className="flex-1 truncate text-left">Import audio</span>
+            <span className="flex-1 truncate text-left">
+              <Trans>Import audio</Trans>
+            </span>
           </button>
         </div>
 
@@ -302,11 +307,13 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
           <>
             <Divider />
             <div className="nd-label flex items-center justify-between px-2 pb-1.5">
-              <span>Folders</span>
+              <span>
+                <Trans>Folders</Trans>
+              </span>
               <button
                 onClick={() => setCreatingFolder(true)}
-                aria-label="New folder"
-                title="New folder"
+                aria-label={t`New folder`}
+                title={t`New folder`}
                 className="grid place-items-center w-5 h-5 rounded-full text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-pill-hover)] transition-colors"
               >
                 <Plus size={14} strokeWidth={2} />
@@ -328,16 +335,20 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
                     }
                   }}
                   onBlur={commitNewFolder}
-                  placeholder="Folder name"
+                  placeholder={t`Folder name`}
                   className="flex-1 text-sm min-w-0 bg-transparent"
                 />
               </div>
             )}
 
             {empty && !creatingFolder ? (
-              <div className="px-2 py-4 text-sm text-[var(--color-text-muted)]">No notes yet</div>
+              <div className="px-2 py-4 text-sm text-[var(--color-text-muted)]">
+                <Trans>No notes yet</Trans>
+              </div>
             ) : folders.length === 0 && !creatingFolder ? (
-              <div className="px-2 py-3 text-xs text-[var(--color-text-muted)]">No folders yet</div>
+              <div className="px-2 py-3 text-xs text-[var(--color-text-muted)]">
+                <Trans>No folders yet</Trans>
+              </div>
             ) : (
               folders.map((f) => (
                 <FolderRow
@@ -354,14 +365,14 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
 
       {/* Pinned footer */}
       <Divider />
-      <NavItem to="/trash" icon={Trash2} label="Trash" active={location.pathname === "/trash"} />
+      <NavItem to="/trash" icon={Trash2} label={t`Trash`} active={location.pathname === "/trash"} />
       {/* Setup nag — renders only while the recording pipeline isn't functional
           (shared predicate). Sits above Settings; self-hides when all set. */}
       <SetupNag />
       <NavItem
         to="/settings"
         icon={SettingsIcon}
-        label="Settings"
+        label={t`Settings`}
         active={location.pathname.startsWith("/settings")}
         title="⌘,"
       />
@@ -434,6 +445,7 @@ function FolderRow({
   count: number;
   active: boolean;
 }) {
+  const { t } = useLingui();
   const navigate = useNavigate();
   const location = useLocation();
   const upsertFolder = useNotesStore((s) => s.upsertFolder);
@@ -523,8 +535,8 @@ function FolderRow({
       const doomed =
         threads ??
         (await ipc.chatListConversations({ kind: "folder", folderId: folder.id }));
-      for (const t of doomed) {
-        await ipc.chatDeleteConversation({ kind: "folder", folderId: folder.id }, t.id);
+      for (const c of doomed) {
+        await ipc.chatDeleteConversation({ kind: "folder", folderId: folder.id }, c.id);
       }
     } catch (e) {
       setDeleteError(String(e));
@@ -583,11 +595,13 @@ function FolderRow({
               navigate(`/folder/${folder.id}/chat`);
             }}
           >
-            Chat about this folder
+            <Trans>Chat about this folder</Trans>
           </ContextMenuItem>
-          <ContextMenuItem onClick={startRename}>Rename</ContextMenuItem>
+          <ContextMenuItem onClick={startRename}>
+            <Trans>Rename</Trans>
+          </ContextMenuItem>
           <ContextMenuItem onClick={() => void deleteHere()} danger>
-            Delete
+            <Trans>Delete</Trans>
           </ContextMenuItem>
         </ContextMenu>
       )}
@@ -597,20 +611,19 @@ function FolderRow({
           setConfirmDelete(undefined);
           setDeleteError(null);
         }}
-        title="Delete folder"
+        title={t`Delete folder`}
       >
         <p className="text-[14px] text-[var(--color-text)]">
-          Delete “{folder.name}”? Its notes move out of the folder, but{" "}
           {confirmDelete === null
-            ? "any chat conversations about it are"
-            : confirmDelete?.length === 1
-              ? "its chat conversation is"
-              : `its ${confirmDelete?.length} chat conversations are`}{" "}
-          deleted for good.
+            ? t`Delete “${folder.name}”? Its notes move out of the folder, but any chat conversations about it are deleted for good.`
+            : t`${plural(confirmDelete?.length ?? 0, {
+                one: `Delete “${folder.name}”? Its notes move out of the folder, but its chat conversation is deleted for good.`,
+                other: `Delete “${folder.name}”? Its notes move out of the folder, but its # chat conversations are deleted for good.`,
+              })}`}
         </p>
         {deleteError && (
           <p className="mt-3 text-[13px]" style={{ color: "var(--color-danger)" }}>
-            {deleteError} — the folder was left alone.
+            {t`${deleteError} — the folder was left alone.`}
           </p>
         )}
         <div className="flex justify-end gap-2 mt-5">
@@ -621,14 +634,14 @@ function FolderRow({
               setDeleteError(null);
             }}
           >
-            Cancel
+            <Trans>Cancel</Trans>
           </button>
           <button
             className="nd-btn"
             style={{ color: "var(--color-danger)" }}
             onClick={() => void commitDelete(confirmDelete ?? null)}
           >
-            Delete
+            <Trans>Delete</Trans>
           </button>
         </div>
       </Modal>
@@ -639,6 +652,7 @@ function FolderRow({
 // Signed-in profile presence pinned at the bottom of the nav. Hidden when
 // signed out (the workspace switcher already offers a sign-in affordance).
 function AccountRow() {
+  const { t } = useLingui();
   const status = useCloudStore((s) => s.status);
   if (!status.logged_in || !status.user) return null;
   const u = status.user;
@@ -646,7 +660,7 @@ function AccountRow() {
     <Link
       to="/settings?tab=account"
       className="no-drag flex items-center gap-2.5 mt-1 px-2 py-2 rounded-[var(--radius)] hover:bg-[var(--color-pill-hover)] transition-colors"
-      title="Account"
+      title={t`Account`}
     >
       <span className="shrink-0 grid place-items-center w-6 h-6 rounded-full bg-[var(--color-surface-raised)] text-[11px] font-semibold text-[var(--color-text)]">
         {(u.name || u.email).slice(0, 1).toUpperCase()}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { AlertTriangle } from "lucide-react";
 import {
   cloudApi,
@@ -10,6 +11,7 @@ import {
 import { ipc, type ChatUsage } from "../../../lib/ipc";
 import { Btn } from "../components/Btn";
 import { ChatKeyEntry } from "../../../components/ChatKeyEntry";
+import { intlLocale } from "../../../lib/locale";
 
 // Workspace chat activation (BYOK, issue #75). The body of the settings "Chat"
 // section. Owner: masked key entry → server test-on-save → configured state
@@ -25,10 +27,11 @@ function whenSet(raw: string | null): string {
   const d = /^\d+$/.test(raw.trim())
     ? new Date(Number(raw) < 1e12 ? Number(raw) * 1000 : Number(raw))
     : new Date(raw);
-  return isNaN(d.getTime()) ? "" : d.toLocaleDateString();
+  return isNaN(d.getTime()) ? "" : d.toLocaleDateString(intlLocale());
 }
 
 export function ChatKeyPanel({ ws }: { ws: CloudWorkspace }) {
+  const { t } = useLingui();
   const members = useCloudStore((s) => s.members);
   const addon = useCloudStore((s) => s.status.chat_addon);
   const isOwner = ws.role === "owner";
@@ -82,7 +85,7 @@ export function ChatKeyPanel({ ws }: { ws: CloudWorkspace }) {
   }, [load]);
 
   const ownerMember = Object.values(members).find((m) => m.role === "owner");
-  const ownerName = ownerMember ? ownerMember.name || ownerMember.email : "the workspace owner";
+  const ownerName = ownerMember ? ownerMember.name || ownerMember.email : t`the workspace owner`;
   const setter = meta?.setBy ? members[meta.setBy] : undefined;
   const setByName = setter ? setter.name || setter.email : ownerName;
 
@@ -92,7 +95,7 @@ export function ChatKeyPanel({ ws }: { ws: CloudWorkspace }) {
     setRotating(false);
     setMeta(m);
     setUsage(null);
-    setNotice("Key saved and verified.");
+    setNotice(t`Key saved and verified.`);
   }
 
   async function remove() {
@@ -114,10 +117,17 @@ export function ChatKeyPanel({ ws }: { ws: CloudWorkspace }) {
   }
 
   if (loading || !meta) {
-    return <div className="py-3.5 text-sm text-[var(--color-text-muted)]">Loading…</div>;
+    return (
+      <div className="py-3.5 text-sm text-[var(--color-text-muted)]">
+        <Trans>Loading…</Trans>
+      </div>
+    );
   }
 
   const degraded = meta.configured && meta.keyHealth != null && meta.keyHealth !== "ok";
+  const last4 = meta.last4 ?? "••••";
+  const setOn = whenSet(meta.setAt);
+  const addonPrice = addon?.price_cents != null ? formatSeatPrice(addon.price_cents, addon.currency) : null;
 
   // Masked entry (owner only), shared with the chat activation pane (#76). The
   // Cancel button appears only in the rotate flow.
@@ -134,31 +144,27 @@ export function ChatKeyPanel({ ws }: { ws: CloudWorkspace }) {
   return (
     <div className="flex flex-col gap-3 py-3.5">
       <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">
-        Chat over this workspace's shared meeting history.
+        <Trans>Chat over this workspace's shared meeting history.</Trans>
       </p>
       {meta.configured ? (
         <>
           <p className="text-sm">
-            {isOwner
-              ? "Chat runs on this workspace's OpenAI key."
-              : `Chat runs on ${setByName}'s workspace key.`}
+            {isOwner ? t`Chat runs on this workspace's OpenAI key.` : t`Chat runs on ${setByName}'s workspace key.`}
           </p>
           <p className="text-xs text-[var(--color-text-muted)]">
-            Key ending {meta.last4 ?? "••••"}
-            {isOwner && (
-              <>
-                {" · "}Set by {setByName}
-                {whenSet(meta.setAt) && ` on ${whenSet(meta.setAt)}`}
-              </>
-            )}
+            {!isOwner
+              ? t`Key ending ${last4}`
+              : setOn
+                ? t`Key ending ${last4} · Set by ${setByName} on ${setOn}`
+                : t`Key ending ${last4} · Set by ${setByName}`}
           </p>
 
           {degraded && (
             <div className="flex items-start gap-2 rounded-md bg-[var(--color-pill-hover)] px-3 py-2 text-xs text-[var(--color-status-warning)]">
               <AlertTriangle size={13} strokeWidth={1.7} className="mt-px shrink-0" aria-hidden="true" />
               <span>
-                Workspace key failing — semantic search degraded.{" "}
-                {isOwner ? "Re-enter the key to fix it." : `Ask ${ownerName} to re-enter it.`}
+                <Trans>Workspace key failing — semantic search degraded.</Trans>{" "}
+                {isOwner ? t`Re-enter the key to fix it.` : t`Ask ${ownerName} to re-enter it.`}
               </span>
             </div>
           )}
@@ -169,25 +175,27 @@ export function ChatKeyPanel({ ws }: { ws: CloudWorkspace }) {
             ) : (
               <div className="flex flex-wrap items-center gap-2">
                 <Btn onClick={() => { setRotating(true); setNotice(null); }} disabled={busy}>
-                  Rotate key
+                  <Trans>Rotate key</Trans>
                 </Btn>
                 {!confirmRemove ? (
                   <Btn onClick={() => setConfirmRemove(true)} disabled={busy}>
-                    Remove
+                    <Trans>Remove</Trans>
                   </Btn>
                 ) : (
                   <>
-                    <span className="text-xs text-[var(--color-text-muted)]">Remove the workspace key?</span>
+                    <span className="text-xs text-[var(--color-text-muted)]">
+                      <Trans>Remove the workspace key?</Trans>
+                    </span>
                     <button
                       onClick={remove}
                       disabled={busy}
                       className="px-3 py-2 rounded-md text-sm border border-[var(--color-danger)] disabled:opacity-50 transition-opacity hover:opacity-90"
                       style={{ background: "var(--color-danger)", color: "#fff" }}
                     >
-                      Remove key
+                      <Trans>Remove key</Trans>
                     </button>
                     <Btn onClick={() => setConfirmRemove(false)} disabled={busy}>
-                      Cancel
+                      <Trans>Cancel</Trans>
                     </Btn>
                   </>
                 )}
@@ -196,14 +204,18 @@ export function ChatKeyPanel({ ws }: { ws: CloudWorkspace }) {
         </>
       ) : usage ? (
         <>
-          <p className="text-sm">Chat runs on Humla's managed key.</p>
+          <p className="text-sm">
+            <Trans>Chat runs on Humla's managed key.</Trans>
+          </p>
           <p className="text-xs text-[var(--color-text-muted)]">
-            {usage.used}/{usage.cap} turns this period.
+            <Trans>
+              {usage.used}/{usage.cap} turns this period.
+            </Trans>
           </p>
           {isOwner ? (
             <>
               <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">
-                Use your own OpenAI key instead to make chat free and unmetered.
+                <Trans>Use your own OpenAI key instead to make chat free and unmetered.</Trans>
               </p>
               {entry}
             </>
@@ -212,24 +224,23 @@ export function ChatKeyPanel({ ws }: { ws: CloudWorkspace }) {
       ) : (
         <>
           <p className="text-sm">
-            {isOwner
-              ? "Workspace chat isn't activated for this workspace yet."
-              : "Workspace chat isn't activated yet."}
+            {isOwner ? t`Workspace chat isn't activated for this workspace yet.` : t`Workspace chat isn't activated yet.`}
           </p>
           {isOwner ? (
             <>
               {entry}
               {addon?.available && (
                 <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">
-                  Prefer not to manage a key? The managed add-on
-                  {addon.price_cents != null &&
-                    ` (${formatSeatPrice(addon.price_cents, addon.currency)}/mo)`}{" "}
-                  runs chat on Humla's key — see Billing above.
+                  {addonPrice
+                    ? t`Prefer not to manage a key? The managed add-on (${addonPrice}/mo) runs chat on Humla's key — see Billing above.`
+                    : t`Prefer not to manage a key? The managed add-on runs chat on Humla's key — see Billing above.`}
                 </p>
               )}
             </>
           ) : (
-            <p className="text-xs text-[var(--color-text-muted)]">Ask {ownerName} to turn it on.</p>
+            <p className="text-xs text-[var(--color-text-muted)]">
+              <Trans>Ask {ownerName} to turn it on.</Trans>
+            </p>
           )}
         </>
       )}

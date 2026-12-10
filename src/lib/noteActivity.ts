@@ -1,4 +1,5 @@
-import { STEP_LABELS } from "./recordingSteps";
+import { t } from "@lingui/core/macro";
+import { STEP_LABELS, inProgress } from "./recordingSteps";
 import type { RecordingState } from "./store";
 
 /** What a note card's state line says instead of its static state, while
@@ -31,38 +32,38 @@ export function noteActivity(noteId: string, s: ActivitySlices): NoteActivity | 
   if (s.status.noteId === noteId) {
     switch (s.status.phase) {
       case "starting":
-        return { label: "Starting…", color: RECORD, animated: true, timed: true };
+        return { label: t`Starting…`, color: RECORD, animated: true, timed: true };
       case "recording":
-        return { label: "Recording", color: RECORD, animated: true, timed: true };
+        return { label: t`Recording`, color: RECORD, animated: true, timed: true };
       case "paused":
-        return { label: "Paused", color: RECORD, animated: false, timed: true };
+        return { label: t`Paused`, color: RECORD, animated: false, timed: true };
       case "stopping":
-        return { label: "Finishing transcript…", color: INTERACTIVE, animated: true, timed: true };
+        return { label: t`Finishing transcript…`, color: INTERACTIVE, animated: true, timed: true };
       case "diarizing":
         return {
-          label: `${s.status.step ? STEP_LABELS[s.status.step] : "Identifying speakers"}…`,
+          label: inProgress(STEP_LABELS[s.status.step ?? "diarizing"]),
           color: INTERACTIVE,
           animated: true,
           timed: true,
         };
       case "importing":
-        return { label: "Transcribing audio…", color: INTERACTIVE, animated: true, timed: false };
+        return { label: t`Transcribing audio…`, color: INTERACTIVE, animated: true, timed: false };
     }
   }
   const run = s.transcribing[noteId];
   if (run) {
     return {
-      label: `${STEP_LABELS[run.step ?? "transcribing"]}…`,
+      label: inProgress(STEP_LABELS[run.step ?? "transcribing"]),
       color: INTERACTIVE,
       animated: true,
       timed: false,
     };
   }
   if (s.diarizing[noteId]) {
-    return { label: "Identifying speakers…", color: INTERACTIVE, animated: true, timed: false };
+    return { label: t`Identifying speakers…`, color: INTERACTIVE, animated: true, timed: false };
   }
   if (s.summarizing[noteId]) {
-    return { label: "Summarizing…", color: INTERACTIVE, animated: true, timed: false };
+    return { label: t`Summarizing…`, color: INTERACTIVE, animated: true, timed: false };
   }
   return null;
 }

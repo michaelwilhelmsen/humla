@@ -1,0 +1,3 @@
+NSMicrophoneUsageDescription = "Humla 会在会议期间录制你的麦克风，用于转录和生成摘要。";
+NSScreenCaptureUsageDescription = "Humla 会录制系统音频（会议的另一方），用于转录和生成摘要。不会录制视频。";
+NSAudioCaptureUsageDescription = "Humla 会录制系统音频（会议的另一方），用于转录和生成摘要。";

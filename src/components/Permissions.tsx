@@ -1,33 +1,36 @@
 import { useEffect, useState } from "react";
 import { ipc, type PermissionKind, type PermissionStatus, type PermissionsStatus } from "../lib/ipc";
 import { systemAudioKind } from "../lib/systemAudio";
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
-const LABEL: Record<PermissionKind, string> = {
-  microphone: "Microphone",
-  screen: "Screen Recording",
-  systemAudio: "System audio",
-  notifications: "Notifications",
+const LABEL: Record<PermissionKind, MessageDescriptor> = {
+  microphone: msg`Microphone`,
+  screen: msg`Screen Recording`,
+  systemAudio: msg`System audio`,
+  notifications: msg`Notifications`,
 };
 
-const HELP: Record<PermissionKind, string> = {
-  microphone: "Required to record your voice.",
-  screen: "Required to capture system audio (the other side of meetings).",
-  systemAudio: "Required to capture the other side of meetings.",
-  notifications:
-    "For recordings started from the menu bar or a link.",
+const HELP: Record<PermissionKind, MessageDescriptor> = {
+  microphone: msg`Required to record your voice.`,
+  screen: msg`Required to capture system audio (the other side of meetings).`,
+  systemAudio: msg`Required to capture the other side of meetings.`,
+  notifications: msg`For recordings started from the menu bar or a link.`,
 };
 
-function statusLabel(s: PermissionStatus): { text: string; tone: "ok" | "bad" | "muted" } {
+function statusLabel(s: PermissionStatus): { text: MessageDescriptor; tone: "ok" | "bad" | "muted" } {
   switch (s) {
-    case "granted": return { text: "Granted", tone: "ok" };
-    case "denied": return { text: "Denied", tone: "bad" };
-    case "restricted": return { text: "Restricted", tone: "bad" };
-    case "not_determined": return { text: "Not requested", tone: "muted" };
-    default: return { text: "Unknown", tone: "muted" };
+    case "granted": return { text: msg({ message: "Granted", comment: "Permission status" }), tone: "ok" };
+    case "denied": return { text: msg({ message: "Denied", comment: "Permission status" }), tone: "bad" };
+    case "restricted": return { text: msg({ message: "Restricted", comment: "Permission status" }), tone: "bad" };
+    case "not_determined": return { text: msg({ message: "Not requested", comment: "Permission status" }), tone: "muted" };
+    default: return { text: msg({ message: "Unknown", comment: "Permission status" }), tone: "muted" };
   }
 }
 
 export function Permissions() {
+  const { t, i18n } = useLingui();
   const [status, setStatus] = useState<PermissionsStatus | null>(null);
   const [busy, setBusy] = useState<PermissionKind | null>(null);
   // macOS's notification prompt waits for an answer, so it never holds the
@@ -108,7 +111,7 @@ export function Permissions() {
           >
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="text-sm font-medium">{LABEL[kind]}</span>
+                <span className="text-sm font-medium">{i18n._(LABEL[kind])}</span>
                 <span
                   className="nd-chip"
                   style={{
@@ -126,10 +129,10 @@ export function Permissions() {
                         : "var(--color-line-visible)",
                   }}
                 >
-                  {s.text}
+                  {i18n._(s.text)}
                 </span>
               </div>
-              <p className="text-xs text-[var(--color-text-muted)] mt-1">{HELP[kind]}</p>
+              <p className="text-xs text-[var(--color-text-muted)] mt-1">{i18n._(HELP[kind])}</p>
             </div>
             <div className="flex gap-2 shrink-0">
               {showRequest && (
@@ -138,7 +141,7 @@ export function Permissions() {
                   disabled={blocked}
                   className="px-3 py-1.5 rounded-md text-sm border border-[var(--color-line-visible)] bg-[var(--color-surface)] hover:border-[var(--color-text)] disabled:opacity-50 transition-colors"
                 >
-                  {asking ? "Requesting…" : "Request"}
+                  {asking ? t`Requesting…` : t({ message: "Request", comment: "Button: asks macOS for a permission" })}
                 </button>
               )}
               {showOpen && (
@@ -146,7 +149,7 @@ export function Permissions() {
                   onClick={() => open(kind)}
                   className="px-3 py-1.5 rounded-md text-sm border border-[var(--color-line-visible)] bg-[var(--color-surface)] hover:border-[var(--color-text)] transition-colors"
                 >
-                  Open System Settings
+                  <Trans>Open System Settings</Trans>
                 </button>
               )}
             </div>
@@ -155,7 +158,7 @@ export function Permissions() {
       })}
       {audioKind === "screen" && (
         <p className="text-xs text-[var(--color-text-muted)] py-3.5">
-          Restart Humla after enabling Screen Recording.
+          <Trans>Restart Humla after enabling Screen Recording.</Trans>
         </p>
       )}
     </>

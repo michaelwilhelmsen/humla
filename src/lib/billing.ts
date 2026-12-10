@@ -10,6 +10,7 @@
 // second teardown, and a second chance to leak an interval past unmount.
 
 import { useCallback, useEffect, useState } from "react";
+import { t } from "@lingui/core/macro";
 import { open as openExternal } from "@tauri-apps/plugin-shell";
 import { cloudApi, useCloudStore, type CheckoutSource, type CloudWorkspace } from "./cloud";
 
@@ -71,7 +72,7 @@ export function billingCta(ws: CloudWorkspace): {
   return {
     kind,
     trial,
-    label: kind === "portal" ? "Fix payment" : trial ? "Start free trial" : "Subscribe",
+    label: kind === "portal" ? t`Fix payment` : trial ? t`Start free trial` : t`Subscribe`,
   };
 }
 
