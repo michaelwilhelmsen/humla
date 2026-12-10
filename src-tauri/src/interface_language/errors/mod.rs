@@ -98,11 +98,93 @@ pub fn localize_chain(locale: Locale, e: &anyhow::Error) -> String {
 mod tests {
     use super::*;
 
+    use std::collections::HashMap;
+    use std::path::Path;
+
+    /// The catalogue's `msgid` → `msgstr` pairs that fit on one line each.
+    fn catalogue(file: &str) -> HashMap<String, String> {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/locales").join(file);
+        let po = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        let quoted = |line: &str, key: &str| {
+            line.strip_prefix(key).and_then(|rest| rest.strip_prefix(" \"")?.strip_suffix('"')).map(String::from)
+        };
+        let lines: Vec<&str> = po.lines().collect();
+        lines
+            .windows(2)
+            .filter_map(|w| Some((quoted(w[0], "msgid")?, quoted(w[1], "msgstr")?)))
+            .filter(|(id, text)| !id.is_empty() && !text.is_empty())
+            .collect()
+    }
+
+    /// Every error's source, where each Settings path it names is written out.
+    fn error_sources() -> String {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/interface_language/errors");
+        std::fs::read_dir(&dir)
+            .unwrap()
+            .map(|entry| std::fs::read_to_string(entry.unwrap().path()).unwrap())
+            .collect()
+    }
+
+    /// The section names after each `lead` in `text`: what follows each arrow,
+    /// up to the punctuation that ends the path.
+    fn sections<'a>(text: &'a str, lead: &str, arrow: &str) -> Vec<&'a str> {
+        text.match_indices(lead)
+            .flat_map(|(at, _)| {
+                let rest = &text[at + lead.len()..];
+                let end = rest.find(|c: char| matches!(c, '.' | ',' | '"' | '{' | '(' | ')' | '\n')).unwrap_or(rest.len());
+                rest[..end].split(arrow).skip(1).filter(|s| !s.trim().is_empty()).collect::<Vec<_>>()
+            })
+            .collect()
+    }
+
     #[test]
-    fn settings_paths_use_the_catalogues_section_names() {
-        assert!(ErrorText::MicPermissionRequired.get(Locale::Nb).contains("Innstillinger → Opptak"));
-        assert!(ErrorText::MicPermissionRequired.get(Locale::ZhHans).contains("“设置”→“录音”"));
-        assert!(WebhookError::TurnOn.text(Locale::Nb).contains("Innstillinger → Generelt → Integrasjoner"));
+    fn settings_paths_name_sections_the_catalogues_have() {
+        let sources = error_sources();
+        for (file, lead, arrow, english) in [
+            ("nb.po", "Innstillinger", " → ", "Settings"),
+            ("zh-Hans.po", "“设置”", "→", "Settings"),
+        ] {
+            let pairs = catalogue(file);
+            let names: Vec<&String> = pairs.values().collect();
+            let found = sections(&sources, lead, arrow);
+            assert!(found.len() > 10, "{file}: found only {found:?}");
+            for section in found {
+                let section = match section.strip_prefix('“') {
+                    Some(quoted) => quoted.split('”').next().unwrap_or_default(),
+                    None => section,
+                };
+                assert!(
+                    names.iter().any(|n| section == n.as_str() || section.starts_with(&format!("{n} "))),
+                    "{file}: no section is called {section:?}"
+                );
+            }
+            let found = sections(&sources, english, " → ");
+            assert!(found.len() > 10);
+            for section in found {
+                assert!(
+                    pairs.keys().any(|id| section == id || section.starts_with(&format!("{id} "))),
+                    "no section is called {section:?} in English"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_settings_path_translates_each_section_as_the_catalogue_does() {
+        let (nb, zh) = (catalogue("nb.po"), catalogue("zh-Hans.po"));
+        for path in [
+            SettingsPath::Transcription,
+            SettingsPath::Summaries,
+            SettingsPath::Chat,
+            SettingsPath::SpeakerLabels,
+            SettingsPath::Integrations,
+        ] {
+            let english: Vec<&str> = path.get(Locale::En).split(" → ").skip(1).collect();
+            let expect_nb: Vec<&str> = english.iter().map(|s| nb[*s].as_str()).collect();
+            let expect_zh: Vec<String> = english.iter().map(|s| format!("“{}”", zh[*s])).collect();
+            assert_eq!(path.get(Locale::Nb), format!("Innstillinger → {}", expect_nb.join(" → ")));
+            assert_eq!(path.get(Locale::ZhHans), format!("“设置”→{}", expect_zh.join("→")));
+        }
     }
 
     #[test]
