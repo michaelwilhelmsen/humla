@@ -61,6 +61,25 @@ impl SettingsPath {
     }
 }
 
+/// Starts a command's error whose fix is in Settings. The UI takes it off and
+/// offers Settings, so it never reads the error's words to decide.
+/// `SETTINGS_MARK` in `src/lib/ipc.ts` mirrors it.
+pub const SETTINGS_MARK: &str = "\u{1f}settings\u{1f}";
+
+/// `text` as a command returns it: marked when the fix is in Settings.
+pub fn for_command(text: String, in_settings: bool) -> String {
+    if in_settings { format!("{SETTINGS_MARK}{text}") } else { text }
+}
+
+/// [`localize`] as a command returns it.
+pub fn localize_for_command(locale: Locale, e: &anyhow::Error) -> String {
+    let in_settings = e
+        .chain()
+        .find_map(|cause| cause.downcast_ref::<UserError>())
+        .is_some_and(UserError::fixed_in_settings);
+    for_command(localize(locale, e), in_settings)
+}
+
 /// `e` as the UI shows it: a [`UserError`] anywhere in its chain in the
 /// interface language, anything else as it reads.
 pub fn localize(locale: Locale, e: &anyhow::Error) -> String {

@@ -163,6 +163,43 @@ pub enum ErrorText {
 }
 
 impl ErrorText {
+    /// Whether the fix is in Settings, as the text says.
+    pub fn fixed_in_settings(self) -> bool {
+        matches!(
+            self,
+            ErrorText::MicPermissionRequired
+                | ErrorText::SystemAudioNotAllowed
+                | ErrorText::ScreenRecordingNotGranted
+                | ErrorText::LocalWhisperModelMissing
+                | ErrorText::CustomEndpointNoBaseUrlForTranscription
+                | ErrorText::CustomEndpointNoTranscriptionModel
+                | ErrorText::DiarizeModelMissing
+                | ErrorText::DiarizeModelMissingUnlabelled
+                | ErrorText::NoSavedAudio
+                | ErrorText::NoChunkTimings
+                | ErrorText::CustomEndpointNoBaseUrl
+                | ErrorText::CustomEndpointNoModel
+                | ErrorText::CustomEndpointWantsKey
+                | ErrorText::CustomEndpointRefusedKey
+                | ErrorText::CustomEndpointNotFound
+                | ErrorText::AnthropicKeyRejected
+                | ErrorText::CopilotSignedOut
+                | ErrorText::CopilotCliMissing
+                | ErrorText::NoChatModel
+                | ErrorText::OpenAiChatKeyMissing
+                | ErrorText::AnthropicChatKeyMissing
+                | ErrorText::NoOpenAiKeyForChat
+                | ErrorText::WorkspaceRequiresTwoFactor
+                | ErrorText::DepartmentRequiresTwoFactor
+                | ErrorText::NewAccountAskedForCode
+        )
+    }
+
+    /// The text as a command returns it; see [`super::for_command`].
+    pub fn for_command(self, locale: Locale) -> String {
+        super::for_command(self.get(locale).to_string(), self.fixed_in_settings())
+    }
+
     pub fn get(self, locale: Locale) -> &'static str {
         let [en, nb, zh] = match self {
             ErrorText::NoAudioStored => [
@@ -909,4 +946,23 @@ mod tests {
         assert_eq!(ErrorText::OrgForbidsSavingAudio.get(Locale::Nb), "Organisasjonen din tillater ikke at lyd lagres.");
         assert_eq!(ErrorText::StopInProgress.get(Locale::ZhHans), "正在完成上一个录音，请稍后再试。");
     }
+
+    #[test]
+    fn an_error_that_names_settings_says_its_fix_is_there() {
+        let source = include_str!("text.rs");
+        let rows = source.split("ErrorText::").filter_map(|row| {
+            let (name, rest) = row.split_once(" => [")?;
+            let english = rest.trim_start().strip_prefix('"')?.split('"').next()?;
+            Some((name.trim().to_string(), english.contains("Settings")))
+        });
+        let mut checked = 0;
+        for (name, names_settings) in rows {
+            let listed = source.contains(&format!("| ErrorText::{name}\n"))
+                || source.contains(&format!("            ErrorText::{name}\n                |"));
+            assert_eq!(names_settings, listed, "{name}");
+            checked += 1;
+        }
+        assert!(checked > 100, "{checked}");
+    }
+
 }

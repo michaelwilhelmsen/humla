@@ -14,12 +14,6 @@ const HEADING: Record<ErrorKind, MessageDescriptor> = {
   webhook: msg`Couldn’t send to webhook`,
 };
 
-/** Whether `message` points at Settings, by the name the interface gives it:
- *  the backend writes Settings paths with the catalogue's section names. */
-export function namesSettings(message: string, settings: string): boolean {
-  return message.toLocaleLowerCase().includes(settings.toLocaleLowerCase());
-}
-
 export function Toaster() {
   const { t, i18n } = useLingui();
   const errors = useRecordingStore((s) => s.errors);
@@ -50,7 +44,7 @@ export function Toaster() {
               {isNotice ? t`Speakers merged` : i18n._(HEADING[e.kind ?? "recording"])}
             </div>
             <div className="text-[var(--color-text)]">{e.message}</div>
-            {(e.settings || namesSettings(e.message, t`Settings`)) && (
+            {e.settings && (
               <button
                 onClick={() => { navigate("/settings"); dismissError(e.id); }}
                 className="mt-2 text-xs underline text-[var(--color-text-muted)] hover:text-[var(--color-text)]"

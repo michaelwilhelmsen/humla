@@ -3,6 +3,7 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ipc } from "../lib/ipc";
 import { useNotesStore, useRecordingStore } from "../lib/store";
+import { failure } from "../lib/commandError";
 import { type SelectIntent } from "./NoteCard";
 import { BulkActionBar } from "./BulkActionBar";
 import { Modal } from "../pages/settings/components/Modal";
@@ -98,7 +99,7 @@ export function NoteBulkActions({ selection }: { selection: NoteSelection }) {
   // dropped from the selection once done; the first failure stops and is
   // reported, never skipped.
   async function eachSelected(
-    failure: (title: string, error: string) => string,
+    describe: (title: string, error: string) => string,
     act: (id: string) => Promise<void>,
   ) {
     setBusy(true);
@@ -108,7 +109,8 @@ export function NoteBulkActions({ selection }: { selection: NoteSelection }) {
           await act(id);
           drop(id);
         } catch (e) {
-          pushError({ noteId: id, message: failure(titleFor(id), String(e)) });
+          const { message, settings } = failure(e);
+          pushError({ noteId: id, message: describe(titleFor(id), message), settings });
           return;
         }
       }

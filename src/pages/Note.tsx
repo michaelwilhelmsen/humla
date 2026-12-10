@@ -52,6 +52,7 @@ import {
 } from "../lib/cleanView";
 import { Segmented } from "./settings/components/Segmented";
 import { useDownloadStore, useNotesStore, useRecordingStore } from "../lib/store";
+import { failure } from "../lib/commandError";
 import { computeSetupStatus } from "../lib/setupStatus";
 import { useOwnerName, useCloudStore } from "../lib/cloud";
 import { billingCta, planIsLive } from "../lib/billing";
@@ -151,7 +152,7 @@ async function runSummarize(noteId: string, onFailure?: () => void) {
     await ipc.summarizeNote(noteId);
   } catch (e) {
     onFailure?.();
-    useRecordingStore.getState().pushError({ noteId, message: String(e), kind: "summary" });
+    useRecordingStore.getState().pushError({ noteId, ...failure(e), kind: "summary" });
   }
 }
 
@@ -177,7 +178,7 @@ async function runTranscribe(noteId: string, scope: "pending" | "all") {
   try {
     await ipc.transcribeNote(noteId, scope);
   } catch (e) {
-    useRecordingStore.getState().pushError({ noteId, message: String(e) });
+    useRecordingStore.getState().pushError({ noteId, ...failure(e) });
   }
   // No session-asset push here, deliberately: the run rewrites each take's
   // `timeline.jsonl`, and `transcribe_takes` pushes them itself. Doing it from
@@ -332,7 +333,7 @@ async function runGenerateTitle(noteId: string, onTitle: (title: string) => void
       message: i18n._(msg`The model gave back nothing usable, so the title is unchanged.`),
     });
   } catch (e) {
-    useRecordingStore.getState().pushError({ noteId, kind: "title", message: String(e) });
+    useRecordingStore.getState().pushError({ noteId, kind: "title", ...failure(e) });
   }
 }
 
@@ -2338,7 +2339,7 @@ export function NoteToolbar({
     try {
       await ipc.recordingStart(noteId);
     } catch (e) {
-      useRecordingStore.getState().pushError({ noteId, message: String(e) });
+      useRecordingStore.getState().pushError({ noteId, ...failure(e) });
     }
   }
   async function onDelete() {

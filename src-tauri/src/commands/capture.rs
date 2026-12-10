@@ -454,9 +454,8 @@ pub async fn recording_start(
     let mut sys_source = SystemAudioSource::ScreenCaptureKit;
     if let Ok(p) = capture_permissions(&app).await {
         if p.microphone != "granted" {
-            let msg = ErrorText::MicPermissionRequired.get(locale).to_string();
-            emit_settings_error(&app, Some(&note_id), &msg);
-            return Err(msg);
+            emit_settings_error(&app, Some(&note_id), ErrorText::MicPermissionRequired.get(locale));
+            return Err(ErrorText::MicPermissionRequired.for_command(locale));
         }
         if let Some(warning) = far_side_warning(&p) {
             emit_settings_error(&app, Some(&note_id), warning.get(locale));
@@ -1351,7 +1350,7 @@ pub(super) async fn ensure_provider_ready(
     let (cfg, kept_by) = check_provider_ready(app, state, note_id).await.map_err(|e| match e {
         NotReady::Missing(msg) => {
             emit_settings_error(app, Some(note_id), &msg);
-            msg
+            errors::for_command(msg, true)
         }
         NotReady::Failed(msg) => msg,
     })?;

@@ -65,7 +65,7 @@ async fn rediarize_note_inner(app: AppHandle, note_id: String) -> Result<(), Str
     // keep today's behaviour exactly.
     if sessions::resolve_sessions(&recordings).len() >= 2 {
         if !note_diarize_settings(&app, &note_id).await.choice.downloaded {
-            return Err(ErrorText::DiarizeModelMissing.get(locale).to_string());
+            return Err(ErrorText::DiarizeModelMissing.for_command(locale));
         }
         // On the per-note channel, never the global phase: a recording may be
         // running on another note throughout (#187).
@@ -98,17 +98,17 @@ async fn rediarize_note_inner(app: AppHandle, note_id: String) -> Result<(), Str
     let mic_wav = if mic_path.exists() { Some(mic_path) } else { None };
     let sys_wav = if sys_path.exists() { Some(sys_path) } else { None };
     if mic_wav.is_none() && sys_wav.is_none() {
-        return Err(ErrorText::NoSavedAudio.get(locale).to_string());
+        return Err(ErrorText::NoSavedAudio.for_command(locale));
     }
 
     let chunks = read_chunks_for_note(&app, &note_id).map_err(super::user_err(locale))?;
     if chunks.is_empty() {
-        return Err(ErrorText::NoChunkTimings.get(locale).to_string());
+        return Err(ErrorText::NoChunkTimings.for_command(locale));
     }
 
     let settings = note_diarize_settings(&app, &note_id).await;
     if !settings.choice.downloaded {
-        return Err(ErrorText::DiarizeModelMissing.get(locale).to_string());
+        return Err(ErrorText::DiarizeModelMissing.for_command(locale));
     }
 
     let progress = ChainProgress::Rediarize { note_id: note_id.clone() };

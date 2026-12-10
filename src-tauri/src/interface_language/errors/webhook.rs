@@ -18,6 +18,19 @@ pub enum WebhookError {
 }
 
 impl WebhookError {
+    /// Whether the fix is in Settings, as the text says.
+    pub fn fixed_in_settings(&self) -> bool {
+        match self {
+            WebhookError::Text(text) => text.fixed_in_settings(),
+            WebhookError::Unreadable | WebhookError::AddUrl | WebhookError::TurnOn => true,
+            WebhookError::Status(_, hint) => matches!(hint, WebhookHint::Redirect | WebhookHint::Authentication),
+            WebhookError::HeaderValueMissing(_)
+            | WebhookError::TooLarge(_)
+            | WebhookError::Blocked(_)
+            | WebhookError::Other(_) => false,
+        }
+    }
+
     pub fn text(&self, locale: Locale) -> String {
         match self {
             WebhookError::Text(t) => t.get(locale).to_string(),

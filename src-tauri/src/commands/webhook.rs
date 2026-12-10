@@ -16,7 +16,7 @@
 //! any: `keep_audio` stays the only gate on audio (#24). humla.team/docs
 //! (`integrations/webhooks`) documents it for receivers.
 use super::{err, summary::note_language};
-use crate::interface_language::errors::{ErrorText, WebhookError, WebhookHint};
+use crate::interface_language::errors::{self, ErrorText, WebhookError, WebhookHint};
 use crate::interface_language;
 use crate::{db, html_text::html_to_text, keychain, sessions, AppState};
 use chrono::{DateTime, SecondsFormat, Utc};
@@ -172,7 +172,7 @@ fn destination(url: &Url) -> String {
 
 /// [`WebhookError::text`] in the interface language, looked up only on an error.
 fn in_language(state: &AppState) -> impl FnOnce(WebhookError) -> String + '_ {
-    move |e| e.text(interface_language::for_state(state))
+    move |e| errors::for_command(e.text(interface_language::for_state(state)), e.fixed_in_settings())
 }
 
 #[tauri::command]

@@ -5,6 +5,7 @@ import type { MessageDescriptor } from "@lingui/core";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ipc, type AudioFormat, type Note, type TakeAudio } from "../lib/ipc";
 import { useRecordingStore } from "../lib/store";
+import { failure } from "../lib/commandError";
 import { useNoteOrgPolicy } from "../lib/orgPolicy";
 import { formatDurationWords, sessionTitle } from "../lib/sessions";
 import { slug } from "./ExportModal";
@@ -103,7 +104,7 @@ export function SaveAudioModal({
       await ipc.exportNoteAudio(note.id, { path, format });
       onClose();
     } catch (e) {
-      pushError({ noteId: note.id, message: String(e), kind: "export" });
+      pushError({ noteId: note.id, ...failure(e), kind: "export" });
     } finally {
       setBusy(false);
     }

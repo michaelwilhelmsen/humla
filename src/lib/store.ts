@@ -300,17 +300,8 @@ export const useRecordingStore = create<RecordingState>((set, get) => ({
     // Dedupe: if the most recent error has the same message and noteId,
     // drop this one. Sidecars sometimes emit dozens of identical write
     // errors in a tight loop — surfacing each as its own toast is noise.
-    // A refusal can arrive twice, as an event and as the command's error, and
-    // only the event says where the fix is; the toast keeps what either says.
     const recent = get().errors[get().errors.length - 1];
     if (recent && recent.message === e.message && recent.noteId === e.noteId) {
-      if ((e.settings && !recent.settings) || (e.notice && !recent.notice)) {
-        set((s) => ({
-          errors: s.errors.map((x) =>
-            x.id === recent.id ? { ...x, settings: x.settings || e.settings, notice: x.notice || e.notice } : x,
-          ),
-        }));
-      }
       return;
     }
     const id = ++errorIdSeq;

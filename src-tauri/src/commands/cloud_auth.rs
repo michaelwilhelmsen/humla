@@ -154,6 +154,7 @@ pub(crate) fn parse_refresh(status: u16, body: &serde_json::Value) -> Result<Ses
 pub struct CloudError {
     pub reason: String,
     text: CloudText,
+    in_settings: bool,
 }
 
 #[derive(Clone)]
@@ -172,15 +173,15 @@ pub struct ShownCloudError {
 
 impl CloudError {
     pub(crate) fn new(reason: impl Into<String>, text: impl Fn(Locale) -> String + Send + Sync + 'static) -> Self {
-        Self { reason: reason.into(), text: CloudText::Humla(Arc::new(text)) }
+        Self { reason: reason.into(), text: CloudText::Humla(Arc::new(text)), in_settings: false }
     }
 
     pub(crate) fn fixed(reason: impl Into<String>, text: ErrorText) -> Self {
-        Self::new(reason, move |locale| text.get(locale).to_string())
+        Self { in_settings: text.fixed_in_settings(), ..Self::new(reason, move |locale| text.get(locale).to_string()) }
     }
 
     pub(crate) fn raw(reason: impl Into<String>, message: impl Into<String>) -> Self {
-        Self { reason: reason.into(), text: CloudText::Theirs(message.into()) }
+        Self { reason: reason.into(), text: CloudText::Theirs(message.into()), in_settings: false }
     }
 
     pub(crate) fn text(&self, locale: Locale) -> String {
@@ -219,7 +220,10 @@ pub(crate) async fn shown<T>(
 
 /// [`CloudError::text`] in the interface language, looked up only on an error.
 pub(crate) fn in_language<E: Into<CloudError>>(state: &AppState) -> impl FnOnce(E) -> String + '_ {
-    move |e| e.into().text(crate::interface_language::for_state(state))
+    move |e| {
+        let e = e.into();
+        errors::for_command(e.text(crate::interface_language::for_state(state)), e.in_settings)
+    }
 }
 
 /// [`ensure_session`] for a command whose errors are text.
@@ -802,7 +806,7 @@ pub(crate) async fn sign_in_new_account(
     match (PocketBase { base }).password_login(email, password).await {
         Ok(PasswordLogin::SignedIn(session)) => adopt(state, session, email, Some(password)),
         Ok(PasswordLogin::TwoFactor { .. }) => {
-            Err(ErrorText::NewAccountAskedForCode.get(crate::interface_language::for_state(state)).into())
+            Err(ErrorText::NewAccountAskedForCode.for_command(crate::interface_language::for_state(state)))
         }
         Err(failure) => Err(login_error(failure, crate::interface_language::for_state(state))),
     }

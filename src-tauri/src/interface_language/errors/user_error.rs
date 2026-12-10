@@ -61,6 +61,21 @@ impl From<ErrorText> for UserError {
 }
 
 impl UserError {
+    /// Whether the fix is in Settings, as the text says.
+    pub fn fixed_in_settings(&self) -> bool {
+        match self {
+            UserError::Text(text) => text.fixed_in_settings(),
+            UserError::Llm { server: LlmServer::Custom, failure: LlmFailure::Unreachable, .. } => true,
+            UserError::HttpStatus { hint, .. } => hint.is_some_and(ErrorText::fixed_in_settings),
+            UserError::ApiKeyNotSet { .. } | UserError::UnknownProvider { .. } => true,
+            UserError::Blocked { .. }
+            | UserError::Llm { .. }
+            | UserError::AnthropicServerError { .. }
+            | UserError::AnthropicDropped { .. }
+            | UserError::Copilot { .. } => false,
+        }
+    }
+
     pub fn text(&self, locale: Locale) -> String {
         use Locale::{En, Nb, ZhHans as Zh};
         match self {

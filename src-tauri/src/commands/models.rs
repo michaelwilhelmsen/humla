@@ -268,7 +268,7 @@ pub async fn local_whisper_delete(
 pub async fn anthropic_list_models(state: State<'_, AppState>) -> Result<Vec<String>, String> {
     let locale = crate::interface_language::for_state(&state);
     let key = super::read_provider_api_key(&state, "anthropic")?
-        .ok_or_else(|| errors::api_key_not_set(locale, "Anthropic", SettingsPath::Summaries))?;
+        .ok_or_else(|| errors::for_command(errors::api_key_not_set(locale, "Anthropic", SettingsPath::Summaries), true))?;
     crate::anthropic::list_models(&key).await.map_err(super::user_err(locale))
 }
 
@@ -279,7 +279,7 @@ pub async fn anthropic_list_models(state: State<'_, AppState>) -> Result<Vec<Str
 pub async fn openai_list_models(state: State<'_, AppState>) -> Result<Vec<String>, String> {
     let locale = crate::interface_language::for_state(&state);
     let key = super::read_provider_api_key(&state, "openai")?
-        .ok_or_else(|| errors::api_key_not_set(locale, "OpenAI", SettingsPath::Summaries))?;
+        .ok_or_else(|| errors::for_command(errors::api_key_not_set(locale, "OpenAI", SettingsPath::Summaries), true))?;
     let ids = crate::openai::list_models_with_key(crate::openai::BASE, Some(&key))
         .await
         .map_err(super::user_err(locale))?;

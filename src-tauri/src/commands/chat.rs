@@ -1786,7 +1786,7 @@ pub async fn chat_key_set_from_keychain(
 ) -> Result<chat::cloud::ChatKeyMeta, String> {
     let state: State<AppState> = app.state();
     let key = super::read_provider_api_key(&state, "openai")?
-        .ok_or_else(|| ErrorText::NoOpenAiKeyForChat.get(interface_language::for_state(&state)).to_string())?;
+        .ok_or_else(|| ErrorText::NoOpenAiKeyForChat.for_command(interface_language::for_state(&state)))?;
     chat_key_set_inner(&state, &workspace_id, &key).await
 }
 

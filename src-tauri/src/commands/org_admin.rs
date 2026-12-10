@@ -337,7 +337,7 @@ pub(crate) fn tombstone_body(now_ms: i64) -> Value {
 /// A refused request in plain words.
 pub(crate) fn refusal(status: u16, body: &Value, org: &str, locale: Locale) -> String {
     if str_field(body, "reason") == "two_factor_required" {
-        return errors::org_requires_two_factor(locale, org);
+        return errors::for_command(errors::org_requires_two_factor(locale, org), true);
     }
     match status {
         401 => ErrorText::SessionEnded.get(locale).into(),
@@ -715,7 +715,10 @@ mod tests {
         let none = json!({});
         assert_eq!(
             refusal(403, &json!({ "reason": "two_factor_required" }), "Northwind", Locale::En),
-            "Northwind requires two-factor authentication. Set it up in Settings → Account."
+            format!(
+                "{}Northwind requires two-factor authentication. Set it up in Settings → Account.",
+                errors::SETTINGS_MARK
+            )
         );
         assert_eq!(refusal(404, &none, "Northwind", Locale::En), "Only Northwind's admins can change this.");
         assert_eq!(refusal(403, &none, "Northwind", Locale::En), "Only Northwind's admins can change this.");

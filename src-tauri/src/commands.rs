@@ -170,12 +170,12 @@ pub(crate) fn err<E: std::error::Error>(e: E) -> String { e.to_string() }
 
 /// [`user_err`] in the language `conn` reads, looked up only on an error.
 pub(crate) fn conn_err(conn: &rusqlite::Connection) -> impl FnOnce(anyhow::Error) -> String + '_ {
-    move |e| crate::interface_language::errors::localize(crate::interface_language::current(conn), &e)
+    move |e| crate::interface_language::errors::localize_for_command(crate::interface_language::current(conn), &e)
 }
 
 /// An error from below the command boundary as the UI shows it, in `locale`.
 pub(crate) fn user_err(locale: crate::interface_language::Locale) -> impl Fn(anyhow::Error) -> String {
-    move |e| crate::interface_language::errors::localize(locale, &e)
+    move |e| crate::interface_language::errors::localize_for_command(locale, &e)
 }
 
 /// A channel one chain's progress goes on.

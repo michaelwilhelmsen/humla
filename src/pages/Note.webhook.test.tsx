@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { renderApp } from "../test/app";
 import { makeNote } from "../test/fixtures";
 import { mockLayoutBox } from "../test/layout";
+import { SETTINGS_MARK } from "../lib/commandError";
 import { broadcastSettingChange } from "../lib/settingsBus";
 import { useRecordingStore } from "../lib/store";
 import { useWebhookSends } from "../lib/webhook";
@@ -132,7 +133,7 @@ describe("⋯ → Send to webhook", () => {
   it("reports a refused send under its own heading, with the way to Settings", async () => {
     open({
       webhook_send_note: () => {
-        throw "The webhook returned HTTP 401. Check its authentication headers in Settings.";
+        throw `${SETTINGS_MARK}The webhook returned HTTP 401. Check its authentication headers in Settings.`;
       },
     });
     await confirmSend();
@@ -145,7 +146,7 @@ describe("⋯ → Send to webhook", () => {
     const send = vi.fn();
     open({
       webhook_destination: () => {
-        throw "Add a webhook URL in Settings → General → Integrations first.";
+        throw `${SETTINGS_MARK}Add a webhook URL in Settings → General → Integrations first.`;
       },
       webhook_send_note: send,
     });

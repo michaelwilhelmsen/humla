@@ -43,10 +43,10 @@ describe("Toaster", () => {
     expect(screen.getByRole("button", { name: "Open Settings" })).toBeInTheDocument();
   });
 
-  it("offers Settings for a backend error that names them", () => {
+  it("offers no Settings for an error that only mentions them", () => {
     renderToaster();
     act(() => useRecordingStore.getState().pushError({ noteId: "n1", message: "Grant the permission in System Settings." }));
-    expect(screen.getByRole("button", { name: "Open Settings" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Open Settings" })).not.toBeInTheDocument();
   });
 
   it("shows a notice from the backend as news, whatever language it is in", () => {
@@ -56,17 +56,6 @@ describe("Toaster", () => {
     );
     expect(screen.getByText("Speakers merged")).toBeInTheDocument();
     expect(screen.queryByText("Recording issue")).not.toBeInTheDocument();
-  });
-
-  it("keeps the Settings shortcut when the same refusal arrives again without it", () => {
-    renderToaster();
-    act(() => {
-      const { pushError } = useRecordingStore.getState();
-      pushError({ noteId: "n1", message: "Mikrofonen mangler tillatelse." });
-      pushError({ noteId: "n1", message: "Mikrofonen mangler tillatelse.", settings: true });
-    });
-    expect(useRecordingStore.getState().errors).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "Open Settings" })).toBeInTheDocument();
   });
 
   it("offers nothing for other errors", () => {
