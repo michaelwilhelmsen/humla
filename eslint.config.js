@@ -61,8 +61,8 @@ export default tseslint.config(
             // One "word" not starting with a capital: keys, ids, CSS, paths.
             "^(?![A-Z])\\S+$",
             "^[A-Z0-9_:-]+$",
-            // "Provider · model".
-            "^(OpenAI|Anthropic|Deepgram|Groq|Ollama) · ",
+            // No letters at all: separators, symbols, numbers.
+            "^[^A-Za-z]*$",
             // Markdown shown as syntax.
             "^[|a-z ]+$",
             // Product and provider names.

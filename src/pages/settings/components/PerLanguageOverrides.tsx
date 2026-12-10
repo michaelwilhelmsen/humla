@@ -96,11 +96,11 @@ function OverrideRow({
   function summary(): string {
     switch (cfg.provider) {
       case "openai":
-        return `OpenAI · ${cfg.model}`;
+        return ["OpenAI", cfg.model].join(" · ");
       case "deepgram":
-        return `Deepgram · ${cfg.model}`;
+        return ["Deepgram", cfg.model].join(" · ");
       case "groq":
-        return `Groq · ${cfg.model}`;
+        return ["Groq", cfg.model].join(" · ");
       case "custom": {
         const model = cfg.model;
         return t`Custom · ${model}`;
