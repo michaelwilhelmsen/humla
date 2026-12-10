@@ -1,10 +1,13 @@
 import type { ReactNode } from "react";
 import { Lock } from "lucide-react";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { sourceName } from "../../lib/orgPolicy";
 import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui/Popover";
 
 /** "Managed by <source>": opens who set the value and why. */
-export function ManagedBadge({ source, reason }: { source: string; reason: string }) {
+export function ManagedBadge({ source: from, reason }: { source: string; reason: string }) {
+  useLingui();
+  const source = sourceName(from);
   return (
     <Popover>
       <PopoverTrigger asChild>

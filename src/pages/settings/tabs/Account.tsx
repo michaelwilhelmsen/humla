@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { Cloud, CloudOff, LogOut } from "lucide-react";
 import { cloudApi, useCloudStore, HUMLA_CLOUD_URL } from "../../../lib/cloud";
 import { useCloudSignIn } from "../../../lib/useCloudSignIn";
@@ -12,7 +13,8 @@ import { ValuePill } from "../components/ValuePill";
 import { Toggle } from "../components/Toggle";
 import type { SettingsHook } from "../useSettings";
 import { ManagedRow } from "../ManagedRow";
-import { MANAGED_SOURCE, usePolicyGroups } from "../../../lib/orgPolicy";
+import { MANAGED_SOURCE, sourceName, usePolicyGroups } from "../../../lib/orgPolicy";
+import { intlLocale } from "../../../lib/locale";
 
 const inputCls =
   "w-full text-sm px-3 py-2 rounded-md border border-[var(--color-line-visible)] bg-[var(--color-surface)] focus:border-[var(--color-text-muted)] transition-colors";
@@ -21,20 +23,23 @@ const inputCls =
 // Each organisation's rules apply to its own departments; a managed profile's
 // to every workspace.
 export function PoliciesSection() {
+  const { t } = useLingui();
   const groups = usePolicyGroups();
   const status = useCloudStore((s) => s.status);
   if (groups.length === 0) return null;
   const known = [...status.workspaces, ...(status.locked_workspaces ?? [])];
   const departments = (g: { workspaces: string[]; everyWorkspace: boolean }) =>
     g.everyWorkspace
-      ? "Every workspace"
+      ? t`Every workspace`
       : g.workspaces.map((id) => known.find((w) => w.id === id)?.name).filter(Boolean).join(", ");
   return (
-    <Section title="Policies">
+    <Section title={t`Policies`}>
       {groups.map((g) => (
         <div key={g.key}>
           <p className="pt-3.5 text-xs text-[var(--color-text-muted)]">
-            {[g.source, departments(g)].filter(Boolean).join(" · ")}
+            {[sourceName(g.source), departments(g)]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
           <div className="flex flex-col divide-y divide-[var(--color-line)]">
             {g.rows.map((r) => (
@@ -54,11 +59,12 @@ export function PoliciesSection() {
 }
 
 export function InvitesSection() {
+  const { t } = useLingui();
   const status = useCloudStore((s) => s.status);
   const invites = status.logged_in ? (status.invites ?? []) : [];
   if (invites.length === 0) return null;
   return (
-    <Section title="Invitations">
+    <Section title={t`Invitations`}>
       {invites.map((invite) => (
         <OrgInviteCard key={invite.id} invite={invite} />
       ))}
@@ -67,11 +73,12 @@ export function InvitesSection() {
 }
 
 function ServerRow({ url, managed }: { url: string; managed?: boolean }) {
+  const { t } = useLingui();
   const value = <ValuePill>{url}</ValuePill>;
   return managed ? (
-    <ManagedRow label="Server" source={MANAGED_SOURCE} reason="" control={value} />
+    <ManagedRow label={t`Server`} source={MANAGED_SOURCE} reason="" control={value} />
   ) : (
-    <Row label="Server" control={value} />
+    <Row label={t`Server`} control={value} />
   );
 }
 
@@ -80,6 +87,7 @@ function ServerRow({ url, managed }: { url: string; managed?: boolean }) {
 // below, from Organization.tsx, once signed in). Local-only use needs none
 // of this — it's entirely opt-in.
 export function AccountTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
+  const { t } = useLingui();
   const status = useCloudStore((s) => s.status);
   const refresh = useCloudStore((s) => s.refresh);
 
@@ -144,7 +152,7 @@ export function AccountTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
     setVerifyMsg(null);
     try {
       await cloudApi.resendVerification();
-      setVerifyMsg("Verification email sent — check your inbox.");
+      setVerifyMsg(t`Verification email sent — check your inbox.`);
     } catch (e) {
       setVerifyMsg(String(e));
     } finally {
@@ -155,7 +163,7 @@ export function AccountTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
   async function forgotPassword() {
     const addr = email.trim();
     if (!addr) {
-      setResetMsg("Enter your email above first, then try again.");
+      setResetMsg(t`Enter your email above first, then try again.`);
       return;
     }
     setBusy(true);
@@ -164,7 +172,7 @@ export function AccountTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
       await cloudApi.requestPasswordReset(addr);
       // The server answers 204 even for unknown addresses (no account
       // enumeration), so this only promises the request went out.
-      setResetMsg(`Password reset email sent to ${addr} — check your inbox.`);
+      setResetMsg(t`Password reset email sent to ${addr} — check your inbox.`);
     } catch (e) {
       setResetMsg(String(e));
     } finally {
@@ -200,7 +208,7 @@ export function AccountTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
   if (status.logged_in && status.user) {
     return (
       <>
-        <Section title="Account">
+        <Section title={t`Account`}>
           <div className="flex items-center justify-between gap-3 py-3.5">
             <div className="flex items-center gap-3 min-w-0">
               <div className="shrink-0 grid place-items-center w-10 h-10 rounded-full bg-[var(--color-pill-hover)] text-[var(--color-text-muted)]">
@@ -213,7 +221,7 @@ export function AccountTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
             </div>
             <Btn onClick={signOut} disabled={busy}>
               <span className="inline-flex items-center gap-1.5">
-                <LogOut size={14} strokeWidth={1.5} /> Sign out
+                <LogOut size={14} strokeWidth={1.5} /> <Trans>Sign out</Trans>
               </span>
             </Btn>
           </div>
@@ -222,11 +230,11 @@ export function AccountTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
               <div className="rounded-md border border-[var(--color-warning)] bg-[var(--color-pill-hover)] px-3 py-2 text-xs flex flex-col gap-2">
                 <div>
                   <span style={{ color: "var(--color-warning)" }}>⚠</span>{" "}
-                  Email not verified. Team invites wait until it is.
+                  <Trans>Email not verified. Team invites wait until it is.</Trans>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <Btn onClick={resendVerification} disabled={busy}>
-                    {busy ? "Sending…" : "Resend verification email"}
+                    {busy ? t`Sending…` : t`Resend verification email`}
                   </Btn>
                   {verifyMsg && <span className="text-[var(--color-text-muted)]">{verifyMsg}</span>}
                 </div>
@@ -235,11 +243,11 @@ export function AccountTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
           )}
           <ServerRow url={status.base_url} managed={status.server_managed} />
           <Row
-            label="Upload recording audio"
-            description="Transcripts and summaries always sync. Off keeps audio on this Mac. Personal notes never leave it."
+            label={t`Upload recording audio`}
+            description={t`Transcripts and summaries always sync. Off keeps audio on this Mac. Personal notes never leave it.`}
             control={
               <Toggle
-                label="Upload recording audio"
+                label={t`Upload recording audio`}
                 checked={s.sync_audio !== "false"}
                 onChange={(on) => update("sync_audio", on ? "true" : "false")}
               />
@@ -247,12 +255,12 @@ export function AccountTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
           />
           {!status.server_managed && (
             <Row
-              label="Disconnect server"
-              description="Signs you out. Your notes stay on this Mac."
+              label={t`Disconnect server`}
+              description={t`Signs you out. Your notes stay on this Mac.`}
               control={
-                <Btn onClick={disconnect} disabled={busy} aria-label="Disconnect server">
+                <Btn onClick={disconnect} disabled={busy} aria-label={t`Disconnect server`}>
                   <span className="inline-flex items-center gap-1.5">
-                    <CloudOff size={14} strokeWidth={1.5} /> Disconnect
+                    <CloudOff size={14} strokeWidth={1.5} /> <Trans>Disconnect</Trans>
                   </span>
                 </Btn>
               }
@@ -267,7 +275,7 @@ export function AccountTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
   // Signing in, second step: the code from the authenticator app ------------
   if (status.configured && auth.step === "code") {
     return (
-      <Section title="Two-factor authentication">
+      <Section title={t`Two-factor authentication`}>
         <ServerRow url={status.base_url} managed={status.server_managed} />
         <div className="py-3.5">
           <TwoFactorCodeForm
@@ -292,30 +300,30 @@ export function AccountTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
     };
     const formBusy = busy || auth.busy;
     return (
-      <Section title={isSignup ? "Create account" : "Sign in"}>
+      <Section title={isSignup ? t`Create account` : t`Sign in`}>
         {!isSignup && signedOutEmail && (
           <div className="py-3.5 text-xs text-[var(--color-text-muted)]">
-            Your session has ended. Sign in again to keep syncing.
+            <Trans>Your session has ended. Sign in again to keep syncing.</Trans>
           </div>
         )}
         <ServerRow url={status.base_url} managed={status.server_managed} />
         {isSignup && (
-          <Row label="Name">
+          <Row label={t`Name`}>
             <input className={inputCls} type="text" autoComplete="name" value={name}
-              onChange={(e) => setName(e.target.value)} placeholder="Your name" />
+              onChange={(e) => setName(e.target.value)} placeholder={t`Your name`} />
           </Row>
         )}
-        <Row label="Email">
+        <Row label={t`Email`}>
           <input className={inputCls} type="email" autoComplete="username" value={email}
             onChange={(e) => setEmail(e.target.value)} onBlur={auth.emailBlurred}
             placeholder="you@example.com" />
         </Row>
-        <Row label="Password">
+        <Row label={t`Password`}>
           <input className={inputCls} type="password"
             autoComplete={isSignup ? "new-password" : "current-password"} value={password}
             onChange={(e) => setPassword(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && canSubmit && submit()}
-            placeholder={isSignup ? "At least 8 characters" : "••••••••"} />
+            placeholder={isSignup ? t`At least 8 characters` : "••••••••"} />
         </Row>
         <div className="py-3.5 flex flex-col gap-3">
           {(auth.error || error) && (
@@ -324,23 +332,25 @@ export function AccountTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
           <div className="flex gap-2">
             <Btn onClick={submit} disabled={formBusy || !canSubmit}>
               {auth.busy && !auth.waitingForMicrosoft
-                ? (isSignup ? "Creating…" : "Signing in…")
-                : isSignup ? "Create account" : "Sign in"}
+                ? (isSignup ? t`Creating…` : t`Signing in…`)
+                : isSignup ? t`Create account` : t`Sign in`}
             </Btn>
             {!status.server_managed && (
-              <Btn onClick={disconnect} disabled={formBusy}>Change server</Btn>
+              <Btn onClick={disconnect} disabled={formBusy}>
+                <Trans>Change server</Trans>
+              </Btn>
             )}
           </div>
           <MicrosoftSignIn auth={auth} />
           <div className="flex items-center gap-4">
             <button type="button" onClick={toggleMode}
               className="text-xs text-[var(--color-interactive)] hover:underline">
-              {isSignup ? "Already have an account? Sign in" : "Need an account? Create one"}
+              {isSignup ? t`Already have an account? Sign in` : t`Need an account? Create one`}
             </button>
             {!isSignup && (
               <button type="button" onClick={forgotPassword} disabled={busy}
                 className="text-xs text-[var(--color-interactive)] hover:underline disabled:opacity-50">
-                Forgot password?
+                <Trans>Forgot password?</Trans>
               </button>
             )}
           </div>
@@ -353,11 +363,16 @@ export function AccountTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
   }
 
   // Not configured -----------------------------------------------------------
+  const seatPrice = new Intl.NumberFormat(intlLocale(), {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  }).format(5);
   return (
-    <Section title="Connect to sync">
+    <Section title={t`Connect to sync`}>
       <div className="py-3.5 flex flex-col gap-3">
         <p className="text-sm text-[var(--color-text-muted)]">
-          Humla works fully offline. Your notes always live on your Mac first.
+          <Trans>Humla works fully offline. Your notes always live on your Mac first.</Trans>
         </p>
         {error && <div className="text-xs text-[var(--color-danger)]">{error}</div>}
         {/* Humla Cloud pitch: the one place the hosted offer gets to sell
@@ -373,13 +388,15 @@ export function AccountTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
             <Cloud size={15} strokeWidth={1.7} /> Humla Cloud
           </div>
           <p className="text-sm text-[var(--color-text-muted)]">
-            Share notes across your team — synced to every device, backed up,
-            and ready for teammates.
+            <Trans>
+              Share notes across your team — synced to every device, backed up,
+              and ready for teammates.
+            </Trans>
           </p>
           <div className="flex items-baseline gap-1.5 pt-1">
-            <span className="text-2xl font-semibold tracking-tight">$5</span>
+            <span className="text-2xl font-semibold tracking-tight">{seatPrice}</span>
             <span className="text-xs text-[var(--color-text-muted)]">
-              per seat, per month
+              <Trans>per seat, per month</Trans>
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-1.5">
@@ -389,22 +406,22 @@ export function AccountTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
               disabled={busy}
               className="nd-btn nd-btn-primary"
             >
-              {busy ? "Connecting…" : "Upgrade to Humla Cloud"}
+              {busy ? t`Connecting…` : t`Upgrade to Humla Cloud`}
             </button>
             <span className="text-xs text-[var(--color-text-muted)] whitespace-nowrap">
-              14-day free trial · cancel anytime
+              <Trans>14-day free trial · cancel anytime</Trans>
             </span>
           </div>
         </div>
       </div>
-      <Row label="Self-hosted server">
+      <Row label={t`Self-hosted server`}>
         <div className="flex gap-2">
           <input className={inputCls} type="url" value={serverUrl}
             onChange={(e) => setServerUrl(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && connect()}
             placeholder="https://sync.example.com" />
           <Btn onClick={connect} disabled={busy || !serverUrl.trim()}>
-            {busy ? "Connecting…" : "Connect"}
+            {busy ? t`Connecting…` : t`Connect`}
           </Btn>
         </div>
       </Row>

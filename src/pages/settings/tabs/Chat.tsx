@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { open as openExternal } from "@tauri-apps/plugin-shell";
 import { Row, Section } from "../components/Section";
-import { s } from "../components/format";
 import { Select } from "../../../components/ui/Select";
 import { OllamaConnect } from "../../../components/provider/OllamaConnect";
 import { ProviderKeyCard } from "../../../components/provider/ProviderKeyCard";
@@ -46,6 +46,7 @@ export function modelSuitsProvider(model: string, provider: string): boolean {
 }
 
 export function ChatTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
+  const { t } = useLingui();
   const { managed, known } = useLocalOnly();
   const workspaceScope = useWorkspaceScope();
   const provider = managed ? enforcedLlmProvider(s.chat_provider, s.custom_base_url, "ollama") : s.chat_provider;
@@ -70,6 +71,8 @@ export function ChatTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
   const embedUrl = s.embed_base_url.trim() || s.local_llm_base_url;
   const embedModel = s.embed_model.trim() || EMBEDDING_OLLAMA_MODEL;
   const embed = useEmbedProbe(embedUrl, embedModel, { enabled: isOllama });
+  const embedDims = embed.dims;
+  const embedError = embed.error;
 
   // Readiness — reflect exactly what's missing before chat can run. The local
   // ladder is `localChatHint`, shared with the Note pane's own readiness.
@@ -103,18 +106,18 @@ export function ChatTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
   // Show the stored value even when it isn't a known option (e.g. an empty
   // choice, or a model list the app doesn't hard-code) so nothing looks blank.
   const openaiModelOptions = [
-    ...(s.chat_model === "" ? [{ value: "", label: "Choose a model…" }] : []),
+    ...(s.chat_model === "" ? [{ value: "", label: t`Choose a model…` }] : []),
     ...openaiModels,
   ];
 
   return (
-    <Section title="AI Chat" scope={workspaceScope}>
+    <Section title={t`AI Chat`} scope={workspaceScope}>
       <p className="text-xs text-[var(--color-text-muted)] leading-relaxed py-3.5">
-        Workspace chat is set under Account → Workspace chat.
+        <Trans>Workspace chat is set under Account → Workspace chat.</Trans>
       </p>
       {managed ? (
         <ManagedRow
-          label="Provider"
+          label={t`Provider`}
           source={managed.source}
           reason={managed.reason}
           control={
@@ -123,8 +126,8 @@ export function ChatTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
         />
       ) : (
         <Row
-          label="Provider"
-          description="Local keeps your notes on your Mac. The others send them to the provider."
+          label={t`Provider`}
+          description={t`Local keeps your notes on your Mac. The others send them to the provider.`}
           control={
             <Select
               value={s.chat_provider}
@@ -145,14 +148,14 @@ export function ChatTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
       {isAnthropic && (
         <>
           <Row
-            label="Model"
+            label={t`Model`}
             control={
               <Select
                 value={s.chat_model}
                 onChange={(v) => update("chat_model", v)}
                 options={
                   s.chat_model === ""
-                    ? [{ value: "", label: "Choose a model…" }, ...anthropicModels]
+                    ? [{ value: "", label: t`Choose a model…` }, ...anthropicModels]
                     : anthropicModels
                 }
               />
@@ -162,7 +165,7 @@ export function ChatTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
           {/* Anthropic serves no embeddings endpoint, so retrieval here is the
               keyword half only. */}
           <p className="text-xs text-[var(--color-text-muted)] py-3">
-            Keyword search only.
+            <Trans>Keyword search only.</Trans>
           </p>
         </>
       )}
@@ -176,7 +179,7 @@ export function ChatTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
             modelDescription=""
           />
           <p className="text-xs text-[var(--color-text-muted)] py-3">
-            Keyword search only.
+            <Trans>Keyword search only.</Trans>
           </p>
         </>
       )}
@@ -191,10 +194,10 @@ export function ChatTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
           <CustomModelField
             value={s.custom_chat_model}
             onChange={(v) => update("custom_chat_model", v)}
-            description="Must support tool calling."
+            description={t`Must support tool calling.`}
           />
           <p className="text-xs text-[var(--color-text-muted)] py-3">
-            Keyword search only.
+            <Trans>Keyword search only.</Trans>
           </p>
         </>
       )}
@@ -202,7 +205,7 @@ export function ChatTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
       {isOpenAi && (
         <>
           <Row
-            label="Model"
+            label={t`Model`}
             control={
               <Select
                 value={s.chat_model}
@@ -213,7 +216,7 @@ export function ChatTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
           />
           <ProviderKeyCard
             provider="openai"
-            description="Shared with transcription and summaries."
+            description={t`Shared with transcription and summaries.`}
           />
         </>
       )}
@@ -229,19 +232,21 @@ export function ChatTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
           {isOllamaUrl(s.local_llm_base_url) && (
             <div className="py-3 space-y-2">
               <p className="text-xs text-[var(--color-text-muted)]">
-                Runs fully offline. Don't have Ollama yet?{" "}
-                <button
-                  type="button"
-                  onClick={() => openExternal("https://ollama.com/download")}
-                  className="underline hover:text-[var(--color-text)]"
-                >
-                  Install Ollama
-                </button>
-                , then pull a tool-calling-capable model:
+                <Trans>
+                  Runs fully offline. Don't have Ollama yet?{" "}
+                  <button
+                    type="button"
+                    onClick={() => openExternal("https://ollama.com/download")}
+                    className="underline hover:text-[var(--color-text)]"
+                  >
+                    Install Ollama
+                  </button>
+                  , then pull a tool-calling-capable model:
+                </Trans>
               </p>
               <CommandSnippet
                 command={`ollama pull ${s.chat_model || RECOMMENDED_OLLAMA_MODEL}`}
-                ariaLabel="Copy Ollama pull command"
+                ariaLabel={t`Copy Ollama pull command`}
               />
             </div>
           )}
@@ -253,53 +258,61 @@ export function ChatTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
               /v1/embeddings at all, and llama-server wants its own process. */}
           <div className="py-3 space-y-3 border-t border-[var(--color-line)]">
             <p className="text-xs text-[var(--color-text-muted)]">
-              Semantic search finds answers by meaning, yielding much better results when searching. It
-              needs an embedding model.
+              <Trans>
+                Semantic search finds answers by meaning, yielding much better results when searching. It
+                needs an embedding model.
+              </Trans>
             </p>
             <Row
-              label="Embedding server"
+              label={t`Embedding server`}
               control={
                 <input
                   type="url"
                   value={s.embed_base_url}
                   onChange={(e) => update("embed_base_url", e.target.value)}
                   placeholder={s.local_llm_base_url}
-                  aria-label="Embedding server URL"
+                  aria-label={t`Embedding server URL`}
                   className="w-56 text-sm px-3 py-1.5 rounded-md border border-[var(--color-line-visible)] bg-[var(--color-surface)] focus:border-[var(--color-text-muted)] transition-colors"
                 />
               }
             />
             <Row
-              label="Embedding model"
+              label={t`Embedding model`}
               control={
                 <input
                   type="text"
                   value={s.embed_model}
                   onChange={(e) => update("embed_model", e.target.value)}
                   placeholder={EMBEDDING_OLLAMA_MODEL}
-                  aria-label="Embedding model"
+                  aria-label={t`Embedding model`}
                   className="w-56 text-sm px-3 py-1.5 rounded-md border border-[var(--color-line-visible)] bg-[var(--color-surface)] focus:border-[var(--color-text-muted)] transition-colors"
                 />
               }
             />
             {embed.checking && (
-              <p className="text-xs text-[var(--color-text-muted)]">Checking the embedder…</p>
-            )}
-            {!embed.checking && embed.dims !== null && (
-              <p className="text-xs text-[var(--color-success)]">
-                Semantic search ready ✓ — {embedModel} answered with {embed.dims} dimensions.
+              <p className="text-xs text-[var(--color-text-muted)]">
+                <Trans>Checking the embedder…</Trans>
               </p>
             )}
-            {!embed.checking && embed.error && (
+            {!embed.checking && embedDims !== null && (
+              <p className="text-xs text-[var(--color-success)]">
+                <Trans>
+                  Semantic search ready ✓ — {embedModel} answered with {embedDims} dimensions.
+                </Trans>
+              </p>
+            )}
+            {!embed.checking && embedError && (
               <>
                 <p className="text-xs text-[var(--color-warning-text)]">
-                  {embedModel} didn't answer at {embedUrl} — chat searches by keyword only.{" "}
-                  {embed.error}
+                  <Trans>
+                    {embedModel} didn't answer at {embedUrl} — chat searches by keyword only.
+                  </Trans>{" "}
+                  {embedError}
                 </p>
                 {isOllamaUrl(embedUrl) && (
                   <CommandSnippet
                     command={`ollama pull ${embedModel}`}
-                    ariaLabel="Copy embedding-model pull command"
+                    ariaLabel={t`Copy embedding-model pull command`}
                   />
                 )}
               </>
@@ -312,9 +325,9 @@ export function ChatTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
         </>
       )}
 
-      <Row label="Status">
+      <Row label={t`Status`}>
         <span className={ready ? "text-xs text-[var(--color-success)]" : "text-xs text-[var(--color-warning)]"}>
-          {ready ? "Ready ✓" : "Setup needed"}
+          {ready ? t`Ready ✓` : t`Setup needed`}
         </span>
         {!ready && hint && (
           <p className="text-xs text-[var(--color-text-muted)] mt-1">{hint}</p>
@@ -356,6 +369,7 @@ type StaleCount = { kind: "loading" } | { kind: "unknown" } | { kind: "known"; c
  *  name, so that says nothing about whether any note is findable through it. A
  *  count of 0 is deliberately silent — a correct state needs no line. */
 function EmbedCorpusLine({ model }: { model: string }) {
+  const { t } = useLingui();
   const [pending, setPending] = useState<number | null>(null);
   const [running, setRunning] = useState(false);
 
@@ -383,17 +397,21 @@ function EmbedCorpusLine({ model }: { model: string }) {
   return (
     <div className="space-y-2">
       <p className="text-xs text-[var(--color-warning-text)]">
-        {pending} note{s(pending)} {pending === 1 ? "isn’t" : "aren’t"} embedded with {model} yet. Chat
-        finds {pending === 1 ? "it" : "them"} by keyword only until then.
+        <Plural
+          value={pending}
+          one={`# note isn’t embedded with ${model} yet. Chat finds it by keyword only until then.`}
+          other={`# notes aren’t embedded with ${model} yet. Chat finds them by keyword only until then.`}
+        />
       </p>
       <button className="nd-btn" onClick={() => void embedNow()} disabled={running}>
-        {running ? "Embedding…" : "Embed now"}
+        {running ? t`Embedding…` : t`Embed now`}
       </button>
     </div>
   );
 }
 
 function RebuildIndexRow() {
+  const { t } = useLingui();
   const [state, setState] = useState<RebuildState>({ kind: "idle" });
   const [stale, setStale] = useState<StaleCount>({ kind: "loading" });
 
@@ -425,34 +443,41 @@ function RebuildIndexRow() {
   const running = state.kind === "running";
 
   return (
-    <Row label="Chat search index">
+    <Row label={t`Chat search index`}>
       {stale.kind === "loading" && (
-        <span className="text-xs text-[var(--color-text-muted)]">Checking…</span>
+        <span className="text-xs text-[var(--color-text-muted)]">
+          <Trans>Checking…</Trans>
+        </span>
       )}
       {/* Couldn't read the count: say so rather than claiming either state. Offering
           the rebuild here would be an action on unknown state; claiming "up to date"
           would be the unverified assertion this whole row exists to avoid. */}
       {stale.kind === "unknown" && (
         <span className="text-xs text-[var(--color-text-muted)]">
-          Couldn't check the index.
+          <Trans>Couldn't check the index.</Trans>
         </span>
       )}
       {stale.kind === "known" && stale.count === 0 && (
-        <span className="text-xs text-[var(--color-success)]">Up to date ✓</span>
+        <span className="text-xs text-[var(--color-success)]">
+          <Trans>Up to date ✓</Trans>
+        </span>
       )}
       {stale.kind === "known" && stale.count > 0 && (
         <>
           {/* `--color-warning-text` (not `--color-warning`) — the readable variant, per
               globals.css: raw warning gold doesn't clear AAA as body text. */}
           <p className="text-xs text-[var(--color-warning-text)]">
-            {stale.count} recording{s(stale.count)} {stale.count === 1 ? "uses" : "use"} an older
-            index. Chat can't tell who spoke in {stale.count === 1 ? "it" : "them"}.
+            <Plural
+              value={stale.count}
+              one="# recording uses an older index. Chat can't tell who spoke in it."
+              other="# recordings use an older index. Chat can't tell who spoke in them."
+            />
           </p>
           <button className="nd-btn mt-2" onClick={() => void rebuild()} disabled={running}>
-            {running ? "Rebuilding…" : "Rebuild now"}
+            {running ? t`Rebuilding…` : t`Rebuild now`}
           </button>
           <p className="text-xs text-[var(--color-text-muted)] mt-1">
-            Uses your key, a few cents at most. Notes aren't changed.
+            <Trans>Uses your key, a few cents at most. Notes aren't changed.</Trans>
           </p>
         </>
       )}
@@ -461,7 +486,7 @@ function RebuildIndexRow() {
           {/* Deliberately not "Rebuilt {count} of {stale}" — the rebuild walks the whole
               library, so this number is larger than the stale count it was offered for,
               and pairing them would read as a discrepancy. */}
-          Index rebuilt across {state.count} note{s(state.count)} ✓
+          <Plural value={state.count} one="Index rebuilt across # note ✓" other="Index rebuilt across # notes ✓" />
         </p>
       )}
       {state.kind === "error" && (

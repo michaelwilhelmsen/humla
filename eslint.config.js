@@ -61,6 +61,8 @@ export default tseslint.config(
             // One "word" not starting with a capital: keys, ids, CSS, paths.
             "^(?![A-Z])\\S+$",
             "^[A-Z0-9_:-]+$",
+            // HTTP header examples.
+            "^(Authorization|Bearer .*)$",
             // Crash diagnostics.
             "^\\s*Component stack:$",
             // No letters at all: separators, symbols, numbers.
@@ -68,7 +70,7 @@ export default tseslint.config(
             // Markdown shown as syntax.
             "^[|a-z ]+$",
             // Product and provider names.
-            "^(Humla|Humla Cloud|Claude|Nemotron 3|Community-1|OpenAI|Anthropic|Deepgram|Groq|Ollama|LM Studio|GitHub Copilot|Copilot|Whisper|Nemotron|FluidAudio)( \\(.*\\))?$",
+            "^(Humla|Humla Cloud|Claude Code|Codex|Claude|Nemotron 3|Community-1|OpenAI|Anthropic|Deepgram|Groq|Ollama|LM Studio|GitHub Copilot|Copilot|Whisper|Nemotron|FluidAudio)( \\(.*\\))?$",
             // Tailwind/CSS class lists and values.
             "^[a-z0-9:/\\[\\]().%#,_ -]+$",
           ],
@@ -84,6 +86,8 @@ export default tseslint.config(
             "LANGUAGE_LABELS",
             // Month names matched against stored titles.
             "MONTHS",
+            // Config snippets to copy.
+            { regex: { pattern: "claudeCode|codex", flags: "i" } },
             "value",
             "name",
             "fill",

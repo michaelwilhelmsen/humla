@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useNavigate } from "react-router-dom";
 import { getVersion } from "@tauri-apps/api/app";
 import { open as openExternal } from "@tauri-apps/plugin-shell";
@@ -23,6 +24,7 @@ const REPO_URL = "https://github.com/michaelwilhelmsen/humla";
  *  ever sends, so an older install stays silent until the person reading this row
  *  turns it on. */
 function UsageCountersRow() {
+  const { t } = useLingui();
   const [on, setOn] = useState<boolean | null>(null);
   const managed = policySource(useDevicePolicy(), "telemetry_off");
 
@@ -44,18 +46,18 @@ function UsageCountersRow() {
   if (managed) {
     return (
       <ManagedRow
-        label="Send anonymous usage counters"
+        label={t`Send anonymous usage counters`}
         source={managed.source}
         reason={managed.reason}
-        control={<Toggle checked={false} onChange={() => {}} label="Send anonymous usage counters" disabled />}
+        control={<Toggle checked={false} onChange={() => {}} label={t`Send anonymous usage counters`} disabled />}
       />
     );
   }
 
   return (
     <Row
-      label="Send anonymous usage counters"
-      description="Counts first launch and whether you finished setup. No identifier, no account, nothing about your notes or recordings — they are stored as plain daily tallies."
+      label={t`Send anonymous usage counters`}
+      description={t`Counts first launch and whether you finished setup. No identifier, no account, nothing about your notes or recordings — they are stored as plain daily tallies.`}
       control={
         <Toggle
           checked={on === true}
@@ -63,7 +65,7 @@ function UsageCountersRow() {
             setOn(next);
             void ipc.setSetting("telemetry_enabled", next ? "true" : "false");
           }}
-          label="Send anonymous usage counters"
+          label={t`Send anonymous usage counters`}
         />
       }
     />
@@ -77,12 +79,13 @@ const TAPS_TO_ENABLE_DEV_MODE = 7;
 const TAP_RESET_MS = 3000;
 
 export function AboutTab() {
+  const { t } = useLingui();
   const navigate = useNavigate();
   const [version, setVersion] = useState<string>("");
   const [dataDir, setDataDir] = useState<string>("");
   const [devMode, setDevMode] = useState<boolean>(false);
   const [tapCount, setTapCount] = useState<number>(0);
-  const [tapHint, setTapHint] = useState<string>("");
+  const [tapsLeft, setTapsLeft] = useState<number | null>(null);
   const tapResetTimer = useRef<number | null>(null);
 
   useEffect(() => {
@@ -123,7 +126,7 @@ export function AboutTab() {
     }
     if (next >= TAPS_TO_ENABLE_DEV_MODE) {
       setTapCount(0);
-      setTapHint("");
+      setTapsLeft(null);
       setDevMode(true);
       await ipc.setSetting("developer_mode", "true");
       emitDeveloperModeChange(true);
@@ -132,13 +135,10 @@ export function AboutTab() {
     // Show the hint only once the user has clearly started tapping —
     // a single accidental click on the version number shouldn't reveal
     // the easter egg.
-    if (next >= 3) {
-      const remaining = TAPS_TO_ENABLE_DEV_MODE - next;
-      setTapHint(`${remaining} more tap${remaining === 1 ? "" : "s"} to enable developer mode`);
-    }
+    if (next >= 3) setTapsLeft(TAPS_TO_ENABLE_DEV_MODE - next);
     tapResetTimer.current = window.setTimeout(() => {
       setTapCount(0);
-      setTapHint("");
+      setTapsLeft(null);
     }, TAP_RESET_MS);
   }
 
@@ -151,35 +151,41 @@ export function AboutTab() {
   return (
     <>
       <Section title="Humla">
-        <Row label="Version">
+        <Row label={t`Version`}>
           <div
             className="text-sm cursor-default select-none inline-block"
             onClick={handleVersionTap}
           >
             {version || "—"}
           </div>
-          {tapHint && (
+          {tapsLeft !== null && (
             <p className="text-xs text-[var(--color-text-muted)] mt-1">
-              {tapHint}
+              <Plural
+                value={tapsLeft}
+                one="# more tap to enable developer mode"
+                other="# more taps to enable developer mode"
+              />
             </p>
           )}
           {devMode && (
             <p className="text-xs text-[var(--color-text-muted)] mt-1">
-              Developer mode is on.{" "}
+              <Trans>Developer mode is on.</Trans>{" "}
               <button
                 type="button"
                 onClick={disableDevMode}
                 className="underline hover:text-[var(--color-text)]"
               >
-                Turn off
+                <Trans>Turn off</Trans>
               </button>
             </p>
           )}
           <p className="text-xs text-[var(--color-text-muted)] mt-2">
-            Checked on launch, or from <code>Humla → Check for Updates…</code>.
+            <Trans>
+              Checked on launch, or from <code>Humla → Check for Updates…</code>.
+            </Trans>
           </p>
         </Row>
-        <Row label="Source code">
+        <Row label={t`Source code`}>
           <button
             type="button"
             onClick={() => openExternal(REPO_URL)}
@@ -188,43 +194,53 @@ export function AboutTab() {
             {REPO_URL}
           </button>
         </Row>
-        <Row label="License">
+        <Row label={t`License`}>
           <div className="text-sm">MIT</div>
           <p className="text-xs text-[var(--color-text-muted)] mt-2">
-            Open source. Use, modify, and share freely. See the LICENSE
-            file in the repo for the full text.
+            <Trans>
+              Open source. Use, modify, and share freely. See the LICENSE
+              file in the repo for the full text.
+            </Trans>
           </p>
         </Row>
-        <Row label="Privacy">
-          <p className="text-sm">No tracking, no profiles, no third-party analytics.</p>
+        <Row label={t`Privacy`}>
+          <p className="text-sm">
+            <Trans>No tracking, no profiles, no third-party analytics.</Trans>
+          </p>
           <p className="text-xs text-[var(--color-text-muted)] mt-2">
-            Your notes, audio, and transcripts stay on your Mac. Cloud
-            transcription / summarisation only sends data to OpenAI when
-            you explicitly select cloud providers.
+            <Trans>
+              Your notes, audio, and transcripts stay on your Mac. Cloud
+              transcription / summarisation only sends data to OpenAI when
+              you explicitly select cloud providers.
+            </Trans>
           </p>
         </Row>
         <UsageCountersRow />
       </Section>
 
-      <Section title="Storage">
-        <Row label="Data directory">
+      <Section title={t`Storage`}>
+        <Row label={t`Data directory`}>
           <div className="flex items-center gap-2">
             <code className="nd-code px-2 py-1 rounded bg-[var(--color-pill-hover)] flex-1 break-all">
               {dataDir || "—"}
             </code>
             <Btn onClick={() => dataDir && ipc.openInFinder(dataDir)} disabled={!dataDir}>
-              Open in Finder
+              <Trans>Open in Finder</Trans>
             </Btn>
           </div>
           <p className="text-xs text-[var(--color-text-muted)] mt-2">
-            Back up <code>notes.sqlite</code> to move your library to another Mac.
+            <Trans>
+              Back up <code>notes.sqlite</code> to move your library to another Mac.
+            </Trans>
           </p>
         </Row>
       </Section>
 
-      <Section title="Setup">
-        <Row label="Setup assistant">
-          <Btn onClick={() => navigate("/onboarding")}>Run setup again</Btn>
+      <Section title={t`Setup`}>
+        <Row label={t`Setup assistant`}>
+          <Btn onClick={() => navigate("/onboarding")}>
+            <Trans>Run setup again</Trans>
+          </Btn>
         </Row>
       </Section>
     </>

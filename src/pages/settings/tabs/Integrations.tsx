@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { open as openExternal } from "@tauri-apps/plugin-shell";
 import { ipc } from "../../../lib/ipc";
 import { CommandSnippet } from "../../../components/CommandSnippet";
@@ -32,6 +33,7 @@ export function IntegrationsSection({
   s: Record<EditableKey, string>;
   update: (key: EditableKey, value: string) => void;
 }) {
+  const { t } = useLingui();
   const managed = localOnlySource(useManagedPolicy());
   const enabled = !managed && s.mcp_enabled === "true";
   const [path, setPath] = useState<string | null>(null);
@@ -58,26 +60,26 @@ export function IntegrationsSection({
     : "";
 
   return (
-    <Section title="Integrations">
+    <Section title={t`Integrations`}>
       {managed ? (
         <ManagedRow
-          label="Model Context Protocol server"
+          label={t`Model Context Protocol server`}
           source={managed.source}
           reason={managed.reason}
-          control={<Toggle checked={false} onChange={() => {}} label="Enable the MCP server" disabled />}
+          control={<Toggle checked={false} onChange={() => {}} label={t`Enable the MCP server`} disabled />}
         />
       ) : (
         <Row
-          label="Model Context Protocol server"
+          label={t`Model Context Protocol server`}
           description={
             <>
-              Read-only access for Claude Code, Codex and other MCP clients. Audio is never reachable.{" "}
+              <Trans>Read-only access for Claude Code, Codex and other MCP clients. Audio is never reachable.</Trans>{" "}
               <button
                 type="button"
                 onClick={() => void openExternal(MCP_GUIDE_URL)}
                 className="underline hover:text-[var(--color-text)]"
               >
-                Setup guide
+                <Trans>Setup guide</Trans>
               </button>
             </>
           }
@@ -85,7 +87,7 @@ export function IntegrationsSection({
             <Toggle
               checked={enabled}
               onChange={(next) => update("mcp_enabled", next ? "true" : "false")}
-              label="Enable the MCP server"
+              label={t`Enable the MCP server`}
             />
           }
         />
@@ -94,23 +96,27 @@ export function IntegrationsSection({
         <>
           <Row label="Claude Code">
             <p className="text-xs text-[var(--color-text-muted)] mb-2">
-              Run this once in a terminal.
+              <Trans>Run this once in a terminal.</Trans>
             </p>
             {/* Wrapped, not truncated: the path is the part that differs per
                 install, and it sits at the END of the line — truncating hides
                 exactly the thing worth reading before pasting. */}
-            <CommandSnippet block command={claudeCode} ariaLabel="Copy the Claude Code command" />
+            <CommandSnippet block command={claudeCode} ariaLabel={t`Copy the Claude Code command`} />
           </Row>
           <Row label="Codex">
             <p className="text-xs text-[var(--color-text-muted)] mb-2">
-              Add this to <code style={{ fontFamily: "var(--font-code)" }}>~/.codex/config.toml</code>.
+              <Trans>
+                Add this to <code style={{ fontFamily: "var(--font-code)" }}>~/.codex/config.toml</code>.
+              </Trans>
             </p>
-            <CommandSnippet block command={codex} ariaLabel="Copy the Codex configuration" />
+            <CommandSnippet block command={codex} ariaLabel={t`Copy the Codex configuration`} />
           </Row>
-          <Row label="Anything else">
+          <Row label={t`Anything else`}>
             <p className="text-xs text-[var(--color-text-muted)]">
-              Any stdio MCP client can run the same command. It reads your current workspace, whether
-              or not Humla is open.
+              <Trans>
+                Any stdio MCP client can run the same command. It reads your current workspace, whether
+                or not Humla is open.
+              </Trans>
             </p>
           </Row>
         </>

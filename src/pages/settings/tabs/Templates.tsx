@@ -1,4 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { plural } from "@lingui/core/macro";
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Copy, Eye, Lock, Pencil, Plus, Trash2 } from "lucide-react";
 import { ipc, type SummaryPrompt } from "../../../lib/ipc";
 import { useCloudStore } from "../../../lib/cloud";
@@ -53,6 +55,7 @@ type OrgDraft = {
 // they are offered to, except to its admins, who see all of them and edit them
 // on the server.
 export function TemplatesSection({ language }: { language: string }) {
+  const { t } = useLingui();
   const [templates, setTemplates] = useState<SummaryPrompt[]>([]);
   const [viewing, setViewing] = useState<{ name: string; content: string; template: string } | null>(null);
   const [editing, setEditing] = useState<Draft | null>(null);
@@ -123,17 +126,17 @@ export function TemplatesSection({ language }: { language: string }) {
   }
 
   function duplicate(name: string, content: string) {
-    setEditing({ id: null, name: `${name} (copy)`, content });
+    setEditing({ id: null, name: t`${name} (copy)`, content });
   }
 
-  async function openOrgTemplate(t: SummaryPrompt) {
-    const clientId = orgTemplateClientId(t);
-    if (!t.org_id || !clientId) return;
+  async function openOrgTemplate(tpl: SummaryPrompt) {
+    const clientId = orgTemplateClientId(tpl);
+    if (!tpl.org_id || !clientId) return;
     try {
-      const d = await ipc.orgTemplateOpen(t.org_id, clientId);
+      const d = await ipc.orgTemplateOpen(tpl.org_id, clientId);
       setOrgEditorError(null);
       setOrgEditing({
-        orgId: t.org_id,
+        orgId: tpl.org_id,
         clientId,
         name: d.name,
         content: d.content,
@@ -171,11 +174,11 @@ export function TemplatesSection({ language }: { language: string }) {
     }
   }
 
-  async function removeOrg(t: SummaryPrompt) {
-    const clientId = orgTemplateClientId(t);
-    if (!t.org_id || !clientId) return;
+  async function removeOrg(tpl: SummaryPrompt) {
+    const clientId = orgTemplateClientId(tpl);
+    if (!tpl.org_id || !clientId) return;
     try {
-      await ipc.orgTemplateDelete(t.org_id, clientId);
+      await ipc.orgTemplateDelete(tpl.org_id, clientId);
       setConfirmDeleteId(null);
       setOrgError(null);
       adminContent.reload();
@@ -203,38 +206,42 @@ export function TemplatesSection({ language }: { language: string }) {
   );
   const fromServer = (orgId?: string) => adminContent.list.find((a) => a.summary.id === orgId && a.content);
   const editable = administered.filter((o) => fromServer(o.id)).map((o) => fromServer(o.id)!.summary);
-  const canAdmin = (t: SummaryPrompt) => !!fromServer(t.org_id);
+  const canAdmin = (tpl: SummaryPrompt) => !!fromServer(tpl.org_id);
   const serverRows: SummaryPrompt[] = adminContent.list.flatMap((a) =>
-    (a.content?.templates ?? []).map((t) => ({
-      id: `org_${a.summary.id}_${t.client_id}`,
-      name: t.name,
-      content: t.content,
+    (a.content?.templates ?? []).map((tpl) => ({
+      id: `org_${a.summary.id}_${tpl.client_id}`,
+      name: tpl.name,
+      content: tpl.content,
       created_at: 0,
       updated_at: 0,
       workspace_id: "",
       org_id: a.summary.id,
-      org_workspaces: t.workspaces,
+      org_workspaces: tpl.workspaces,
     })),
   );
   const fromOrg: SummaryPrompt[] = [
-    ...templates.filter((t) => isOrgTemplate(t) && !fromServer(t.org_id) && offered.includes(t)),
+    ...templates.filter((tpl) => isOrgTemplate(tpl) && !fromServer(tpl.org_id) && offered.includes(tpl)),
     ...serverRows,
   ];
   const adminErrors = adminContent.list.flatMap((a) => (a.error ? [a.error] : []));
-  const shared = own.filter((t) => t.workspace_id);
-  const personal = own.filter((t) => !t.workspace_id);
+  const shared = own.filter((tpl) => tpl.workspace_id);
+  const personal = own.filter((tpl) => !tpl.workspace_id);
   const orgsShown = orgs.filter(
     (o) =>
-      fromOrg.some((t) => t.org_id === o.id) ||
+      fromOrg.some((tpl) => tpl.org_id === o.id) ||
       editable.some((e) => e.id === o.id) ||
       twoFactorLocked.includes(o),
   );
-  const departmentLabels = (t: SummaryPrompt) => {
-    const named = departmentNames(t);
-    const others = (t.org_workspaces ?? []).length - named.length;
+  const departmentLabels = (tpl: SummaryPrompt) => {
+    const named = departmentNames(tpl);
+    const others = (tpl.org_workspaces ?? []).length - named.length;
     if (others === 0) return named;
-    const word = others === 1 ? "department" : "departments";
-    return [...named, named.length > 0 ? `${others} other ${word}` : `${others} ${word}`];
+    return [
+      ...named,
+      named.length > 0
+        ? t`${plural(others, { one: "# other department", other: "# other departments" })}`
+        : t`${plural(others, { one: "# department", other: "# departments" })}`,
+    ];
   };
   const showOrgGroup = fromOrg.length > 0 || editable.length > 0 || twoFactorLocked.length > 0;
   const editingOrg = editable.find((o) => o.id === orgEditing?.orgId);
@@ -242,59 +249,60 @@ export function TemplatesSection({ language }: { language: string }) {
     id,
     name: workspaces.find((w) => w.id === id)?.name ?? id,
   }));
-  const departmentNames = (t: SummaryPrompt) =>
-    (t.org_workspaces ?? []).flatMap((id) => workspaces.find((w) => w.id === id)?.name ?? []);
+  const departmentNames = (tpl: SummaryPrompt) =>
+    (tpl.org_workspaces ?? []).flatMap((id) => workspaces.find((w) => w.id === id)?.name ?? []);
   const inWorkspace = workspaceName !== null || shared.length > 0;
   const canCreate = !(inWorkspace && currentRole === "viewer");
-  const canEdit = (t: SummaryPrompt) =>
-    !t.workspace_id || workspaces.find((w) => w.id === t.workspace_id)?.role !== "viewer";
+  const canEdit = (tpl: SummaryPrompt) =>
+    !tpl.workspace_id || workspaces.find((w) => w.id === tpl.workspace_id)?.role !== "viewer";
   const newButton = canCreate && (
     <button
       type="button"
       className="nd-btn"
       onClick={() => setEditing({ id: null, name: "", content: "" })}
     >
-      <Plus size={14} aria-hidden /> New template
+      <Plus size={14} aria-hidden /> <Trans>New template</Trans>
     </button>
   );
 
-  const ownRow = (t: SummaryPrompt) =>
-    confirmDeleteId === t.id ? (
+  const ownRow = (tpl: SummaryPrompt) => {
+    const name = tpl.name;
+    return confirmDeleteId === tpl.id ? (
       <ConfirmDelete
-        key={t.id}
-        title={`Delete “${t.name}”?`}
+        key={tpl.id}
+        title={t`Delete “${name}”?`}
         onCancel={() => setConfirmDeleteId(null)}
-        onDelete={() => remove(t.id)}
+        onDelete={() => remove(tpl.id)}
       />
     ) : (
       <TemplateRow
-        key={t.id}
-        name={t.name}
+        key={tpl.id}
+        name={tpl.name}
         actions={
-          !canEdit(t) ? (
+          !canEdit(tpl) ? (
             <button
               type="button"
               className={quietBtnClass}
-              aria-label={`View ${t.name}`}
-              onClick={() => setViewing({ name: t.name, content: t.content, template: t.content })}
+              aria-label={t`View ${name}`}
+              onClick={() => setViewing({ name: tpl.name, content: tpl.content, template: tpl.content })}
             >
-              <Eye size={13} aria-hidden /> View
+              <Eye size={13} aria-hidden /> <Trans>View</Trans>
             </button>
           ) : (
             <>
               <button
                 type="button"
                 className={quietBtnClass}
-                aria-label={`Edit ${t.name}`}
-                onClick={() => setEditing({ id: t.id, name: t.name, content: t.content })}
+                aria-label={t`Edit ${name}`}
+                onClick={() => setEditing({ id: tpl.id, name: tpl.name, content: tpl.content })}
               >
-                <Pencil size={13} aria-hidden /> Edit
+                <Pencil size={13} aria-hidden /> <Trans>Edit</Trans>
               </button>
               <button
                 type="button"
                 className={quietBtnClass}
-                aria-label={`Delete ${t.name}`}
-                onClick={() => setConfirmDeleteId(t.id)}
+                aria-label={t`Delete ${name}`}
+                onClick={() => setConfirmDeleteId(tpl.id)}
               >
                 <Trash2 size={13} aria-hidden />
               </button>
@@ -303,12 +311,13 @@ export function TemplatesSection({ language }: { language: string }) {
         }
       />
     );
+  };
 
   return (
     <>
       {showOrgGroup && (
         <GroupSection
-          title="From your organisation"
+          title={t`From your organisation`}
           aside={
             <div className="flex flex-wrap items-center justify-end gap-1">
               {orgsShown.map((o) => (
@@ -316,43 +325,44 @@ export function TemplatesSection({ language }: { language: string }) {
               ))}
               {editable.length > 0 && (
                 <button type="button" className="nd-btn ml-1" onClick={() => newOrgTemplate(editable[0].id)}>
-                  <Plus size={14} aria-hidden /> New template
+                  <Plus size={14} aria-hidden /> <Trans>New template</Trans>
                 </button>
               )}
             </div>
           }
         >
-          {fromOrg.map((t) =>
-            confirmDeleteId === t.id ? (
+          {fromOrg.map((tpl) => {
+            const name = tpl.name;
+            return confirmDeleteId === tpl.id ? (
               <ConfirmDelete
-                key={t.id}
-                title={`Delete “${t.name}” for everyone?`}
+                key={tpl.id}
+                title={t`Delete “${name}” for everyone?`}
                 onCancel={() => setConfirmDeleteId(null)}
-                onDelete={() => removeOrg(t)}
+                onDelete={() => removeOrg(tpl)}
               />
             ) : (
               <TemplateRow
-                key={t.id}
-                name={t.name}
-                locked={!canAdmin(t)}
-                departments={departmentLabels(t)}
+                key={tpl.id}
+                name={tpl.name}
+                locked={!canAdmin(tpl)}
+                departments={departmentLabels(tpl)}
                 actions={
-                  canAdmin(t) ? (
+                  canAdmin(tpl) ? (
                     <>
                       <button
                         type="button"
                         className={quietBtnClass}
-                        aria-label={`Edit ${t.name}`}
-                        onClick={() => openOrgTemplate(t)}
+                        aria-label={t`Edit ${name}`}
+                        onClick={() => openOrgTemplate(tpl)}
                       >
-                        <Pencil size={13} aria-hidden /> Edit
+                        <Pencil size={13} aria-hidden /> <Trans>Edit</Trans>
                       </button>
                       {canCreate && (
                         <button
                           type="button"
                           className={quietBtnClass}
-                          aria-label={`Duplicate ${t.name}`}
-                          onClick={() => duplicate(t.name, t.content)}
+                          aria-label={t`Duplicate ${name}`}
+                          onClick={() => duplicate(tpl.name, tpl.content)}
                         >
                           <Copy size={13} aria-hidden />
                         </button>
@@ -360,8 +370,8 @@ export function TemplatesSection({ language }: { language: string }) {
                       <button
                         type="button"
                         className={quietBtnClass}
-                        aria-label={`Delete ${t.name}`}
-                        onClick={() => setConfirmDeleteId(t.id)}
+                        aria-label={t`Delete ${name}`}
+                        onClick={() => setConfirmDeleteId(tpl.id)}
                       >
                         <Trash2 size={13} aria-hidden />
                       </button>
@@ -371,31 +381,34 @@ export function TemplatesSection({ language }: { language: string }) {
                       <button
                         type="button"
                         className={quietBtnClass}
-                        aria-label={`View ${t.name}`}
-                        onClick={() => setViewing({ name: t.name, content: t.content, template: t.content })}
+                        aria-label={t`View ${name}`}
+                        onClick={() => setViewing({ name: tpl.name, content: tpl.content, template: tpl.content })}
                       >
-                        <Eye size={13} aria-hidden /> View
+                        <Eye size={13} aria-hidden /> <Trans>View</Trans>
                       </button>
                       {canCreate && (
                         <button
                           type="button"
                           className={quietBtnClass}
-                          aria-label={`Duplicate ${t.name}`}
-                          onClick={() => duplicate(t.name, t.content)}
+                          aria-label={t`Duplicate ${name}`}
+                          onClick={() => duplicate(tpl.name, tpl.content)}
                         >
-                          <Copy size={13} aria-hidden /> Duplicate
+                          <Copy size={13} aria-hidden /> <Trans>Duplicate</Trans>
                         </button>
                       )}
                     </>
                   )
                 }
               />
-            ),
-          )}
+            );
+          })}
           {fromOrg.length === 0 && editable.length > 0 && <EmptyRow />}
-          {twoFactorLocked.map((o) => (
-            <p key={o.id} className="text-xs text-[var(--color-text-muted)] py-3.5">
-              {o.name} requires two-factor authentication to edit its templates. Set it up in Settings → Account.
+          {twoFactorLocked.map(({ id, name: orgName }) => (
+            <p key={id} className="text-xs text-[var(--color-text-muted)] py-3.5">
+              <Trans>
+                {orgName} requires two-factor authentication to edit its templates. Set it up in Settings →
+                Account.
+              </Trans>
             </p>
           ))}
           {adminErrors.map((e) => (
@@ -411,7 +424,7 @@ export function TemplatesSection({ language }: { language: string }) {
         </GroupSection>
       )}
 
-      <GroupSection title="Built-in">
+      <GroupSection title={t`Built-in`}>
         {SUMMARY_PRESETS.map((p) => {
           const name = presetLabel(p);
           return (
@@ -423,7 +436,7 @@ export function TemplatesSection({ language }: { language: string }) {
                   <button
                     type="button"
                     className={quietBtnClass}
-                    aria-label={`View ${name}`}
+                    aria-label={t`View ${name}`}
                     onClick={() =>
                       setViewing({
                         name,
@@ -432,16 +445,16 @@ export function TemplatesSection({ language }: { language: string }) {
                       })
                     }
                   >
-                    <Eye size={13} aria-hidden /> View
+                    <Eye size={13} aria-hidden /> <Trans>View</Trans>
                   </button>
                   {canCreate && (
                     <button
                       type="button"
                       className={quietBtnClass}
-                      aria-label={`Duplicate ${name}`}
+                      aria-label={t`Duplicate ${name}`}
                       onClick={() => duplicate(name, presetTemplateText(p))}
                     >
-                      <Copy size={13} aria-hidden /> Duplicate
+                      <Copy size={13} aria-hidden /> <Trans>Duplicate</Trans>
                     </button>
                   )}
                 </>
@@ -453,7 +466,7 @@ export function TemplatesSection({ language }: { language: string }) {
 
       {inWorkspace && (
         <GroupSection
-          title={workspaceName ? `Shared in ${workspaceName}` : "Shared"}
+          title={workspaceName ? t`Shared in ${workspaceName}` : t`Shared`}
           aside={newButton}
         >
           {shared.length === 0 ? <EmptyRow /> : shared.map(ownRow)}
@@ -461,7 +474,7 @@ export function TemplatesSection({ language }: { language: string }) {
       )}
 
       {(!inWorkspace || personal.length > 0) && (
-        <GroupSection title="Your templates" aside={inWorkspace ? undefined : newButton}>
+        <GroupSection title={t`Your templates`} aside={inWorkspace ? undefined : newButton}>
           {personal.length === 0 ? <EmptyRow /> : personal.map(ownRow)}
         </GroupSection>
       )}
@@ -488,7 +501,7 @@ export function TemplatesSection({ language }: { language: string }) {
                     setViewing(null);
                   }}
                 >
-                  <Copy size={14} aria-hidden /> Duplicate
+                  <Copy size={14} aria-hidden /> <Trans>Duplicate</Trans>
                 </button>
               </div>
             )}
@@ -499,7 +512,7 @@ export function TemplatesSection({ language }: { language: string }) {
       <Modal
         open={orgEditing !== null}
         onClose={() => setOrgEditing(null)}
-        title={orgEditing?.clientId ? "Edit organisation template" : "New organisation template"}
+        title={orgEditing?.clientId ? t`Edit organisation template` : t`New organisation template`}
       >
         {orgEditing && (
           <TemplateEditor
@@ -514,9 +527,11 @@ export function TemplatesSection({ language }: { language: string }) {
           >
             {orgEditing.clientId === null && editable.length > 1 && (
               <div className="flex flex-col gap-1.5">
-                <span className="text-xs font-medium text-[var(--color-text-muted)]">Organisation</span>
+                <span className="text-xs font-medium text-[var(--color-text-muted)]">
+                  <Trans>Organisation</Trans>
+                </span>
                 <Select
-                  ariaLabel="Organisation"
+                  ariaLabel={t`Organisation`}
                   value={orgEditing.orgId}
                   onChange={(orgId) => setOrgEditing({ ...orgEditing, orgId, workspaces: [] })}
                   options={editable.map((o) => ({ value: o.id, label: o.name }))}
@@ -537,7 +552,7 @@ export function TemplatesSection({ language }: { language: string }) {
       <Modal
         open={editing !== null}
         onClose={() => setEditing(null)}
-        title={editing?.id ? "Edit template" : "New template"}
+        title={editing?.id ? t`Edit template` : t`New template`}
       >
         {editing && (
           <TemplateEditor
@@ -553,7 +568,11 @@ export function TemplatesSection({ language }: { language: string }) {
 }
 
 function EmptyRow() {
-  return <p className="text-xs text-[var(--color-text-muted)] py-3.5">No templates yet.</p>;
+  return (
+    <p className="text-xs text-[var(--color-text-muted)] py-3.5">
+      <Trans>No templates yet.</Trans>
+    </p>
+  );
 }
 
 function GroupSection({
@@ -623,14 +642,16 @@ function ConfirmDelete({
     <div className="flex items-center justify-between gap-4 py-2.5">
       <div className="min-w-0">
         <div className="text-sm truncate">{title}</div>
-        <p className="text-xs text-[var(--color-text-muted)] mt-0.5">Notes using it fall back to Meeting.</p>
+        <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
+          <Trans>Notes using it fall back to Meeting.</Trans>
+        </p>
       </div>
       <div className="flex gap-1.5 shrink-0">
         <button type="button" className="nd-btn" onClick={onCancel}>
-          Cancel
+          <Trans>Cancel</Trans>
         </button>
         <button type="button" className="nd-btn" style={{ color: "var(--color-danger)" }} onClick={onDelete}>
-          Delete
+          <Trans>Delete</Trans>
         </button>
       </div>
     </div>
@@ -646,18 +667,21 @@ function DepartmentPicker({
   departments: { id: string; name: string }[];
   onChange: (every: boolean, workspaces: string[]) => void;
 }) {
+  const { t } = useLingui();
   const toggle = (id: string, on: boolean) =>
     onChange(false, on ? [...draft.workspaces, id] : draft.workspaces.filter((w) => w !== id));
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-xs font-medium text-[var(--color-text-muted)]">Offered in</span>
+      <span className="text-xs font-medium text-[var(--color-text-muted)]">
+        <Trans>Offered in</Trans>
+      </span>
       <Segmented
-        label="Offered in"
+        label={t`Offered in`}
         value={draft.every ? "every" : "some"}
         onChange={(v) => onChange(v === "every", draft.workspaces)}
         options={[
-          { value: "every", label: "Every department" },
-          { value: "some", label: "Some departments" },
+          { value: "every", label: t`Every department` },
+          { value: "some", label: t`Some departments` },
         ]}
       />
       {!draft.every && (
@@ -675,7 +699,11 @@ function DepartmentPicker({
           ))}
           {draft.hidden > 0 && (
             <p className="text-xs text-[var(--color-text-muted)]">
-              Also offered in {draft.hidden} {draft.hidden === 1 ? "department" : "departments"} you're not in.
+              <Plural
+                value={draft.hidden}
+                one="Also offered in # department you're not in."
+                other="Also offered in # departments you're not in."
+              />
             </p>
           )}
         </div>
@@ -701,27 +729,32 @@ function TemplateEditor<T extends { name: string; content: string }>({
   canSave?: boolean;
   children?: ReactNode;
 }) {
+  const { t } = useLingui();
   return (
     <div className="flex flex-col gap-4">
       <label className="flex flex-col gap-1.5">
-        <span className="text-xs font-medium text-[var(--color-text-muted)]">Name</span>
+        <span className="text-xs font-medium text-[var(--color-text-muted)]">
+          <Trans>Name</Trans>
+        </span>
         <input
           type="text"
           value={value.name}
           onChange={(e) => onChange({ ...value, name: e.target.value })}
-          placeholder="Team standup"
+          placeholder={t`Team standup`}
           className={inputClass}
           autoFocus
         />
       </label>
       <label className="flex flex-col gap-1.5">
-        <span className="text-xs font-medium text-[var(--color-text-muted)]">Instructions</span>
+        <span className="text-xs font-medium text-[var(--color-text-muted)]">
+          <Trans>Instructions</Trans>
+        </span>
         <textarea
           value={value.content}
           onChange={(e) => onChange({ ...value, content: e.target.value })}
           rows={12}
           className={inputClass + " leading-relaxed"}
-          placeholder="What the summary should contain."
+          placeholder={t`What the summary should contain.`}
         />
       </label>
       {children}
@@ -732,7 +765,7 @@ function TemplateEditor<T extends { name: string; content: string }>({
       )}
       <div className="flex justify-end gap-2">
         <button type="button" className="nd-btn" onClick={onCancel}>
-          Cancel
+          <Trans>Cancel</Trans>
         </button>
         <button
           type="button"
@@ -740,7 +773,7 @@ function TemplateEditor<T extends { name: string; content: string }>({
           disabled={!value.name.trim() || !canSave}
           onClick={onSave}
         >
-          Save template
+          <Trans>Save template</Trans>
         </button>
       </div>
     </div>

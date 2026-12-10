@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { plural, t } from "@lingui/core/macro";
 import { listen } from "@tauri-apps/api/event";
 import { ipc, type ProviderConfig } from "./ipc";
 import { useCloudStore } from "./cloud";
@@ -27,6 +28,11 @@ export type EffectivePolicy = {
 /** Who a managed configuration profile's rules name. Mirrors
  *  `org_policy::MANAGED_SOURCE`. */
 export const MANAGED_SOURCE = "This Mac's configuration";
+
+/** Who set a policy, as shown: the backend names a managed profile in English. */
+export function sourceName(source: string): string {
+  return source === MANAGED_SOURCE ? t`This Mac's configuration` : source;
+}
 
 /** Mirrors `org_policy::OrgSummary`. */
 export type OrgSummary = {
@@ -134,7 +140,7 @@ export function redateBounds(days: number, createdAt: number, now: number): { mi
 }
 
 export function deletedAfter(days: number): string {
-  return `Deleted after ${days} ${days === 1 ? "day" : "days"}`;
+  return t`Deleted after ${plural(days, { one: "# day", other: "# days" })}`;
 }
 
 /** Days before a note in `workspaceId` is deleted; 0 when none applies. A
@@ -158,16 +164,22 @@ export type PolicyRow = { key: string; label: string; value: string; source: str
 
 export const POLICY_ORDER: PolicyKind[] = ["local_only", "retention_days", "audio_forbidden", "telemetry_off"];
 
-/** The setting each policy fixes, as the Policies list names it. */
+/** The setting each policy fixes, as the Policies list names it. Getters, so
+ *  each read is in the language in force. */
 export const POLICY_LABEL: Record<PolicyKind, string> = {
-  local_only: "AI processing",
-  retention_days: "Note retention",
-  audio_forbidden: "Keep recorded audio",
-  telemetry_off: "Send anonymous usage counters",
+  get local_only() {
+    return t`AI processing`;
+  },
+  get retention_days() {
+    return t`Note retention`;
+  },
+  get audio_forbidden() {
+    return t`Keep recorded audio`;
+  },
+  get telemetry_off() {
+    return t`Send anonymous usage counters`;
+  },
 };
-
-export const AUDIT_READS_LABEL = "Opening notes";
-export const AUDIT_READS_VALUE = "Recorded";
 
 /** One row per policy in force: the setting it fixes and its enforced value.
  *  Then one per organisation in `orgs` that records opening its notes. */
@@ -176,12 +188,12 @@ export function policyRows(policy: EffectivePolicy, orgs: OrgSummary[] = []): Po
     const label = POLICY_LABEL[kind];
     switch (kind) {
       case "local_only":
-        return { label, value: "On this Mac only" };
+        return { label, value: t`On this Mac only` };
       case "retention_days":
         return { label, value: deletedAfter(policy.retention_days) };
       case "audio_forbidden":
       case "telemetry_off":
-        return { label, value: "Off" };
+        return { label, value: t({ message: "Off", comment: "A policy's enforced value: the setting is turned off" }) };
     }
   };
   const enforced = POLICY_ORDER.flatMap((kind) => {
@@ -192,8 +204,8 @@ export function policyRows(policy: EffectivePolicy, orgs: OrgSummary[] = []): Po
     .filter((o) => o.audit_reads)
     .map((o) => ({
       key: `audit_reads:${o.id}`,
-      label: AUDIT_READS_LABEL,
-      value: AUDIT_READS_VALUE,
+      label: t`Opening notes`,
+      value: t({ message: "Recorded", comment: "A policy's value: opening notes is logged" }),
       source: o.name,
       reason: o.reason,
     }));
@@ -290,7 +302,7 @@ export function organisationRuleSource(policy: EffectivePolicy): string | null {
 export function useWorkspaceScope(): string | undefined {
   const { orgs } = useOrgPolicyStatus("");
   const name = useCloudStore(
-    (s) => s.status.current_workspace?.name ?? s.status.locked_current_workspace?.name ?? "Personal",
+    (s) => s.status.current_workspace?.name ?? s.status.locked_current_workspace?.name ?? t`Personal`,
   );
   return orgs.length > 0 ? name : undefined;
 }
