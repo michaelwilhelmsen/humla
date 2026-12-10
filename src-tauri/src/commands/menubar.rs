@@ -43,7 +43,7 @@ pub fn launch_at_login_set(app: AppHandle, on: bool) -> Result<(), String> {
     if on {
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
         if let Some(problem) = menubar::login_item_path_problem(&exe) {
-            return Err(problem.to_string());
+            return Err(crate::interface_language::tr(&app, problem).to_string());
         }
     }
     let manager = app.autolaunch();

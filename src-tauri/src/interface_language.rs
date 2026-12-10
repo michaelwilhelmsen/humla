@@ -4,8 +4,9 @@
 //! Humla has, then English. Mirrored by `INTERFACE_LOCALES` in
 //! `src/lib/locale.ts`.
 
-use crate::{db, org_policy};
+use crate::{db, org_policy, AppState};
 use rusqlite::Connection;
+use tauri::{AppHandle, Manager};
 
 /// The `settings` key; unset means match macOS.
 pub const SETTING: &str = "interface_language";
@@ -18,8 +19,6 @@ pub enum Locale {
 }
 
 impl Locale {
-    pub const ALL: [Locale; 3] = [Locale::En, Locale::Nb, Locale::ZhHans];
-
     pub fn tag(self) -> &'static str {
         match self {
             Locale::En => "en",
@@ -60,6 +59,149 @@ pub fn current(conn: &Connection) -> Locale {
     let choice = db::get_setting(conn, SETTING).ok().flatten();
     let managed = org_policy::managed().interface_language;
     resolve(choice.as_deref(), managed.as_deref(), &preferred_languages())
+}
+
+/// The interface language for text the backend shows (notifications, the menu
+/// bar); English before the database is open.
+pub fn for_app(app: &AppHandle) -> Locale {
+    match app.try_state::<AppState>() {
+        Some(state) => current(&state.db.lock()),
+        None => Locale::En,
+    }
+}
+
+/// `text` in the interface language. Takes the database lock, so never call it
+/// while holding that lock.
+pub fn tr(app: &AppHandle, text: Text) -> &'static str {
+    text.in_(for_app(app))
+}
+
+/// Text the backend shows. Every variant names all three languages, so a
+/// missing translation doesn't compile.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Text {
+    StartRecording,
+    StopRecording,
+    OpenHumla,
+    QuitHumla,
+    MeetingDetected,
+    TakeNotes,
+    RecordingPaused,
+    MacWentToSleep,
+    Resume,
+    MeetingEnded,
+    Summarize,
+    CouldntSummarize,
+    CouldntStartRecording,
+    CouldntStopRecording,
+    CouldntResumeRecording,
+    RecordingSaved,
+    CouldntFollowLink,
+    MenuBarNotRunning,
+    RecordingStarted,
+    AlreadyRecording,
+    NoSecondRecording,
+    StillSaving,
+    StillImporting,
+    NotRecording,
+    NothingToStop,
+    StillStarting,
+    AlreadyStopped,
+    AlreadySaving,
+    MoveToApplications,
+}
+
+impl Text {
+    pub fn in_(self, locale: Locale) -> &'static str {
+        let [en, nb, zh] = match self {
+            Text::StartRecording => ["Start recording", "Start opptak", "开始录音"],
+            Text::StopRecording => ["Stop recording", "Stopp opptak", "停止录音"],
+            Text::OpenHumla => ["Open Humla", "Åpne Humla", "打开 Humla"],
+            Text::QuitHumla => ["Quit Humla", "Avslutt Humla", "退出 Humla"],
+            Text::MeetingDetected => ["Meeting detected", "Møte oppdaget", "检测到会议"],
+            Text::TakeNotes => ["Take notes", "Ta notater", "记笔记"],
+            Text::RecordingPaused => ["Recording paused", "Opptaket er satt på pause", "录音已暂停"],
+            Text::MacWentToSleep => ["Your Mac went to sleep", "Macen gikk i dvale", "你的 Mac 已进入睡眠"],
+            Text::Resume => ["Resume", "Fortsett", "继续"],
+            Text::MeetingEnded => ["Meeting ended", "Møtet er slutt", "会议已结束"],
+            Text::Summarize => ["Summarize", "Oppsummer", "生成摘要"],
+            Text::CouldntSummarize => ["Couldn't summarize", "Kunne ikke oppsummere", "无法生成摘要"],
+            Text::CouldntStartRecording => ["Couldn't start recording", "Kunne ikke starte opptaket", "无法开始录音"],
+            Text::CouldntStopRecording => ["Couldn't stop recording", "Kunne ikke stoppe opptaket", "无法停止录音"],
+            Text::CouldntResumeRecording => {
+                ["Couldn't resume recording", "Kunne ikke fortsette opptaket", "无法继续录音"]
+            }
+            Text::RecordingSaved => ["Recording saved", "Opptaket er lagret", "录音已保存"],
+            Text::CouldntFollowLink => ["Couldn't follow the link", "Kunne ikke følge lenken", "无法打开该链接"],
+            Text::MenuBarNotRunning => [
+                "Humla's menu bar isn't running, and recording links need it.",
+                "Humlas menylinje kjører ikke, og opptakslenker trenger den.",
+                "Humla 的菜单栏未运行，而录音链接需要它。",
+            ],
+            Text::RecordingStarted => ["Recording started", "Opptaket har startet", "录音已开始"],
+            Text::AlreadyRecording => ["Already recording", "Tar allerede opp", "正在录音"],
+            Text::NoSecondRecording => [
+                "The link didn't start a second recording.",
+                "Lenken startet ikke et nytt opptak.",
+                "该链接没有开始第二个录音。",
+            ],
+            Text::StillSaving => [
+                "Humla is still saving the last recording. Try the link again once it's saved.",
+                "Humla lagrer fortsatt forrige opptak. Prøv lenken igjen når det er lagret.",
+                "Humla 仍在保存上一个录音。保存完成后请再试一次该链接。",
+            ],
+            Text::StillImporting => [
+                "Humla is importing a file. Try the link again once it's done.",
+                "Humla importerer en fil. Prøv lenken igjen når den er ferdig.",
+                "Humla 正在导入文件。完成后请再试一次该链接。",
+            ],
+            Text::NotRecording => ["Not recording", "Ingen opptak pågår", "未在录音"],
+            Text::NothingToStop => [
+                "There's no recording for the link to stop.",
+                "Det finnes ikke noe opptak lenken kan stoppe.",
+                "没有可供该链接停止的录音。",
+            ],
+            Text::StillStarting => [
+                "The recording is still starting. Try the link again in a moment.",
+                "Opptaket starter fortsatt. Prøv lenken igjen om et øyeblikk.",
+                "录音仍在启动。请稍后再试一次该链接。",
+            ],
+            Text::AlreadyStopped => ["Already stopped", "Allerede stoppet", "已停止"],
+            Text::AlreadySaving => [
+                "The recording is already being saved.",
+                "Opptaket lagres allerede.",
+                "录音已在保存中。",
+            ],
+            Text::MoveToApplications => [
+                "Move Humla to your Applications folder and open it from there first.",
+                "Flytt Humla til Programmer-mappen og åpne den derfra først.",
+                "请先将 Humla 移到“应用程序”文件夹，再从那里打开。",
+            ],
+        };
+        match locale {
+            Locale::En => en,
+            Locale::Nb => nb,
+            Locale::ZhHans => zh,
+        }
+    }
+}
+
+/// The body of "Recording saved".
+pub fn saved_to(locale: Locale, title: &str) -> String {
+    match locale {
+        Locale::En => format!("Saved to \"{title}\""),
+        Locale::Nb => format!("Lagret i «{title}»"),
+        Locale::ZhHans => format!("已保存到“{title}”"),
+    }
+}
+
+/// The body of "Recording started" when a `humla://` link started it.
+pub fn link_started(locale: Locale, title: &str) -> String {
+    match locale {
+        Locale::En => format!("A link started \"{title}\". Stop it from the menu bar."),
+        Locale::Nb => format!("En lenke startet «{title}». Stopp det fra menylinjen."),
+        Locale::ZhHans => format!("链接已开始录制“{title}”。可在菜单栏中停止。"),
+    }
 }
 
 /// The Mac's preferred languages, most preferred first.
@@ -111,7 +253,7 @@ mod tests {
 
     #[test]
     fn tags_round_trip() {
-        for l in Locale::ALL {
+        for l in [Locale::En, Locale::Nb, Locale::ZhHans] {
             assert_eq!(Locale::from_tag(l.tag()), Some(l));
         }
     }
@@ -131,6 +273,13 @@ mod tests {
     fn otherwise_the_first_preferred_language_humla_has() {
         assert_eq!(resolve(None, None, &prefs(&["sv-SE", "nb-NO", "en-US"])), Locale::Nb);
         assert_eq!(resolve(None, Some("de"), &prefs(&["zh-Hant-TW", "zh-Hans-CN"])), Locale::ZhHans);
+    }
+
+    #[test]
+    fn english_text_is_unchanged() {
+        assert_eq!(Text::CouldntStartRecording.in_(Locale::En), "Couldn't start recording");
+        assert_eq!(saved_to(Locale::En, "Kickoff"), "Saved to \"Kickoff\"");
+        assert_eq!(Text::StartRecording.in_(Locale::Nb), "Start opptak");
     }
 
     #[test]

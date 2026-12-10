@@ -8,6 +8,7 @@ use std::time::Duration;
 use parking_lot::Mutex;
 use tauri::{AppHandle, Manager, Url};
 
+use crate::interface_language::{self, tr, Text};
 use crate::menubar;
 use crate::recording::Phase;
 
@@ -69,11 +70,7 @@ pub(crate) fn release_after_limit(app: &AppHandle) {
 
 fn follow(app: &AppHandle, link: RecordLink) {
     let Some(phase) = menubar::current_phase(app) else {
-        menubar::notify(
-            app,
-            "Couldn't follow the link",
-            "Humla's menu bar isn't running, and recording links need it.",
-        );
+        menubar::notify(app, tr(app, Text::CouldntFollowLink), tr(app, Text::MenuBarNotRunning));
         return;
     };
     let app = app.clone();
@@ -90,11 +87,9 @@ fn follow(app: &AppHandle, link: RecordLink) {
             let title = title_from_name(name.as_deref(), chrono::Local::now());
             tauri::async_runtime::spawn(async move {
                 if menubar::headless_start(&app, &title).await {
-                    menubar::notify(
-                        &app,
-                        "Recording started",
-                        &format!("A link started \"{title}\". Stop it from the menu bar."),
-                    );
+                    let locale = interface_language::for_app(&app);
+                    let body = interface_language::link_started(locale, &title);
+                    menubar::notify(&app, Text::RecordingStarted.in_(locale), &body);
                 }
             });
         }
@@ -146,25 +141,15 @@ pub(crate) enum Refusal {
 impl Refusal {
     fn notify(self, app: &AppHandle) {
         let (title, body) = match self {
-            Refusal::AlreadyRecording => {
-                ("Already recording", "The link didn't start a second recording.")
-            }
-            Refusal::StillSaving => (
-                "Couldn't start recording",
-                "Humla is still saving the last recording. Try the link again once it's saved.",
-            ),
-            Refusal::Importing => (
-                "Couldn't start recording",
-                "Humla is importing a file. Try the link again once it's done.",
-            ),
-            Refusal::NotRecording => ("Not recording", "There's no recording for the link to stop."),
-            Refusal::StillStarting => (
-                "Couldn't stop recording",
-                "The recording is still starting. Try the link again in a moment.",
-            ),
-            Refusal::AlreadyStopping => ("Already stopped", "The recording is already being saved."),
+            Refusal::AlreadyRecording => (Text::AlreadyRecording, Text::NoSecondRecording),
+            Refusal::StillSaving => (Text::CouldntStartRecording, Text::StillSaving),
+            Refusal::Importing => (Text::CouldntStartRecording, Text::StillImporting),
+            Refusal::NotRecording => (Text::NotRecording, Text::NothingToStop),
+            Refusal::StillStarting => (Text::CouldntStopRecording, Text::StillStarting),
+            Refusal::AlreadyStopping => (Text::AlreadyStopped, Text::AlreadySaving),
         };
-        menubar::notify(app, title, body);
+        let locale = interface_language::for_app(app);
+        menubar::notify(app, title.in_(locale), body.in_(locale));
     }
 }
 

@@ -42,14 +42,23 @@ pub fn interface_language_get(state: State<AppState>) -> Result<InterfaceLanguag
 
 /// An empty `choice` goes back to matching macOS.
 #[tauri::command]
-pub fn interface_language_set(state: State<AppState>, choice: String) -> Result<InterfaceLanguage, String> {
-    let conn = state.db.lock();
+pub fn interface_language_set(
+    app: AppHandle,
+    state: State<AppState>,
+    choice: String,
+) -> Result<InterfaceLanguage, String> {
+    let answer = set_interface_language(&state.db.lock(), &choice)?;
+    crate::menubar::relabel(&app);
+    Ok(answer)
+}
+
+fn set_interface_language(conn: &rusqlite::Connection, choice: &str) -> Result<InterfaceLanguage, String> {
     if choice.is_empty() {
-        db::delete_setting(&conn, interface_language::SETTING).map_err(err)?;
-    } else if interface_language::Locale::from_tag(&choice).is_some() {
-        db::set_setting(&conn, interface_language::SETTING, &choice).map_err(err)?;
+        db::delete_setting(conn, interface_language::SETTING).map_err(err)?;
+    } else if interface_language::Locale::from_tag(choice).is_some() {
+        db::set_setting(conn, interface_language::SETTING, choice).map_err(err)?;
     } else {
         return Err(format!("unknown interface language {choice:?}"));
     }
-    interface_language_now(&conn)
+    interface_language_now(conn)
 }

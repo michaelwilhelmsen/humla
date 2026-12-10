@@ -15,6 +15,7 @@ use parking_lot::Mutex;
 use serde::Deserialize;
 use tauri::{AppHandle, Emitter, Listener, Manager};
 
+use crate::interface_language::{self, tr, Text};
 use crate::notifications::{self, Action};
 use crate::recording::Phase;
 use crate::{commands, db, menubar, sessions, AppState};
@@ -81,8 +82,8 @@ pub(crate) fn started(app: &AppHandle, origin: Origin) {
     }
     let Some(id) = state.prompts.lock().prompt(origin.clone(), Instant::now()) else { return };
     eprintln!("[auto-detect] {} ({}) took the microphone", origin.app_name, origin.app_id);
-    let take_notes = Action { id: TAKE_NOTES_ACTION.into(), title: "Take notes".into() };
-    notifications::notify_unasked(app, &id, "Meeting detected", &origin.app_name, &[take_notes]);
+    let take_notes = Action { id: TAKE_NOTES_ACTION.into(), title: tr(app, Text::TakeNotes).into() };
+    notifications::notify_unasked(app, &id, tr(app, Text::MeetingDetected), &origin.app_name, &[take_notes]);
 }
 
 /// A meeting app let go of the microphone.
@@ -137,8 +138,10 @@ pub(crate) fn slept(app: &AppHandle) {
         state.follow.lock().recording(&live);
         return;
     }
-    let resume = Action { id: RESUME_ACTION.into(), title: "Resume".into() };
-    notifications::notify_unasked(app, PAUSED_ID, "Recording paused", "Your Mac went to sleep", &[resume]);
+    let locale = interface_language::for_app(app);
+    let resume = Action { id: RESUME_ACTION.into(), title: Text::Resume.in_(locale).into() };
+    let (title, body) = (Text::RecordingPaused.in_(locale), Text::MacWentToSleep.in_(locale));
+    notifications::notify_unasked(app, PAUSED_ID, title, body, &[resume]);
 }
 
 /// Follows the live capture's phases: a capture under way takes back the
@@ -164,7 +167,7 @@ pub(crate) fn on_phase(app: &AppHandle, phase: Phase) {
                 let app = app.clone();
                 tauri::async_runtime::spawn(async move {
                     if let Err(e) = commands::summarize_note(app.clone(), note_id).await {
-                        menubar::notify(&app, "Couldn't summarize", &e);
+                        menubar::notify(&app, tr(&app, Text::CouldntSummarize), &e);
                     }
                 });
             }
@@ -200,8 +203,10 @@ fn carry_out(app: &AppHandle, step: FollowStep) {
             eprintln!("[auto-detect] the meeting ended; recording paused");
             let note_id = app.state::<AppState>().recording.lock().note_id.clone();
             app.state::<AutoDetect>().after_save.lock().offered = note_id;
-            let summarize = Action { id: SUMMARIZE_ACTION.into(), title: "Summarize".into() };
-            notifications::notify_unasked(app, ENDED_ID, "Meeting ended", "Recording paused", &[summarize]);
+            let locale = interface_language::for_app(app);
+            let summarize = Action { id: SUMMARIZE_ACTION.into(), title: Text::Summarize.in_(locale).into() };
+            let (title, body) = (Text::MeetingEnded.in_(locale), Text::RecordingPaused.in_(locale));
+            notifications::notify_unasked(app, ENDED_ID, title, body, &[summarize]);
         }
         FollowStep::Resume => {
             eprintln!("[auto-detect] the meeting app is back; resuming");
@@ -223,7 +228,7 @@ fn finish(app: &AppHandle) {
     tauri::async_runtime::spawn(async move {
         if let Err(e) = commands::recording_stop(app.clone(), app.state()).await {
             *app.state::<AutoDetect>().after_save.lock() = AfterSave::default();
-            menubar::notify(&app, "Couldn't stop recording", &e);
+            menubar::notify(&app, tr(&app, Text::CouldntStopRecording), &e);
         }
     });
 }
@@ -265,7 +270,7 @@ fn resume(app: &AppHandle) {
         return;
     }
     if let Err(e) = commands::recording_resume(app.state()) {
-        menubar::notify(app, "Couldn't resume recording", &e);
+        menubar::notify(app, tr(app, Text::CouldntResumeRecording), &e);
     }
 }
 
@@ -281,7 +286,7 @@ fn take_notes(app: &AppHandle, id: &str) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         if let Err(e) = record(&app, origin, None).await {
-            menubar::notify(&app, "Couldn't start recording", &e);
+            menubar::notify(&app, tr(&app, Text::CouldntStartRecording), &e);
         }
     });
 }
