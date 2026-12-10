@@ -143,7 +143,7 @@ export default tseslint.config(
   {
     // Registries whose names are pinned to Rust, shown in their own language,
     // or sent to a model; their displayed text is translated where it renders.
-    files: ["src/lib/providers.ts", "src/lib/palette.ts", "src/lib/locale.ts", "src/lib/presets.ts"],
+    files: ["src/lib/providers.ts", "src/lib/palette.ts", "src/lib/locale.ts", "src/lib/presets.ts", "src/lib/noteSync.ts"],
     rules: { "lingui/no-unlocalized-strings": "off" },
   },
   {
