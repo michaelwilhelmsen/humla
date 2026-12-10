@@ -24,8 +24,12 @@ use copilot_sdk::{
 };
 
 use crate::chat::adapter::{CancelFlag, ChatStep, ChatTurn, ToolCall, ToolSpec};
-use crate::interface_language::errors::ErrorText;
+use crate::interface_language::errors::{CopilotFailure, ErrorText, UserError};
 use crate::openai::StreamChunk;
+
+fn copilot_failed(failure: CopilotFailure, cause: impl std::fmt::Display) -> anyhow::Error {
+    UserError::Copilot { failure, cause: cause.to_string() }.into()
+}
 
 /// What every model call through Copilot may take before it is given up on.
 const CALL_TIMEOUT: Duration = Duration::from_secs(600);
@@ -286,18 +290,18 @@ impl Live {
         let session = client
             .create_session(cfg)
             .await
-            .map_err(|e| anyhow!("Copilot couldn't start a session: {e}"))?;
+            .map_err(|e| copilot_failed(CopilotFailure::Start, e))?;
         let events = session.subscribe();
         Ok(Live { client: client.clone(), session, events, pending: HashMap::new(), sent: 0 })
     }
 
     async fn send(&mut self, prompt: &str) -> anyhow::Result<()> {
-        self.session.send(prompt).await.map_err(|e| anyhow!("Copilot refused the message: {e}"))?;
+        self.session.send(prompt).await.map_err(|e| copilot_failed(CopilotFailure::Refused, e))?;
         Ok(())
     }
 
     async fn next_event(&mut self) -> anyhow::Result<SessionEvent> {
-        self.events.recv().await.map_err(|e| anyhow!("Copilot stopped answering: {e:?}"))
+        self.events.recv().await.map_err(|e| copilot_failed(CopilotFailure::Stopped, format!("{e:?}")))
     }
 
     /// Note a tool request's id if `ev` announces one.
@@ -321,7 +325,7 @@ impl Live {
                         let ev = self.next_event().await?;
                         self.note_request(&ev);
                     }
-                    None => bail!("Copilot never asked for tool call {call_id}"),
+                    None => return Err(copilot_failed(CopilotFailure::ToolCall, call_id)),
                 }
             };
             self.pending.remove(&call_id);
@@ -334,7 +338,7 @@ impl Live {
                     error: None,
                 })
                 .await
-                .map_err(|e| anyhow!("Copilot didn't take the tool result: {e}"))?;
+                .map_err(|e| copilot_failed(CopilotFailure::ToolResult, e))?;
         }
         Ok(())
     }

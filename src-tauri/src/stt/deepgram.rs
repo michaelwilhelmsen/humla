@@ -7,7 +7,8 @@
 //! biasing per-token decoding toward last chunk's text would actively
 //! hurt the next chunk's accuracy.
 
-use anyhow::{anyhow, Result};
+use anyhow::Result;
+use crate::interface_language::errors::{ErrorText, SettingsPath, UserError};
 use async_trait::async_trait;
 use serde::Deserialize;
 use std::path::Path;
@@ -106,7 +107,7 @@ impl BatchSttAdapter for DeepgramAdapter {
     ) -> Result<TranscribeResult> {
         let api_key = ctx
             .api_key
-            .ok_or_else(|| anyhow!("Deepgram adapter requires api_key"))?;
+            .ok_or(UserError::ApiKeyNotSet { provider: "Deepgram", path: SettingsPath::Transcription })?;
         let base_url = ctx.base_url.unwrap_or(DEEPGRAM_BASE);
         let bytes = tokio::fs::read(audio).await?;
 
@@ -163,7 +164,7 @@ impl BatchSttAdapter for DeepgramAdapter {
         if !r.status().is_success() {
             let s = r.status();
             let body = r.text().await.unwrap_or_default();
-            return Err(anyhow!("Deepgram {s}: {body}"));
+            return Err(UserError::HttpStatus { status: s.as_u16(), from: "Deepgram".into(), hint: None, body }.into());
         }
         let body: ListenResponse = r.json().await.map_err(|e| e.without_url())?;
         let alt = body
@@ -172,7 +173,7 @@ impl BatchSttAdapter for DeepgramAdapter {
             .into_iter()
             .next()
             .and_then(|c| c.alternatives.into_iter().next())
-            .ok_or_else(|| anyhow!("Deepgram returned no alternatives"))?;
+            .ok_or(UserError::Text(ErrorText::NoTranscriptReturned))?;
 
         let words = dg_words(alt.words);
 

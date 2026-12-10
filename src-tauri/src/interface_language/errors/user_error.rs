@@ -34,11 +34,24 @@ pub enum UserError {
     Blocked { source: String },
     Llm { server: LlmServer, url: String, failure: LlmFailure },
     /// A non-2xx answer from the custom endpoint; `hint` says what to check.
-    CustomStatus { status: u16, url: String, hint: Option<ErrorText>, body: String },
+    /// `from` (a URL or a service's name) answered with an error status;
+    /// `body` is its own words.
+    HttpStatus { status: u16, from: String, hint: Option<ErrorText>, body: String },
     AnthropicServerError { status: u16, detail: String },
     AnthropicDropped { chars: usize, cause: String },
     ApiKeyNotSet { provider: &'static str, path: SettingsPath },
+    Copilot { failure: CopilotFailure, cause: String },
     UnknownProvider { provider: String, path: SettingsPath },
+}
+
+/// Where a Copilot session broke.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CopilotFailure {
+    Start,
+    Refused,
+    Stopped,
+    ToolCall,
+    ToolResult,
 }
 
 impl From<ErrorText> for UserError {
@@ -54,11 +67,11 @@ impl UserError {
             UserError::Text(t) => t.get(locale).to_string(),
             UserError::Blocked { source } => blocked(locale, source),
             UserError::Llm { server, url, failure } => server.failure(url, failure, locale),
-            UserError::CustomStatus { status, url, hint, body } => {
+            UserError::HttpStatus { status, from, hint, body } => {
                 let mut out = match locale {
-                    En => format!("{url} answered HTTP {status}."),
-                    Nb => format!("{url} svarte med HTTP {status}."),
-                    Zh => format!("{}返回了 HTTP {status}。", zh(url).trim_start()),
+                    En => format!("{from} answered HTTP {status}."),
+                    Nb => format!("{from} svarte med HTTP {status}."),
+                    Zh => format!("{}返回了 HTTP {status}。", zh(from).trim_start()),
                 };
                 for extra in [hint.map(|h| h.get(locale)), Some(body.as_str())].into_iter().flatten() {
                     if !extra.is_empty() {
@@ -72,6 +85,26 @@ impl UserError {
                 Nb => format!("Serverfeil hos Anthropic (HTTP {status}): {detail}"),
                 Zh => format!("Anthropic 服务器错误（HTTP {status}）：{detail}"),
             },
+            UserError::Copilot { failure, cause } => {
+                let what = match (failure, locale) {
+                    (CopilotFailure::Start, En) => "Copilot couldn't start a session.",
+                    (CopilotFailure::Start, Nb) => "Copilot fikk ikke startet en økt.",
+                    (CopilotFailure::Start, Zh) => "Copilot 无法启动会话。",
+                    (CopilotFailure::Refused, En) => "Copilot refused the message.",
+                    (CopilotFailure::Refused, Nb) => "Copilot avviste meldingen.",
+                    (CopilotFailure::Refused, Zh) => "Copilot 拒绝了这条消息。",
+                    (CopilotFailure::Stopped, En) => "Copilot stopped answering.",
+                    (CopilotFailure::Stopped, Nb) => "Copilot sluttet å svare.",
+                    (CopilotFailure::Stopped, Zh) => "Copilot 停止了回复。",
+                    (CopilotFailure::ToolCall, En) => "Copilot sent a tool result it never asked for.",
+                    (CopilotFailure::ToolCall, Nb) => "Copilot fikk et verktøyresultat den aldri ba om.",
+                    (CopilotFailure::ToolCall, Zh) => "Copilot 收到了它从未请求的工具结果。",
+                    (CopilotFailure::ToolResult, En) => "Copilot didn't take the tool result.",
+                    (CopilotFailure::ToolResult, Nb) => "Copilot tok ikke imot verktøyresultatet.",
+                    (CopilotFailure::ToolResult, Zh) => "Copilot 没有接收工具结果。",
+                };
+                if cause.is_empty() { what.to_string() } else { join(locale, what.to_string(), cause) }
+            }
             UserError::ApiKeyNotSet { provider, path } => api_key_not_set(locale, provider, *path),
             UserError::UnknownProvider { provider, path } => unknown_provider(locale, provider, *path),
             UserError::AnthropicDropped { chars, cause } => match locale {
@@ -225,9 +258,9 @@ mod tests {
 
     #[test]
     fn a_custom_endpoint_status_is_a_sentence_in_each_language() {
-        let e = UserError::CustomStatus {
+        let e = UserError::HttpStatus {
             status: 404,
-            url: "https://x.ai/v1".into(),
+            from: "https://x.ai/v1".into(),
             hint: Some(ErrorText::CustomEndpointNotFound),
             body: "no such model".into(),
         };

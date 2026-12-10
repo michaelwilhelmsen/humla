@@ -17,7 +17,7 @@ pub use org_admin::*;
 pub use policy::*;
 pub use providers::*;
 pub use text::ErrorText;
-pub use user_error::{LlmFailure, LlmServer, UserError};
+pub use user_error::{CopilotFailure, LlmFailure, LlmServer, UserError};
 pub use webhook::*;
 
 use super::Locale;
@@ -35,6 +35,7 @@ pub enum SettingsPath {
     Transcription,
     Summaries,
     Chat,
+    SpeakerLabels,
     Integrations,
 }
 
@@ -50,6 +51,9 @@ impl SettingsPath {
             (SettingsPath::Chat, Locale::En) => "Settings → Chat",
             (SettingsPath::Chat, Locale::Nb) => "Innstillinger → Chat",
             (SettingsPath::Chat, Locale::ZhHans) => "“设置”→“聊天”",
+            (SettingsPath::SpeakerLabels, Locale::En) => "Settings → Transcription → Speaker labels",
+            (SettingsPath::SpeakerLabels, Locale::Nb) => "Innstillinger → Transkripsjon → Talermerking",
+            (SettingsPath::SpeakerLabels, Locale::ZhHans) => "“设置”→“转录”→“说话人标签”",
             (SettingsPath::Integrations, Locale::En) => "Settings → General → Integrations",
             (SettingsPath::Integrations, Locale::Nb) => "Innstillinger → Generelt → Integrasjoner",
             (SettingsPath::Integrations, Locale::ZhHans) => "“设置”→“通用”→“集成”",

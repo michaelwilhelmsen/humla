@@ -1,4 +1,6 @@
 use crate::interface_language::Locale;
+use super::SettingsPath;
+use crate::interface_language::spacing::{zh, zh_lead};
 
 pub fn recording_not_transcribed(locale: Locale, e: &str) -> String {
     match locale {
@@ -97,5 +99,50 @@ mod tests {
         let e = "HTTP 500 from api.example.com";
         assert_eq!(transcription_failed(Locale::Nb, e), format!("Transkripsjonen mislyktes: {e}"));
         assert_eq!(transcription_failed(Locale::ZhHans, e), format!("转录失败：{e}"));
+    }
+}
+
+/// One diarization engine failed and the other stood in; `rechecking` when the
+/// failed one is being checked again in the background.
+pub fn diarize_fell_back(locale: Locale, failed: &str, used: &str, reason: &str, rechecking: bool) -> String {
+    let mut out = match locale {
+        Locale::En => format!(
+            "{failed} failed on this Mac ({reason}), so speakers were identified with {used} instead, and will be until Humla restarts."
+        ),
+        Locale::Nb => format!(
+            "{failed} feilet på denne Mac-en ({reason}), så talerne ble gjenkjent med {used} i stedet, og blir det til Humla starter på nytt."
+        ),
+        Locale::ZhHans => format!(
+            "{}在这台 Mac 上运行失败（{reason}），因此改用{}识别说话人，直到 Humla 重新启动。",
+            zh(failed).trim_start(),
+            zh(used)
+        ),
+    };
+    if rechecking {
+        let again = match locale {
+            Locale::En => format!(" Humla is checking {failed} again in the background."),
+            Locale::Nb => format!(" Humla sjekker {failed} på nytt i bakgrunnen."),
+            Locale::ZhHans => format!("Humla 正在后台重新检查{}。", zh_lead(failed)),
+        };
+        out.push_str(&again);
+    }
+    out
+}
+
+/// A background re-check of a failed diarization engine failed too.
+pub fn diarize_recheck_failed(locale: Locale, engine: &str, other: &str, reason: &str) -> String {
+    let path = SettingsPath::SpeakerLabels.get(locale);
+    match locale {
+        Locale::En => format!(
+            "{engine} can't run on this Mac right now ({reason}). Speakers are identified with {other} until you prepare it again in {path}."
+        ),
+        Locale::Nb => format!(
+            "{engine} kan ikke kjøre på denne Mac-en nå ({reason}). Talerne gjenkjennes med {other} til du klargjør den på nytt i {path}."
+        ),
+        Locale::ZhHans => format!(
+            "{}目前无法在这台 Mac 上运行（{reason}）。在你于{path}中重新准备它之前，将使用{}识别说话人。",
+            zh(engine).trim_start(),
+            zh(other)
+        ),
     }
 }

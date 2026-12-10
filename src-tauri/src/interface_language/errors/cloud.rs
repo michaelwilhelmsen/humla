@@ -81,3 +81,30 @@ pub fn team_chat_unreachable(locale: Locale, e: &str) -> String {
         Locale::ZhHans => format!("无法连接到团队聊天：{e}"),
     }
 }
+
+/// Team chat's answer broke off mid-stream; `e` is the network's own words.
+pub fn team_chat_stream_failed(locale: Locale, e: &str) -> String {
+    match locale {
+        Locale::En => format!("Team chat's answer broke off: {e}"),
+        Locale::Nb => format!("Svaret fra teamchatten ble brutt: {e}"),
+        Locale::ZhHans => format!("团队聊天的回复中断了：{e}"),
+    }
+}
+
+/// The server turned down a request to resend the verification email.
+pub fn verification_not_resent(locale: Locale, status: &str, body: &str) -> String {
+    match locale {
+        Locale::En => format!("Couldn't resend the verification email ({status}): {body}"),
+        Locale::Nb => format!("Kunne ikke sende bekreftelses-e-posten på nytt ({status}): {body}"),
+        Locale::ZhHans => format!("无法重新发送验证邮件（{status}）：{body}"),
+    }
+}
+
+/// The server turned down a request for a password-reset link.
+pub fn password_reset_not_requested(locale: Locale, status: &str, body: &str) -> String {
+    match locale {
+        Locale::En => format!("Couldn't request a password reset ({status}): {body}"),
+        Locale::Nb => format!("Kunne ikke be om tilbakestilling av passordet ({status}): {body}"),
+        Locale::ZhHans => format!("无法申请重置密码（{status}）：{body}"),
+    }
+}

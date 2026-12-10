@@ -659,15 +659,17 @@ pub(super) async fn diarize_and_maybe_clean(
                 Ok(raw) => {
                     diarize::demote(failed);
                     *engine = other;
+                    let locale = interface_language::for_app(app);
                     emit_error(
                         app,
                         Some(note_id),
-                        &diarize::fell_back_message(failed, other, &e.to_string()),
+                        &diarize::fell_back_message(locale, failed, other, &errors::localize(locale, &e)),
                     );
                     let app = app.clone();
                     tauri::async_runtime::spawn(async move {
                         if let Err(e) = diarize::recheck(&app, failed).await {
-                            let message = diarize::recheck_failed_message(failed, &e.to_string());
+                            let locale = interface_language::for_app(&app);
+                            let message = diarize::recheck_failed_message(locale, failed, &errors::localize(locale, &e));
                             emit_error(&app, None, &message);
                         }
                     });

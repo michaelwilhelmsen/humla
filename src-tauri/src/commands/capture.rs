@@ -1589,7 +1589,8 @@ pub(super) async fn dispatch_sidecar_event(
             // the fact the user needs and precisely the fact a log must not
             // keep, so the two strings deliberately differ.
             eprintln!("sidecar diagnostic: {message}");
-            let _ = app.emit("recording_error", ErrorPayload::new(Some(note_id.to_string()), recovery_toast(message, input_device)));
+            let toast = recovery_toast(interface_language::for_app(app), input_device);
+            let _ = app.emit("recording_error", ErrorPayload::new(Some(note_id.to_string()), toast));
             false
         }
         SidecarEvent::CaptureTiming(timing) => {
@@ -1625,22 +1626,12 @@ fn clamp_device_name(name: &str) -> String {
     format!("{}…", head.trim_end())
 }
 
-/// Compose the user-facing device-change toast from the sidecar's device-free
-/// sentence and, when it reported one, the device it resumed on (#174).
-///
-/// Taking the two separately is the privacy guarantee, not a comment about one:
-/// the caller logs `message` to stderr and emits *this* to the UI, so a device
-/// name cannot reach the log by construction. The name is clamped exactly as the
-/// warning pill clamps it — see [`clamp_device_name`].
-fn recovery_toast(message: String, input_device: Option<String>) -> String {
-    match input_device {
-        Some(device) => format!(
-            "{} on {}.",
-            message.trim_end_matches('.'),
-            clamp_device_name(&device)
-        ),
-        None => message,
-    }
+/// The toast for the sidecar's diagnostic, its one notice: the microphone came
+/// back after a device change. Only the toast names the device, clamped as the
+/// warning pill clamps it; the log keeps the sidecar's device-free sentence.
+fn recovery_toast(locale: interface_language::Locale, input_device: Option<String>) -> String {
+    let device = input_device.as_deref().map(clamp_device_name);
+    crate::interface_language::messages::mic_resumed(locale, device.as_deref())
 }
 
 /// Stand-in for a redacted value in a logged sidecar line.
@@ -1735,30 +1726,21 @@ mod device_name_tests {
     }
 
     #[test]
-    fn a_recovery_toast_splices_the_device_before_the_full_stop() {
-        // The sidecar's sentence ends in a full stop; the device goes inside it
-        // rather than trailing after as a second fragment.
+    fn a_recovery_toast_names_the_device_in_each_language() {
+        use crate::interface_language::Locale;
         assert_eq!(
-            recovery_toast(
-                "Audio input device changed; microphone capture resumed.".into(),
-                Some("AirPods Pro".into()),
-            ),
+            recovery_toast(Locale::En, Some("AirPods Pro".into())),
             "Audio input device changed; microphone capture resumed on AirPods Pro.",
         );
-    }
-
-    #[test]
-    fn a_recovery_toast_without_a_device_is_the_message_unchanged() {
-        let msg = "Audio input device changed; microphone capture resumed.";
-        assert_eq!(recovery_toast(msg.into(), None), msg);
+        assert_eq!(recovery_toast(Locale::En, None), "Audio input device changed; microphone capture resumed.");
+        assert!(recovery_toast(Locale::Nb, Some("AirPods Pro".into())).ends_with("på AirPods Pro."));
+        assert!(recovery_toast(Locale::ZhHans, Some("AirPods Pro".into())).contains("在 AirPods Pro 上"));
     }
 
     #[test]
     fn a_recovery_toast_clamps_the_device_it_splices() {
-        // The toast and the warning pill clamp the same name the same way; an
-        // unclamped toast was the gap this closes.
         let long = format!("{}🎧🎧🎧", "a".repeat(38));
-        let toast = recovery_toast("Resumed.".into(), Some(long));
+        let toast = recovery_toast(crate::interface_language::Locale::En, Some(long));
         assert!(toast.contains(&format!("{}🎧…", "a".repeat(38))), "not clamped: {toast}");
     }
 

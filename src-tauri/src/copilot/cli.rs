@@ -280,7 +280,7 @@ pub async fn download(
 ) -> anyhow::Result<PathBuf> {
     use futures_util::StreamExt;
     let (package, integrity) =
-        pinned(arch()).ok_or_else(|| anyhow!("Copilot isn't available for this Mac"))?;
+        pinned(arch()).ok_or(crate::interface_language::errors::ErrorText::CopilotUnavailableOnThisMac)?;
     let url = format!("https://registry.npmjs.org/@github/{package}/-/{package}-{VERSION}.tgz");
     let r = crate::http::client()
         .get(&url)

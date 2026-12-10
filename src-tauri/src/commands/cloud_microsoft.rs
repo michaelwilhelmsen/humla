@@ -5,7 +5,7 @@
 //! sign-in's, without a password, so it ends as any token does.
 
 use super::cloud_auth::{
-    finish_sign_in, http, parse_auth_response, status_and_body, str_field, CloudError,
+    finish_sign_in, http, parse_auth_response, shown, status_and_body, str_field, CloudError, ShownCloudError,
     PasswordLogin, SignInStep, NOT_CONFIGURED,
 };
 use crate::interface_language::errors::ErrorText;
@@ -391,9 +391,8 @@ pub async fn cloud_login_microsoft(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
     email: Option<String>,
-) -> Result<SignInStep, CloudError> {
-    let locale = crate::interface_language::for_state(&state);
-    async {
+) -> Result<SignInStep, ShownCloudError> {
+    shown(state.inner(), async {
         let base = super::cloud::read_base_url(&state)
             .ok_or_else(|| CloudError::from(NOT_CONFIGURED))?;
         let id = NEXT_ATTEMPT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -419,9 +418,8 @@ pub async fn cloud_login_microsoft(
             return Err(cancelled());
         }
         Ok(finish_sign_in(app, state, base, outcome?, "", None, true).await?)
-    }
+    })
     .await
-    .map_err(|e: CloudError| e.localized(locale))
 }
 
 #[tauri::command]
@@ -432,6 +430,7 @@ pub fn cloud_cancel_microsoft() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::interface_language::Locale;
     use serde_json::json;
 
     /// The whole flow against a real PocketBase whose Microsoft provider points
@@ -471,7 +470,7 @@ mod tests {
                 "two_factor".into()
             }
             Err(e) => {
-                assert!(!e.message.contains(&base), "{}", e.message);
+                assert!(!e.text(Locale::En).contains(&base), "{}", e.text(Locale::En));
                 e.reason
             }
         };
@@ -653,11 +652,11 @@ mod tests {
             (503, "entra_groups_unavailable", "Microsoft didn't answer. Try again shortly."),
         ] {
             let e = parse_oauth2_login(status, &json!({ "reason": reason, "message": secret })).unwrap_err();
-            assert_eq!((e.reason.as_str(), e.message.as_str()), (reason, expected));
+            assert_eq!((e.reason.as_str(), e.text(Locale::En).as_str()), (reason, expected));
         }
         let e = parse_oauth2_login(400, &json!({ "message": secret })).unwrap_err();
         assert_eq!(e.reason, "failed");
-        assert!(!e.message.contains("sync.example.no"));
+        assert!(!e.text(Locale::En).contains("sync.example.no"));
         assert_eq!(parse_oauth2_login(502, &json!({ "message": secret })).unwrap_err().reason, "server_error");
     }
 }

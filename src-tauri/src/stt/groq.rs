@@ -42,7 +42,10 @@ impl BatchSttAdapter for GroqAdapter {
     ) -> Result<TranscribeResult> {
         let api_key = ctx
             .api_key
-            .ok_or_else(|| anyhow::anyhow!("Groq adapter requires api_key"))?;
+            .ok_or(crate::interface_language::errors::UserError::ApiKeyNotSet {
+                provider: "Groq",
+                path: crate::interface_language::errors::SettingsPath::Transcription,
+            })?;
         let base_url = ctx.base_url.unwrap_or(GROQ_BASE);
         openai_compat::transcribe(
             base_url,

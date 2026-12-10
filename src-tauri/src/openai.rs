@@ -428,7 +428,7 @@ impl<'a> Endpoint<'a> {
             Self::Custom(_) => {
                 crate::custom_endpoint::status_error(status.as_u16(), &self.url(), body, !api_key.is_empty())
             }
-            _ => anyhow!("HTTP {status} from {}: {body}", self.base()),
+            _ => UserError::HttpStatus { status: status.as_u16(), from: self.base().to_string(), hint: None, body: body.to_string() }.into(),
         }
     }
 
@@ -1012,7 +1012,7 @@ where
     if !status.is_success() {
         let body = r.text().await.unwrap_or_default();
         eprintln!("[llm] ollama error body: {body}");
-        return Err(anyhow!("HTTP {status} from {url}: {body}"));
+        return Err(UserError::HttpStatus { status: status.as_u16(), from: url.to_string(), hint: None, body }.into());
     }
 
     // Ollama streams newline-delimited JSON. Each chunk frame can land at any
@@ -1618,7 +1618,7 @@ where
     let status = r.status();
     if !status.is_success() {
         let body = r.text().await.unwrap_or_default();
-        return Err(anyhow!("HTTP {status} from {url}: {body}"));
+        return Err(UserError::HttpStatus { status: status.as_u16(), from: url.to_string(), hint: None, body }.into());
     }
     let resp: OllamaToolResponse = r
         .json()
@@ -1750,7 +1750,7 @@ pub async fn list_models_with_key(base_url: &str, api_key: Option<&str>) -> Resu
     let r = req.send().await?;
     if !r.status().is_success() {
         let s = r.status();
-        return Err(anyhow!("HTTP {s} from {base_url}/models"));
+        return Err(UserError::HttpStatus { status: s.as_u16(), from: format!("{base_url}/models"), hint: None, body: String::new() }.into());
     }
     let body: ListResponse = r.json().await?;
     Ok(body.data.into_iter().map(|m| m.id).collect())
@@ -1811,7 +1811,7 @@ pub(crate) async fn openai_embed(
     let status = r.status();
     if !status.is_success() {
         let body = r.text().await.unwrap_or_default();
-        return Err(anyhow!("HTTP {status} from {url}: {body}"));
+        return Err(UserError::HttpStatus { status: status.as_u16(), from: url.to_string(), hint: None, body }.into());
     }
     let mut body: EmbedResponse = r
         .json()

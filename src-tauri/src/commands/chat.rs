@@ -2335,7 +2335,7 @@ async fn stream_cloud_turn(
         if cancel.is_cancelled() {
             break;
         }
-        let bytes = chunk.map_err(|e| format!("Team chat stream error: {e}"))?;
+        let bytes = chunk.map_err(|e| errors::team_chat_stream_failed(locale, &e.to_string()))?;
         buf.extend_from_slice(&bytes);
         while let Some((idx, delim)) = chat::cloud::find_event_end(&buf) {
             let frame: Vec<u8> = buf.drain(..idx + delim).collect();
@@ -2411,7 +2411,9 @@ pub async fn chat_history(
         };
         let messages = match handle.remote_id.as_deref() {
             Some(remote_id) => {
-                let records = super::cloud::fetch_chat_messages(&state, remote_id).await?;
+                let records = super::cloud::fetch_chat_messages(&state, remote_id)
+                    .await
+                    .map_err(super::cloud_auth::in_language(&state))?;
                 records.iter().filter_map(map_remote_message).collect()
             }
             None => Vec::new(),
@@ -2591,7 +2593,7 @@ fn cloud_conversation_meta(
     let remote_id = item
         .get("id")
         .and_then(|v| v.as_str())
-        .ok_or("Team chat returned a conversation without an id")?;
+        .ok_or_else(|| ErrorText::TeamChatNoConversationId.get(interface_language::for_state(state)).to_string())?;
     let breadth =
         item.get("breadth").and_then(|v| v.as_str()).unwrap_or_else(|| chat::default_breadth(target));
     // `None` is a server that doesn't know the field (pre-#39, or self-hosted and

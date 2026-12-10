@@ -42,7 +42,7 @@ pub fn status_error(status: u16, url: &str, body: &str, sent_key: bool) -> anyho
         _ => None,
     };
     let body: String = body.trim().chars().take(300).collect();
-    UserError::CustomStatus { status, url: url.to_string(), hint, body }.into()
+    UserError::HttpStatus { status, from: url.to_string(), hint, body }.into()
 }
 
 /// The models the endpoint lists, sorted. Only ever a help in filling the model

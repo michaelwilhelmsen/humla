@@ -2,6 +2,19 @@ use crate::interface_language::Locale;
 use super::lists::list;
 use super::spacing::zh;
 
+/// The microphone came back after the input device changed, on `device` when
+/// the sidecar named it.
+pub fn mic_resumed(locale: Locale, device: Option<&str>) -> String {
+    match (locale, device) {
+        (Locale::En, None) => "Audio input device changed; microphone capture resumed.".into(),
+        (Locale::En, Some(d)) => format!("Audio input device changed; microphone capture resumed on {d}."),
+        (Locale::Nb, None) => "Lydinngangen ble byttet; mikrofonopptaket fortsetter.".into(),
+        (Locale::Nb, Some(d)) => format!("Lydinngangen ble byttet; mikrofonopptaket fortsetter på {d}."),
+        (Locale::ZhHans, None) => "音频输入设备已更改，麦克风录音已恢复。".into(),
+        (Locale::ZhHans, Some(d)) => format!("音频输入设备已更改，麦克风录音已在{}上恢复。", zh(d)),
+    }
+}
+
 /// The custom endpoint's model listing answered.
 pub fn lists_models(locale: Locale, n: usize) -> String {
     match locale {

@@ -123,6 +123,10 @@ pub enum ErrorText {
     CloudNotConfigured,
     EmailAndPasswordRequired,
     WorkspaceRequiresTwoFactor,
+    InviteRequired,
+    CopilotUnavailableOnThisMac,
+    NoTranscriptReturned,
+    TeamChatNoConversationId,
     DepartmentRequiresTwoFactor,
     InviteGone,
     InviteNoDepartment,
@@ -705,6 +709,26 @@ impl ErrorText {
                 "This workspace requires two-factor authentication. Set it up in Settings → Account.",
                 "Dette arbeidsområdet krever tofaktorautentisering. Sett det opp i Innstillinger → Konto.",
                 "此工作区要求开启双重验证。请在“设置”→“账户”中设置。",
+            ],
+            ErrorText::NoTranscriptReturned => [
+                "The transcriber answered without a transcript.",
+                "Transkribenten svarte uten en transkripsjon.",
+                "转录服务的回复中没有转录内容。",
+            ],
+            ErrorText::TeamChatNoConversationId => [
+                "Team chat answered without a conversation id.",
+                "Teamchatten svarte uten en samtale-ID.",
+                "团队聊天的回复中缺少对话 ID。",
+            ],
+            ErrorText::CopilotUnavailableOnThisMac => [
+                "Copilot isn't available for this Mac.",
+                "Copilot er ikke tilgjengelig for denne Mac-en.",
+                "Copilot 不支持这台 Mac。",
+            ],
+            ErrorText::InviteRequired => [
+                "They join this department by accepting an invite.",
+                "De blir med i denne avdelingen ved å godta en invitasjon.",
+                "对方需接受邀请才能加入此部门。",
             ],
             ErrorText::DepartmentRequiresTwoFactor => [
                 "This department requires two-factor authentication. Set it up in Settings → Account, then accept again.",

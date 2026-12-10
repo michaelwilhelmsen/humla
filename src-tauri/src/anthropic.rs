@@ -67,7 +67,7 @@ pub fn readable_error(status: u16, body: &str) -> anyhow::Error {
         429 => ErrorText::AnthropicRateLimited.into(),
         529 => ErrorText::AnthropicOverloaded.into(),
         s if (500..600).contains(&s) => UserError::AnthropicServerError { status: s, detail }.into(),
-        s => anyhow!("HTTP {s} from Anthropic: {detail}"),
+        s => UserError::HttpStatus { status: s, from: "Anthropic".into(), hint: None, body: detail }.into(),
     }
 }
 
@@ -189,7 +189,7 @@ impl AnthropicSseParser {
             "error" => {
                 let message = frame["error"]["message"].as_str().unwrap_or("stream error");
                 let kind = frame["error"]["type"].as_str().unwrap_or("error");
-                return Err(anyhow!("Anthropic stream {kind}: {message}"));
+                return Err(anyhow!("Anthropic ({kind}): {message}"));
             }
             _ => {}
         }

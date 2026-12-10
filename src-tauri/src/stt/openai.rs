@@ -39,7 +39,10 @@ impl BatchSttAdapter for OpenAiAdapter {
     ) -> Result<TranscribeResult> {
         let api_key = ctx
             .api_key
-            .ok_or_else(|| anyhow::anyhow!("OpenAI adapter requires api_key"))?;
+            .ok_or(crate::interface_language::errors::UserError::ApiKeyNotSet {
+                provider: "OpenAI",
+                path: crate::interface_language::errors::SettingsPath::Transcription,
+            })?;
         let base_url = ctx.base_url.unwrap_or("https://api.openai.com/v1");
         let verbose = self.supports_word_timestamps(ctx.model);
         // Note the detection gap: `verbose` is `whisper-1` only, so the
