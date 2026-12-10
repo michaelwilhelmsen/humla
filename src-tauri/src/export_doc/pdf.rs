@@ -1,4 +1,6 @@
 //! Blocks → a paginated A4 PDF set in Hanken Grotesk, Humla's own typeface.
+//! What Hanken has no glyph for (Chinese, Japanese) is set in a CJK font from
+//! macOS's own, when one is there.
 //!
 //! Layout happens first, into per-page lists of drawing ops, so the footer can
 //! say "page n of m"; krilla then draws them. Lines are measured with the same
@@ -14,9 +16,28 @@ use krilla::paint::Fill;
 use krilla::surface::Surface;
 use krilla::text::{Font, Tag, TextDirection};
 use krilla::Document;
+use std::sync::Arc;
 
 static ROMAN: &[u8] = include_bytes!("../../fonts/HankenGrotesk-Variable.ttf");
 static ITALIC: &[u8] = include_bytes!("../../fonts/HankenGrotesk-Italic-Variable.ttf");
+
+/// macOS's CJK fonts, best first; the first that loads is the fallback.
+const FALLBACK_FONTS: [&str; 4] = [
+    "/System/Library/Fonts/Hiragino Sans GB.ttc",
+    "/System/Library/Fonts/STHeiti Medium.ttc",
+    "/System/Library/Fonts/Supplemental/Songti.ttc",
+    "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+];
+
+/// The bytes of the first fallback font that parses and has Chinese in it.
+fn load_fallback() -> Option<Arc<Vec<u8>>> {
+    FALLBACK_FONTS.iter().find_map(|path| {
+        let data = std::fs::read(path).ok()?;
+        let face = rustybuzz::ttf_parser::Face::parse(&data, 0).ok()?;
+        face.glyph_index('中')?;
+        Some(Arc::new(data))
+    })
+}
 
 const PAGE_W: f32 = 595.28;
 const PAGE_H: f32 = 841.89;
@@ -49,12 +70,13 @@ const FACES: [(Face, bool, f32); 5] = [
     (Face::SemiboldItalic, true, 600.0),
 ];
 
-struct Fonts {
+struct Fonts<'d> {
     faces: Vec<(Face, Font, rustybuzz::Face<'static>)>,
+    fallback: Option<(Font, rustybuzz::Face<'d>)>,
 }
 
-impl Fonts {
-    fn new() -> Result<Self, String> {
+impl<'d> Fonts<'d> {
+    fn new(fallback: Option<&'d Arc<Vec<u8>>>) -> Result<Self, String> {
         let mut faces = Vec::new();
         for (face, italic, weight) in FACES {
             let data = if italic { ITALIC } else { ROMAN };
@@ -64,21 +86,68 @@ impl Fonts {
             shaper.set_variation(rustybuzz::ttf_parser::Tag::from_bytes(b"wght"), weight);
             faces.push((face, font, shaper));
         }
-        Ok(Fonts { faces })
+        let fallback = fallback.and_then(|data| {
+            let shaper = rustybuzz::Face::from_slice(data.as_slice(), 0)?;
+            let font = Font::new(Arc::clone(data).into(), 0)?;
+            Some((font, shaper))
+        });
+        Ok(Fonts { faces, fallback })
     }
 
     fn get(&self, face: Face) -> &(Face, Font, rustybuzz::Face<'static>) {
         self.faces.iter().find(|(f, ..)| *f == face).expect("every face is loaded")
     }
 
-    fn width(&self, face: Face, size: f32, text: &str) -> f32 {
-        let (_, _, shaper) = self.get(face);
+    fn shaper(&self, face: Face, fallback: bool) -> &rustybuzz::Face<'_> {
+        match &self.fallback {
+            Some((_, shaper)) if fallback => shaper,
+            _ => &self.get(face).2,
+        }
+    }
+
+    fn font(&self, face: Face, fallback: bool) -> Font {
+        match &self.fallback {
+            Some((font, _)) if fallback => font.clone(),
+            _ => self.get(face).1.clone(),
+        }
+    }
+
+    /// `text` cut where it moves between Hanken and the fallback, each run with
+    /// whether the fallback sets it. A character neither has stays with Hanken.
+    fn runs<'t>(&self, face: Face, text: &'t str) -> Vec<(bool, &'t str)> {
+        let Some((_, fallback)) = &self.fallback else { return vec![(false, text)] };
+        let main = &self.get(face).2;
+        let mut runs = Vec::new();
+        let mut current: Option<(bool, usize)> = None;
+        for (i, c) in text.char_indices() {
+            let use_fallback = main.glyph_index(c).is_none() && fallback.glyph_index(c).is_some();
+            match current {
+                Some((f, start)) if f != use_fallback => {
+                    runs.push((f, &text[start..i]));
+                    current = Some((use_fallback, i));
+                }
+                None => current = Some((use_fallback, i)),
+                _ => {}
+            }
+        }
+        if let Some((f, start)) = current {
+            runs.push((f, &text[start..]));
+        }
+        runs
+    }
+
+    fn run_width(&self, face: Face, fallback: bool, size: f32, text: &str) -> f32 {
+        let shaper = self.shaper(face, fallback);
         let mut buffer = rustybuzz::UnicodeBuffer::new();
         buffer.push_str(text);
         buffer.guess_segment_properties();
         let shaped = rustybuzz::shape(shaper, &[], buffer);
         let units: i32 = shaped.glyph_positions().iter().map(|p| p.x_advance).sum();
         units as f32 * size / shaper.units_per_em() as f32
+    }
+
+    fn width(&self, face: Face, size: f32, text: &str) -> f32 {
+        self.runs(face, text).into_iter().map(|(fallback, run)| self.run_width(face, fallback, size, run)).sum()
     }
 }
 
@@ -130,8 +199,26 @@ struct Decor {
 type Piece = (Face, String);
 
 enum Token {
-    Word(Vec<Piece>),
+    /// `space_before`: the text had a space before it. A word with none
+    /// follows the one before without a gap, as Chinese does.
+    Word { pieces: Vec<Piece>, space_before: bool },
     Break,
+}
+
+/// A character a line may break before and after without a space: CJK
+/// ideographs, kana and Hangul.
+fn breaks_around(c: char) -> bool {
+    matches!(c as u32, 0x3040..=0x30FF | 0x3400..=0x4DBF | 0x4E00..=0x9FFF | 0xAC00..=0xD7AF | 0xF900..=0xFAFF | 0x20000..=0x2FFFF)
+}
+
+/// Full-width punctuation that never starts a line.
+fn closes(c: char) -> bool {
+    "，。、；：！？）」』》〉】〕％…".contains(c)
+}
+
+/// Full-width punctuation that never ends a line.
+fn opens(c: char) -> bool {
+    "（「『《〈【〔".contains(c)
 }
 
 fn push_piece(pieces: &mut Vec<Piece>, face: Face, text: &str) {
@@ -141,43 +228,78 @@ fn push_piece(pieces: &mut Vec<Piece>, face: Face, text: &str) {
     }
 }
 
-/// Split spans into words. Preformatted text keeps its spaces, so each of its
-/// lines is one word.
+/// Split spans into words: at spaces, and around each CJK character, which
+/// needs none. Preformatted text keeps its spaces, so each of its lines is one
+/// word.
 fn tokenize(spans: &[Span], heading: bool, preformatted: bool) -> Vec<Token> {
     let mut tokens = Vec::new();
     let mut word: Vec<Piece> = Vec::new();
+    let mut space_before = false;
+    // The word so far ends here: the next character starts another.
+    let mut split = false;
+    // An opening bracket keeps the next character with it.
+    let mut held = false;
+    let flush = |tokens: &mut Vec<Token>, word: &mut Vec<Piece>, space_before: &mut bool| {
+        if !word.is_empty() {
+            tokens.push(Token::Word { pieces: std::mem::take(word), space_before: *space_before });
+            *space_before = false;
+        }
+    };
     for span in spans {
         let face = face_for(span, heading);
         for c in span.text.chars() {
             if c == '\n' {
-                if !word.is_empty() {
-                    tokens.push(Token::Word(std::mem::take(&mut word)));
-                }
+                flush(&mut tokens, &mut word, &mut space_before);
                 tokens.push(Token::Break);
-            } else if c.is_whitespace() && !preformatted {
-                if !word.is_empty() {
-                    tokens.push(Token::Word(std::mem::take(&mut word)));
-                }
-            } else {
-                push_piece(&mut word, face, c.encode_utf8(&mut [0; 4]));
+                space_before = false;
+                split = false;
+                held = false;
+                continue;
             }
+            if preformatted {
+                push_piece(&mut word, face, c.encode_utf8(&mut [0; 4]));
+                continue;
+            }
+            if c.is_whitespace() {
+                flush(&mut tokens, &mut word, &mut space_before);
+                space_before = true;
+                split = false;
+                held = false;
+                continue;
+            }
+            if closes(c) {
+                split = true;
+            } else if opens(c) {
+                if !held {
+                    flush(&mut tokens, &mut word, &mut space_before);
+                }
+                split = false;
+                held = true;
+                push_piece(&mut word, face, c.encode_utf8(&mut [0; 4]));
+                continue;
+            } else {
+                if (split || breaks_around(c)) && !held {
+                    flush(&mut tokens, &mut word, &mut space_before);
+                }
+                split = breaks_around(c);
+            }
+            held = false;
+            push_piece(&mut word, face, c.encode_utf8(&mut [0; 4]));
         }
     }
-    if !word.is_empty() {
-        tokens.push(Token::Word(word));
-    }
+    flush(&mut tokens, &mut word, &mut space_before);
     tokens
 }
 
 struct Layout<'f> {
-    fonts: &'f Fonts,
+    fonts: &'f Fonts<'f>,
     pages: Vec<Vec<Op>>,
     y: f32,
     marker: Option<Marker>,
 }
 
 impl<'f> Layout<'f> {
-    fn new(fonts: &'f Fonts) -> Self {
+    fn new(fonts: &'f Fonts<'f>) -> Self {
         Layout { fonts, pages: vec![Vec::new()], y: TOP, marker: None }
     }
 
@@ -210,20 +332,22 @@ impl<'f> Layout<'f> {
         let mut line: Vec<Piece> = Vec::new();
         let mut line_w = 0.0;
         for token in tokens {
-            let pieces = match token {
+            let (pieces, space_before) = match token {
                 Token::Break => {
                     lines.push(std::mem::take(&mut line));
                     line_w = 0.0;
                     continue;
                 }
-                Token::Word(pieces) => pieces,
+                Token::Word { pieces, space_before } => (pieces, space_before),
             };
             let word_w: f32 = pieces.iter().map(|(f, t)| w(*f, t)).sum();
             if let Some((space_face, _)) = line.last() {
                 let space_face = *space_face;
-                let space_w = w(space_face, " ");
+                let space_w = if space_before { w(space_face, " ") } else { 0.0 };
                 if line_w + space_w + word_w <= width {
-                    push_piece(&mut line, space_face, " ");
+                    if space_before {
+                        push_piece(&mut line, space_face, " ");
+                    }
                     for (face, text) in &pieces {
                         push_piece(&mut line, *face, text);
                     }
@@ -467,8 +591,12 @@ fn draw(surface: &mut Surface, fonts: &Fonts, op: &Op) {
                 return;
             }
             surface.set_fill(fill(*color));
-            let font = fonts.get(*face).1.clone();
-            surface.draw_text(Point::from_xy(*x, *y), font, *size, text, false, TextDirection::Auto);
+            let mut x = *x;
+            for (fallback, run) in fonts.runs(*face, text) {
+                let font = fonts.font(*face, fallback);
+                surface.draw_text(Point::from_xy(x, *y), font, *size, run, false, TextDirection::Auto);
+                x += fonts.run_width(*face, fallback, *size, run);
+            }
         }
         Op::Rect { x, y, w, h, color } => {
             let mut path = PathBuilder::new();
@@ -539,7 +667,8 @@ fn layout(fonts: &Fonts, title: &str, sections: &[Section], empty: &str) -> Vec<
 
 /// `empty` is what a section with nothing in it reads.
 pub fn render_pdf(title: &str, sections: &[Section], empty: &str) -> Result<Vec<u8>, String> {
-    let fonts = Fonts::new()?;
+    let fallback = load_fallback();
+    let fonts = Fonts::new(fallback.as_ref())?;
     let pages = layout(&fonts, title, sections, empty);
     let mut doc = Document::new();
     doc.set_metadata(Metadata::new().title(title.to_string()).creator("Humla".to_string()));
@@ -580,8 +709,8 @@ mod tests {
     use super::super::{parse_markdown, transcript_turns};
     use super::*;
 
-    fn fonts() -> Fonts {
-        Fonts::new().unwrap()
+    fn fonts() -> Fonts<'static> {
+        Fonts::new(None).unwrap()
     }
 
     #[test]
@@ -617,6 +746,71 @@ mod tests {
         }
         let pdf = render_pdf("Ukentlig synk", &sections, "(empty)").unwrap();
         assert!(pdf.starts_with(b"%PDF-"));
+    }
+
+    /// The fallback font, or `None` on a Mac without any of them.
+    fn fallback() -> Option<Arc<Vec<u8>>> {
+        let data = load_fallback();
+        if data.is_none() {
+            eprintln!("skipped: none of the CJK fallback fonts is on this machine");
+        }
+        data
+    }
+
+    fn line_texts(lines: &[Vec<Piece>]) -> Vec<String> {
+        lines.iter().map(|l| l.iter().map(|(_, t)| t.as_str()).collect()).collect()
+    }
+
+    #[test]
+    fn chinese_breaks_between_characters_but_not_before_closing_punctuation() {
+        let words: Vec<String> = tokenize(&[Span::plain("我们用Humla（测试）。好")], false, false)
+            .into_iter()
+            .map(|t| match t {
+                Token::Word { pieces, .. } => pieces.into_iter().map(|(_, t)| t).collect(),
+                Token::Break => "\n".into(),
+            })
+            .collect();
+        assert_eq!(words, ["我", "们", "用", "Humla", "（测", "试）。", "好"]);
+    }
+
+    #[test]
+    fn a_long_chinese_paragraph_wraps_within_the_page() {
+        let Some(data) = fallback() else { return };
+        let f = Fonts::new(Some(&data)).unwrap();
+        let l = Layout::new(&f);
+        let text = "我们决定在周五发布新的导出功能，届时海格会先检查PDF的版式和纯文本导出，然后迈克尔会在一份很长的会议笔记上测试，确认中文标题和正文都能正确显示并在页面内换行。".repeat(3);
+        let lines = l.wrap(tokenize(&[Span::plain(&text)], false, false), BODY.size, CONTENT_W);
+        assert!(lines.len() > 3, "{} lines", lines.len());
+        for line in &lines {
+            let w: f32 = line.iter().map(|(face, t)| f.width(*face, BODY.size, t)).sum();
+            assert!(w <= CONTENT_W + 0.01, "line {w}pt wide");
+            assert!(!line_texts(&[line.clone()])[0].starts_with('，'), "a line starts with a comma");
+        }
+        assert_eq!(line_texts(&lines).concat(), text);
+        let pages = layout(&f, "会议", &[Section { name: "摘要".into(), blocks: parse_markdown(&text) }], "（空）");
+        for op in pages.iter().flatten() {
+            if let Op::Text { x, face, size, text, .. } = op {
+                assert!(x + f.width(*face, *size, text) <= MARGIN_X + CONTENT_W + 0.01, "text runs past the margin");
+            }
+        }
+    }
+
+    #[test]
+    fn the_fallback_font_is_embedded_only_when_the_text_needs_it() {
+        let Some(data) = fallback() else { return };
+        let face = rustybuzz::ttf_parser::Face::parse(&data, 0).unwrap();
+        let name = face
+            .names()
+            .into_iter()
+            .filter(|n| n.name_id == rustybuzz::ttf_parser::name_id::POST_SCRIPT_NAME)
+            .find_map(|n| n.to_string())
+            .expect("the fallback has a PostScript name");
+        let contains = |pdf: &[u8]| pdf.windows(name.len()).any(|w| w == name.as_bytes());
+        let section = |body: &str| vec![Section { name: "摘要".into(), blocks: parse_markdown(body) }];
+        let chinese = render_pdf("周会", &section("我们决定在周五发布。"), "（空）").unwrap();
+        assert!(contains(&chinese), "{name} is not in the PDF");
+        let latin = render_pdf("Weekly", &[Section { name: "Summary".into(), blocks: parse_markdown("Ship on Friday.") }], "(empty)").unwrap();
+        assert!(!contains(&latin), "{name} is in a PDF with no Chinese");
     }
 
     /// Writes a sample to `$HUMLA_EXPORT_SAMPLE` for looking at by eye.

@@ -287,9 +287,10 @@ pub async fn openai_list_models(state: State<'_, AppState>) -> Result<Vec<String
 /// any typed id as well.
 #[tauri::command]
 pub async fn custom_list_models(state: State<'_, AppState>) -> Result<Vec<String>, String> {
+    let locale = crate::interface_language::for_state(&state);
     let base_url = {
         let conn = state.db.lock();
-        crate::custom_endpoint::base_url(&conn).map_err(err)?
+        crate::custom_endpoint::base_url(&conn).map_err(super::user_err(locale))?
     };
     let key = super::read_provider_api_key(&state, "custom")?;
     crate::custom_endpoint::list_models(&base_url, key.as_deref()).await.map_err(err)

@@ -505,7 +505,7 @@ mod tests {
         );
         let shown = accept_error(refused);
         assert_eq!(shown.reason, "two_factor_required");
-        assert_eq!(shown.message, ACCEPT_TWO_FACTOR.to_string());
+        assert_eq!(shown.message, ACCEPT_TWO_FACTOR.get(crate::interface_language::Locale::En));
         assert!(!gone(&shown.reason), "the invite is kept");
     }
 
@@ -519,7 +519,7 @@ mod tests {
             );
             let shown = accept_error(refused);
             assert_eq!(shown.reason, reason);
-            assert_eq!(shown.message, INVITE_GONE.to_string());
+            assert_eq!(shown.message, INVITE_GONE.get(crate::interface_language::Locale::En));
         }
     }
 

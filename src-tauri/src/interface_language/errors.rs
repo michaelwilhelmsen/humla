@@ -879,17 +879,10 @@ impl ErrorText {
     }
 }
 
-impl fmt::Display for ErrorText {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.get(Locale::En))
-    }
-}
-
-impl std::error::Error for ErrorText {}
-
-impl From<ErrorText> for String {
-    fn from(text: ErrorText) -> String {
-        text.get(Locale::En).to_string()
+/// Carried through `anyhow` as a [`UserError`], so [`localize`] finds it.
+impl From<ErrorText> for anyhow::Error {
+    fn from(text: ErrorText) -> Self {
+        UserError::Text(text).into()
     }
 }
 
@@ -1110,6 +1103,8 @@ fn join(locale: Locale, first: String, hint: &str) -> String {
     }
 }
 
+/// English, for logs and for an `anyhow` chain read by a person debugging.
+/// The UI never shows this: it calls [`UserError::text`] or [`localize`].
 impl fmt::Display for UserError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(&self.text(Locale::En))
@@ -1118,15 +1113,12 @@ impl fmt::Display for UserError {
 
 impl std::error::Error for UserError {}
 
-/// `e` as the UI shows it: a [`UserError`] or [`ErrorText`] anywhere in its
-/// chain in the interface language, anything else as it reads.
+/// `e` as the UI shows it: a [`UserError`] anywhere in its chain in the
+/// interface language, anything else as it reads.
 pub fn localize(locale: Locale, e: &anyhow::Error) -> String {
     e.chain()
         .find_map(|cause| {
-            cause
-                .downcast_ref::<UserError>()
-                .map(|u| u.text(locale))
-                .or_else(|| cause.downcast_ref::<ErrorText>().map(|t| t.get(locale).to_string()))
+            cause.downcast_ref::<UserError>().map(|u| u.text(locale))
         })
         .unwrap_or_else(|| e.to_string())
 }
@@ -1134,7 +1126,7 @@ pub fn localize(locale: Locale, e: &anyhow::Error) -> String {
 /// [`localize`], but an error with no [`UserError`] in it keeps its whole
 /// chain, as `{e:#}` writes it.
 pub fn localize_chain(locale: Locale, e: &anyhow::Error) -> String {
-    if e.chain().any(|c| c.is::<UserError>() || c.is::<ErrorText>()) {
+    if e.chain().any(|c| c.is::<UserError>()) {
         localize(locale, e)
     } else {
         format!("{e:#}")
@@ -1630,21 +1622,21 @@ pub fn export_labels(locale: Locale) -> ExportLabels {
             summary: "Summary",
             transcript: "Transcript",
             notes: "Notes",
-            untitled: "Untitled note",
+            untitled: super::Text::UntitledNote.get(locale),
             empty: "(empty)",
         },
         Locale::Nb => ExportLabels {
             summary: "Sammendrag",
             transcript: "Transkripsjon",
             notes: "Notater",
-            untitled: "Notat uten navn",
+            untitled: super::Text::UntitledNote.get(locale),
             empty: "(tomt)",
         },
         Locale::ZhHans => ExportLabels {
             summary: "摘要",
             transcript: "转录",
             notes: "笔记",
-            untitled: "未命名笔记",
+            untitled: super::Text::UntitledNote.get(locale),
             empty: "（空）",
         },
     }
@@ -1659,7 +1651,6 @@ mod tests {
         assert_eq!(ErrorText::NoAudioStored.get(Locale::En), "This note has no audio stored on this device.");
         assert_eq!(ErrorText::OrgForbidsSavingAudio.get(Locale::Nb), "Organisasjonen din tillater ikke at lyd lagres.");
         assert_eq!(ErrorText::StopInProgress.get(Locale::ZhHans), "正在完成上一个录音，请稍后再试。");
-        assert_eq!(ErrorText::NoAudioStored.to_string(), ErrorText::NoAudioStored.get(Locale::En));
     }
 
     #[test]
@@ -1694,7 +1685,7 @@ mod tests {
         let e = anyhow::Error::new(UserError::Blocked { source: "Northwind".into() });
         assert_eq!(e.to_string(), "Blocked by Northwind: processing stays on this Mac.");
         assert_eq!(localize(Locale::Nb, &e), blocked(Locale::Nb, "Northwind"));
-        let wrapped = anyhow::Error::new(ErrorText::CopilotTooSlow).context("summary");
+        let wrapped = anyhow::Error::from(ErrorText::CopilotTooSlow).context("summary");
         assert_eq!(localize(Locale::ZhHans, &wrapped), "Copilot 响应时间过长。");
         let raw = anyhow::anyhow!("HTTP 502 from x");
         assert_eq!(localize(Locale::Nb, &raw), "HTTP 502 from x");

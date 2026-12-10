@@ -222,6 +222,6 @@ pub(crate) async fn copilot_client(app: &AppHandle) -> anyhow::Result<copilot_sd
 
 #[tauri::command]
 pub async fn copilot_models(app: AppHandle) -> Result<Vec<copilot::session::ModelInfo>, String> {
-    let client = copilot_client(&app).await.map_err(|e| e.to_string())?;
+    let client = copilot_client(&app).await.map_err(super::user_err(crate::interface_language::for_app(&app)))?;
     copilot::session::list_models(&client).await.map_err(|e| e.to_string())
 }

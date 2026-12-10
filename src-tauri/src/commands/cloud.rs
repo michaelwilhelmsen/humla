@@ -237,7 +237,9 @@ pub(crate) const INVITE_REQUIRED: &str = "They join this department by accepting
 
 fn pb_failure(status: reqwest::StatusCode, val: &serde_json::Value) -> String {
     match val.get("reason").and_then(|r| r.as_str()) {
-        Some("two_factor_required") => return super::cloud_auth::TWO_FACTOR_REQUIRED.to_string(),
+        Some("two_factor_required") => {
+            return super::cloud_auth::TWO_FACTOR_REQUIRED.get(interface_language::last_resolved()).to_string()
+        }
         Some("invite_required") => return INVITE_REQUIRED.to_string(),
         _ => {}
     }
@@ -440,7 +442,10 @@ async fn request_json(
             .bearer_auth(&token)
             .send()
             .await
-            .map_err(|e| CloudReqError::Unreachable(format!("Couldn't reach Team chat: {e}")))?;
+            .map_err(|e| {
+                let locale = interface_language::for_state(state);
+                CloudReqError::Unreachable(errors::team_chat_unreachable(locale, &e.to_string()))
+            })?;
         let status = resp.status();
         if status == reqwest::StatusCode::UNAUTHORIZED && attempt == 0 {
             // Stale token — drop the cached session and retry once with a fresh one.
@@ -474,7 +479,7 @@ pub(crate) async fn fetch_chat_messages(
     state: &State<'_, AppState>,
     conversation_id: &str,
 ) -> Result<Vec<serde_json::Value>, String> {
-    let (base, session) = ensure_session(state).await?;
+    let (base, session) = ensure_session(state).await.map_err(|e| e.text(interface_language::for_state(state)))?;
     let filter = format!("conversation=\"{conversation_id}\"");
     let val = authed_get(
         &base,
@@ -1020,7 +1025,7 @@ async fn fetch_workspace_members(
     state: &State<'_, AppState>,
     workspace_id: &str,
 ) -> Result<Vec<CloudMember>, String> {
-    let (base, session) = ensure_session(state).await?;
+    let (base, session) = ensure_session(state).await.map_err(|e| e.text(interface_language::for_state(state)))?;
     let path = format!("/api/collections/workspaces/records/{workspace_id}");
     let val = authed_get(&base, &session.token, &path, &[("expand", "members")]).await?;
 
@@ -2119,7 +2124,7 @@ async fn try_claim(
     note_id: &str,
     workspace: &str,
 ) -> Result<LockClaim, String> {
-    let (base, session) = ensure_session(state).await?;
+    let (base, session) = ensure_session(state).await.map_err(|e| e.text(interface_language::for_state(state)))?;
     let holder_name = display_name(&session);
     match create_lock(&base, &session.token, note_id, workspace, &session.user_id, &holder_name)
         .await
@@ -2489,7 +2494,7 @@ mod tests {
     #[test]
     fn a_workspace_refused_for_two_factor_keeps_its_wording() {
         let refused = pb_failure(reqwest::StatusCode::FORBIDDEN, &serde_json::json!({ "reason": "two_factor_required" }));
-        assert_eq!(refused, super::super::cloud_auth::TWO_FACTOR_REQUIRED.to_string());
+        assert_eq!(refused, super::super::cloud_auth::TWO_FACTOR_REQUIRED.get(Locale::En));
     }
 
     #[test]

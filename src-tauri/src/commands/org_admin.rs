@@ -774,7 +774,7 @@ mod tests {
 
     #[test]
     fn a_deleted_template_is_refused_rather_than_brought_back() {
-        assert_eq!(update_plan(&stored(5, true), &[], Some(&[]), "Case", "x", 10, Locale::En), Err(DELETED.to_string()));
+        assert_eq!(update_plan(&stored(5, true), &[], Some(&[]), "Case", "x", 10, Locale::En), Err(DELETED.get(Locale::En).to_string()));
     }
 
     #[test]

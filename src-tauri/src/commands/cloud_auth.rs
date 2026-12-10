@@ -68,12 +68,6 @@ impl SessionError {
     }
 }
 
-impl From<SessionError> for String {
-    fn from(e: SessionError) -> String {
-        e.text(Locale::En)
-    }
-}
-
 const SESSION_ENDED: ErrorText = ErrorText::SessionEnded;
 
 /// How the server turned down a request to sign in.

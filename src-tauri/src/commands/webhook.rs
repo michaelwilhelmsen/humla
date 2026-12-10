@@ -447,7 +447,7 @@ mod tests {
         let mut cfg = endpoint("http://127.0.0.1/hook");
         cfg.headers[0].value = "secret\r\nInjected: true".into();
         let error = validate(&cfg).unwrap_err();
-        assert!(!error.to_string().contains("secret"));
+        assert!(!error.get(Locale::En).contains("secret"));
         cfg.headers[0].value = "secret".into();
         cfg.headers.push(Header {
             name: "authorization".into(),

@@ -6,6 +6,7 @@
 
 use crate::{db, org_policy, AppState};
 use rusqlite::Connection;
+use std::sync::atomic::{AtomicU8, Ordering};
 use tauri::{AppHandle, Manager};
 
 pub mod errors;
@@ -60,7 +61,22 @@ pub fn resolve(choice: Option<&str>, managed: Option<&str>, preferred: &[String]
 pub fn current(conn: &Connection) -> Locale {
     let choice = db::get_setting(conn, SETTING).ok().flatten();
     let managed = org_policy::managed().interface_language;
-    resolve(choice.as_deref(), managed.as_deref(), &preferred_languages())
+    let locale = resolve(choice.as_deref(), managed.as_deref(), &preferred_languages());
+    LAST_RESOLVED.store(locale as u8, Ordering::Relaxed);
+    locale
+}
+
+static LAST_RESOLVED: AtomicU8 = AtomicU8::new(Locale::En as u8);
+
+/// The language [`current`] last resolved, for code with no database to ask.
+/// The UI asks for the language at launch and on every change, so this is
+/// the one in force; English before that first answer.
+pub fn last_resolved() -> Locale {
+    match LAST_RESOLVED.load(Ordering::Relaxed) {
+        x if x == Locale::Nb as u8 => Locale::Nb,
+        x if x == Locale::ZhHans as u8 => Locale::ZhHans,
+        _ => Locale::En,
+    }
 }
 
 /// The interface language for text the backend shows (notifications, the menu

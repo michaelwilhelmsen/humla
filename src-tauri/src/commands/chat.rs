@@ -416,7 +416,8 @@ fn anchor_note(
 /// content on this Mac.
 fn refuse_governed_anchor(conn: &rusqlite::Connection, note: Option<&db::Note>) -> Result<(), String> {
     match note {
-        Some(n) => crate::org_policy::check_leaves_mac(conn, Some(&n.workspace_id)).map_err(|e| e.to_string()),
+        Some(n) => crate::org_policy::check_leaves_mac(conn, Some(&n.workspace_id))
+            .map_err(super::user_err(interface_language::current(conn))),
         None => Ok(()),
     }
 }
@@ -1921,10 +1922,11 @@ pub async fn chat_send(
         // We branched to the Personal path above (no active workspace), so the
         // tenant is Personal and there's no workspace to scope tools to.
         let workspace = String::new();
-        let resolved = resolve_chat(&conn, chat_key).map_err(|e| e.to_string())?;
+        let locale = interface_language::current(&conn);
+        let resolved = resolve_chat(&conn, chat_key).map_err(super::user_err(locale))?;
         if let Some(note) = note.as_ref() {
             crate::org_policy::check_endpoint(&conn, Some(&note.workspace_id), resolved.provider, Some(&resolved.base_url))
-                .map_err(|e| e.to_string())?;
+                .map_err(super::user_err(locale))?;
         }
         // Resolve the target session (issue #61): an explicit id, else the
         // active/most-recent one, lazily creating the target's first session on
@@ -1977,10 +1979,10 @@ pub async fn chat_send(
     }
 
     let adapter: Box<dyn chat::ChatAdapter> = if resolved.provider == ProviderId::Copilot {
-        let client = super::copilot_client(&app).await.map_err(|e| e.to_string())?;
+        let client = super::copilot_client(&app).await.map_err(super::user_err(interface_language::for_app(&app)))?;
         Box::new(chat::CopilotChatAdapter::new(client))
     } else {
-        chat::build_chat_adapter(resolved.provider).map_err(|e| e.to_string())?
+        chat::build_chat_adapter(resolved.provider).map_err(super::user_err(interface_language::for_app(&app)))?
     };
     let conv_for_sink = conversation_id.clone();
     let app_for_sink = app.clone();
@@ -2118,7 +2120,8 @@ async fn chat_send_cloud(
         };
         // Workspace chat runs on the server's cloud AI, and the anchor note's
         // title goes with the turn, whichever workspace that note is in.
-        crate::org_policy::check_leaves_mac(&conn, Some(workspace)).map_err(|e| e.to_string())?;
+        crate::org_policy::check_leaves_mac(&conn, Some(workspace))
+            .map_err(super::user_err(interface_language::current(&conn)))?;
         let note = anchor_note(&conn, &target)?;
         refuse_governed_anchor(&conn, note.as_ref())?;
         // Resolve the target workspace-handle session (issue #61): an explicit

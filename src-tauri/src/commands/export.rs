@@ -310,9 +310,9 @@ impl Drop for Scratch {
 /// Join `sources` into one file at `dest`. It is built in a scratch dir and
 /// only copied over `dest` once it is whole, so a failure never leaves a
 /// half-written file where the user asked for one.
-pub(crate) fn write_note_audio(sources: &[PathBuf], format: AudioFormat, dest: &Path) -> Result<(), String> {
+pub(crate) fn write_note_audio(sources: &[PathBuf], format: AudioFormat, dest: &Path, locale: Locale) -> Result<(), String> {
     if sources.is_empty() {
-        return Err(ErrorText::NoAudioStored.into());
+        return Err(ErrorText::NoAudioStored.get(locale).into());
     }
     let scratch = Scratch(std::env::temp_dir().join(format!("humla-audio-{}", uuid::Uuid::new_v4())));
     std::fs::create_dir_all(&scratch.0).map_err(|e| format!("prepare audio: {e}"))?;
@@ -402,7 +402,7 @@ pub async fn export_note_audio(app: AppHandle, note_id: String, spec: AudioExpor
         if sources.is_empty() {
             return Err(ErrorText::NoAudioStored.get(locale).to_string());
         }
-        write_note_audio(&sources, spec.format, Path::new(&spec.path))
+        write_note_audio(&sources, spec.format, Path::new(&spec.path), locale)
     })
     .await
     .map_err(|e| format!("save audio task failed: {e}"))??;
@@ -487,7 +487,7 @@ mod tests {
         let dest = dir.path().join("Weekly sync.wav");
         // Saving over a file the panel already confirmed replacing.
         std::fs::write(&dest, b"old").unwrap();
-        write_note_audio(&sources, AudioFormat::Wav, &dest).unwrap();
+        write_note_audio(&sources, AudioFormat::Wav, &dest, Locale::En).unwrap();
         let saved = crate::wav::read_i16_mono_16k(&dest).await.unwrap();
         assert!(saved == [vec![1i16; 16_000], vec![3i16; 8_000]].concat());
     }
@@ -515,7 +515,7 @@ mod tests {
         let sources = note_audio_sources(&recordings);
         assert_eq!(sources[1], third.join("playback.m4a"));
         let dest = dir.path().join("out.wav");
-        write_note_audio(&sources, AudioFormat::Wav, &dest).unwrap();
+        write_note_audio(&sources, AudioFormat::Wav, &dest, Locale::En).unwrap();
         let saved = crate::wav::read_i16_mono_16k(&dest).await.unwrap();
         assert_eq!(saved.len(), 16_000 + 8_000, "the AAC take decodes to its own length");
         assert!(saved[..16_000].iter().all(|&s| s == 1));
@@ -536,14 +536,14 @@ mod tests {
     fn audio_save_with_nothing_stored_writes_nothing() {
         let dir = tempfile::tempdir().unwrap();
         let dest = dir.path().join("out.wav");
-        let e = write_note_audio(&[], AudioFormat::Wav, &dest).unwrap_err();
+        let e = write_note_audio(&[], AudioFormat::Wav, &dest, Locale::En).unwrap_err();
         assert!(e.contains("no audio"), "{e}");
         assert!(!dest.exists());
         // A source that isn't the format the join copies through fails before
         // anything reaches the destination.
         let bad = dir.path().join("bad.wav");
         std::fs::write(&bad, b"not audio").unwrap();
-        assert!(write_note_audio(&[bad], AudioFormat::Wav, &dest).is_err());
+        assert!(write_note_audio(&[bad], AudioFormat::Wav, &dest, Locale::En).is_err());
         assert!(!dest.exists());
     }
 
@@ -710,6 +710,15 @@ mod tests {
 
         s.format = ExportFormat::Pdf;
         assert!(build_export_pdf("", "", "", "", &s, Locale::ZhHans).unwrap().starts_with(b"%PDF-"));
+    }
+
+    #[test]
+    fn a_chinese_note_exports_as_a_pdf() {
+        let mut s = spec(ExportFormat::Pdf);
+        s.include_notes = true;
+        let summary = "## 决定\n\n我们决定在周五发布新的导出功能，海格会先检查版式。".repeat(4);
+        let pdf = build_export_pdf("产品周会", &summary, "Speaker 1: 你好，大家好。", "<p>记得测试</p>", &s, Locale::ZhHans).unwrap();
+        assert!(pdf.starts_with(b"%PDF-"));
     }
 
     #[test]
