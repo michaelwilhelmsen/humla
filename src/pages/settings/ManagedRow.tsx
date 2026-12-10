@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Lock } from "lucide-react";
-import { Trans, useLingui } from "@lingui/react/macro";
+import { Trans } from "@lingui/react/macro";
+import { useLingui } from "@lingui/react";
 import { sourceName } from "../../lib/orgPolicy";
 import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui/Popover";
 

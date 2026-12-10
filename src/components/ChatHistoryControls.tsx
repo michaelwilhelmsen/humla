@@ -24,6 +24,7 @@
 // not for a thread whose messages can't be recovered. So delete opens the same
 // confirm the sidebar uses, and only then calls through.
 
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { History, Plus } from "lucide-react";
 import { SelectablePopover } from "./SelectablePopover";
@@ -52,6 +53,7 @@ export function ChatHistoryControls({
     deleteConversation,
     renameConversation,
   } = controls;
+  const { t } = useLingui();
   const [pendingDelete, setPendingDelete] = useState<ConversationRow | null>(null);
   const [deleting, setDeleting] = useState(false);
   // Same projection the `/chat` sidebar list renders from (#95) — ordering, the
@@ -62,6 +64,8 @@ export function ChatHistoryControls({
   // poor place to scroll for more. It shows the pages already loaded, which for a
   // note is everything and for `/chat` is at least the most recent 30.
   const items = conversationRows(conversations, activeConversationId);
+
+  const title = pendingDelete?.label;
 
   async function confirmDelete() {
     if (!pendingDelete) return;
@@ -79,15 +83,15 @@ export function ChatHistoryControls({
       <button
         type="button"
         onClick={() => void newChat()}
-        title="New chat"
-        aria-label="New chat"
+        title={t`New chat`}
+        aria-label={t`New chat`}
         className="nd-btn-icon"
       >
         <Plus size={16} strokeWidth={1.7} aria-hidden="true" />
       </button>
       {showHistory && canBrowseHistory && (
         <SelectablePopover
-          ariaLabel="Chat history"
+          ariaLabel={t`Chat history`}
           align="end"
           items={items}
           activeId={activeConversationId}
@@ -102,7 +106,7 @@ export function ChatHistoryControls({
             if (row) setPendingDelete(row);
           }}
           trigger={
-            <span className="nd-btn-icon" title="Chat history">
+            <span className="nd-btn-icon" title={t`Chat history`}>
               <History size={16} strokeWidth={1.7} aria-hidden="true" />
             </span>
           }
@@ -116,14 +120,14 @@ export function ChatHistoryControls({
         onClose={() => {
           if (!deleting) setPendingDelete(null);
         }}
-        title="Delete conversation"
+        title={t`Delete conversation`}
       >
         <p className="text-[14px] text-[var(--color-text)]">
-          Delete “{pendingDelete?.label}”? Its messages go with it, and this can’t be undone.
+          <Trans>Delete “{title}”? Its messages go with it, and this can’t be undone.</Trans>
         </p>
         <div className="flex justify-end gap-2 mt-5">
           <button className="nd-btn" onClick={() => setPendingDelete(null)} disabled={deleting}>
-            Cancel
+            <Trans>Cancel</Trans>
           </button>
           <button
             className="nd-btn"
@@ -131,7 +135,7 @@ export function ChatHistoryControls({
             onClick={() => void confirmDelete()}
             disabled={deleting}
           >
-            Delete
+            <Trans>Delete</Trans>
           </button>
         </div>
       </Modal>

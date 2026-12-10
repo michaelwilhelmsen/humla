@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useState } from "react";
 import { cloudApi, type ChatKeyMeta } from "../lib/cloud";
 import { ipc } from "../lib/ipc";
@@ -24,6 +25,7 @@ export function ChatKeyEntry({
   /** When provided, shows a Cancel button (the rotate flow in settings). */
   onCancel?: () => void;
 }) {
+  const { t } = useLingui();
   const [keyDraft, setKeyDraft] = useState("");
   // Whether a personal OpenAI key is stored (Settings → Providers) — gates the
   // shortcut. The key itself is read Rust-side; only this boolean is here.
@@ -87,11 +89,11 @@ export function ChatKeyEntry({
           onChange={(e) => setKeyDraft(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && save()}
           placeholder="sk-…"
-          aria-label="OpenAI API key"
+          aria-label={t`OpenAI API key`}
           autoComplete="off"
         />
         <Btn onClick={save} disabled={busy || !keyDraft.trim()}>
-          {busy ? "Saving…" : "Save"}
+          {busy ? t`Saving…` : t`Save`}
         </Btn>
         {onCancel && (
           <Btn
@@ -102,22 +104,26 @@ export function ChatKeyEntry({
             }}
             disabled={busy}
           >
-            Cancel
+            <Trans>Cancel</Trans>
           </Btn>
         )}
       </div>
       <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">
-        Your key is sent straight to the server, tested against OpenAI, and stored encrypted — it's
-        never kept on this device. Chat then runs on your OpenAI account, free and unmetered.
+        <Trans>
+          Your key is sent straight to the server, tested against OpenAI, and stored encrypted — it's
+          never kept on this device. Chat then runs on your OpenAI account, free and unmetered.
+        </Trans>
       </p>
       {hasPersonalKey && (
         <div className="flex flex-col gap-1 pt-1">
           <Btn onClick={useKeychain} disabled={busy}>
-            {busy ? "Saving…" : "Use the OpenAI key from Settings"}
+            {busy ? t`Saving…` : t`Use the OpenAI key from Settings`}
           </Btn>
           <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">
-            Shares the key from Settings → Providers with this workspace. Everyone's chat then runs
-            on your OpenAI account.
+            <Trans>
+              Shares the key from Settings → Providers with this workspace. Everyone's chat then runs
+              on your OpenAI account.
+            </Trans>
           </p>
         </div>
       )}

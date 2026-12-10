@@ -20,6 +20,7 @@
 // doesn't fit here: rename needs somewhere to live, and a menu holds both verbs
 // without parking a destructive button under the pointer on every hover.
 
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
 import { useGlobalChatStore } from "../lib/globalChat";
 import { conversationRows, type ConversationRow } from "../lib/chatSessions";
@@ -28,6 +29,7 @@ import { Modal } from "../pages/settings/components/Modal";
 import { cn } from "../lib/cn";
 
 export function ChatConversations() {
+  const { t } = useLingui();
   const controls = useGlobalChatStore((s) => s.controls);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   // Read through a ref so the observer below can be set up once, rather than torn
@@ -72,6 +74,8 @@ export function ChatConversations() {
   // row that IS rendered, so a stale id shows no editor and is overwritten by the
   // next rename. Nothing to reconcile.
 
+  const title = pendingDelete?.label;
+
   async function confirmDelete() {
     if (!pendingDelete || !controls) return;
     setDeleting(true);
@@ -87,11 +91,13 @@ export function ChatConversations() {
     <>
       {/* Label only. "New chat" lives in the app bar with the other actions, the
           way the Note view puts its actions there — the sidebar is the list. */}
-      <div className="nd-label px-2 pb-1.5">Conversations</div>
+      <div className="nd-label px-2 pb-1.5">
+        <Trans>Conversations</Trans>
+      </div>
 
       {controls && rows.length === 0 && (
         <div className="px-2 py-3 text-xs text-[var(--color-text-muted)]">
-          No conversations yet
+          <Trans>No conversations yet</Trans>
         </div>
       )}
 
@@ -117,7 +123,7 @@ export function ChatConversations() {
           a page is in flight. Both only exist while there might be more. */}
       {hasMore && (
         <div ref={sentinelRef} className="px-2 py-2 text-xs text-[var(--color-text-muted)]">
-          {controls?.loadingMore ? "Loading…" : ""}
+          {controls?.loadingMore ? t`Loading…` : ""}
         </div>
       )}
 
@@ -130,14 +136,14 @@ export function ChatConversations() {
         onClose={() => {
           if (!deleting) setPendingDelete(null);
         }}
-        title="Delete conversation"
+        title={t`Delete conversation`}
       >
         <p className="text-[14px] text-[var(--color-text)]">
-          Delete “{pendingDelete?.label}”? Its messages go with it, and this can’t be undone.
+          <Trans>Delete “{title}”? Its messages go with it, and this can’t be undone.</Trans>
         </p>
         <div className="flex justify-end gap-2 mt-5">
           <button className="nd-btn" onClick={() => setPendingDelete(null)} disabled={deleting}>
-            Cancel
+            <Trans>Cancel</Trans>
           </button>
           <button
             className="nd-btn"
@@ -145,7 +151,7 @@ export function ChatConversations() {
             onClick={() => void confirmDelete()}
             disabled={deleting}
           >
-            Delete
+            <Trans>Delete</Trans>
           </button>
         </div>
       </Modal>
@@ -177,6 +183,7 @@ function ConversationListRow({
   onCommitRename: (title: string) => void;
   onRequestDelete: () => void;
 }) {
+  const { t } = useLingui();
   const [menuPos, setMenuPos] = useState<{ x: number; y: number } | null>(null);
   const [draft, setDraft] = useState(row.label);
 
@@ -215,7 +222,7 @@ function ConversationListRow({
             else if (e.key === "Escape") onEndRename();
           }}
           onBlur={commitRename}
-          aria-label="Conversation name"
+          aria-label={t`Conversation name`}
           className="flex-1 text-[13.5px] min-w-0 bg-transparent"
         />
       </div>
@@ -247,7 +254,9 @@ function ConversationListRow({
       </button>
       {menuPos && (
         <ContextMenu x={menuPos.x} y={menuPos.y} onClose={() => setMenuPos(null)}>
-          <ContextMenuItem onClick={startRename}>Rename</ContextMenuItem>
+          <ContextMenuItem onClick={startRename}>
+            <Trans>Rename</Trans>
+          </ContextMenuItem>
           <ContextMenuItem
             onClick={() => {
               setMenuPos(null);
@@ -255,7 +264,7 @@ function ConversationListRow({
             }}
             danger
           >
-            Delete
+            <Trans>Delete</Trans>
           </ContextMenuItem>
         </ContextMenu>
       )}

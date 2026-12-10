@@ -5,10 +5,12 @@
 // when cloud isn't configured — the store falls back to a "disconnected"
 // status so the teams UI still renders (showing "Personal" / "Sign in").
 
+import { t } from "@lingui/core/macro";
 import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { SyncStatus } from "./ipc";
+import { intlLocale } from "./locale";
 
 /**
  * The hosted Humla Cloud endpoint — the one-click "Use Humla Cloud" button in
@@ -64,9 +66,6 @@ export type PendingInvite = { id: string; email: string; role: string; invited_b
 export function inviteGone(reason: string): boolean {
   return reason === "not_found" || reason === "invite_expired";
 }
-
-/** What the inviter reads when the invite route answers `pending`. */
-export const INVITE_PENDING = "Invite sent. They join when they accept.";
 
 /** A workspace named and nothing more: all a member is told about one that
  *  requires two-factor authentication they don't have yet. */
@@ -125,8 +124,9 @@ export function cloudError(e: unknown): CloudError {
 
 /** "Acme", "Acme and Beta", "Acme, Beta and Gamma". */
 export function joinNames(names: string[]): string {
-  if (names.length < 2) return names[0] ?? "";
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  // Humla's English is British: no comma before the last "and".
+  const locale = intlLocale() === "en" ? "en-GB" : intlLocale();
+  return new Intl.ListFormat(locale, { type: "conjunction" }).format(names);
 }
 
 function factorArgs(factor: SecondFactor | null) {
@@ -405,7 +405,7 @@ export function useOwnerName(ownerId: string | undefined | null): string | null 
   // Owner isn't in the current roster. If the roster is loaded, they've left the
   // workspace — label it rather than rendering nothing (which would read as
   // "yours"). If the roster isn't loaded yet, don't guess.
-  return rosterLoaded ? "Former member" : null;
+  return rosterLoaded ? t`Former member` : null;
 }
 
 /**
@@ -428,7 +428,18 @@ export function useMemberName(id: string | undefined | null): string | null {
 }
 
 export function roleLabel(role: CloudRole): string {
-  return role.charAt(0).toUpperCase() + role.slice(1);
+  switch (role) {
+    case "owner":
+      return t({ message: "Owner", comment: "A workspace role" });
+    case "admin":
+      return t({ message: "Admin", comment: "A workspace role" });
+    case "member":
+      return t({ message: "Member", comment: "A workspace role" });
+    case "viewer":
+      return t({ message: "Viewer", comment: "A workspace role" });
+    default:
+      return role;
+  }
 }
 
 /**
@@ -438,7 +449,7 @@ export function roleLabel(role: CloudRole): string {
  */
 export function formatSeatPrice(cents: number, currency?: string | null): string {
   const whole = cents % 100 === 0;
-  return new Intl.NumberFormat("en-US", {
+  return new Intl.NumberFormat(intlLocale(), {
     style: "currency",
     currency: (currency || "usd").toUpperCase(),
     minimumFractionDigits: whole ? 0 : 2,

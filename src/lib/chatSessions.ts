@@ -1,9 +1,10 @@
 // Display helpers for the chat conversation lists (issue #62, extended for
 // `/chat`'s Recents in #95). Kept pure and framework-free so they unit-test
-// without rendering — the only import is a type, so nothing runtime comes with it.
+// without rendering.
 
+import { t } from "@lingui/core/macro";
 import type { ConversationMeta } from "./ipc";
-
+import { intlLocale } from "./locale";
 
 // A short, human relative timestamp: "just now" / "5m ago" / "3h ago" /
 // "yesterday" / "4d ago", then a locale date past a week (with the year only
@@ -11,11 +12,17 @@ import type { ConversationMeta } from "./ipc";
 export function relativeTime(ts: number, now: number = Date.now()): string {
   const diffMs = Math.max(0, now - ts);
   const sec = Math.floor(diffMs / 1000);
-  if (sec < 60) return "just now";
+  if (sec < 60) return t`just now`;
+  const locale = intlLocale();
+  // Bokmål's narrow style drops "siden" ("-5 min"), so only English is narrow.
+  const rtf = new Intl.RelativeTimeFormat(locale, {
+    style: locale === "en" ? "narrow" : "short",
+    numeric: "auto",
+  });
   const min = Math.floor(sec / 60);
-  if (min < 60) return `${min}m ago`;
+  if (min < 60) return rtf.format(-min, "minute");
   const hr = Math.floor(min / 60);
-  if (hr < 24) return `${hr}h ago`;
+  if (hr < 24) return rtf.format(-hr, "hour");
 
   // Beyond a day, count whole calendar days so "yesterday" tracks the date
   // boundary rather than a rolling 24h window.
@@ -24,11 +31,10 @@ export function relativeTime(ts: number, now: number = Date.now()): string {
   const midnight = new Date(now);
   midnight.setHours(0, 0, 0, 0);
   const dayDiff = Math.round((midnight.getTime() - then.getTime()) / 86_400_000);
-  if (dayDiff <= 1) return "yesterday";
-  if (dayDiff < 7) return `${dayDiff}d ago`;
+  if (dayDiff < 7) return rtf.format(-Math.max(1, dayDiff), "day");
 
   const sameYear = new Date(ts).getFullYear() === new Date(now).getFullYear();
-  return new Date(ts).toLocaleDateString(undefined, {
+  return new Date(ts).toLocaleDateString(locale, {
     month: "short",
     day: "numeric",
     ...(sameYear ? {} : { year: "numeric" }),
@@ -39,7 +45,7 @@ export function relativeTime(ts: number, now: number = Date.now()): string {
 // workspace threads, unsent conversations); fall back to a quiet, consistent
 // label — the relative date rides alongside as the row's secondary line.
 export function conversationTitle(meta: { title: string }): string {
-  return meta.title.trim() || "New chat";
+  return meta.title.trim() || t`New chat`;
 }
 
 /** The conversation fields a row is built from — named once rather than spelled
@@ -134,25 +140,29 @@ export function usageTone(used: number, cap: number): UsageTone {
 // Role-aware copy for the BYOK error taxonomy in the LIVE chat pane (#76): the
 // workspace key was rejected / its OpenAI account is out of quota / the key is
 // transiently unavailable. Owner gets a fix path (workspace settings); a member
-// gets "ask {owner}". Returns null for any other reason (incl. the managed
+// gets "ask {owner}", or the workspace owner when unnamed. Returns null for any other reason (incl. the managed
 // add-on's `quota_exhausted`, which keeps its own upsell copy) so the caller
 // falls back to the server-mapped message string.
 export function liveChatErrorCopy(
   reason: string | null | undefined,
-  opts: { isOwner: boolean; ownerName: string },
+  opts: { isOwner: boolean; ownerName: string | null },
 ): string | null {
   const { isOwner, ownerName } = opts;
   switch (reason) {
     case "byok_key_invalid":
       return isOwner
-        ? "This workspace's OpenAI key was rejected. Re-enter it in Settings → Account → Workspace chat."
-        : `This workspace's OpenAI key was rejected — ask ${ownerName} to fix it.`;
+        ? t`This workspace's OpenAI key was rejected. Re-enter it in Settings → Account → Workspace chat.`
+        : ownerName
+          ? t`This workspace's OpenAI key was rejected — ask ${ownerName} to fix it.`
+          : t`This workspace's OpenAI key was rejected — ask the workspace owner to fix it.`;
     case "byok_provider_quota":
       return isOwner
-        ? "This workspace's OpenAI account is out of quota. Check it in Settings → Account → Workspace chat."
-        : `This workspace's OpenAI account is out of quota — ask ${ownerName} to check it.`;
+        ? t`This workspace's OpenAI account is out of quota. Check it in Settings → Account → Workspace chat.`
+        : ownerName
+          ? t`This workspace's OpenAI account is out of quota — ask ${ownerName} to check it.`
+          : t`This workspace's OpenAI account is out of quota — ask the workspace owner to check it.`;
     case "byok_key_unavailable":
-      return "Workspace chat is temporarily unavailable — try again shortly.";
+      return t`Workspace chat is temporarily unavailable — try again shortly.`;
     default:
       return null;
   }

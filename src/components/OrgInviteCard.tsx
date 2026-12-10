@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { cloudApi, cloudError, inviteGone, useCloudStore, type OrgInvite } from "../lib/cloud";
 import { inviteConsent, inviteFrom } from "../lib/orgInvites";
@@ -15,12 +16,14 @@ export function OrgInviteCard({
   onAccepted?: () => void;
   onOpenAccount?: () => void;
 }) {
+  const { t } = useLingui();
   const refreshCloud = useCloudStore((s) => s.refresh);
   const refreshNotes = useNotesStore((s) => s.refresh);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ reason: string; message: string } | null>(null);
   const consent = inviteConsent(invite);
+  const workspace = invite.workspace_name;
 
   const drop = () => {
     const { status, setInvites } = useCloudStore.getState();
@@ -62,7 +65,7 @@ export function OrgInviteCard({
   }
 
   return (
-    <div className="py-3.5 flex flex-col gap-3" aria-label={`Invite to ${invite.workspace_name}`} role="group">
+    <div className="py-3.5 flex flex-col gap-3" aria-label={t`Invite to ${workspace}`} role="group">
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0">
           <div className="text-sm truncate">{invite.workspace_name}</div>
@@ -71,10 +74,10 @@ export function OrgInviteCard({
         {!confirming && (
           <div className="flex gap-2 shrink-0">
             <button type="button" className="nd-btn" onClick={decline} disabled={busy}>
-              Decline
+              <Trans>Decline</Trans>
             </button>
             <button type="button" className="nd-btn" onClick={() => setConfirming(true)} disabled={busy}>
-              Accept
+              <Trans>Accept</Trans>
             </button>
           </div>
         )}
@@ -96,10 +99,10 @@ export function OrgInviteCard({
           <p>{consent.visibility}</p>
           <div className="flex gap-2 pt-1">
             <button type="button" className="nd-btn nd-btn-primary" onClick={accept} disabled={busy}>
-              {busy ? "Joining…" : `Join ${invite.workspace_name}`}
+              {busy ? t`Joining…` : t`Join ${workspace}`}
             </button>
             <button type="button" className="nd-btn" onClick={() => setConfirming(false)} disabled={busy}>
-              Cancel
+              <Trans>Cancel</Trans>
             </button>
           </div>
         </div>
@@ -113,7 +116,7 @@ export function OrgInviteCard({
               onClick={onOpenAccount}
               className="text-[var(--color-interactive)] hover:underline"
             >
-              Open Settings → Account
+              <Trans>Open Settings → Account</Trans>
             </button>
           )}
         </div>

@@ -1,4 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { I18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useNavigate } from "react-router-dom";
@@ -63,6 +66,7 @@ import { RECOMMENDED_OLLAMA_MODEL, isOllamaUrl } from "../lib/localModels";
 import { CommandSnippet } from "./CommandSnippet";
 import { cn } from "../lib/cn";
 import { htmlToText } from "../lib/noteList";
+import { intlLocale } from "../lib/locale";
 
 // Chat over the user's Notes (issues #46 + #47). The assistant runs an agentic
 // retrieval loop on the backend: it searches/reads notes with tools, streams
@@ -104,16 +108,16 @@ function messageCitations(m: ChatMessageDto): ChatCitation[] {
 }
 
 // A running tool call → a human progress line (story 18).
-function toolActivityLabel(name: string): string {
+function toolActivityLabel(name: string, i18n: I18n): string {
   switch (name) {
     case "search_notes":
-      return "Searching your notes…";
+      return i18n._(msg`Searching your notes…`);
     case "get_note":
-      return "Reading a note…";
+      return i18n._(msg`Reading a note…`);
     case "list_notes":
-      return "Browsing your notes…";
+      return i18n._(msg`Browsing your notes…`);
     default:
-      return "Working…";
+      return i18n._(msg`Working…`);
   }
 }
 
@@ -122,7 +126,7 @@ function toolActivityLabel(name: string): string {
 // rows), e.g. "Searched your notes · Read 2 notes". Returns null when the turn
 // used no tools. History, not progress — the caller renders it un-animated,
 // unlike the live activity line.
-function summarizeToolUse(m: ChatMessageDto): string | null {
+function summarizeToolUse(m: ChatMessageDto, i18n: I18n): string | null {
   const counts = new Map<string, number>();
   for (const p of m.parts) {
     if (p.type === "tool") counts.set(p.name, (counts.get(p.name) ?? 0) + 1);
@@ -131,7 +135,7 @@ function summarizeToolUse(m: ChatMessageDto): string | null {
   const seen = new Set<string>();
   const segments: string[] = [];
   for (const [name, n] of counts) {
-    const label = toolPastLabel(name, n);
+    const label = toolPastLabel(name, n, i18n);
     // Collapse duplicate labels (e.g. two distinct unknown tools → one "Used a tool").
     if (!seen.has(label)) {
       seen.add(label);
@@ -141,16 +145,16 @@ function summarizeToolUse(m: ChatMessageDto): string | null {
   return segments.join(" · ");
 }
 
-function toolPastLabel(name: string, count: number): string {
+function toolPastLabel(name: string, count: number, i18n: I18n): string {
   switch (name) {
     case "search_notes":
-      return "Searched your notes";
+      return i18n._(msg`Searched your notes`);
     case "get_note":
-      return count === 1 ? "Read a note" : `Read ${count} notes`;
+      return i18n._(msg`${plural(count, { one: "Read a note", other: "Read # notes" })}`);
     case "list_notes":
-      return "Browsed your notes";
+      return i18n._(msg`Browsed your notes`);
     default:
-      return "Used a tool";
+      return i18n._(msg`Used a tool`);
   }
 }
 
@@ -221,6 +225,7 @@ export function ChatPanel({
   onControls?: (controls: ChatSessionControls | null) => void;
   variant?: ChatPanelVariant;
 }) {
+  const { t, i18n } = useLingui();
   const onPage = variant === "page";
   // The page supplies its own gutter, so the panel's own padding would double it.
   const gutter = onPage ? "" : "px-4";
@@ -266,6 +271,7 @@ export function ChatPanel({
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [streaming, setStreaming] = useState("");
+  // The running tool's name; its progress line is worded at render.
   const [activity, setActivity] = useState<string | null>(null);
   const [liveCitations, setLiveCitations] = useState<ChatCitation[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -591,7 +597,7 @@ export function ChatPanel({
   const myUserId = useCloudStore((s) => s.status.user?.id ?? null);
   const isOwner = wsRole === "owner";
   const ownerMember = Object.values(members).find((m) => m.role === "owner");
-  const ownerName = ownerMember ? ownerMember.name || ownerMember.email : "the workspace owner";
+  const ownerName = ownerMember ? ownerMember.name || ownerMember.email : null;
   // Personal chat gates on personal readiness (a configured provider/key);
   // workspace chat does NOT — it runs on the workspace key, so a member without
   // a personal key still reaches the pane (composer or activation state, #76).
@@ -671,13 +677,15 @@ export function ChatPanel({
           {
             key: "author",
             label: authorPinIsMine
-              ? "Created by me"
+              ? t`Created by me`
               : pinnedAuthorName
-                ? `Created by ${pinnedAuthorName}`
-                : "Created by someone else",
+                ? t`Created by ${pinnedAuthorName}`
+                : t`Created by someone else`,
             title: authorPinEditable
-              ? "Only notes you recorded are searched. Meetings someone else recorded are excluded, even ones you attended."
-              : `Pinned to notes recorded by ${pinnedAuthorName ?? "another member"}. Start your own conversation to search differently.`,
+              ? t`Only notes you recorded are searched. Meetings someone else recorded are excluded, even ones you attended.`
+              : pinnedAuthorName
+                ? t`Pinned to notes recorded by ${pinnedAuthorName}. Start your own conversation to search differently.`
+                : t`Pinned to notes recorded by another member. Start your own conversation to search differently.`,
             icon: <UserRound size={12} strokeWidth={1.7} aria-hidden="true" />,
             ...(authorPinEditable ? { clear: () => toggleOwnerFilter() } : {}),
           },
@@ -693,10 +701,10 @@ export function ChatPanel({
             key: "client",
             // A deleted Client has no name left. The pin still filters, and
             // returns nothing, so name that rather than showing an id.
-            label: pinnedClientName ?? "Deleted client",
+            label: pinnedClientName ?? t`Deleted client`,
             title: pinnedClientName
-              ? `Only notes for ${pinnedClientName} are searched.`
-              : "This conversation is pinned to a Client that no longer exists, so searches return nothing. Remove the filter to search again.",
+              ? t`Only notes for ${pinnedClientName} are searched.`
+              : t`This conversation is pinned to a Client that no longer exists, so searches return nothing. Remove the filter to search again.`,
             icon: <Building2 size={12} strokeWidth={1.7} aria-hidden="true" />,
             clear: () => setPin("client", null),
           },
@@ -709,7 +717,7 @@ export function ChatPanel({
             label: speakerFilter,
             // One label can be two people, and another spelling is another pin
             // (ADR-0002), so the wording promises no more than exact matching.
-            title: `Only passages where "${speakerFilter}" is the speaker are searched. Names are matched as written in each transcript.`,
+            title: t`Only passages where "${speakerFilter}" is the speaker are searched. Names are matched as written in each transcript.`,
             icon: <MessageSquareQuote size={12} strokeWidth={1.7} aria-hidden="true" />,
             clear: () => setPin("speaker", null),
           },
@@ -920,7 +928,7 @@ export function ChatPanel({
       }
     }).then(claim);
     onChatToolActivity((e) => {
-      if (sendingRef.current) setActivity(toolActivityLabel(e.name));
+      if (sendingRef.current) setActivity(e.name);
     }).then(claim);
     onChatCitations((e) => {
       if (sendingRef.current) {
@@ -1175,7 +1183,7 @@ export function ChatPanel({
     // Ollama — off its port the runtime is LM Studio, llama-server, vLLM or
     // mlx, and `ollama pull` is not a command that user has (#179).
     const showOllamaSetup = provider === "ollama" && isOllamaUrl(chatBaseUrl);
-    const message = hint || "Set up an AI Chat provider in Settings → Chat to start chatting.";
+    const message = hint || t`Set up an AI Chat provider in Settings → Chat to start chatting.`;
     return (
       <div className="flex-1 min-h-0 flex flex-col items-center justify-center gap-3 px-8 text-center">
         <Settings2 size={22} strokeWidth={1.5} className="text-[var(--color-text-disabled)]" />
@@ -1183,21 +1191,27 @@ export function ChatPanel({
         {showOllamaSetup && (
           <div className="w-full max-w-sm flex flex-col gap-2">
             <p className="text-xs text-[var(--color-text-muted)]">
-              Don't have Ollama yet?{" "}
-              <button
-                type="button"
-                onClick={() => openExternal("https://ollama.com/download")}
-                className="underline text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
-              >
-                Install Ollama
-              </button>
-              , then pull a chat model:
+              <Trans>
+                Don't have Ollama yet?{" "}
+                <button
+                  type="button"
+                  onClick={() => openExternal("https://ollama.com/download")}
+                  className="underline text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
+                >
+                  Install Ollama
+                </button>
+                , then pull a chat model:
+              </Trans>
             </p>
             <CommandSnippet command={`ollama pull ${model || RECOMMENDED_OLLAMA_MODEL}`} />
           </div>
         )}
-        {!message.includes("Settings → Chat") && (
-          <p className="text-xs text-[var(--color-text-muted)]">Set up in Settings → Chat.</p>
+        {!message.includes(
+          t({ message: "Settings → Chat", comment: "Written as in the other chat set-up messages" }),
+        ) && (
+          <p className="text-xs text-[var(--color-text-muted)]">
+            <Trans>Set up in Settings → Chat.</Trans>
+          </p>
         )}
       </div>
     );
@@ -1219,7 +1233,7 @@ export function ChatPanel({
           tenant is pinned to the loaded workspace (#58). */}
       {workspaceName && !onPage && (
         <div className="shrink-0 px-4 py-2 border-b border-[var(--color-line)] text-xs text-[var(--color-text-muted)]">
-          Chatting in {workspaceName} · visible to members
+          <Trans>Chatting in {workspaceName} · visible to members</Trans>
         </div>
       )}
 
@@ -1230,7 +1244,7 @@ export function ChatPanel({
         role="log"
         aria-live="polite"
         aria-busy={bulkLoading}
-        aria-label="Chat messages"
+        aria-label={t`Chat messages`}
         className={cn("nd-scroll-hidden flex-1 min-h-0 overflow-y-auto py-4 flex flex-col gap-3", gutter)}
       >
         {messages.length === 0 && !sending ? (
@@ -1243,10 +1257,10 @@ export function ChatPanel({
             <MessageCircle size={22} strokeWidth={1.5} className="text-[var(--color-text-disabled)]" />
             <p className="text-sm text-[var(--color-text-muted)]">
               {notesStillArriving
-                ? "Still syncing your notes — this will be ready in a moment."
+                ? t`Still syncing your notes — this will be ready in a moment.`
                 : nothingToSearch
-                  ? "No notes yet. Record or import a meeting, then ask about it here."
-                  : "Ask anything about your notes."}
+                  ? t`No notes yet. Record or import a meeting, then ask about it here.`
+                  : t`Ask anything about your notes.`}
             </p>
             {/* The same prompts the "/" menu offers (#80), shown up front on a new
                 chat — a blank page tells a first-time user nothing about what this
@@ -1264,7 +1278,9 @@ export function ChatPanel({
                     exists. The new-chat screen is where it's worth saying: the
                     cards are right there to give "these" a referent. */}
                 <p className="text-xs text-[var(--color-text-muted)]">
-                  Type <span className="font-medium">/</span> for these any time.
+                  <Trans>
+                    Type <span className="font-medium">/</span> for these any time.
+                  </Trans>
                 </p>
               </>
             )}
@@ -1277,7 +1293,7 @@ export function ChatPanel({
                   role={m.role}
                   text={partsText(m)}
                   citations={messageCitations(m)}
-                  toolSummary={summarizeToolUse(m)}
+                  toolSummary={summarizeToolUse(m, i18n)}
                 />
               </li>
             ))}
@@ -1297,12 +1313,14 @@ export function ChatPanel({
               className="animate-spin motion-reduce:animate-none"
             />
             {/* Same soft pulse as "Thinking…"; static under prefers-reduced-motion. */}
-            <span className="animate-pulse motion-reduce:animate-none">{activity}</span>
+            <span className="animate-pulse motion-reduce:animate-none">{toolActivityLabel(activity, i18n)}</span>
           </div>
         )}
         {showTyping && (
           <div className="self-start text-xs text-[var(--color-text-muted)] px-1">
-            <span className="animate-pulse motion-reduce:animate-none">Thinking…</span>
+            <span className="animate-pulse motion-reduce:animate-none">
+              <Trans>Thinking…</Trans>
+            </span>
           </div>
         )}
       </div>
@@ -1324,8 +1342,10 @@ export function ChatPanel({
           happened. Suppressing it would leave the user unsure which. */}
       {truncated && !error && (
         <div className={cn("mb-2 text-xs text-[var(--color-text-muted)]", onPage ? "" : "mx-4")}>
-          Note content was truncated to fit the context budget — the answer may miss details near
-          the end.
+          <Trans>
+            Note content was truncated to fit the context budget — the answer may miss details near
+            the end.
+          </Trans>
         </div>
       )}
 
@@ -1336,7 +1356,7 @@ export function ChatPanel({
             onPage ? "" : "border-t border-[var(--color-line)]",
           )}
         >
-          Checking chat activation…
+          <Trans>Checking chat activation…</Trans>
         </div>
       ) : notActivated ? (
         <ActivationPane
@@ -1415,14 +1435,14 @@ export function ChatPanel({
             aria-disabled={composerHeld || undefined}
             placeholder={
               notesStillArriving
-                ? "Syncing your notes…"
+                ? t`Syncing your notes…`
                 : nothingToSearch
-                  ? "Nothing to search yet"
+                  ? t`Nothing to search yet`
                   : sending
-                    ? "Streaming — press Enter to stop"
-                    : "Ask about your notes…"
+                    ? t`Streaming — press Enter to stop`
+                    : t`Ask about your notes…`
             }
-            aria-label="Ask about your notes"
+            aria-label={t`Ask about your notes`}
             // The global `select, textarea` rule in globals.css is UNLAYERED, so it
             // outranks every utility here and hands this field a border, a fill and
             // 8px/12px padding whether we ask or not. In the PANEL that lands inside
@@ -1441,8 +1461,8 @@ export function ChatPanel({
             <button
               type="button"
               onClick={cancel}
-              title="Stop"
-              aria-label="Stop generating"
+              title={t`Stop`}
+              aria-label={t`Stop generating`}
               className="nd-btn-icon nd-btn-icon-sm absolute right-1.5 top-1/2 -translate-y-1/2"
             >
               <Square size={13} strokeWidth={2} fill="currentColor" />
@@ -1452,8 +1472,8 @@ export function ChatPanel({
               type="button"
               onClick={() => void send()}
               disabled={input.trim().length === 0}
-              title="Send"
-              aria-label="Send"
+              title={t`Send`}
+              aria-label={t`Send`}
               className={cn(
                 "nd-btn-icon nd-btn-icon-sm absolute right-1.5 top-1/2 -translate-y-1/2",
                 input.trim().length === 0 && "opacity-40 pointer-events-none",
@@ -1472,21 +1492,21 @@ export function ChatPanel({
             accent-soft stops reading as "something is narrowing every answer". */}
         {pinTokens.length > 0 && (
           <div className="flex flex-wrap items-center gap-1 px-1" data-testid="chat-pin-strip">
-            {pinTokens.map((t) => (
+            {pinTokens.map((token) => (
               <span
-                key={t.key}
+                key={token.key}
                 className="inline-flex items-center gap-1 rounded-full bg-[var(--color-accent-soft)] px-2 py-0.5 text-xs text-[var(--color-accent-text)]"
               >
-                {t.icon}
-                <span className="max-w-[14rem] truncate" title={t.title}>
-                  {t.label}
+                {token.icon}
+                <span className="max-w-[14rem] truncate" title={token.title}>
+                  {token.label}
                 </span>
-                {t.clear && (
+                {token.clear && (
                   <button
                     type="button"
-                    aria-label={`Remove filter: ${t.label}`}
-                    title={t.title}
-                    onClick={t.clear}
+                    aria-label={t`Remove filter: ${token.label}`}
+                    title={token.title}
+                    onClick={token.clear}
                     className="cursor-pointer opacity-70 transition-opacity hover:opacity-100"
                   >
                     <X size={11} strokeWidth={2.5} aria-hidden="true" />
@@ -1529,7 +1549,7 @@ export function ChatPanel({
             {!onPage && !inWorkspace && model && (
               <span
                 data-testid="chat-model-indicator"
-                title={`Answering with ${model} (${provider}) — change it in Settings → Chat`}
+                title={t`Answering with ${model} (${provider}) — change it in Settings → Chat`}
                 className="truncate text-xs text-[var(--color-text-muted)]"
               >
                 {model}
@@ -1540,10 +1560,10 @@ export function ChatPanel({
             {likelyTruncated && (
               <span
                 data-testid="chat-truncation-hint"
-                title="Long note — the reference block is trimmed to fit the context budget, so detail near the end may be missing."
+                title={t`Long note — the reference block is trimmed to fit the context budget, so detail near the end may be missing.`}
                 className="shrink-0 text-xs text-[var(--color-text-muted)]"
               >
-                · may omit part of this note
+                <Trans>· may omit part of this note</Trans>
               </span>
             )}
           </div>
@@ -1560,7 +1580,7 @@ export function ChatPanel({
                 }[usageTone(usage.used, usage.cap)],
               )}
             >
-              {usage.used}/{usage.cap} turns
+              {t`${usage.used}/${usage.cap} turns`}
             </span>
           )}
         </div>
@@ -1585,31 +1605,45 @@ function ActivationPane({
 }: {
   workspaceId: string;
   isOwner: boolean;
-  ownerName: string;
+  ownerName: string | null;
   addon: ChatAddon | null;
   onActivated: (meta: ChatKeyMeta) => void;
 }) {
+  const price = addon?.price_cents != null ? formatSeatPrice(addon.price_cents, addon.currency) : null;
   return (
     <div className="shrink-0 border-t border-[var(--color-line)] p-4 flex flex-col gap-3">
       {isOwner ? (
         <>
           <p className="text-sm leading-relaxed">
-            Turn on chat for this workspace with your own OpenAI key — your team's chat runs on your
-            OpenAI relationship, free and unmetered.
+            <Trans>
+              Turn on chat for this workspace with your own OpenAI key — your team's chat runs on your
+              OpenAI relationship, free and unmetered.
+            </Trans>
           </p>
           <ChatKeyEntry workspaceId={workspaceId} onActivated={onActivated} />
           {addon?.available && (
             <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">
-              Prefer not to manage a key? The managed add-on
-              {addon.price_cents != null &&
-                ` (${formatSeatPrice(addon.price_cents, addon.currency)}/mo)`}{" "}
-              runs chat on Humla's key — set it up in Settings → Account → Workspace chat.
+              {price ? (
+                <Trans>
+                  Prefer not to manage a key? The managed add-on ({price}/mo) runs chat on Humla's key —
+                  set it up in Settings → Account → Workspace chat.
+                </Trans>
+              ) : (
+                <Trans>
+                  Prefer not to manage a key? The managed add-on runs chat on Humla's key — set it up in
+                  Settings → Account → Workspace chat.
+                </Trans>
+              )}
             </p>
           )}
         </>
       ) : (
         <p className="text-sm text-[var(--color-text-muted)]">
-          Chat isn't activated for this workspace yet — ask {ownerName}.
+          {ownerName ? (
+            <Trans>Chat isn't activated for this workspace yet — ask {ownerName}.</Trans>
+          ) : (
+            <Trans>Chat isn't activated for this workspace yet — ask the workspace owner.</Trans>
+          )}
         </p>
       )}
     </div>
@@ -1664,6 +1698,7 @@ function PromptPicker({
   onPick: (p: ChatPrompt) => void;
   onDismiss: () => void;
 }) {
+  const { t } = useLingui();
   const [active, setActive] = useState(0);
   const listRef = useRef<HTMLDivElement | null>(null);
 
@@ -1693,7 +1728,7 @@ function PromptPicker({
     <div
       ref={listRef}
       role="listbox"
-      aria-label="Prompts"
+      aria-label={t`Prompts`}
       // Focus sits on the list, so the active row is announced via
       // activedescendant rather than by moving focus between options.
       aria-activedescendant={`chat-prompt-${active}`}
@@ -1703,7 +1738,7 @@ function PromptPicker({
       className="absolute inset-x-2.5 bottom-full z-20 mb-1.5 overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-line-visible)] bg-[var(--color-surface-raised)] p-1 shadow-[var(--shadow-md)] outline-none"
     >
       <div className="px-2 pb-1 pt-0.5 text-[11px] font-medium text-[var(--color-text-muted)]">
-        Prompts
+        <Trans>Prompts</Trans>
       </div>
       {prompts.map((p, i) => (
         <button
@@ -1767,13 +1802,14 @@ function BreadthPicker({
   /** Where an unselectable or vanished breadth falls back to. */
   fallbackScope: ChatScope;
 }) {
+  const { t } = useLingui();
   // Per-scope icons so the options read at a glance (#69). Colour inherited.
   const items: PopoverItem[] = [
     ...(hasAnchor
       ? [
           {
             id: "note",
-            label: "This note",
+            label: t`This note`,
             icon: <FileText size={14} strokeWidth={1.7} aria-hidden="true" />,
           },
         ]
@@ -1782,12 +1818,12 @@ function BreadthPicker({
       ? [
           {
             id: "folder",
-            label: `Folder: ${folderName}`,
+            label: t`Folder: ${folderName}`,
             icon: <Folder size={14} strokeWidth={1.7} aria-hidden="true" />,
           },
         ]
       : []),
-    { id: "all", label: "All notes", icon: <Files size={14} strokeWidth={1.7} aria-hidden="true" /> },
+    { id: "all", label: t`All notes`, icon: <Files size={14} strokeWidth={1.7} aria-hidden="true" /> },
   ];
   // A pinned pane states its reach instead of offering it (#110). Without this a
   // folder pane would fall into the "one option is not a choice" case below and
@@ -1797,7 +1833,7 @@ function BreadthPicker({
     const active = items.find((i) => i.id === scope);
     if (!active || scope === "all") return null;
     return (
-      <span className={cn(QUIET_CONTROL, "cursor-default")} aria-label="Chat scope">
+      <span className={cn(QUIET_CONTROL, "cursor-default")} aria-label={t`Chat scope`}>
         {active.icon}
         {active.label}
       </span>
@@ -1815,11 +1851,11 @@ function BreadthPicker({
   const selectable = items.some((i) => i.id === scope);
   const activeId = selectable ? scope : fallbackScope;
   const active = items.find((i) => i.id === activeId);
-  const label = active?.label ?? "All notes";
+  const label = active?.label ?? t`All notes`;
 
   return (
     <SelectablePopover
-      ariaLabel="Chat scope"
+      ariaLabel={t`Chat scope`}
       items={items}
       activeId={activeId}
       onSelect={(id) => onScope((id as ChatScope) ?? fallbackScope)}
@@ -1861,6 +1897,7 @@ function PinPicker({
   onClient: (id: string | null) => void;
   onSpeaker: (label: string | null) => void;
 }) {
+  const { t } = useLingui();
   const [open, setOpen] = useState(false);
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -1868,11 +1905,11 @@ function PinPicker({
         <button
           type="button"
           data-testid="chat-pin-picker"
-          title="Narrow this conversation to one client, or to one person's speech"
+          title={t`Narrow this conversation to one client, or to one person's speech`}
           className={cn(QUIET_CONTROL, "shrink-0 cursor-pointer hover:text-[var(--color-text)]")}
         >
           <Plus size={13} strokeWidth={2} aria-hidden="true" />
-          Filter
+          <Trans>Filter</Trans>
         </button>
       </PopoverTrigger>
       <PopoverContent
@@ -1883,7 +1920,7 @@ function PinPicker({
       >
         <div className="flex flex-col gap-3">
           {showAuthor && (
-            <PinField label="Author">
+            <PinField label={t`Author`}>
               <button
                 type="button"
                 aria-pressed={authorPinned}
@@ -1894,31 +1931,31 @@ function PinPicker({
                 className={cn(QUIET_CONTROL, "cursor-pointer hover:text-[var(--color-text)]")}
               >
                 <UserRound size={13} strokeWidth={1.7} aria-hidden="true" />
-                {authorPinned ? "Anyone" : "Only me"}
+                {authorPinned ? t`Anyone` : t`Only me`}
               </button>
             </PinField>
           )}
           {showClient && (
-          <PinField label="Client">
+          <PinField label={t`Client`}>
             {clients.length === 0 ? (
               // A library with no Clients cannot express this filter, and an
               // empty menu would only raise a question the panel can't answer.
               <span className="text-xs text-[var(--color-text-muted)]">
-                No clients yet — tag a note with one first.
+                <Trans>No clients yet — tag a note with one first.</Trans>
               </span>
             ) : (
               <SelectablePopover
-                ariaLabel="Pin to a client"
+                ariaLabel={t`Pin to a client`}
                 items={clients.map((c) => ({ id: c.id, label: c.name }))}
                 activeId={clientFilter || null}
                 onSelect={(id) => {
                   onClient(id);
                   setOpen(false);
                 }}
-                noneLabel="Any client"
+                noneLabel={t`Any client`}
                 trigger={
                   <span className={cn(QUIET_CONTROL, "cursor-pointer hover:text-[var(--color-text)]")}>
-                    {clients.find((c) => c.id === clientFilter)?.name ?? "Any client"}
+                    {clients.find((c) => c.id === clientFilter)?.name ?? t`Any client`}
                     <ChevronDown size={12} strokeWidth={2} aria-hidden="true" className="shrink-0" />
                   </span>
                 }
@@ -1926,7 +1963,7 @@ function PinPicker({
             )}
           </PinField>
           )}
-          <PinField label="Speaker">
+          <PinField label={t`Speaker`}>
             <SpeakerPinInput
               value={speakerFilter}
               onCommit={(label) => {
@@ -1961,6 +1998,7 @@ function SpeakerPinInput({
   value: string;
   onCommit: (label: string | null) => void;
 }) {
+  const { t } = useLingui();
   const [draft, setDraft] = useState(value);
   const [suggestions, setSuggestions] = useState<SpeakerSuggestionSource | null>(null);
 
@@ -2007,8 +2045,8 @@ function SpeakerPinInput({
         options={options}
         onCommit={(v) => onCommit(v.trim() || null)}
         onCancel={() => setDraft(value)}
-        listLabel="Speakers"
-        placeholder="Anyone speaking"
+        listLabel={t`Speakers`}
+        placeholder={t`Anyone speaking`}
         className="w-full"
       />
       {value && (
@@ -2017,7 +2055,7 @@ function SpeakerPinInput({
           className="self-start text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
           onClick={() => onCommit(null)}
         >
-          Clear
+          <Trans>Clear</Trans>
         </button>
       )}
     </div>
@@ -2046,7 +2084,9 @@ function Bubble({
         <div className="max-w-[85%] rounded-[var(--radius-card)] px-3 py-2 text-sm leading-relaxed bg-[var(--color-pill-hover)] text-[var(--color-text)]">
           {/* Author label for screen readers — authorship no longer depends on
               colour/alignment alone (#64). */}
-          <span className="sr-only">You: </span>
+          <span className="sr-only">
+            <Trans>You:</Trans>{" "}
+          </span>
           <span className="whitespace-pre-wrap">{text}</span>
         </div>
       </div>
@@ -2054,7 +2094,9 @@ function Bubble({
   }
   return (
     <div className="flex flex-col">
-      <span className="sr-only">Assistant: </span>
+      <span className="sr-only">
+        <Trans>Assistant:</Trans>{" "}
+      </span>
       {toolSummary && (
         // Reads like a paragraph of the answer: same body size (text-sm) and
         // left edge as the answer block (no inset), with margin above and below
@@ -2077,14 +2119,15 @@ function Bubble({
 }
 
 function CitationChip({ citation }: { citation: ChatCitation }) {
+  const { t } = useLingui();
   const navigate = useNavigate();
-  const title = citation.title.trim() || "Untitled note";
-  const date = new Date(citation.createdAt).toLocaleDateString();
+  const title = citation.title.trim() || t`Untitled note`;
+  const date = new Date(citation.createdAt).toLocaleDateString(intlLocale());
   return (
     <button
       type="button"
       onClick={() => navigate(`/note/${citation.noteId}`)}
-      title={`Open “${title}” (${date})`}
+      title={t`Open “${title}” (${date})`}
       // Sentence-case, quiet chip built from existing tokens (no nd-chip, so no
       // uppercase mono per design/REFACTOR.md typography rules, #63).
       className="inline-flex items-center gap-1 rounded-[var(--radius)] border border-[var(--color-line-visible)] bg-[var(--color-surface)] px-2 py-1 text-xs text-[var(--color-text-muted)] cursor-pointer transition-colors hover:text-[var(--color-text)] hover:border-[var(--color-text-muted)]"

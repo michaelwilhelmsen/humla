@@ -1,3 +1,5 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import { plural } from "@lingui/core/macro";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check, ChevronsUpDown, Cloud, CloudOff, Lock, Mail, Plus, RefreshCw, User, Users } from "lucide-react";
@@ -19,19 +21,20 @@ import { Modal } from "../pages/settings/components/Modal";
 // Small sync-state indicator shown next to the active workspace. Surfaces what
 // was previously invisible: whether sync is running, done, or failing.
 function SyncIndicator({ status }: { status: SyncStatus }) {
+  const { t } = useLingui();
   const map = {
-    syncing: { Icon: RefreshCw, cls: "animate-spin text-[var(--color-text-muted)]", title: "Syncing…" },
-    idle: { Icon: Cloud, cls: "text-[var(--color-success)]", title: "Synced" },
-    error: { Icon: CloudOff, cls: "text-[var(--color-danger)]", title: "Sync error — will retry" },
+    syncing: { Icon: RefreshCw, cls: "animate-spin text-[var(--color-text-muted)]", title: t`Syncing…` },
+    idle: { Icon: Cloud, cls: "text-[var(--color-success)]", title: t`Synced` },
+    error: { Icon: CloudOff, cls: "text-[var(--color-danger)]", title: t`Sync error — will retry` },
     signed_out: {
       Icon: CloudOff,
       cls: "text-[var(--color-warning)]",
-      title: "Signed out — sign in again to sync",
+      title: t`Signed out — sign in again to sync`,
     },
     two_factor_required: {
       Icon: Lock,
       cls: "text-[var(--color-warning)]",
-      title: "This workspace requires two-factor authentication",
+      title: t`This workspace requires two-factor authentication`,
     },
   }[status];
   const { Icon } = map;
@@ -62,7 +65,8 @@ function RolePill({ role }: { role: CloudRole }) {
 // — Personal is a deliberate choice, not a lesser tier, and calling it lesser
 // cuts against the local-first pitch.
 function AddTeamPill({ onActivate }: { onActivate: () => void }) {
-  return <TriggerPill label="Add team" title="Sync notes across your team" onActivate={onActivate} />;
+  const { t } = useLingui();
+  return <TriggerPill label={t`Add team`} title={t`Sync notes across your team`} onActivate={onActivate} />;
 }
 
 // A pill in the trigger row that acts on its own instead of opening the menu.
@@ -107,6 +111,7 @@ function TriggerPill({
 // the create sheet, which asks for an account as its first stage — so the chrome
 // is identical across cloud states and no state is a dead end.
 export function WorkspaceSwitcher() {
+  const { t } = useLingui();
   const status = useCloudStore((s) => s.status);
   const syncStatus = useCloudStore((s) => s.syncStatus);
   const refreshCloud = useCloudStore((s) => s.refresh);
@@ -134,14 +139,14 @@ export function WorkspaceSwitcher() {
   // A selected workspace that requires two-factor authentication the user lacks
   // is hidden from `workspaces`, but it is still the one selected.
   const lockedCurrent = current ? null : (status.locked_current_workspace ?? null);
-  const label = current?.name ?? lockedCurrent?.name ?? "Personal";
+  const label = current?.name ?? lockedCurrent?.name ?? t`Personal`;
   const locked = status.logged_in ? (status.locked_workspaces ?? []) : [];
   // The session ended without the user signing out: nothing syncs until they
   // sign in again, so the switcher says so.
   const sessionEnded = !status.logged_in && !!status.signed_out_email;
   const invites = status.logged_in ? (status.invites ?? []) : [];
   const reviewed = invites.find((i) => i.id === reviewing) ?? null;
-  const invitesTitle = invites.length === 1 ? "1 invitation" : `${invites.length} invitations`;
+  const invitesTitle = t`${plural(invites.length, { one: "# invitation", other: "# invitations" })}`;
 
   async function select(id: string) {
     try {
@@ -184,8 +189,8 @@ export function WorkspaceSwitcher() {
             <RolePill role={current.role} />
           ) : lockedCurrent ? null : sessionEnded ? (
             <TriggerPill
-              label="Sign in"
-              title="Your session has ended. Sign in again to keep syncing."
+              label={t`Sign in`}
+              title={t`Your session has ended. Sign in again to keep syncing.`}
               onActivate={() => navigate("/settings?tab=account")}
             />
           ) : (
@@ -195,19 +200,23 @@ export function WorkspaceSwitcher() {
         </MenuTrigger>
 
         <MenuContent
-          aria-label="Switch workspace"
+          aria-label={t`Switch workspace`}
           className="min-w-[var(--radix-dropdown-menu-trigger-width)] max-w-none rounded-md shadow-xl py-1"
         >
           {/* Personal (local-only) */}
           <MenuItem className="px-2" onSelect={() => select("")}>
             <User size={14} strokeWidth={1.5} className="shrink-0 text-[var(--color-text-muted)]" />
-            <span className="flex-1 min-w-0 truncate">Personal</span>
+            <span className="flex-1 min-w-0 truncate">
+              <Trans>Personal</Trans>
+            </span>
             {!current && !lockedCurrent && <Check size={14} strokeWidth={1.5} className="shrink-0" />}
           </MenuItem>
 
           {status.logged_in && status.workspaces.length + locked.length > 0 && (
             <>
-              <MenuLabel className="pt-2 pb-1">Workspaces</MenuLabel>
+              <MenuLabel className="pt-2 pb-1">
+                <Trans>Workspaces</Trans>
+              </MenuLabel>
               {status.workspaces.map((w) => (
                 <MenuItem key={w.id} className="px-2" onSelect={() => select(w.id)}>
                   <Users size={14} strokeWidth={1.5} className="shrink-0 text-[var(--color-text-muted)]" />
@@ -228,7 +237,7 @@ export function WorkspaceSwitcher() {
                   <span className="flex-1 min-w-0">
                     <span className="block truncate">{w.name}</span>
                     <span className="block truncate text-xs text-[var(--color-text-muted)]">
-                      Set up two-factor authentication
+                      <Trans>Set up two-factor authentication</Trans>
                     </span>
                   </span>
                   {lockedCurrent?.id === w.id && <Check size={14} strokeWidth={1.5} className="shrink-0" />}
@@ -239,7 +248,9 @@ export function WorkspaceSwitcher() {
 
           {invites.length > 0 && (
             <>
-              <MenuLabel className="pt-2 pb-1">Invitations</MenuLabel>
+              <MenuLabel className="pt-2 pb-1">
+                <Trans>Invitations</Trans>
+              </MenuLabel>
               {invites.map((invite) => (
                 <MenuItem key={invite.id} className="px-2" onSelect={() => setReviewing(invite.id)}>
                   <Mail size={14} strokeWidth={1.5} className="shrink-0 text-[var(--color-accent-text)]" />
@@ -263,11 +274,13 @@ export function WorkspaceSwitcher() {
               Settings. "Team" is what distinguishes this from a folder. */}
           <MenuItem className="px-2" onSelect={() => startCreating("new_workspace")}>
             <Plus size={14} strokeWidth={1.5} className="shrink-0" />
-            <span>Create team workspace</span>
+            <span>
+              <Trans>Create team workspace</Trans>
+            </span>
           </MenuItem>
         </MenuContent>
       </Menu>
-      <Modal open={!!reviewed} onClose={() => setReviewing(null)} title="Invitation" size="sm">
+      <Modal open={!!reviewed} onClose={() => setReviewing(null)} title={t`Invitation`} size="sm">
         {reviewed && (
           <OrgInviteCard
             invite={reviewed}

@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import type { SecondFactor } from "../lib/cloud";
 
@@ -20,7 +21,7 @@ export function TwoFactorCodeForm({
   error,
   onSubmit,
   onBack,
-  submitLabel = "Verify",
+  submitLabel,
   inputClassName = DEFAULT_INPUT_CLS,
   allowRecovery = true,
   disabled = false,
@@ -39,6 +40,7 @@ export function TwoFactorCodeForm({
   disabled?: boolean;
   autoFocus?: boolean;
 }) {
+  const { t } = useLingui();
   const [recovery, setRecovery] = useState(false);
   const [value, setValue] = useState("");
 
@@ -58,15 +60,17 @@ export function TwoFactorCodeForm({
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm text-[var(--color-text-muted)]">
-        {recovery
-          ? "Enter one of the recovery codes you saved when you set up two-factor authentication."
-          : "Enter the 6-digit code from your authenticator app."}
+        {recovery ? (
+          <Trans>Enter one of the recovery codes you saved when you set up two-factor authentication.</Trans>
+        ) : (
+          <Trans>Enter the 6-digit code from your authenticator app.</Trans>
+        )}
       </p>
       <input
         key={recovery ? "recovery" : "code"}
         autoFocus={autoFocus}
         className={inputClassName}
-        aria-label={recovery ? "Recovery code" : "Authentication code"}
+        aria-label={recovery ? t`Recovery code` : t`Authentication code`}
         inputMode={recovery ? "text" : "numeric"}
         autoComplete={recovery ? "off" : "one-time-code"}
         spellCheck={false}
@@ -83,7 +87,7 @@ export function TwoFactorCodeForm({
           disabled={busy || !ready}
           className="nd-btn nd-btn-primary"
         >
-          {busy ? "Verifying…" : submitLabel}
+          {busy ? t`Verifying…` : (submitLabel ?? t`Verify`)}
         </button>
         {onBack && (
           <button
@@ -92,7 +96,7 @@ export function TwoFactorCodeForm({
             disabled={busy}
             className="nd-btn"
           >
-            Back
+            <Trans>Back</Trans>
           </button>
         )}
         {allowRecovery && (
@@ -101,7 +105,7 @@ export function TwoFactorCodeForm({
             onClick={toggle}
             className="text-xs text-[var(--color-interactive)] hover:underline"
           >
-            {recovery ? "Use your authenticator app instead" : "Use a recovery code instead"}
+            {recovery ? t`Use your authenticator app instead` : t`Use a recovery code instead`}
           </button>
         )}
       </div>
