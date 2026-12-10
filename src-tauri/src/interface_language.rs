@@ -1,4 +1,4 @@
-//! The language of Humla's own interface (#274), apart from a meeting's
+//! The language of Humla's own interface, apart from a meeting's
 //! language. The user's choice wins, then a managed profile's
 //! `interface_language`, then the first of the Mac's preferred languages that
 //! Humla has, then English. Mirrored by `INTERFACE_LOCALES` in

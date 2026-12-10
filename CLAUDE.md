@@ -130,7 +130,7 @@ Feature detail lives in `docs/features/` and `docs/architecture/`; read the link
 ### Interface language
 
 - **Every string the user reads goes through Lingui** (`t`, `<Trans>`, `msg`, `plural`); `pnpm lint` fails on an unmarked one and on a catalogue that's out of sync or missing a translation. Never call `t` at module level: use a `msg` descriptor and translate it at render. → [i18n](docs/architecture/i18n.md), terms in [the glossary](docs/architecture/i18n-glossary.md)
-- **Stored content and what a model reads stay English**: generated titles (`is_replaceable_title` parses them), prompts, release notes and the docs. The backend's own text (menu bar, notifications) goes through `interface_language::Text`, one `[en, nb, zh]` row each.
+- **Stored content and what a model reads stay English**: generated titles (`is_replaceable_title` parses them), prompts, release notes and the docs. The backend's own text (app menu, menu bar, notifications, deep-link refusals) goes through `interface_language::Text`, one `[en, nb, zh]` row each, or a function matching on `Locale` where a title is spliced in (`saved_to`, `link_started`).
 - `interface_language::Locale::tag` ↔ `INTERFACE_LOCALES` (`src/lib/locale.ts`), pinned by `locale.test.ts` — change both. Resolution: the user's choice, then the managed profile's `interface_language`, then macOS's preferred languages, then English.
 
 ## Architecture overview
