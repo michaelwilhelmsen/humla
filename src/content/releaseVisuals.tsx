@@ -50,6 +50,7 @@ const VISUAL_CAPTION: Record<NonNullable<Release["visual"]>, string> = {
   meetings: "Take notes when a meeting starts.",
   search: "Search the grid, find in the note.",
   tables: "Paste a table, keep the table.",
+  languages: "Humla in your language.",
 };
 
 export function ReleaseVisual({ kind }: { kind: NonNullable<Release["visual"]> }) {
@@ -115,6 +116,15 @@ export function ReleaseVisual({ kind }: { kind: NonNullable<Release["visual"]> }
             </tbody>
           </table>
           <div className="release-preview-sent"><Table2 size={14} strokeWidth={1.8} />Pasted as a table</div>
+        </>}
+        {kind === "languages" && <>
+          <div className="release-demo-heading"><span>Settings</span></div>
+          <ul className="release-preview-takes">
+            <li><span>Interface language</span><span>简体中文</span></li>
+            <li><span>Norwegian</span><span>Pianissimo</span></li>
+            <li className="is-total"><span>Other languages</span><span>Parakeet TDT v3</span></li>
+          </ul>
+          <div className="release-preview-sent"><Languages size={14} strokeWidth={1.8} />English, Norsk bokmål, 简体中文</div>
         </>}
         {kind === "search" && <>
           <div className="release-demo-heading"><span>All notes</span><small>1 of 8 notes</small></div>

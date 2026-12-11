@@ -3,13 +3,43 @@ export type Release = {
   date: string;
   title: string;
   summary: string;
-  visual?: "filters" | "privacy" | "activity" | "updates" | "speakers" | "webhook" | "export" | "two-factor" | "date" | "audio" | "copilot" | "custom" | "share" | "system-audio" | "clean" | "meetings" | "search" | "tables";
+  visual?: "filters" | "privacy" | "activity" | "updates" | "speakers" | "webhook" | "export" | "two-factor" | "date" | "audio" | "copilot" | "custom" | "share" | "system-audio" | "clean" | "meetings" | "search" | "tables" | "languages";
   paragraphs: string[];
   highlights: string[];
   issues: { title: string; reference: string; status: "Open" | "Closed"; url: string }[];
 };
 
 export const releases: Release[] = [
+  {
+    version: "0.88.0",
+    date: "2026-12-11",
+    title: "Humla in Norwegian and Chinese, and Parakeet on your Mac",
+    summary: "Humla's interface now comes in Norwegian Bokmål and Simplified Chinese as well as English. Two new on-device models, Pianissimo for Norwegian and Parakeet v3 for 25 European languages, run on the Neural Engine, and Settings → Transcription is rebuilt around one row per language.",
+    visual: "languages",
+    paragraphs: [
+      "Pick the language Humla speaks in Settings → General → Interface language: English, Norsk bokmål or 简体中文. Until you choose, Humla follows macOS. The app menu, the menu bar, notifications and error messages follow the same choice. Your notes, summaries and transcripts stay as they are, and the language a meeting is transcribed in is still set on its own. Thanks to @li-longjie, whose proposal in #268 got this started.",
+      "Two new on-device models run on the Neural Engine: Pianissimo, made for Norwegian, and Parakeet TDT v3, which covers 25 European languages. Download them in Settings → Transcription. Parakeet takes no vocabulary prompt the way Whisper does, so Humla fixes names afterwards: a capitalised word that sounds like one of your vocabulary terms is spelled your way.",
+      "Every on-device model now knows which languages it handles. A language's picker offers the models that support it, and a note in a language its model can't handle is transcribed with a downloaded model that can. Humla tells you when that happens.",
+      "Settings → Transcription is rebuilt. Each row is a language and the model that transcribes it, with one row for all other languages. One picker lists every model, on this Mac or in the cloud, and a model you haven't downloaded yet downloads in place, with a button to cancel. Add a language to give it its own model, and Humla picks a good one for it. API keys sit beside the provider that needs them, and the silence threshold has moved to Settings → Recording.",
+    ],
+    highlights: [
+      "The interface in English, Norwegian Bokmål or Simplified Chinese.",
+      "Pianissimo, an on-device model for Norwegian.",
+      "Parakeet TDT v3 on-device, for 25 European languages.",
+      "Pickers offer only the models that support a language.",
+      "Settings → Transcription with one row per language.",
+      "Cancel a model download.",
+    ],
+    issues: [
+      { title: "Support interface language packs and Simplified Chinese", reference: "#268", status: "Closed", url: "https://github.com/michaelwilhelmsen/humla/issues/268" },
+      { title: "Interface language: Norwegian Bokmål and Simplified Chinese", reference: "#274", status: "Closed", url: "https://github.com/michaelwilhelmsen/humla/issues/274" },
+      { title: "Any plans to add Parakeet?", reference: "#178", status: "Closed", url: "https://github.com/michaelwilhelmsen/humla/issues/178" },
+      { title: "Parakeet TDT on-device: Pianissimo-no for Norwegian, Parakeet v3, language-aware model pickers", reference: "#277", status: "Closed", url: "https://github.com/michaelwilhelmsen/humla/issues/277" },
+      { title: "Local models carry their languages: language-aware pickers and fallback", reference: "#278", status: "Closed", url: "https://github.com/michaelwilhelmsen/humla/issues/278" },
+      { title: "Strict sound-alike vocabulary fix for Parakeet-family output", reference: "#279", status: "Closed", url: "https://github.com/michaelwilhelmsen/humla/issues/279" },
+      { title: "On-device Parakeet TDT: Pianissimo-no for Norwegian and Parakeet v3", reference: "#280", status: "Closed", url: "https://github.com/michaelwilhelmsen/humla/issues/280" },
+    ],
+  },
   {
     version: "0.87.0",
     date: "2026-12-10",
