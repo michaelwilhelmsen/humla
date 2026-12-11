@@ -29,6 +29,10 @@ pub enum ModelKind {
 pub const WHISPER_LANGUAGE_COUNT: usize = 99;
 
 impl ModelInfo {
+    pub fn is_parakeet(&self) -> bool {
+        matches!(self.engine, Engine::Parakeet { .. })
+    }
+
     /// Whether this model transcribes `language`, a note's language code or
     /// `auto`.
     pub fn supports(&self, language: &str) -> bool {
@@ -54,6 +58,16 @@ pub struct ModelInfo {
     pub size_bytes_hint: u64,
     pub description: &'static str,
     pub kind: ModelKind,
+    pub engine: Engine,
+}
+
+/// What runs a model: whisper.cpp in-process from one GGML file, or the
+/// Parakeet sidecar from a folder of CoreML bundles under FluidAudio's
+/// models root (`filename` and `url` unused).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Engine {
+    Whisper,
+    Parakeet { folder: &'static str, required: &'static [&'static str] },
 }
 
 pub const DEFAULT_MODEL_ID: &str = "large-v3-turbo-q5";
@@ -111,6 +125,7 @@ const MODELS: &[ModelInfo] = &[
         size_bytes_hint: 601_620_480,
         description: "Multilingual. ~10× realtime on Apple Silicon. The recommended default for almost all use.",
         kind: ModelKind::Multilingual,
+        engine: Engine::Whisper,
     },
     ModelInfo {
         id: "large-v3-q5",
@@ -120,6 +135,7 @@ const MODELS: &[ModelInfo] = &[
         size_bytes_hint: 1_159_868_416,
         description: "Multilingual. The non-turbo Large v3 — slower than Turbo but the highest-accuracy baseline on dense or noisy audio.",
         kind: ModelKind::Multilingual,
+        engine: Engine::Whisper,
     },
     ModelInfo {
         id: "large-v2-q5",
@@ -129,6 +145,7 @@ const MODELS: &[ModelInfo] = &[
         size_bytes_hint: 1_159_868_416,
         description: "Multilingual. The previous Large generation — sometimes preferable to v3 on accented speech where v3 introduced regressions.",
         kind: ModelKind::Multilingual,
+        engine: Engine::Whisper,
     },
     ModelInfo {
         id: "medium-q5",
@@ -138,6 +155,7 @@ const MODELS: &[ModelInfo] = &[
         size_bytes_hint: 565_182_464,
         description: "Multilingual. Smaller and faster than Large on slower hardware; lower accuracy on dense or technical speech.",
         kind: ModelKind::Multilingual,
+        engine: Engine::Whisper,
     },
     ModelInfo {
         id: "nb-whisper-large-q5",
@@ -147,7 +165,51 @@ const MODELS: &[ModelInfo] = &[
         size_bytes_hint: 1_159_237_632,
         description: "Norwegian-finetuned by Nasjonalbiblioteket. Pick this as a per-language override for Norwegian recordings — produces noticeably worse output on English or other languages.",
         kind: ModelKind::LanguageSpecific { languages: &["no", "nn"], detects_language: false },
+        engine: Engine::Whisper,
     },
+    ModelInfo {
+        id: "pianissimo-no",
+        label: "Pianissimo",
+        filename: "",
+        url: "",
+        size_bytes_hint: 649_000_000,
+        description: "Norwegian, by Klang (CC BY 4.0). Parakeet TDT on the Neural Engine: many times faster than NB Whisper and much lighter, as accurate on meetings. No custom vocabulary while transcribing; names are corrected after.",
+        kind: ModelKind::LanguageSpecific { languages: &["no", "nn"], detects_language: false },
+        engine: Engine::Parakeet { folder: "pianissimo-no-coreml", required: PIANISSIMO_REQUIRED },
+    },
+    ModelInfo {
+        id: "parakeet-v3",
+        label: "Parakeet TDT v3",
+        filename: "",
+        url: "",
+        size_bytes_hint: 485_000_000,
+        description: "25 European languages, by NVIDIA (CC BY 4.0). Runs on the Neural Engine, many times faster than Whisper. No custom vocabulary.",
+        kind: ModelKind::LanguageSpecific { languages: PARAKEET_V3_LANGUAGES, detects_language: true },
+        engine: Engine::Parakeet { folder: "parakeet-tdt-0.6b-v3", required: PARAKEET_REQUIRED },
+    },
+];
+
+/// What has to be on disk for a Parakeet model to load.
+const PARAKEET_REQUIRED: &[&str] = &[
+    "Preprocessor.mlmodelc/coremldata.bin",
+    "Encoder.mlmodelc/coremldata.bin",
+    "Decoder.mlmodelc/coremldata.bin",
+    "JointDecisionv3.mlmodelc/coremldata.bin",
+    "parakeet_vocab.json",
+];
+
+const PIANISSIMO_REQUIRED: &[&str] = &[
+    "Preprocessor.mlmodelc/coremldata.bin",
+    "Encoder.mlmodelc/coremldata.bin",
+    "Decoder.mlmodelc/coremldata.bin",
+    "JointDecisionv3.mlmodelc/coremldata.bin",
+    "Prompt.mlmodelc/coremldata.bin",
+    "parakeet_vocab.json",
+];
+
+const PARAKEET_V3_LANGUAGES: &[&str] = &[
+    "bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt",
+    "mt", "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk",
 ];
 
 // A loaded WhisperContext is reusable across calls and is the bulk of the

@@ -254,11 +254,10 @@ export function useSettings() {
       }
       const downloaded = models.find((m) => m.id === modelId);
       const label = downloaded?.label ?? modelId;
-      // For language-specific models, surface a one-click "Add as
-      // <language> override?" affordance so the user gets the v0.23
-      // auto-apply convenience back without the implicit routing.
-      // Skip when an override for that language already exists.
-      const language = downloaded?.kind === "language_specific" ? downloaded.languages[0] : undefined;
+      // A model for one language offers to become that language's override,
+      // unless it already has one.
+      const singleLanguage = downloaded?.kind === "language_specific" && !downloaded.detectsLanguage;
+      const language = singleLanguage ? downloaded.languages[0] : undefined;
       if (language && !(language in transcribeConfig.per_language)) {
         flashLocal({
           kind: "suggest_language_override",

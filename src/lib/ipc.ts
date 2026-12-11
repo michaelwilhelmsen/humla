@@ -327,6 +327,9 @@ export type LocalWhisperModelStatus = {
   /** The language codes a language-specific model supports; empty for a multilingual one. */
   languages: string[];
   languageCount: number;
+  detectsLanguage: boolean;
+  /** Whisper takes the quality and Metal settings; Parakeet runs on the Neural Engine and takes neither. */
+  engine: "whisper" | "parakeet";
   downloaded: boolean;
   sizeBytes: number | null;
   path: string | null;

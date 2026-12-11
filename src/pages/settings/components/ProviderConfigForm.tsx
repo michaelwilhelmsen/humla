@@ -26,6 +26,8 @@ type LocalModelSummary = LanguageScope & {
   id: string;
   label: string;
   languageCount: number;
+  detectsLanguage: boolean;
+  engine: "whisper" | "parakeet";
   downloaded: boolean;
 };
 
@@ -196,7 +198,7 @@ export function ProviderConfigForm({
         <Row label={t`Model`} description={described(i18n, MODEL_DESCRIPTIONS[provider])} control={modelSelect} />
       )}
 
-      {value.provider === "local" && (
+      {value.provider === "local" && localModels.find((m) => m.id === value.model_id)?.engine !== "parakeet" && (
         <>
           <Row
             label={t`Quality`}

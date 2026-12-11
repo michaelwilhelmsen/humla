@@ -9,6 +9,7 @@ mod keychain;
 mod local;
 mod openai;
 mod openai_compat;
+mod parakeet;
 
 use std::path::PathBuf;
 
@@ -22,18 +23,24 @@ pub use deepgram::DeepgramAdapter;
 pub use groq::GroqAdapter;
 pub use local::LocalWhisperAdapter;
 pub use openai::OpenAiAdapter;
+pub use parakeet::ParakeetAdapter;
 
 use crate::local_whisper;
 
-/// Local-Whisper-specific dispatch dependencies. The adapter needs the
-/// shared model context, the resolved model file path, and the GPU flag —
-/// none of which can live inside `ProviderConfig` (they're runtime state,
-/// not user settings). The caller resolves these at dispatch time and
-/// passes them in.
-pub struct LocalDeps {
-    pub shared: local_whisper::SharedContext,
-    pub model_path: PathBuf,
-    pub use_gpu: bool,
+/// What a local model needs at dispatch time, which can't live in
+/// `ProviderConfig`: Whisper's shared context, model file and GPU flag, or
+/// the Parakeet sidecar's runner and the model it serves.
+pub enum LocalDeps {
+    Whisper {
+        shared: local_whisper::SharedContext,
+        model_path: PathBuf,
+        use_gpu: bool,
+    },
+    Parakeet {
+        runner: std::sync::Arc<crate::parakeet::Runner>,
+        app: tauri::AppHandle,
+        model: &'static local_whisper::ModelInfo,
+    },
 }
 
 /// Build the right adapter for the given config. Boxed because the trait is
@@ -50,13 +57,15 @@ pub fn build_adapter(
     match cfg {
         ProviderConfig::OpenAi(_) => Box::new(OpenAiAdapter::new()),
         ProviderConfig::Local(local_cfg) => {
-            let deps = local_deps.expect("LocalDeps required for ProviderConfig::Local");
-            Box::new(LocalWhisperAdapter::new(
-                deps.shared,
-                deps.model_path,
-                deps.use_gpu,
-                local_whisper::Preset::from_setting(&local_cfg.preset),
-            ))
+            match local_deps.expect("LocalDeps required for ProviderConfig::Local") {
+                LocalDeps::Whisper { shared, model_path, use_gpu } => Box::new(LocalWhisperAdapter::new(
+                    shared,
+                    model_path,
+                    use_gpu,
+                    local_whisper::Preset::from_setting(&local_cfg.preset),
+                )),
+                LocalDeps::Parakeet { runner, app, model } => Box::new(ParakeetAdapter::new(runner, app, model)),
+            }
         }
         ProviderConfig::Groq(_) => Box::new(GroqAdapter::new()),
         ProviderConfig::Deepgram(_) => Box::new(DeepgramAdapter::new()),
@@ -88,7 +97,7 @@ mod tests {
             preset: "quality".to_string(),
             use_gpu: true,
         });
-        let deps = LocalDeps {
+        let deps = LocalDeps::Whisper {
             shared: Arc::new(Mutex::new(None)),
             model_path: PathBuf::from("/tmp/test.bin"),
             use_gpu: true,

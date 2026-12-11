@@ -87,6 +87,11 @@ msgstr "{0, plural, other {# 段}}"
 msgid "{0, plural, one {# invitation} other {# invitations}}"
 msgstr "{0, plural, other {# 个邀请}}"
 
+#. placeholder {0}: line.count
+#: src/components/provider/ModelLanguages.tsx
+msgid "{0, plural, one {# language} other {# languages}}"
+msgstr "{0, plural, other {# 种语言}}"
+
 #. placeholder {0}: stats.notes
 #. placeholder {1}: formatBytes(stats.bytes)
 #: src/pages/settings/tabs/Recording.tsx
@@ -189,6 +194,22 @@ msgstr "{engineLabel} 模型已下载"
 #: src/lib/noteAccess.ts
 msgid "{first}, {second}"
 msgstr "{first}、{second}"
+
+#: src/lib/store.ts
+msgid "{from} doesn't detect languages, so {to} transcribes this note."
+msgstr "{from} 无法识别语言，因此由 {to} 转录此笔记。"
+
+#: src/lib/store.ts
+msgid "{from} doesn't detect languages. Download a multilingual model in Settings → Transcription."
+msgstr "{from} 无法识别语言。请在“设置”→“转录”中下载多语言模型。"
+
+#: src/lib/store.ts
+msgid "{from} doesn't support {language}, so {to} transcribes this note."
+msgstr "{from} 不支持{language}，因此由 {to} 转录此笔记。"
+
+#: src/lib/store.ts
+msgid "{from} doesn't support {language}. Download a model that does in Settings → Transcription."
+msgstr "{from} 不支持{language}。请在“设置”→“转录”中下载支持该语言的模型。"
 
 #: src/lib/sessions.ts
 msgid "{h} h"
@@ -2564,6 +2585,10 @@ msgid "Local"
 msgstr "本地"
 
 #: src/pages/settings/components/PerLanguageOverrides.tsx
+msgid "Local · {label}"
+msgstr "本地 · {label}"
+
+#: src/pages/settings/components/PerLanguageOverrides.tsx
 msgid "Local · {modelId} · {preset} preset · GPU off"
 msgstr "本地 · {modelId} · {preset} 预设 · GPU 关"
 
@@ -2580,8 +2605,8 @@ msgid "Local (Ollama)"
 msgstr "本地（Ollama）"
 
 #: src/pages/settings/types.ts
-msgid "Local (Whisper turbo, on-device)"
-msgstr "本地（Whisper turbo，本机）"
+msgid "Local (on-device)"
+msgstr "本地（在此 Mac 上）"
 
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Local keeps the transcript on your Mac. The others send it to the provider."
@@ -2782,10 +2807,6 @@ msgstr "已将“{title}”移到 {dest}"
 #: src/pages/Note.tsx
 msgid "Moved note to {dest}"
 msgstr "已将笔记移到 {dest}"
-
-#: src/pages/settings/components/LocalModelManager.tsx
-msgid "Multilingual"
-msgstr "多语言"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Must support tool calling."
@@ -3483,6 +3504,10 @@ msgstr "个人"
 #: src/pages/Note.tsx
 msgid "Personal (this device)"
 msgstr "个人（此设备）"
+
+#: src/pages/settings/tabs/About.tsx
+msgid "Pianissimo by Klang and Parakeet TDT v3 by NVIDIA, both under CC BY 4.0."
+msgstr "Klang 的 Pianissimo 和 NVIDIA 的 Parakeet TDT v3，均采用 CC BY 4.0 许可。"
 
 #: src/components/ChatPanel.tsx
 msgid "Pin to a client"
@@ -4942,6 +4967,10 @@ msgstr "转录语言"
 msgid "Transcription model download failed: {message}"
 msgstr "转录模型下载失败：{message}"
 
+#: src/pages/settings/tabs/About.tsx
+msgid "Transcription models"
+msgstr "转录模型"
+
 #: src/components/ImportDialog.tsx
 msgid "Transcription runs once. It can’t be re-run in another language."
 msgstr "转录只运行一次，之后无法用其他语言重新运行。"
@@ -5065,7 +5094,6 @@ msgstr "字体、字号和颜色。"
 #. Permission status
 #: src/components/Permissions.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
-#: src/pages/settings/components/LocalModelManager.tsx
 msgid "Unknown"
 msgstr "未知"
 

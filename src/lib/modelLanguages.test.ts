@@ -34,8 +34,9 @@ describe("the languages line under a local model", () => {
 });
 
 describe("whether a local model can transcribe a language", () => {
-  const nb = { kind: "language_specific" as const, languages: ["no", "nn"] };
-  const turbo = { kind: "multilingual" as const, languages: [] };
+  const nb = { kind: "language_specific" as const, languages: ["no", "nn"], detectsLanguage: false };
+  const parakeet = { kind: "language_specific" as const, languages: ["en", "sv", "de"], detectsLanguage: true };
+  const turbo = { kind: "multilingual" as const, languages: [], detectsLanguage: true };
 
   it("matches any of a language-specific model's languages", () => {
     expect(supportsLanguage(nb, "nn")).toBe(true);
@@ -45,5 +46,10 @@ describe("whether a local model can transcribe a language", () => {
   it("lets a multilingual model take every language", () => {
     expect(supportsLanguage(turbo, "nn")).toBe(true);
     expect(supportsLanguage(turbo, "auto")).toBe(true);
+  });
+
+  it("takes a note set to detect its language only on a model that detects it", () => {
+    expect(supportsLanguage(parakeet, "auto")).toBe(true);
+    expect(supportsLanguage(nb, "auto")).toBe(false);
   });
 });

@@ -87,6 +87,11 @@ msgstr "{0, plural, one {# chunk} other {# chunks}}"
 msgid "{0, plural, one {# invitation} other {# invitations}}"
 msgstr "{0, plural, one {# invitation} other {# invitations}}"
 
+#. placeholder {0}: line.count
+#: src/components/provider/ModelLanguages.tsx
+msgid "{0, plural, one {# language} other {# languages}}"
+msgstr "{0, plural, one {# language} other {# languages}}"
+
 #. placeholder {0}: stats.notes
 #. placeholder {1}: formatBytes(stats.bytes)
 #: src/pages/settings/tabs/Recording.tsx
@@ -189,6 +194,22 @@ msgstr "{engineLabel} model downloaded"
 #: src/lib/noteAccess.ts
 msgid "{first}, {second}"
 msgstr "{first}, {second}"
+
+#: src/lib/store.ts
+msgid "{from} doesn't detect languages, so {to} transcribes this note."
+msgstr "{from} doesn't detect languages, so {to} transcribes this note."
+
+#: src/lib/store.ts
+msgid "{from} doesn't detect languages. Download a multilingual model in Settings → Transcription."
+msgstr "{from} doesn't detect languages. Download a multilingual model in Settings → Transcription."
+
+#: src/lib/store.ts
+msgid "{from} doesn't support {language}, so {to} transcribes this note."
+msgstr "{from} doesn't support {language}, so {to} transcribes this note."
+
+#: src/lib/store.ts
+msgid "{from} doesn't support {language}. Download a model that does in Settings → Transcription."
+msgstr "{from} doesn't support {language}. Download a model that does in Settings → Transcription."
 
 #: src/lib/sessions.ts
 msgid "{h} h"
@@ -2564,6 +2585,10 @@ msgid "Local"
 msgstr "Local"
 
 #: src/pages/settings/components/PerLanguageOverrides.tsx
+msgid "Local · {label}"
+msgstr "Local · {label}"
+
+#: src/pages/settings/components/PerLanguageOverrides.tsx
 msgid "Local · {modelId} · {preset} preset · GPU off"
 msgstr "Local · {modelId} · {preset} preset · GPU off"
 
@@ -2580,8 +2605,8 @@ msgid "Local (Ollama)"
 msgstr "Local (Ollama)"
 
 #: src/pages/settings/types.ts
-msgid "Local (Whisper turbo, on-device)"
-msgstr "Local (Whisper turbo, on-device)"
+msgid "Local (on-device)"
+msgstr "Local (on-device)"
 
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Local keeps the transcript on your Mac. The others send it to the provider."
@@ -2782,10 +2807,6 @@ msgstr "Moved “{title}” to {dest}"
 #: src/pages/Note.tsx
 msgid "Moved note to {dest}"
 msgstr "Moved note to {dest}"
-
-#: src/pages/settings/components/LocalModelManager.tsx
-msgid "Multilingual"
-msgstr "Multilingual"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Must support tool calling."
@@ -3483,6 +3504,10 @@ msgstr "Personal"
 #: src/pages/Note.tsx
 msgid "Personal (this device)"
 msgstr "Personal (this device)"
+
+#: src/pages/settings/tabs/About.tsx
+msgid "Pianissimo by Klang and Parakeet TDT v3 by NVIDIA, both under CC BY 4.0."
+msgstr "Pianissimo by Klang and Parakeet TDT v3 by NVIDIA, both under CC BY 4.0."
 
 #: src/components/ChatPanel.tsx
 msgid "Pin to a client"
@@ -4942,6 +4967,10 @@ msgstr "Transcription language"
 msgid "Transcription model download failed: {message}"
 msgstr "Transcription model download failed: {message}"
 
+#: src/pages/settings/tabs/About.tsx
+msgid "Transcription models"
+msgstr "Transcription models"
+
 #: src/components/ImportDialog.tsx
 msgid "Transcription runs once. It can’t be re-run in another language."
 msgstr "Transcription runs once. It can’t be re-run in another language."
@@ -5065,7 +5094,6 @@ msgstr "Typeface, type scale and colours."
 #. Permission status
 #: src/components/Permissions.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
-#: src/pages/settings/components/LocalModelManager.tsx
 msgid "Unknown"
 msgstr "Unknown"
 

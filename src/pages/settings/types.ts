@@ -93,7 +93,7 @@ export const PROVIDERS_BASE: { value: string; label: OptionLabel }[] = [
 ];
 export const LOCAL_PROVIDER: { value: string; label: OptionLabel } = {
   value: "local",
-  label: msg`Local (Whisper turbo, on-device)`,
+  label: msg`Local (on-device)`,
 };
 
 // How each capable provider is named in the two pickers. Which providers

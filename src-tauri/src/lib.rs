@@ -30,6 +30,7 @@ mod embed;
 mod import_date;
 mod org_policy;
 mod org_audit;
+mod parakeet;
 mod soundalike;
 // Public so the `humla-mcp` binary (#172) can drive it. Everything below it —
 // `db`, `html_text` — stays private to the crate.
@@ -45,6 +46,7 @@ pub struct AppState {
     pub db: Arc<Mutex<rusqlite::Connection>>,
     pub recording: Arc<Mutex<recording::LiveCapture>>,
     pub whisper: local_whisper::SharedContext,
+    pub parakeet: Arc<parakeet::Runner>,
     // Held for the duration of one chunk's transcription so back-to-back
     // chunks don't both read a stale trail snapshot. Sequential transcribes
     // mean each chunk's initial_prompt sees the *committed* output of every
@@ -219,6 +221,7 @@ where
                 db,
                 recording: Arc::new(Mutex::new(recording::LiveCapture::default())),
                 whisper: local_whisper::new_shared(),
+                parakeet: parakeet::Runner::new(),
                 transcribe_gate: Arc::new(tokio::sync::Mutex::new(())),
                 keychain_cache,
                 sync,

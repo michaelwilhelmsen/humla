@@ -4,6 +4,8 @@ export type LanguageScope = {
   kind: "multilingual" | "language_specific";
   /** Empty for a multilingual model. */
   languages: string[];
+  /** Whether it can take a note set to detect its language (`auto`). */
+  detectsLanguage: boolean;
 };
 
 /** What the line under a local model's name shows: a flag per language, or a count. */
@@ -42,5 +44,6 @@ export function modelLanguages(model: { languages: string[]; languageCount: numb
 }
 
 export function supportsLanguage(model: LanguageScope, language: string): boolean {
+  if (language === "auto") return model.detectsLanguage;
   return model.kind === "multilingual" || model.languages.includes(language);
 }

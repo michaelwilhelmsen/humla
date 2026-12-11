@@ -944,6 +944,8 @@ pub(super) async fn run_post_stop_chain(
     // panic anywhere inside would otherwise leave the slot wedged in
     // `Finishing` (refusing recording for the rest of the session) with the
     // indicator and the tray pinned on "Identifying speakers…".
+    // The take's chunks are drained, and diarization wants the memory.
+    app.state::<AppState>().parakeet.stop().await;
     {
         let _slot = SlotGuard { app: app.clone() };
         post_stop_chain_inner(app.clone(), note_id.clone(), temp_dir, post_stop, &clock).await;
@@ -1444,8 +1446,11 @@ pub(super) async fn check_provider_ready(
     // an OpenAI key.
     let pre_err: Option<String> = match &provider_cfg {
         crate::stt::ProviderConfig::Local(local_cfg) => {
-            let p = local_model_path(app, &language, &local_cfg.model_id)?;
-            if p.exists() {
+            let present = match crate::parakeet::configured(&provider_cfg) {
+                Some(m) => super::models::model_downloaded(app, m),
+                None => local_model_path(app, &language, &local_cfg.model_id)?.exists(),
+            };
+            if present {
                 None
             } else {
                 Some(ErrorText::LocalWhisperModelMissing.get(locale).to_string())
@@ -1475,9 +1480,19 @@ pub(super) async fn check_provider_ready(
         return Err(NotReady::Missing(msg));
     }
 
-    // Race a Whisper model load against the sidecar startup so the first chunk
-    // doesn't pay the cold-start tax (~1–2 s on Apple Silicon). Fire and forget.
-    if let crate::stt::ProviderConfig::Local(local_cfg) = &provider_cfg {
+    // Load the local model while the capture sidecar starts, so the first
+    // chunk doesn't wait for it. Fire and forget.
+    let parakeet = crate::parakeet::configured(&provider_cfg)
+        .filter(|_| !super::deferred_transcription_enabled(app, note_id));
+    if let Some(model) = parakeet {
+        let runner = state.parakeet.clone();
+        let app = app.clone();
+        tauri::async_runtime::spawn(async move {
+            if let Err(e) = runner.prewarm(&app, model).await {
+                eprintln!("parakeet prewarm: {e}");
+            }
+        });
+    } else if let crate::stt::ProviderConfig::Local(local_cfg) = &provider_cfg {
         let model_id = local_cfg.model_id.clone();
         let use_gpu = local_cfg.use_gpu;
         if let Ok(model_path) = local_model_path(app, &language, &model_id) {

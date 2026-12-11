@@ -129,29 +129,33 @@ pub(super) async fn transcribe_chunk(
     // decode toward remote-side vocabulary (or vice versa) and cause
     // language drift on bilingual calls.
     let trail_snapshot = sink.trail(source).lock().as_prompt();
-    let vocab_owned = merge_vocabulary(&org_terms, &vocabulary, VocabCap::for_provider(provider_cfg.provider()));
+    let parakeet_model = crate::parakeet::configured(&provider_cfg);
+    // Parakeet takes no prompt, so its terms are only matched, never sent.
+    let cap = match parakeet_model {
+        Some(_) => VocabCap::Terms(usize::MAX),
+        None => VocabCap::for_provider(provider_cfg.provider()),
+    };
+    let vocab_owned = merge_vocabulary(&org_terms, &vocabulary, cap);
     let vocab_terms: Vec<&str> = vocab_owned.iter().map(String::as_str).collect();
 
-    // Build the right STT adapter for this chunk. Local Whisper needs
-    // runtime state (shared model context, resolved model file path, GPU
-    // flag) that can't live in `ProviderConfig`; we resolve it here and
-    // pass it to the registry. Both providers feed the same `Word` shape
-    // downstream so the timeline serialiser can rebase chunk-relative ms
-    // onto the playback clock the same way regardless of source.
-    let local_deps = if let crate::stt::ProviderConfig::Local(local_cfg) = &provider_cfg {
-        let model_path = local_model_path(&app, &language, &local_cfg.model_id)
-            .map_err(|e| anyhow::anyhow!(e))?;
-        let shared = {
+    // A local model needs runtime state that can't live in `ProviderConfig`:
+    // Whisper's shared context, model file and GPU flag, or Parakeet's runner.
+    let local_deps = match (&provider_cfg, parakeet_model) {
+        (crate::stt::ProviderConfig::Local(_), Some(model)) => {
             let state: State<AppState> = app.state();
-            state.whisper.clone()
-        };
-        Some(crate::stt::LocalDeps {
-            shared,
-            model_path,
-            use_gpu: local_cfg.use_gpu,
-        })
-    } else {
-        None
+            Some(crate::stt::LocalDeps::Parakeet { runner: state.parakeet.clone(), app: app.clone(), model })
+        }
+        (crate::stt::ProviderConfig::Local(local_cfg), None) => {
+            let model_path = local_model_path(&app, &language, &local_cfg.model_id)
+                .map_err(|e| anyhow::anyhow!(e))?;
+            let state: State<AppState> = app.state();
+            Some(crate::stt::LocalDeps::Whisper {
+                shared: state.whisper.clone(),
+                model_path,
+                use_gpu: local_cfg.use_gpu,
+            })
+        }
+        _ => None,
     };
     let adapter = crate::stt::build_adapter(&provider_cfg, local_deps);
     let ctx = crate::stt::TranscribeCtx {
@@ -168,6 +172,7 @@ pub(super) async fn transcribe_chunk(
     // Deepgram never reads the trail.
     let audio_ms = wav::pcm16_mono_16k_data(&path).ok().map(|(_, bytes)| bytes / 32);
     if trail_snapshot.is_some()
+        && parakeet_model.is_none()
         && provider_cfg.provider() != crate::providers::ProviderId::Deepgram
         && decode_loops(&result.text, audio_ms)
     {
@@ -181,6 +186,16 @@ pub(super) async fn transcribe_chunk(
             base_url: custom_base_url.as_deref().or(provider_cfg.base_url()),
         };
         result = adapter.transcribe(ctx, &path).await?;
+    }
+    // Parakeet takes no vocabulary, so names it misheard are put right after.
+    if parakeet_model.is_some() && !vocab_terms.is_empty() {
+        let state: State<AppState> = app.state();
+        let conn = state.db.lock();
+        let fixed = crate::soundalike::fix_soundalikes(&result.text, &result.words, &vocab_terms, |w| {
+            db::word_in_transcripts(&conn, w, &note_id)
+        });
+        result.text = fixed.text;
+        result.words = fixed.words;
     }
     // A loop the retry didn't break stays in the note but out of the trail.
     let feeds_trail = !decode_loops(&result.text, audio_ms);

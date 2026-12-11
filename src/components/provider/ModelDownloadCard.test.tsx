@@ -16,6 +16,8 @@ function model(over: Partial<LocalWhisperModelStatus> = {}): LocalWhisperModelSt
     kind: "multilingual",
     languages: [],
     languageCount: 99,
+    detectsLanguage: true,
+    engine: "whisper",
     downloaded: false,
     sizeBytes: null,
     path: null,

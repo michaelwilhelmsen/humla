@@ -83,7 +83,7 @@ pub(crate) fn local_model_path(
     let info =
         local_whisper::find_model(model_id).unwrap_or_else(local_whisper::default_model);
     let path = dir.join(info.filename);
-    if path.exists() {
+    if !info.is_parakeet() && path.exists() {
         return Ok(path);
     }
     Ok(dir.join(local_whisper::default_model().filename))
@@ -100,10 +100,7 @@ pub(crate) fn for_language(
     let crate::stt::ProviderConfig::Local(mut local) = cfg else {
         return (cfg, local_whisper::Fallback::Keep);
     };
-    let Ok(dir) = local_model_dir(app) else {
-        return (crate::stt::ProviderConfig::Local(local), local_whisper::Fallback::Keep);
-    };
-    let fallback = local_whisper::language_fallback(&local.model_id, language, |m| dir.join(m.filename).exists());
+    let fallback = local_whisper::language_fallback(&local.model_id, language, |m| model_downloaded(app, m));
     if let local_whisper::Fallback::Use(m) = fallback {
         local.model_id = m.id.to_string();
     }
@@ -124,6 +121,8 @@ pub struct LocalWhisperModelStatus {
     /// a multilingual one.
     languages: Vec<String>,
     language_count: usize,
+    detects_language: bool,
+    engine: &'static str,
     downloaded: bool,
     size_bytes: Option<u64>,
     path: Option<String>,
@@ -134,12 +133,12 @@ pub fn local_whisper_models(app: AppHandle) -> Result<Vec<LocalWhisperModelStatu
     let dir = local_model_dir(&app)?;
     let mut out = Vec::with_capacity(local_whisper::models().len());
     for info in local_whisper::models() {
-        let path = dir.join(info.filename);
-        let downloaded = path.exists();
-        let size_bytes = if downloaded {
-            std::fs::metadata(&path).ok().map(|m| m.len())
-        } else {
-            None
+        let path = crate::parakeet::model_dir(&app, info).unwrap_or_else(|| dir.join(info.filename));
+        let downloaded = model_downloaded(&app, info);
+        let size_bytes = match (downloaded, info.engine) {
+            (false, _) => None,
+            (true, local_whisper::Engine::Whisper) => std::fs::metadata(&path).ok().map(|m| m.len()),
+            (true, local_whisper::Engine::Parakeet { .. }) => Some(crate::parakeet::size_on_disk(&path)),
         };
         let (kind, languages, language_count) = match info.kind {
             local_whisper::ModelKind::Multilingual => {
@@ -160,6 +159,11 @@ pub fn local_whisper_models(app: AppHandle) -> Result<Vec<LocalWhisperModelStatu
             kind,
             languages,
             language_count,
+            detects_language: info.supports("auto"),
+            engine: match info.engine {
+                local_whisper::Engine::Whisper => "whisper",
+                local_whisper::Engine::Parakeet { .. } => "parakeet",
+            },
             downloaded,
             size_bytes,
             path: if downloaded { path.to_str().map(|s| s.to_string()) } else { None },
@@ -202,6 +206,9 @@ pub async fn local_whisper_download(app: AppHandle, model_id: String) -> Result<
 async fn local_whisper_download_inner(app: &AppHandle, model_id: &str) -> Result<(), String> {
     let info = local_whisper::find_model(model_id)
         .ok_or_else(|| format!("unknown model id: {model_id}"))?;
+    if info.is_parakeet() {
+        return download_parakeet(app, info).await;
+    }
     let dir = local_model_dir(app)?;
     tokio::fs::create_dir_all(&dir).await.map_err(|e| format!("mkdir: {e}"))?;
     let final_path = dir.join(info.filename);
@@ -266,6 +273,33 @@ async fn local_whisper_download_inner(app: &AppHandle, model_id: &str) -> Result
     Ok(())
 }
 
+/// A Parakeet model through the sidecar, its progress reported on the same
+/// channel as Whisper's against the model's approximate size.
+async fn download_parakeet(app: &AppHandle, info: &'static local_whisper::ModelInfo) -> Result<(), String> {
+    let total = info.size_bytes_hint;
+    let emit = |received: u64| {
+        let _ = app.emit("local_whisper_progress", DownloadProgress {
+            model_id: info.id.to_string(),
+            received,
+            total: Some(total),
+        });
+    };
+    emit(0);
+    crate::parakeet::download(app, info, |fraction| emit((fraction.clamp(0.0, 0.99) * total as f64) as u64))
+        .await
+        .map_err(|e| e.to_string())?;
+    emit(total);
+    Ok(())
+}
+
+/// Whether `info`'s file or folder is on disk.
+pub(crate) fn model_downloaded(app: &AppHandle, info: &local_whisper::ModelInfo) -> bool {
+    match info.engine {
+        local_whisper::Engine::Parakeet { .. } => crate::parakeet::is_downloaded(app, info),
+        local_whisper::Engine::Whisper => local_model_dir(app).is_ok_and(|d| d.join(info.filename).exists()),
+    }
+}
+
 #[tauri::command]
 pub async fn local_whisper_delete(
     app: AppHandle,
@@ -274,6 +308,10 @@ pub async fn local_whisper_delete(
 ) -> Result<(), String> {
     let info = local_whisper::find_model(&model_id)
         .ok_or_else(|| format!("unknown model id: {model_id}"))?;
+    if info.is_parakeet() {
+        state.parakeet.stop().await;
+        return crate::parakeet::delete(&app, info).await.map_err(|e| e.to_string());
+    }
     let path = model_path_for(&app, info)?;
     // Drop the loaded model from RAM first when it's the one being deleted,
     // so we're not holding the file. SharedContext keys by path, so it's

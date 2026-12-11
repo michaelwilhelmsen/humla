@@ -1,9 +1,6 @@
-//! Strict sound-alike vocabulary fix for transcribers that take no prompt
-//! (#279): a vocabulary term replaces a single word that sounds like it to a
+//! Strict sound-alike vocabulary fix for transcribers that take no prompt:
+//! a vocabulary term replaces a single word that sounds like it to a
 //! Norwegian ear and looks like a misheard name.
-
-// Called from the transcription path once the Parakeet adapter lands.
-#![allow(dead_code)]
 
 use std::collections::HashSet;
 

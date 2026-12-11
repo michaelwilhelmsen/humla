@@ -568,6 +568,8 @@ describe("settings dialog", () => {
           kind: "multilingual",
           languages: [],
           languageCount: 99,
+          detectsLanguage: true,
+          engine: "whisper",
           downloaded: true,
           sizeBytes: 1,
           path: null,

@@ -2296,6 +2296,21 @@ pub fn note_chunk_texts(body_text: &str, transcript: &str, summary: &str) -> Vec
     out
 }
 
+/// Whether `word` (one word, as `soundalike::fold` spells it) occurs in the
+/// indexed text of any note but `except_note`. A failed lookup answers yes,
+/// so nothing is replaced on a guess.
+pub fn word_in_transcripts(conn: &Connection, word: &str, except_note: &str) -> bool {
+    if word.is_empty() || !word.chars().all(char::is_alphabetic) {
+        return false;
+    }
+    conn.query_row(
+        "SELECT 1 FROM note_chunks_fts WHERE note_chunks_fts MATCH ?1 AND note_id != ?2 LIMIT 1",
+        params![format!("\"{word}\""), except_note],
+        |_| Ok(()),
+    )
+    .map_or_else(|e| !matches!(e, rusqlite::Error::QueryReturnedNoRows), |()| true)
+}
+
 /// Rebuild a Note's chunk rows + FTS index from its current content. Idempotent:
 /// clears the Note's existing chunks first, so calling it on every
 /// content-settled checkpoint keeps the index fresh without duplication.
@@ -2306,6 +2321,7 @@ pub fn note_chunk_texts(body_text: &str, transcript: &str, summary: &str) -> Vec
 /// already-indexed note keeps its old shape with nothing able to tell (#122). If the
 /// change moves PROSE boundaries, widen [`notes_with_stale_chunks`] too: it currently
 /// only counts transcript chunks, because #104 only moved transcript boundaries.
+
 pub fn reindex_note(
     conn: &Connection,
     note_id: &str,
@@ -4644,6 +4660,22 @@ mod tests {
             !note_ids_needing_reindex(&conn).unwrap().contains(&keep_a),
             "...which is exactly what the lazy work-list does NOT cover"
         );
+    }
+
+    #[test]
+    fn a_word_counts_as_in_transcripts_only_from_other_notes() {
+        let dir = tempfile::tempdir().unwrap();
+        let conn = open(&dir.path().join("t.sqlite")).unwrap();
+        let earlier = create_note(&conn, "no", "meeting", "").unwrap().id;
+        let current = create_note(&conn, "no", "meeting", "").unwrap().id;
+        reindex_note(&conn, &earlier, "", "Kari: vi ferdigstiller planen for Ellinor", "").unwrap();
+        reindex_note(&conn, &current, "", "Kari: Valdoren kommer i morgen", "").unwrap();
+
+        assert!(word_in_transcripts(&conn, "ellinor", &current));
+        assert!(word_in_transcripts(&conn, "ferdigstiller", &current));
+        assert!(!word_in_transcripts(&conn, "valdoren", &current), "the note being transcribed doesn't count");
+        assert!(!word_in_transcripts(&conn, "ferdig", &current), "whole words only");
+        assert!(!word_in_transcripts(&conn, "", &current));
     }
 
     /// Issue #121, which ADR-0002 turns from untidiness into a rule: derived person
