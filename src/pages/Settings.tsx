@@ -25,22 +25,7 @@ export function Settings() {
     vocabulary: <VocabularySection s={settings.s} update={settings.update} />,
     recording: <RecordingSection s={settings.s} update={settings.update} />,
     transcription: (
-      <>
-        <TranscriptionTab
-          s={settings.s}
-          update={settings.update}
-          transcribeConfig={settings.transcribeConfig}
-          setDefaultConfig={settings.setDefaultConfig}
-          setLanguageOverride={settings.setLanguageOverride}
-          removeLanguageOverride={settings.removeLanguageOverride}
-          local={settings.local}
-          downloadModel={settings.downloadModel}
-          deleteModel={settings.deleteModel}
-          diarize={settings.diarize}
-          downloadDiarize={settings.downloadDiarize}
-          deleteDiarize={settings.deleteDiarize}
-        />
-      </>
+      <TranscriptionTab {...settings} onOpenSummaries={() => setParams({ tab: "summaries" }, { replace: true })} />
     ),
     summaries: (
       <SummaryTab

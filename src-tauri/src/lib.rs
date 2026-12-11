@@ -515,6 +515,7 @@ where
             commands::local_models,
             commands::local_model_download,
             commands::local_model_delete,
+            commands::local_model_cancel,
             commands::local_llm_list_models,
             commands::anthropic_list_models,
             commands::openai_list_models,

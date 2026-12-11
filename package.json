@@ -41,6 +41,7 @@
     "@tiptap/starter-kit": "^3.35.2",
     "@tiptap/suggestion": "^3.35.2",
     "clsx": "^2.1.1",
+    "country-flag-icons": "^1.6.20",
     "hast-util-to-html": "^9.0.7",
     "lucide-react": "^1.89.0",
     "react": "^19.3.1",

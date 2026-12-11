@@ -16,10 +16,6 @@ msgstr "- punkt"
 msgid "— pick a model —"
 msgstr "– velg en modell –"
 
-#: src/components/provider/ModelDownloadCard.tsx
-msgid "· active"
-msgstr "· aktiv"
-
 #: src/components/ChatPanel.tsx
 msgid "· may omit part of this note"
 msgstr "· kan utelate deler av dette notatet"
@@ -87,8 +83,8 @@ msgstr "{0, plural, one {# bit} other {# biter}}"
 msgid "{0, plural, one {# invitation} other {# invitations}}"
 msgstr "{0, plural, one {# invitasjon} other {# invitasjoner}}"
 
-#. placeholder {0}: line.count
-#: src/components/provider/ModelLanguages.tsx
+#. placeholder {0}: model.languageCount
+#: src/components/ui/Flag.tsx
 msgid "{0, plural, one {# language} other {# languages}}"
 msgstr "{0, plural, one {# språk} other {# språk}}"
 
@@ -183,14 +179,6 @@ msgstr "{done, plural, one {Endret navn i # notat} other {Endret navn i # notate
 msgid "{embedModel} didn't answer at {embedUrl} — chat searches by keyword only."
 msgstr "{embedModel} svarte ikke på {embedUrl} – chat søker bare etter nøkkelord."
 
-#: src/pages/settings/useSettings.ts
-msgid "{engineLabel} model deleted"
-msgstr "{engineLabel}-modellen er slettet"
-
-#: src/pages/settings/useSettings.ts
-msgid "{engineLabel} model downloaded"
-msgstr "{engineLabel}-modellen er lastet ned"
-
 #: src/lib/noteAccess.ts
 msgid "{first}, {second}"
 msgstr "{first}, {second}"
@@ -223,17 +211,14 @@ msgstr "{h} t {m} min"
 msgid "{holderName} is recording this note"
 msgstr "{holderName} tar opp dette notatet"
 
+#: src/components/provider/ApiKeyRow.tsx
 #: src/components/provider/ProviderKeyCard.tsx
 msgid "{label} API key"
 msgstr "API-nøkkel for {label}"
 
-#: src/pages/settings/useSettings.ts
-msgid "{label} downloaded"
-msgstr "{label} er lastet ned"
-
-#: src/pages/settings/useSettings.ts
-msgid "{label} downloaded."
-msgstr "{label} er lastet ned."
+#: src/components/provider/ApiKeyRow.tsx
+msgid "{label} key stored"
+msgstr "{label}-nøkkel lagret"
 
 #. A step that is running, e.g. Transcribing…
 #: src/lib/recordingSteps.ts
@@ -243,10 +228,6 @@ msgstr "{label}…"
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "{left, plural, one {# left. Each works once.} other {# left. Each works once.}}"
 msgstr "{left, plural, one {# igjen. Hver virker én gang.} other {# igjen. Hver virker én gang.}}"
-
-#: src/pages/settings/components/ProviderConfigForm.tsx
-msgid "{localModelId} (not downloaded)"
-msgstr "{localModelId} (ikke lastet ned)"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "{lockedName} requires two-factor authentication before you can open it. Turn it on under Two-factor authentication, above."
@@ -386,10 +367,6 @@ msgstr "{without, plural, one {Bare medlemmer med tofaktorautentisering kan åpn
 msgid "•••••••• stored"
 msgstr "•••••••• lagret"
 
-#: src/pages/settings/components/PerLanguageOverrides.tsx
-msgid "+ Add language override"
-msgstr "+ Legg til overstyring per språk"
-
 #: src/pages/Note.tsx
 msgid "<0>{holderName}</0> is recording this note. Only one person can record a shared note at a time — the transcript will sync here when they stop."
 msgstr "<0>{holderName}</0> tar opp dette notatet. Bare én person kan ta opp et delt notat om gangen – transkripsjonen synkroniseres hit når opptaket stoppes."
@@ -416,14 +393,6 @@ msgstr "1. punkt"
 #: src/pages/settings/tabs/Account.tsx
 msgid "14-day free trial · cancel anytime"
 msgstr "14 dagers gratis prøveperiode · avslutt når som helst"
-
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "193 MB. Setup takes about 2 minutes, once."
-msgstr "193 MB. Oppsettet tar omtrent 2 minutter, én gang."
-
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "22 MB. Setup takes 20–30 s."
-msgstr "22 MB. Oppsettet tar 20–30 s."
 
 #: src/lib/localModelDescriptions.ts
 msgid "25 European languages, by NVIDIA. Runs on the Neural Engine, many times faster than Whisper. No custom vocabulary."
@@ -489,10 +458,13 @@ msgstr "aktivt"
 msgid "Active"
 msgstr "Aktiv"
 
-#: src/pages/settings/components/PerLanguageOverrides.tsx
 #: src/pages/settings/tabs/Vocabulary.tsx
 msgid "Add"
 msgstr "Legg til"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Add a language"
+msgstr "Legg til et språk"
 
 #: src/pages/settings/tabs/Vocabulary.tsx
 msgid "Add a term"
@@ -502,13 +474,13 @@ msgstr "Legg til et ord"
 msgid "Add a term for {orgName}"
 msgstr "Legg til et ord for {orgName}"
 
-#: src/pages/settings/components/LocalModelManager.tsx
-msgid "Add as {overrideLanguage} override"
-msgstr "Legg til som overstyring for {overrideLanguage}"
-
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "Add header"
 msgstr "Legg til header"
+
+#: src/components/provider/ApiKeyRow.tsx
+msgid "Add key"
+msgstr "Legg til nøkkel"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Add member by email"
@@ -569,13 +541,10 @@ msgstr "Legger til «Send til webhook…» i ⋯-menyen på hvert notat. Et nota
 msgid "Admin"
 msgstr "Administrator"
 
+#: src/pages/settings/tabs/Recording.tsx
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Advanced"
 msgstr "Avansert"
-
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "After a recording, a model from your summary provider writes a clean read of the transcript: filler words, stutters and false starts gone, broken grammar mended. The Transcript tab shows it as Clean; Verbatim keeps every word as it was said."
-msgstr "Etter et opptak skriver en modell fra sammendragsleverandøren din en renskrevet versjon av transkripsjonen: fyllord, stamming og falske starter er borte, og ødelagt grammatikk er rettet. Fanen «Transkripsjon» viser den som «Renskrevet», mens «Ordrett» beholder hvert ord slik det ble sagt."
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "AI Chat"
@@ -706,13 +675,13 @@ msgstr "Alt annet"
 msgid "API key"
 msgstr "API-nøkkel"
 
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "API keys"
+msgstr "API-nøkler"
+
 #: src/pages/settings/tabs/General.tsx
 msgid "Appearance"
 msgstr "Utseende"
-
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "Applies from the next recording or re-diarize."
-msgstr "Gjelder fra neste opptak eller neste gang talerne identifiseres på nytt."
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Ask {ownerName} to re-enter it."
@@ -762,6 +731,7 @@ msgstr "Minst 8 tegn"
 
 #. File type filter in the import dialog
 #: src/components/Sidebar.tsx
+#: src/pages/settings/tabs/Recording.tsx
 msgid "Audio"
 msgstr "Lyd"
 
@@ -825,9 +795,10 @@ msgstr "Tilbake til Humla"
 msgid "Back up <0>notes.sqlite</0> to move your library to another Mac."
 msgstr "Ta sikkerhetskopi av <0>notes.sqlite</0> for å flytte biblioteket ditt til en annen Mac."
 
+#. Whisper quality preset
 #: src/pages/settings/types.ts
-msgid "Balanced — good speed and accuracy"
-msgstr "Balansert – god hastighet og nøyaktighet"
+msgid "Balanced"
+msgstr "Balansert"
 
 #: src/components/provider/CustomEndpoint.tsx
 msgid "Base URL"
@@ -908,7 +879,6 @@ msgstr "Får du ikke skannet den? Skriv inn denne nøkkelen i stedet:"
 #: src/pages/Note.tsx
 #: src/pages/SaveAudioModal.tsx
 #: src/pages/SendToWebhookModal.tsx
-#: src/pages/settings/components/PerLanguageOverrides.tsx
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 #: src/pages/settings/tabs/Organization.tsx
 #: src/pages/settings/tabs/Recording.tsx
@@ -920,10 +890,22 @@ msgstr "Avbryt"
 msgid "Cancel anytime"
 msgstr "Avslutt når som helst"
 
+#: src/components/ui/InlineProgress.tsx
+msgid "Cancel download"
+msgstr "Avbryt nedlasting"
+
 #. A workspace's plan status
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Canceled"
 msgstr "Avsluttet"
+
+#: src/components/provider/ApiKeyRow.tsx
+msgid "Change"
+msgstr "Endre"
+
+#: src/components/provider/ApiKeyRow.tsx
+msgid "Change {label} key"
+msgstr "Endre {label}-nøkkel"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Change server"
@@ -1162,6 +1144,7 @@ msgstr "Når du lukker vinduet, avsluttes Humla."
 
 #. Where a summary runs: a cloud provider
 #: src/pages/Note.tsx
+#: src/pages/settings/components/TranscriberPicker.tsx
 msgid "Cloud"
 msgstr "Skyen"
 
@@ -1188,10 +1171,6 @@ msgstr "Transkripsjon i skyen (whisper-1, gpt-4o-transcribe) og sammendrag i sky
 #: src/components/Sidebar.tsx
 msgid "Collapse sidebar"
 msgstr "Skjul sidepanelet"
-
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "Community-1 (clustering)"
-msgstr "Community-1 (klynging)"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Community-1 clustering threshold"
@@ -1335,14 +1314,6 @@ msgstr "Kopier Codex-konfigurasjonen"
 msgid "Copy Transcript"
 msgstr "Kopier transkripsjon"
 
-#: src/pages/settings/components/DiarizeModelManager.tsx
-msgid "Couldn’t be prepared for this version of macOS: {failed}"
-msgstr "Kunne ikke klargjøres for denne versjonen av macOS: {failed}"
-
-#: src/pages/settings/components/DiarizeModelManager.tsx
-msgid "Couldn’t be prepared for this version of macOS."
-msgstr "Kunne ikke klargjøres for denne versjonen av macOS."
-
 #: src/pages/Note.tsx
 msgid "Couldn't change the date: {error}"
 msgstr "Kunne ikke endre datoen: {error}"
@@ -1479,10 +1450,6 @@ msgstr "Oppretter…"
 msgid "Custom"
 msgstr "Egendefinert"
 
-#: src/pages/settings/components/PerLanguageOverrides.tsx
-msgid "Custom · {model}"
-msgstr "Egendefinert · {model}"
-
 #: src/pages/Note.tsx
 msgid "Custom (legacy)"
 msgstr "Egendefinert (eldre)"
@@ -1491,6 +1458,8 @@ msgstr "Egendefinert (eldre)"
 msgid "Custom (OpenAI-compatible API)"
 msgstr "Egendefinert (OpenAI-kompatibelt API)"
 
+#: src/components/provider/CustomEndpoint.tsx
+#: src/pages/settings/components/TranscriberPicker.tsx
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Custom endpoint"
 msgstr "Eget endepunkt"
@@ -1548,10 +1517,6 @@ msgstr "Standard ({managedName})"
 msgid "Default (cheapest)"
 msgstr "Standard (billigste)"
 
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "Default for new notes."
-msgstr "Standard for nye notater."
-
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Default template"
 msgstr "Standardmal"
@@ -1560,7 +1525,6 @@ msgstr "Standardmal"
 #: src/components/ChatConversations.tsx
 #: src/components/ChatHistoryControls.tsx
 #: src/components/NoteSelection.tsx
-#: src/components/provider/ModelDownloadCard.tsx
 #: src/components/SelectablePopover.tsx
 #: src/components/Sidebar.tsx
 #: src/pages/Chat.tsx
@@ -1596,6 +1560,7 @@ msgstr "Vil du slette «{wsName}» for alle?"
 msgid "Delete {0}"
 msgstr "Slett {0}"
 
+#: src/pages/settings/components/ModelRow.tsx
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Delete {name}"
 msgstr "Slett {name}"
@@ -1613,10 +1578,6 @@ msgstr "Slett samtale"
 #: src/components/Sidebar.tsx
 msgid "Delete folder"
 msgstr "Slett mappe"
-
-#: src/pages/settings/components/DiarizeModelManager.tsx
-msgid "Delete model"
-msgstr "Slett modell"
 
 #: src/pages/Note.tsx
 msgid "Delete note"
@@ -1646,15 +1607,6 @@ msgstr "Slett denne replikken"
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Delete workspace"
 msgstr "Slett arbeidsområdet"
-
-#. placeholder {0}: before.label
-#: src/pages/settings/useSettings.ts
-msgid "Deleted {0}"
-msgstr "Slettet {0}"
-
-#: src/pages/settings/useSettings.ts
-msgid "Deleted {beforePath}"
-msgstr "Slettet {beforePath}"
 
 #: src/lib/orgPolicy.ts
 msgid "Deleted after {days, plural, one {# day} other {# days}}"
@@ -1744,9 +1696,9 @@ msgstr "Ikke vis dette igjen"
 msgid "Done"
 msgstr "Ferdig"
 
-#: src/components/provider/ModelDownloadCard.tsx
-msgid "Download"
-msgstr "Last ned"
+#: src/pages/settings/components/ModelRow.tsx
+msgid "Download {name}"
+msgstr "Last ned {name}"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "Download Copilot CLI"
@@ -1755,10 +1707,6 @@ msgstr "Last ned Copilot CLI"
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Download failed: {myError}"
 msgstr "Nedlastingen mislyktes: {myError}"
-
-#: src/pages/settings/components/DiarizeModelManager.tsx
-msgid "Download model"
-msgstr "Last ned modell"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Download Ollama"
@@ -1772,29 +1720,17 @@ msgstr "Last ned Copilot CLI ovenfor for å bruke GitHub Copilot."
 msgid "Download the Copilot CLI in Settings → Chat to use GitHub Copilot."
 msgstr "Last ned Copilot CLI i Innstillinger → Chat for å bruke GitHub Copilot."
 
-#: src/pages/settings/components/DiarizeModelManager.tsx
-msgid "Downloaded"
-msgstr "Lastet ned"
-
-#: src/components/provider/ModelDownloadCard.tsx
-msgid "Downloaded · {size}"
-msgstr "Lastet ned · {size}"
-
-#: src/pages/settings/components/DiarizeModelManager.tsx
-msgid "Downloaded ({size})"
-msgstr "Lastet ned ({size})"
-
-#: src/pages/settings/components/ProviderConfigForm.tsx
-msgid "Downloaded models only."
-msgstr "Bare nedlastede modeller."
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Downloading"
+msgstr "Laster ned"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "Downloading — {pct}%"
 msgstr "Laster ned – {pct} %"
 
-#: src/components/provider/ModelDownloadCard.tsx
-msgid "Downloading — {progress}"
-msgstr "Laster ned – {progress}"
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Downloading {name}"
+msgstr "Laster ned {name}"
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Downloading {received} / {total}… you can continue while it finishes."
@@ -1818,7 +1754,6 @@ msgid "Downloading update…"
 msgstr "Laster ned oppdatering…"
 
 #: src/components/provider/CopilotCard.tsx
-#: src/components/provider/ModelDownloadCard.tsx
 msgid "Downloading…"
 msgstr "Laster ned…"
 
@@ -1963,9 +1898,9 @@ msgstr "Slå på MCP-serveren"
 msgid "Enable thinking mode"
 msgstr "Slå på tenkemodus"
 
-#: src/pages/settings/components/ProviderConfigForm.tsx
-msgid "Enter exactly as the endpoint names it, e.g. elevenlabs/scribe-v2."
-msgstr "Skriv det nøyaktig slik endepunktet kaller det, f.eks. elevenlabs/scribe-v2."
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Engine"
+msgstr "Motor"
 
 #: src/components/TwoFactorCodeForm.tsx
 msgid "Enter one of the recovery codes you saved when you set up two-factor authentication."
@@ -2040,9 +1975,10 @@ msgstr "Eksporterer du for å dele? Et arbeidsområde for team synkroniserer not
 msgid "Exporting…"
 msgstr "Eksporterer…"
 
+#. Whisper quality preset
 #: src/pages/settings/types.ts
-msgid "Fast — lower latency, may drop borderline words"
-msgstr "Rask – lavere forsinkelse, kan miste utydelige ord"
+msgid "Fast"
+msgstr "Rask"
 
 #: src/components/provider/ProviderKeyCard.tsx
 msgid "Fast cloud Whisper (whisper-large-v3-turbo)."
@@ -2115,14 +2051,6 @@ msgstr "Mappe: {folderName}"
 #: src/components/Sidebar.tsx
 msgid "Folders"
 msgstr "Mapper"
-
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "For a per-language override."
-msgstr "For en overstyring per språk."
-
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "For per-language overrides."
-msgstr "For overstyringer per språk."
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "For playback and speaker re-detection. About 2 MB per minute per source."
@@ -2338,6 +2266,10 @@ msgstr "Importerer…"
 msgid "In this release"
 msgstr "I denne versjonen"
 
+#: src/pages/settings/components/ModelRow.tsx
+msgid "In use"
+msgstr "I bruk"
+
 #: src/pages/ExportModal.tsx
 msgid "Include"
 msgstr "Ta med"
@@ -2507,13 +2439,16 @@ msgstr "Bare nøkkelordsøk."
 #: src/pages/Note.tsx
 #: src/pages/onboarding/steps/Done.tsx
 #: src/pages/settings/tabs/General.tsx
-#: src/pages/settings/tabs/Transcription.tsx
 msgid "Language"
 msgstr "Språk"
 
-#: src/pages/settings/components/LocalModelManager.tsx
-msgid "Language-specific models are used through per-language overrides."
-msgstr "Språkspesifikke modeller brukes gjennom overstyringer per språk."
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Language for new notes"
+msgstr "Språk for nye notater"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Languages"
+msgstr "Språk"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/components/Updater.tsx
@@ -2556,10 +2491,6 @@ msgstr "Lys"
 msgid "Lighter on your Mac while recording."
 msgstr "Lettere for Macen under opptak."
 
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "Limit: {NEMOTRON_MAX_SPEAKERS} speakers."
-msgstr "Grense: {NEMOTRON_MAX_SPEAKERS} talere."
-
 #: src/pages/settings/tabs/Vocabulary.tsx
 msgid "Limit: {VOCABULARY_LIMIT}"
 msgstr "Grense: {VOCABULARY_LIMIT}"
@@ -2588,18 +2519,6 @@ msgstr "Laster inn…"
 msgid "Local"
 msgstr "Lokalt"
 
-#: src/pages/settings/components/PerLanguageOverrides.tsx
-msgid "Local · {label}"
-msgstr "Lokal · {label}"
-
-#: src/pages/settings/components/PerLanguageOverrides.tsx
-msgid "Local · {modelId} · {preset} preset · GPU off"
-msgstr "Lokal · {modelId} · kvalitet {preset} · GPU av"
-
-#: src/pages/settings/components/PerLanguageOverrides.tsx
-msgid "Local · {modelId} · {preset} preset · GPU on"
-msgstr "Lokal · {modelId} · kvalitet {preset} · GPU på"
-
 #: src/pages/settings/types.ts
 msgid "Local (any OpenAI-compatible server)"
 msgstr "Lokal (en hvilken som helst OpenAI-kompatibel server)"
@@ -2607,10 +2526,6 @@ msgstr "Lokal (en hvilken som helst OpenAI-kompatibel server)"
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Local (Ollama)"
 msgstr "Lokal (Ollama)"
-
-#: src/pages/settings/types.ts
-msgid "Local (on-device)"
-msgstr "Lokal (på denne Macen)"
 
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Local keeps the transcript on your Mac. The others send it to the provider."
@@ -2623,10 +2538,6 @@ msgstr "Lokal holder notatene dine på Macen. De andre sender dem til leverandø
 #: src/components/provider/OllamaConnect.tsx
 msgid "Local LLM server URL"
 msgstr "URL til lokal LLM-server"
-
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "Local models"
-msgstr "Lokale modeller"
 
 #: src/pages/onboarding/steps/Done.tsx
 msgid "Local only"
@@ -2767,7 +2678,6 @@ msgstr "Mangler"
 #: src/components/provider/CustomEndpoint.tsx
 #: src/components/provider/OllamaConnect.tsx
 #: src/pages/onboarding/steps/Summary.tsx
-#: src/pages/settings/components/ProviderConfigForm.tsx
 #: src/pages/settings/tabs/Chat.tsx
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Model"
@@ -2781,6 +2691,14 @@ msgstr "Model Context Protocol-server"
 msgid "Model downloading — finish setup"
 msgstr "Modellen lastes ned – fullfør oppsettet"
 
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Model for {name}"
+msgstr "Modell for {name}"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Model for other languages"
+msgstr "Modell for andre språk"
+
 #: src/components/provider/CustomEndpoint.tsx
 msgid "Model list"
 msgstr "Modelliste"
@@ -2788,6 +2706,14 @@ msgstr "Modelliste"
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Model ready"
 msgstr "Modellen er klar"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Models"
+msgstr "Modeller"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Models on this Mac"
+msgstr "Modeller på denne Macen"
 
 #: src/components/provider/CustomEndpoint.tsx
 msgid "Models the endpoint lists"
@@ -2799,6 +2725,10 @@ msgstr "Modeller endepunktet viser"
 #: src/pages/Note.tsx
 msgid "More"
 msgstr "Mer"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "More models"
+msgstr "Flere modeller"
 
 #: src/components/BulkActionBar.tsx
 msgid "Move to folder"
@@ -2867,10 +2797,6 @@ msgstr "Trenger oppmerksomheten min"
 msgid "Needs stored audio"
 msgstr "Krever lagret lyd"
 
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "Nemotron 3 (end-to-end)"
-msgstr "Nemotron 3 (ende-til-ende)"
-
 #: src/components/NemotronOffer.tsx
 msgid "Nemotron 3 is ready. New recordings get their speaker labels from it."
 msgstr "Nemotron 3 er klar. Nye opptak får talermerkingen sin fra den."
@@ -2922,10 +2848,6 @@ msgstr "Nytt notat"
 #: src/pages/settings/tabs/Templates.tsx
 msgid "New organisation template"
 msgstr "Ny organisasjonsmal"
-
-#: src/pages/settings/components/PerLanguageOverrides.tsx
-msgid "New override"
-msgstr "Ny overstyring"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "New recovery codes"
@@ -3003,10 +2925,6 @@ msgstr "Ingen mapper ennå"
 msgid "No linked issues for this release."
 msgstr "Ingen tilknyttede saker for denne versjonen."
 
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "No local model downloaded. Download one under Advanced."
-msgstr "Ingen lokal modell er lastet ned. Last ned en under Avansert."
-
 #: src/components/FindBar.tsx
 #: src/lib/slash.tsx
 msgid "No matches"
@@ -3043,10 +2961,6 @@ msgstr "Ingen notater ennå"
 #: src/components/ChatPanel.tsx
 msgid "No notes yet. Record or import a meeting, then ask about it here."
 msgstr "Ingen notater ennå. Ta opp eller importer et møte, og spør om det her."
-
-#: src/pages/settings/components/PerLanguageOverrides.tsx
-msgid "No overrides."
-msgstr "Ingen overstyringer."
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "No recovery codes left. Make new ones in case you lose your phone."
@@ -3104,18 +3018,6 @@ msgstr "Ikke renskrevet ennå."
 #: src/pages/Note.tsx
 msgid "Not cleaned: {error}"
 msgstr "Ikke renskrevet: {error}"
-
-#: src/components/provider/ModelDownloadCard.tsx
-msgid "Not downloaded · ~{size}"
-msgstr "Ikke lastet ned · ~{size}"
-
-#: src/pages/settings/components/DiarizeModelManager.tsx
-msgid "Not downloaded. {cost}"
-msgstr "Ikke lastet ned. {cost}"
-
-#: src/pages/settings/components/LocalModelManager.tsx
-msgid "Not downloaded. Recording won't start until it is."
-msgstr "Ikke lastet ned. Opptaket starter ikke før den er det."
 
 #. Permission status
 #: src/pages/onboarding/steps/Done.tsx
@@ -3250,8 +3152,13 @@ msgstr "På en Mac med 16 GB bruker du <0>ollama pull {RECOMMENDED_OLLAMA_MODEL_
 msgid "On a 16 GB Mac, use <0>ollama pull {RECOMMENDED_OLLAMA_MODEL_16GB}</0> instead — {RECOMMENDED_OLLAMA_MODEL} needs ~24 GB+."
 msgstr "På en Mac med 16 GB bruker du <0>ollama pull {RECOMMENDED_OLLAMA_MODEL_16GB}</0> i stedet – {RECOMMENDED_OLLAMA_MODEL} trenger ~24 GB+."
 
+#: src/pages/settings/components/TranscriberPicker.tsx
+msgid "On this Mac"
+msgstr "På denne Macen"
+
 #: src/lib/orgInvites.ts
 #: src/lib/orgPolicy.ts
+#: src/pages/settings/tabs/Transcription.tsx
 msgid "On this Mac only"
 msgstr "Bare på denne Macen"
 
@@ -3394,10 +3301,6 @@ msgstr "Åpner Stripe i nettleseren, der du kan endre eller avslutte abonnemente
 msgid "Opens Stripe in your browser."
 msgstr "Åpner Stripe i nettleseren."
 
-#: src/pages/settings/components/ProviderConfigForm.tsx
-msgid "Optimize speed for Apple Silicon."
-msgstr "Optimaliser hastigheten for Apple Silicon."
-
 #: src/components/provider/CustomEndpoint.tsx
 msgid "Optional"
 msgstr "Valgfritt"
@@ -3431,8 +3334,8 @@ msgid "Organisation terms"
 msgstr "Organisasjonens ord"
 
 #: src/pages/settings/tabs/Transcription.tsx
-msgid "Other API keys"
-msgstr "Andre API-nøkler"
+msgid "Other languages"
+msgstr "Andre språk"
 
 #: src/components/NoteAccess.tsx
 msgid "Others in the workspace can't see it"
@@ -3514,10 +3417,6 @@ msgstr "Per bruker"
 msgid "per seat, per month"
 msgstr "per bruker, per måned"
 
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "Per-language overrides"
-msgstr "Overstyringer per språk"
-
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Permissions"
 msgstr "Tillatelser"
@@ -3598,17 +3497,9 @@ msgstr "Vil du slippe å administrere en nøkkel? Tillegget med administrert nø
 msgid "Prefer not to manage a key? The managed add-on runs chat on Humla's key — set it up in Settings → Account → Workspace chat."
 msgstr "Vil du slippe å administrere en nøkkel? Tillegget med administrert nøkkel kjører chat på Humlas nøkkel – sett det opp i Innstillinger → Konto → Chat i arbeidsområdet."
 
-#: src/pages/settings/components/DiarizeModelManager.tsx
-msgid "Prepare now"
-msgstr "Klargjør nå"
-
 #: src/lib/diarizeEngine.ts
 msgid "Preparing for the Neural Engine… This takes about two minutes, once."
 msgstr "Forbereder for Neural Engine… Dette tar omtrent to minutter, én gang."
-
-#: src/pages/settings/components/DiarizeModelManager.tsx
-msgid "Preparing for this Mac. About 2 minutes."
-msgstr "Klargjøres for denne Macen. Omtrent 2 minutter."
 
 #: src/pages/AllNotes.tsx
 msgid "Press <0>⌘N</0> to start a new note"
@@ -3660,7 +3551,6 @@ msgid "Prompts"
 msgstr "Forslag"
 
 #: src/pages/onboarding/steps/Transcription.tsx
-#: src/pages/settings/components/ProviderConfigForm.tsx
 #: src/pages/settings/tabs/Chat.tsx
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Provider"
@@ -3670,15 +3560,12 @@ msgstr "Leverandør"
 msgid "QR code for your authenticator app"
 msgstr "QR-kode for autentiseringsappen din"
 
-#: src/pages/settings/components/ProviderConfigForm.tsx
+#. Whisper quality preset
+#: src/pages/settings/types.ts
 msgid "Quality"
 msgstr "Kvalitet"
 
-#: src/pages/settings/types.ts
-msgid "Quality — slowest, best for meetings"
-msgstr "Kvalitet – tregest, best for møter"
-
-#: src/pages/settings/tabs/Transcription.tsx
+#: src/pages/settings/tabs/Recording.tsx
 msgid "Quieter audio is skipped. Too high cuts quiet speech. Default 0.008."
 msgstr "Stillere lyd hoppes over. For høy verdi kutter stille tale. Standard 0,008."
 
@@ -3858,9 +3745,9 @@ msgstr "Lyd fra nettmøter blir ikke tatt opp. Du kan slå det på senere i Inns
 msgid "Remove"
 msgstr "Fjern"
 
-#: src/pages/settings/components/PerLanguageOverrides.tsx
-msgid "Remove {language} override"
-msgstr "Fjern overstyringen for {language}"
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Remove {name}"
+msgstr "Fjern {name}"
 
 #: src/pages/settings/tabs/Vocabulary.tsx
 msgid "Remove {term}"
@@ -4156,6 +4043,10 @@ msgstr "Skjermopptak"
 msgid "Search all notes"
 msgstr "Søk i alle notater"
 
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Search languages"
+msgstr "Søk etter språk"
+
 #: src/components/Sidebar.tsx
 msgid "Search notes"
 msgstr "Søk i notater"
@@ -4248,6 +4139,10 @@ msgstr "Server: {baseUrl}"
 msgid "Set by {source}"
 msgstr "Angitt av {source}"
 
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Set up"
+msgstr "Sett opp"
+
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Set up a team workspace"
 msgstr "Sett opp et arbeidsområde for team"
@@ -4263,6 +4158,10 @@ msgstr "Sett opp en leverandør for AI-chat i Innstillinger → Chat for å begy
 #: src/components/ChatPanel.tsx
 msgid "Set up in Settings → Chat."
 msgstr "Sett opp i Innstillinger → Chat."
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Set up summaries"
+msgstr "Sett opp sammendrag"
 
 #: src/components/WorkspaceSwitcher.tsx
 msgid "Set up two-factor authentication"
@@ -4386,7 +4285,7 @@ msgstr "Logger inn med tofaktorautentisering"
 msgid "Signs you out. Your notes stay on this Mac."
 msgstr "Logger deg ut. Notatene dine blir på denne Macen."
 
-#: src/pages/settings/tabs/Transcription.tsx
+#: src/pages/settings/tabs/Recording.tsx
 msgid "Silence RMS threshold"
 msgstr "RMS-terskel for stillhet"
 
@@ -4437,6 +4336,10 @@ msgstr "Mellomrom"
 #: src/pages/Note.tsx
 msgid "Speaker"
 msgstr "Taler"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Speaker label engine"
+msgstr "Motor for talermerking"
 
 #: src/pages/settings/components/RenameYouRow.tsx
 msgid "Speaker labelled \"{YOU_LABEL}\""
@@ -5043,7 +4946,7 @@ msgstr "prøveperiode startet"
 
 #: src/components/ErrorBoundary.tsx
 #: src/components/provider/CopilotCard.tsx
-#: src/pages/settings/components/DiarizeModelManager.tsx
+#: src/pages/settings/tabs/Transcription.tsx
 msgid "Try again"
 msgstr "Prøv igjen"
 
@@ -5129,10 +5032,6 @@ msgstr "Ukjent"
 msgid "Unresolved, blocked, or waiting on you"
 msgstr "Uløst, fastlåst eller venter på deg"
 
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "Until it’s ready, recordings are labelled with Community-1."
-msgstr "Til den er klar, merkes opptakene med Community-1."
-
 #: src/components/NoteCard.tsx
 #: src/components/NoteSelection.tsx
 #: src/pages/Note.tsx
@@ -5177,14 +5076,6 @@ msgstr "Last opp lyden fra opptak"
 msgid "Use {defaultShortcut}"
 msgstr "Bruk {defaultShortcut}"
 
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "Use {label} for new recordings"
-msgstr "Bruk {label} for nye opptak"
-
-#: src/components/provider/ModelDownloadCard.tsx
-msgid "Use {modelLabel}"
-msgstr "Bruk {modelLabel}"
-
 #: src/components/TwoFactorCodeForm.tsx
 msgid "Use a recovery code instead"
 msgstr "Bruk en gjenopprettingskode i stedet"
@@ -5197,14 +5088,6 @@ msgstr "Bruk en egen server i stedet"
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Use Humla Cloud"
 msgstr "Bruk Humla Cloud"
-
-#: src/pages/settings/components/ProviderConfigForm.tsx
-msgid "Use Metal (Apple GPU)"
-msgstr "Bruk Metal (Apple GPU)"
-
-#: src/pages/settings/components/ProviderConfigForm.tsx
-msgid "Use Metal (Apple GPU) for Whisper inference"
-msgstr "Bruk Metal (Apple GPU) for Whisper-inferens"
 
 #: src/components/ChatKeyEntry.tsx
 msgid "Use the OpenAI key from Settings"
@@ -5233,10 +5116,6 @@ msgstr "Brukte et verktøy"
 #: src/components/provider/CustomEndpoint.tsx
 msgid "Used exactly as typed: Humla adds <0>/chat/completions</0>, <1>/models</1> or <2>/audio/transcriptions</2> to it. Shared by summaries, chat and transcription."
 msgstr "Brukes nøyaktig slik den er skrevet: Humla legger til <0>/chat/completions</0>, <1>/models</1> eller <2>/audio/transcriptions</2>. Deles av sammendrag, chat og transkripsjon."
-
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "Uses the note’s speaker count. On Auto it can merge a meeting one person dominates into one speaker. Keep it downloaded: it labels notes set above {NEMOTRON_MAX_SPEAKERS} speakers."
-msgstr "Bruker notatets antall talere. På Auto kan den slå sammen et møte der én person dominerer, til én taler. Behold den nedlastet: den merker notater som er satt til flere enn {NEMOTRON_MAX_SPEAKERS} talere."
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Uses your key, a few cents at most. Notes aren't changed."
@@ -5418,21 +5297,13 @@ msgstr "Hva er det siste fra hver kunde jeg har møtt nylig?"
 msgid "Whatever the server lists. Load another one there and it appears here."
 msgstr "Det serveren viser. Last inn en annen der, så dukker den opp her."
 
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "Where a change of speaker cuts a sentence, a model from your summary provider moves the words to whoever said them."
-msgstr "Der et talerbytte deler en setning, flytter en modell fra sammendragsleverandøren din ordene til den som sa dem."
-
-#: src/pages/settings/components/ProviderConfigForm.tsx
-msgid "Where audio is transcribed — on this Mac or a cloud API."
-msgstr "Hvor lyden transkriberes – på denne Macen eller via et sky-API."
-
 #: src/pages/Note.tsx
 msgid "Where this note's summary runs"
 msgstr "Hvor sammendraget for dette notatet lages"
 
-#: src/pages/settings/useSettings.ts
-msgid "Whisper model deleted"
-msgstr "Whisper-modellen er slettet"
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Whisper quality"
+msgstr "Whisper-kvalitet"
 
 #: src/lib/chatPrompts.ts
 msgid "Who agreed to do what"
@@ -5441,6 +5312,10 @@ msgstr "Hvem lovet å gjøre hva"
 #: src/components/NoteAccess.tsx
 msgid "Who can read this note"
 msgstr "Hvem som kan lese dette notatet"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Who transcribes"
+msgstr "Hvem som transkriberer"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Withdraw"
@@ -5587,6 +5462,11 @@ msgstr "Din egen server – Humla fakturerer ingenting for den."
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Your role"
 msgstr "Din rolle"
+
+#: src/pages/settings/components/TranscriberPicker.tsx
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Your server"
+msgstr "Din server"
 
 #: src/components/WorkspaceSwitcher.tsx
 #: src/pages/settings/tabs/Account.tsx

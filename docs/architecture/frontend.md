@@ -19,6 +19,8 @@ Every anchored panel goes through one of four wrappers that dress Radix in Humla
 - `Select` — a value picker. Radix `Select` is modal: the page behind is inert and aria-hidden, so tests must press outside rather than click through.
 - `Combobox` (#116, built on `Popover`) — when the user must type a value not in the list. Focus stays in the input; the highlight is `aria-activedescendant`.
 
+`Select` options may carry a `group` (rendered as labelled runs), an `icon` and a `trailing` slot; that is how the transcriber picker shows "On this Mac" and "Cloud" with flags and sizes. Settings' other shared pieces: `Flag` / `FlagStack` and `InlineProgress` in `ui/`; `ApiKeyRow` / `AddKeyChip` / `KeyPopover` and `CustomEndpointPopover` in `components/provider/`; `StatusChip`, `ModelRow`, `ThresholdRow` and `TranscriberPicker` in `pages/settings/components/`.
+
 Not shadcn: its token layer (`--background`, `--primary`, …) is deliberately absent. jsdom needs the `ResizeObserver` / `scrollIntoView` / pointer-capture shims in `src/test/setup.ts`.
 
 ## Themes

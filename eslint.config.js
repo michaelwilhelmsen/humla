@@ -70,7 +70,7 @@ export default tseslint.config(
             // Markdown table syntax shown as is.
             "^\\|( [a-z]+ \\|)+$",
             // Product and provider names.
-            "^(Humla|Humla Cloud|Claude Code|Codex|Claude|Nemotron 3|Community-1|OpenAI|Anthropic|Deepgram|Groq|Ollama|LM Studio|GitHub Copilot|Copilot|Whisper|Nemotron|FluidAudio)( \\(.*\\))?$",
+            "^(Humla|Humla Cloud|Claude Code|Codex|Claude|Nemotron 3|Community-1|OpenAI|Anthropic|Deepgram|Groq|Ollama|LM Studio|GitHub Copilot|Copilot|Whisper|Nemotron|FluidAudio|Nova-3|Nova-2)( \\(.*\\))?$",
             // Tailwind/CSS class lists and values.
             "^(?=.*[-:/\\[#@%])[a-z0-9:/\\[\\]().%#@,_ -]+$",
           ],

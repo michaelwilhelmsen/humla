@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { latestReleases } from "../../content/releases";
 import { writeSetting } from "../../lib/settingsBus";
@@ -274,7 +274,7 @@ describe("settings dialog", () => {
 
     // Open the Language select's listbox.
     const trigger = await within(dialog).findByRole("combobox", {
-      name: /norwegian/i,
+      name: /language for new notes/i,
     });
     await userEvent.click(trigger);
     expect(within(dialog).getByRole("listbox")).toBeInTheDocument();
@@ -316,7 +316,7 @@ describe("settings dialog", () => {
     const dialog = await screen.findByRole("dialog", { name: /settings/i });
 
     const trigger = await within(dialog).findByRole("combobox", {
-      name: /norwegian/i,
+      name: /language for new notes/i,
     });
     await userEvent.click(trigger);
     expect(within(dialog).getByRole("listbox")).toBeInTheDocument();
@@ -423,27 +423,18 @@ describe("settings dialog", () => {
   });
 
   it("resolves legacy deep links to their new sections", async () => {
-    // `keys` tab is dissolved: it anchors to Transcription. The active
-    // provider's key is inline; the other providers' keys live under the
-    // section's Advanced disclosure alongside overrides.
+    // `keys` tab is dissolved: it anchors to Transcription, whose keys live
+    // under Advanced.
     renderApp("/settings?tab=keys");
     const dialog = await screen.findByRole("dialog", { name: /settings/i });
     expect(
       within(dialog).getByRole("tab", { name: "Transcription" }),
     ).toHaveAttribute("aria-selected", "true");
-    expect(
-      await within(dialog).findByLabelText(/openai api key/i),
-    ).toBeInTheDocument();
 
-    await userEvent.click(
-      (await within(dialog).findAllByRole("button", { name: /advanced/i }))[0],
-    );
-    expect(
-      await within(dialog).findByLabelText(/deepgram api key/i),
-    ).toBeInTheDocument();
-    expect(
-      within(dialog).getByLabelText(/groq api key/i),
-    ).toBeInTheDocument();
+    await userEvent.click(await within(dialog).findByRole("button", { name: "Advanced" }));
+    for (const name of [/openai api key/i, /deepgram api key/i, /groq api key/i]) {
+      expect(await within(dialog).findByLabelText(name)).toBeInTheDocument();
+    }
   });
 
   it("sends links aimed at the prompts or vocabulary to their new sections", async () => {
@@ -489,7 +480,7 @@ describe("settings dialog", () => {
     // Relocated from General (#15): the language sits with the engine that
     // consumes it.
     const trigger = await within(dialog).findByRole("combobox", {
-      name: /norwegian/i,
+      name: /language for new notes/i,
     });
     await userEvent.click(trigger);
     await userEvent.click(
@@ -504,64 +495,31 @@ describe("settings dialog", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("per-language overrides and local models sit behind Advanced", async () => {
-    renderApp("/settings?tab=transcription");
-    const dialog = await screen.findByRole("dialog", { name: /settings/i });
-    await within(dialog).findByText("Provider");
-
-    // Collapsed: expert routing is out of sight.
-    expect(
-      within(dialog).queryByText("Per-language overrides"),
-    ).not.toBeInTheDocument();
-    expect(
-      within(dialog).queryByText(/used through per-language overrides/i),
-    ).not.toBeInTheDocument();
-
-    await userEvent.click(
-      within(dialog).getAllByRole("button", { name: /advanced/i })[0],
-    );
-
-    expect(
-      await within(dialog).findByText("Per-language overrides"),
-    ).toBeInTheDocument();
-    expect(
-      within(dialog).getByText(/used through per-language overrides/i),
-    ).toBeInTheDocument();
-  });
-
-  it("default provider renders as self-describing rows", async () => {
-    renderApp("/settings?tab=transcription");
-    const dialog = await screen.findByRole("dialog", { name: /settings/i });
-
-    // Every control is a labeled row with an explanation — no bare selects
-    // (maintainer design-review amendment on #15).
-    expect(await within(dialog).findByText("Provider")).toBeInTheDocument();
-    expect(
-      within(dialog).getByText(/where audio is transcribed/i),
-    ).toBeInTheDocument();
-    expect(within(dialog).getByText("Model")).toBeInTheDocument();
-    // The selected provider shows in the picker trigger.
-    expect(
-      within(dialog).getByRole("combobox", { name: /openai/i }),
-    ).toBeInTheDocument();
-  });
-
-  it("local provider exposes labeled Quality and Metal rows", async () => {
-    const writes: unknown[] = [];
+  it("lists who transcribes, ending with other languages", async () => {
     renderApp("/settings?tab=transcription", {
       get_transcribe_config: () => ({
-        default: {
-          provider: "local",
-          model_id: "large-v3-turbo-q5",
-          preset: "quality",
-          use_gpu: true,
-        },
-        per_language: {},
+        default: { provider: "openai", model: "whisper-1" },
+        per_language: { sv: { provider: "groq", model: "whisper-large-v3-turbo" } },
       }),
+    });
+    const dialog = await screen.findByRole("dialog", { name: /settings/i });
+    expect(await within(dialog).findByRole("combobox", { name: "Model for Swedish" })).toHaveTextContent(
+      "whisper-large-v3-turbo",
+    );
+    expect(within(dialog).getByRole("combobox", { name: "Model for other languages" })).toHaveTextContent(
+      "whisper-1",
+    );
+  });
+
+  it("sets the Whisper quality of every Whisper row under Advanced", async () => {
+    const writes: { config: { default: { preset?: string }; per_language: Record<string, { preset?: string }> } }[] = [];
+    const turbo = { provider: "local", model_id: "large-v3-turbo-q5", preset: "quality", use_gpu: true };
+    renderApp("/settings?tab=transcription", {
+      get_transcribe_config: () => ({ default: turbo, per_language: { sv: turbo } }),
       local_models: () => [
         {
           id: "large-v3-turbo-q5",
-          label: "Large v3 Turbo (quantized)",
+          label: "Large v3 Turbo",
           sizeBytesHint: 1,
           kind: "multilingual",
           languages: [],
@@ -574,29 +532,27 @@ describe("settings dialog", () => {
         },
       ],
       set_transcribe_config: (args) => {
-        writes.push(args);
+        writes.push(args as (typeof writes)[number]);
         return null;
       },
     });
     const dialog = await screen.findByRole("dialog", { name: /settings/i });
-
-    expect(await within(dialog).findByText("Quality")).toBeInTheDocument();
-    const metal = await within(dialog).findByRole("switch", {
-      name: /metal/i,
-    });
-    expect(metal).toBeChecked();
-
-    await userEvent.click(metal);
-
-    const write = writes.at(-1) as {
-      config?: { default?: { use_gpu?: boolean } };
-    };
-    expect(write?.config?.default?.use_gpu).toBe(false);
+    await within(dialog).findByRole("combobox", { name: "Model for Swedish" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Advanced" }));
+    await userEvent.click(await within(dialog).findByRole("radio", { name: "Balanced" }));
+    expect(writes.at(-1)?.config.default.preset).toBe("balanced");
+    expect(writes.at(-1)?.config.per_language.sv.preset).toBe("balanced");
+    expect(within(dialog).queryByRole("switch", { name: /metal/i })).toBeNull();
   });
 
-  it("detection thresholds live behind an Advanced disclosure as labeled rows", async () => {
+  it("keeps the expert thresholds under Advanced: Community-1's in developer mode, silence in Recording", async () => {
     const writes: Record<string, string> = {};
     renderApp("/settings?tab=transcription", {
+      settings_get: (args) => {
+        const key = (args as { key: string }).key;
+        if (key === "onboarding_completed") return "true";
+        return key === "developer_mode" ? "true" : null;
+      },
       settings_set: (args) => {
         const { key, value } = args as { key: string; value: string };
         writes[key] = value;
@@ -604,32 +560,19 @@ describe("settings dialog", () => {
       },
     });
     const dialog = await screen.findByRole("dialog", { name: /settings/i });
-
-    // Collapsed by default — expert knobs don't shout (and no developer-mode
-    // gate: tuning re-diarize thresholds is user-relevant).
     await within(dialog).findByText(/speaker labels/i);
-    expect(
-      within(dialog).queryByText(/community-1 clustering threshold/i),
-    ).not.toBeInTheDocument();
+    expect(within(dialog).queryByLabelText(/community-1 clustering threshold/i)).not.toBeInTheDocument();
 
-    // Two per-section disclosures exist (Transcription, Speaker labels);
-    // the thresholds live under the Speaker labels one — last in order.
-    const advanced = within(dialog).getAllByRole("button", {
-      name: /advanced/i,
-    });
-    await userEvent.click(advanced[advanced.length - 1]);
-
-    const field = within(dialog).getByLabelText(
-      /community-1 clustering threshold/i,
-    );
+    await userEvent.click(within(dialog).getByRole("button", { name: "Advanced" }));
+    const field = await within(dialog).findByLabelText(/community-1 clustering threshold/i);
     await userEvent.clear(field);
     await userEvent.type(field, "0.6");
-
     expect(writes.community1_threshold).toBe("0.6");
-    // Sentence-case labels — the uppercase .nd-label style is retired.
-    expect(
-      within(dialog).getByText(/silence rms threshold/i),
-    ).toBeInTheDocument();
+    expect(within(dialog).queryByText(/silence rms threshold/i)).toBeNull();
+
+    await userEvent.click(within(dialog).getByRole("tab", { name: "Recording" }));
+    await userEvent.click(await within(dialog).findByRole("button", { name: "Advanced" }));
+    expect(within(dialog).getByLabelText(/silence rms threshold/i)).toBeInTheDocument();
   });
 
   describe("speaker label engines", () => {
@@ -660,45 +603,44 @@ describe("settings dialog", () => {
       return writes;
     }
 
-    it("offers Nemotron 3 and community-1, and nothing else", async () => {
+    const engine = (dialog: HTMLElement) =>
+      within(dialog).findByRole("combobox", { name: "Speaker label engine" });
+
+    it("offers Nemotron 3 and Community-1, and nothing else", async () => {
       renderEngines({ stored: null, downloaded: [] });
       const dialog = await screen.findByRole("dialog", { name: /settings/i });
-      const radios = await within(dialog).findAllByRole("radio", { name: /for new recordings/i });
-      expect(radios.map((r) => r.getAttribute("aria-label"))).toEqual([
-        "Use Nemotron 3 (end-to-end) for new recordings",
-        "Use Community-1 (clustering) for new recordings",
+      await userEvent.click(await engine(dialog));
+      expect(within(dialog).getAllByRole("option").map((o) => o.textContent)).toEqual([
+        "Nemotron 3",
+        "Community-1",
       ]);
-      expect(within(dialog).getByText(/limit: 8 speakers/i)).toBeInTheDocument();
-      expect(within(dialog).getByText(/193 MB/)).toBeInTheDocument();
     });
 
-    it("selects Nemotron 3 on a fresh install and says what labels until it's ready", async () => {
+    it("selects Nemotron 3 on a fresh install", async () => {
       renderEngines({ stored: null, downloaded: ["community1"] });
       const dialog = await screen.findByRole("dialog", { name: /settings/i });
-      expect(
-        await within(dialog).findByText(/until it’s ready, recordings are labelled with community-1/i),
-      ).toBeInTheDocument();
-      expect(within(dialog).getByRole("radio", { name: /nemotron 3/i })).toBeChecked();
+      expect(await engine(dialog)).toHaveTextContent("Nemotron 3");
     });
 
     it("follows a switch made from Home while it is open", async () => {
       renderEngines({ stored: "community1", downloaded: ["community1", "nemotron3"] });
       const dialog = await screen.findByRole("dialog", { name: /settings/i });
-      expect(await within(dialog).findByRole("radio", { name: /community-1/i })).toBeChecked();
+      await waitFor(async () => expect(await engine(dialog)).toHaveTextContent("Community-1"));
 
       await act(async () => {
         await writeSetting("diarize_model", "nemotron3");
       });
 
-      expect(within(dialog).getByRole("radio", { name: /nemotron 3/i })).toBeChecked();
+      expect(await engine(dialog)).toHaveTextContent("Nemotron 3");
     });
 
-    it("switches the engine once its model is downloaded", async () => {
+    it("switches to an engine whose model is downloaded", async () => {
       const writes = renderEngines({ stored: "community1", downloaded: ["community1", "nemotron3"] });
       const dialog = await screen.findByRole("dialog", { name: /settings/i });
-      const nemotron = await within(dialog).findByRole("radio", { name: /nemotron 3/i });
-      await within(dialog).findAllByText(/^Downloaded/);
-      await userEvent.click(nemotron);
+      await within(dialog).findAllByRole("img", { name: "In use" });
+      await waitFor(async () => expect(await engine(dialog)).toHaveTextContent("Community-1"));
+      await userEvent.click(await engine(dialog));
+      await userEvent.click(within(dialog).getByRole("option", { name: "Nemotron 3" }));
       expect(writes.diarize_model).toBe("nemotron3");
     });
   });

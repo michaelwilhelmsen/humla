@@ -1,4 +1,5 @@
 import { mockIPC } from "@tauri-apps/api/mocks";
+import { resetStoredKeys } from "../components/provider/useProviderKey";
 
 type Handler = (args: unknown) => unknown;
 
@@ -13,6 +14,7 @@ export function mockTauri(
   handlers: Record<string, Handler> = {},
   options: { events?: boolean } = {},
 ) {
+  resetStoredKeys();
   mockIPC(async (cmd, args) => {
     if (cmd in handlers) return handlers[cmd](args);
 
@@ -105,6 +107,8 @@ export function mockTauri(
       // failure a real machine without one gives (#179).
       case "local_llm_embed_probe":
         throw new Error("Couldn't reach http://localhost:11434/v1/embeddings");
+      case "local_model_cancel":
+        return false;
       case "diarize_status":
         return { downloaded: false, needsWarmUp: false, warmUpError: null, sizeBytes: 0, path: "" };
       case "app_data_dir":

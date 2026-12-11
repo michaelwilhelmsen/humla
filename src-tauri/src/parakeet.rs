@@ -64,8 +64,21 @@ pub fn size_on_disk(dir: &Path) -> u64 {
         .sum()
 }
 
-/// Download `model`, reporting the fraction done.
-pub async fn download(app: &AppHandle, model: &ModelInfo, progress: impl Fn(f64)) -> Result<()> {
+/// How a download ended without an error.
+#[derive(Debug, PartialEq)]
+pub enum Downloaded {
+    Done,
+    /// `cancel` resolved first: the sidecar is stopped and the model's folder removed.
+    Cancelled,
+}
+
+/// Download `model`, reporting the fraction done, until `cancel` resolves.
+pub async fn download(
+    app: &AppHandle,
+    model: &ModelInfo,
+    progress: impl Fn(f64),
+    cancel: impl std::future::Future<Output = ()>,
+) -> Result<Downloaded> {
     let mut child = Command::new(sidecar_path(app)?)
         .args(["asr-download", "--model", model.id])
         .stdout(Stdio::piped())
@@ -76,11 +89,25 @@ pub async fn download(app: &AppHandle, model: &ModelInfo, progress: impl Fn(f64)
     let stdout = child.stdout.take().ok_or_else(|| anyhow!("no stdout"))?;
     let stderr = drain(child.stderr.take().ok_or_else(|| anyhow!("no stderr"))?);
     let mut lines = BufReader::new(stdout).lines();
-    while let Ok(Some(line)) = lines.next_line().await {
-        let Some(v) = download_event(&line) else { continue };
-        if v.get("event").and_then(|e| e.as_str()) == Some("progress") {
-            progress(v.get("fraction").and_then(|f| f.as_f64()).unwrap_or(0.0));
+    let read = async {
+        while let Ok(Some(line)) = lines.next_line().await {
+            let Some(v) = download_event(&line) else { continue };
+            if v.get("event").and_then(|e| e.as_str()) == Some("progress") {
+                progress(v.get("fraction").and_then(|f| f.as_f64()).unwrap_or(0.0));
+            }
         }
+    };
+    let cancelled = tokio::select! {
+        biased;
+        _ = cancel => true,
+        _ = read => false,
+    };
+    if cancelled {
+        let _ = child.kill().await;
+        if let Some(dir) = model_dir(app, model) {
+            let _ = tokio::fs::remove_dir_all(dir).await;
+        }
+        return Ok(Downloaded::Cancelled);
     }
     let exit = child.wait().await.map_err(|e| anyhow!("wait: {e}"))?;
     if !exit.success() {
@@ -88,7 +115,7 @@ pub async fn download(app: &AppHandle, model: &ModelInfo, progress: impl Fn(f64)
         eprintln!("speaker-diarize asr-download --model {} failed:\n{stderr}", model.id);
         return Err(anyhow!("{}", sidecar_error(&stderr, exit)));
     }
-    Ok(())
+    Ok(Downloaded::Done)
 }
 
 pub async fn delete(app: &AppHandle, model: &ModelInfo) -> Result<()> {

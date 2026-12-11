@@ -37,6 +37,20 @@ const fromRadixValue = (v: string) => (v === NO_SELECTION ? "" : v);
 export const selectTriggerClass =
   "inline-flex items-center gap-1.5 max-w-[260px] px-2.5 py-1.5 rounded-md text-sm border border-[var(--color-line-visible)] bg-[var(--color-surface)] hover:bg-[var(--color-pill-hover)] transition-colors disabled:opacity-50";
 
+export type SelectOption = {
+  value: string;
+  label: string;
+  /** A second, quieter line under the label in the list. */
+  meta?: ReactNode;
+  /** Shown before the label in the list. */
+  icon?: ReactNode;
+  /** Right-aligned in the list row, before the check. */
+  trailing?: ReactNode;
+  /** Consecutive options with the same group key are listed under its label. */
+  group?: { key: string; label: ReactNode };
+  disabled?: boolean;
+};
+
 export function Select({
   value,
   onChange,
@@ -46,11 +60,12 @@ export function Select({
   className,
   disabled,
   placeholder,
+  contentClassName,
+  triggerIcon,
 }: {
   value: string;
   onChange: (v: string) => void;
-  /** `meta` is a second, quieter line under an option's label in the list. */
-  options: { value: string; label: string; meta?: ReactNode }[];
+  options: SelectOption[];
   // Optional id placed on the trigger (a labelable element) so an external
   // <label htmlFor> can name this control.
   id?: string;
@@ -61,12 +76,49 @@ export function Select({
   disabled?: boolean;
   /** Shown when `value` matches no option (and none is the empty string). */
   placeholder?: string;
+  /** Extra classes for the listbox surface, e.g. a wider one. */
+  contentClassName?: string;
+  /** Shown before the value on the trigger. */
+  triggerIcon?: ReactNode;
 }) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   // Resolved when the listbox opens rather than in a ref callback, which would
   // re-run on every render.
   const [container, setContainer] = useState<HTMLElement | null>(null);
   const current = options.find((o) => o.value === value);
+
+  const item = (o: SelectOption) => (
+    <RadixSelect.Item
+      key={o.value}
+      value={toRadixValue(o.value)}
+      disabled={o.disabled}
+      className={cn(
+        rowClass,
+        rowHighlightClass,
+        "gap-2 data-[state=checked]:text-[var(--color-text)]",
+      )}
+    >
+      {o.icon}
+      {o.meta ? (
+        <span className="flex min-w-0 flex-1 flex-col">
+          <RadixSelect.ItemText>
+            <span className="truncate">{o.label}</span>
+          </RadixSelect.ItemText>
+          <span className="text-xs text-[var(--color-text-muted)]">{o.meta}</span>
+        </span>
+      ) : (
+        <span className="min-w-0 flex-1 truncate">
+          <RadixSelect.ItemText>{o.label}</RadixSelect.ItemText>
+        </span>
+      )}
+      {o.trailing}
+      <span className="grid w-3.5 shrink-0 place-items-center">
+        <RadixSelect.ItemIndicator>
+          <Check size={14} strokeWidth={2} className="text-[var(--color-accent-text)]" aria-hidden />
+        </RadixSelect.ItemIndicator>
+      </span>
+    </RadixSelect.Item>
+  );
 
   return (
     <RadixSelect.Root
@@ -87,7 +139,9 @@ export function Select({
         disabled={disabled}
         className={cn(selectTriggerClass, className)}
       >
+        {triggerIcon}
         <span className="truncate">{current?.label ?? placeholder ?? value}</span>
+        {triggerIcon && <span className="flex-1" />}
         <RadixSelect.Icon asChild>
           <ChevronDown
             size={13}
@@ -104,7 +158,10 @@ export function Select({
           {...floatingSurface({
             radixPrefix: "select",
             maxHeight: 256,
-            className: "max-w-[300px] min-w-[var(--radix-select-trigger-width)]",
+            className: cn(
+              "max-w-[300px] min-w-[var(--radix-select-trigger-width)] [--flag-ring:var(--color-canvas)]",
+              contentClassName,
+            ),
           })}
           // Escape dismisses the listbox only. Radix's handler sits on
           // `document`, so stopping propagation here keeps the key away from
@@ -113,41 +170,37 @@ export function Select({
           onEscapeKeyDown={(e) => e.stopPropagation()}
         >
           <RadixSelect.Viewport>
-            {options.map((o) => (
-              <RadixSelect.Item
-                key={o.value}
-                value={toRadixValue(o.value)}
-                className={cn(
-                  rowClass,
-                  rowHighlightClass,
-                  "justify-between gap-3 data-[state=checked]:text-[var(--color-text)]",
-                )}
-              >
-                {o.meta ? (
-                  <span className="flex min-w-0 flex-col">
-                    <RadixSelect.ItemText>
-                      <span className="truncate">{o.label}</span>
-                    </RadixSelect.ItemText>
-                    <span className="text-xs text-[var(--color-text-muted)]">{o.meta}</span>
-                  </span>
-                ) : (
-                  <RadixSelect.ItemText>
-                    <span className="truncate">{o.label}</span>
-                  </RadixSelect.ItemText>
-                )}
-                <RadixSelect.ItemIndicator>
-                  <Check
-                    size={14}
-                    strokeWidth={2}
-                    className="shrink-0 text-[var(--color-accent-text)]"
-                    aria-hidden
-                  />
-                </RadixSelect.ItemIndicator>
-              </RadixSelect.Item>
-            ))}
+            {groupRuns(options).map((run, i) =>
+              run.group ? (
+                <RadixSelect.Group key={run.group.key}>
+                  <RadixSelect.Label
+                    className={cn(
+                      "flex items-center gap-1.5 px-2.5 pb-0.5 text-xs text-[var(--color-text-muted)]",
+                      i === 0 ? "pt-1.5" : "pt-2.5",
+                    )}
+                  >
+                    {run.group.label}
+                  </RadixSelect.Label>
+                  {run.options.map(item)}
+                </RadixSelect.Group>
+              ) : (
+                run.options.map(item)
+              ),
+            )}
           </RadixSelect.Viewport>
         </RadixSelect.Content>
       </RadixSelect.Portal>
     </RadixSelect.Root>
   );
+}
+
+/** `options` cut into runs that share a group (or have none). */
+function groupRuns(options: SelectOption[]): { group?: SelectOption["group"]; options: SelectOption[] }[] {
+  const runs: { group?: SelectOption["group"]; options: SelectOption[] }[] = [];
+  for (const o of options) {
+    const last = runs[runs.length - 1];
+    if (last && last.group?.key === o.group?.key) last.options.push(o);
+    else runs.push({ group: o.group, options: [o] });
+  }
+  return runs;
 }

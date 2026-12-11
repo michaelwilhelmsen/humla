@@ -8,6 +8,12 @@ export const DIARIZE_ENGINE_LABEL: Record<DiarizeEngine, string> = {
   community1: "Community-1",
 };
 
+/** About what each engine's model takes to download. */
+export const DIARIZE_MODEL_BYTES: Record<DiarizeEngine, number> = {
+  nemotron3: 193_000_000,
+  community1: 22_000_000,
+};
+
 /** The most speakers Nemotron 3 tells apart. Mirrors `NEMOTRON_MAX_SPEAKERS`
  *  in diarize.rs. */
 export const NEMOTRON_MAX_SPEAKERS = 8;

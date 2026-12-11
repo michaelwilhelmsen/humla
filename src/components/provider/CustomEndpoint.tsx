@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Pencil } from "lucide-react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Btn } from "../../pages/settings/components/Btn";
 import { Row } from "../../pages/settings/components/Section";
 import { Combobox } from "../ui/Combobox";
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/Popover";
 import { selectTriggerClass } from "../ui/Select";
 import { ipc, type CustomProbe } from "../../lib/ipc";
 import { useProviderKey } from "./useProviderKey";
@@ -213,5 +214,99 @@ export function CustomModelField({
         )
       }
     />
+  );
+}
+
+/** The endpoint's base URL, a model on it and its key, in a popover opened
+ *  from `children`. The URL is saved exactly as typed. */
+export function CustomEndpointPopover({
+  baseUrl,
+  model,
+  onSave,
+  children,
+}: {
+  baseUrl: string;
+  model: string;
+  onSave: (baseUrl: string, model: string) => Promise<void> | void;
+  children: ReactNode;
+}) {
+  const { t } = useLingui();
+  const key = useProviderKey("custom");
+  const [open, setOpen] = useState(false);
+  const [url, setUrl] = useState(baseUrl);
+  const [draftModel, setDraftModel] = useState(model);
+
+  function toggle(next: boolean) {
+    if (next) {
+      setUrl(baseUrl);
+      setDraftModel(model);
+    }
+    setOpen(next);
+  }
+
+  async function save() {
+    if (key.draft.trim() && !(await key.save())) return;
+    await onSave(url, draftModel.trim());
+    setOpen(false);
+  }
+
+  const label = "text-xs text-[var(--color-text-muted)]";
+  return (
+    <Popover open={open} onOpenChange={toggle}>
+      <PopoverTrigger asChild>{children}</PopoverTrigger>
+      <PopoverContent
+        align="end"
+        aria-label={t`Custom endpoint`}
+        className="w-[22rem] max-w-[22rem] p-3"
+        onEscapeKeyDown={(e) => e.stopPropagation()}
+      >
+        <form
+          className="flex flex-col gap-2.5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void save();
+          }}
+        >
+          <label className={`flex flex-col gap-1 ${label}`}>
+            <Trans>Base URL</Trans>
+            <input
+              type="url"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="https://openrouter.ai/api/v1"
+              spellCheck={false}
+              autoFocus
+              className={`text-[var(--color-text)] ${fieldClass}`}
+            />
+          </label>
+          <label className={`flex flex-col gap-1 ${label}`}>
+            <Trans>Model</Trans>
+            <input
+              value={draftModel}
+              onChange={(e) => setDraftModel(e.target.value)}
+              placeholder="elevenlabs/scribe-v2"
+              spellCheck={false}
+              className={`text-[var(--color-text)] ${fieldClass}`}
+            />
+          </label>
+          <label className={`flex flex-col gap-1 ${label}`}>
+            <Trans>API key</Trans>
+            <input
+              type="password"
+              value={key.draft}
+              onChange={(e) => key.setDraft(e.target.value)}
+              placeholder={key.hasKey ? t`•••••••• stored` : t`Optional`}
+              className={`text-[var(--color-text)] ${fieldClass}`}
+            />
+          </label>
+          {key.result?.ok === false && (
+            <p className="text-xs text-[var(--color-danger)] break-words">{key.result.message}</p>
+          )}
+          <button type="submit" className="nd-btn nd-btn-primary self-end">
+            <Trans>Save</Trans>
+          </button>
+        </form>
+      </PopoverContent>
+    </Popover>
   );
 }

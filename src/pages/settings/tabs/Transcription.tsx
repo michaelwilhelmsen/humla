@@ -1,348 +1,559 @@
-import type { ReactNode } from "react";
+import { useEffect, useState } from "react";
+import { Download, Globe, Plus, RefreshCw, Users, X } from "lucide-react";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { DiarizeModelManager } from "../components/DiarizeModelManager";
 import { Disclosure } from "../components/Disclosure";
-import { LocalModelManager } from "../components/LocalModelManager";
-import { PerLanguageOverrides } from "../components/PerLanguageOverrides";
-import { ProviderConfigForm } from "../components/ProviderConfigForm";
-import { Row, Section } from "../components/Section";
+import { Section } from "../components/Section";
 import { Toggle } from "../components/Toggle";
+import { Segmented } from "../components/Segmented";
 import { RenameYouRow } from "../components/RenameYouRow";
 import { CleanModelRow } from "../components/CleanModelRow";
+import { ThresholdRow } from "../components/ThresholdRow";
+import { StatusChip } from "../components/StatusChip";
+import { TranscriberPicker } from "../components/TranscriberPicker";
+import { DeleteModelButton, DownloadModelButton, InUseMark, ModelRow } from "../components/ModelRow";
+import { formatBytes } from "../components/format";
+import { ManagedBadge } from "../ManagedRow";
 import { Select } from "../../../components/ui/Select";
-import { ProviderKeyCard, type KeyProvider } from "../../../components/provider/ProviderKeyCard";
-import { CustomEndpointCard } from "../../../components/provider/CustomEndpoint";
-import { NEMOTRON_MAX_SPEAKERS } from "../../../lib/diarizeEngine";
-import { KEY_ONLY_PROVIDERS } from "../../../lib/providers";
-import { languageOptionLabel, useLanguagesByName } from "../../../lib/languages";
-import { enforceLocalOnly, useWorkspaceScope, useLocalOnly } from "../../../lib/orgPolicy";
+import { Combobox } from "../../../components/ui/Combobox";
+import { Flag, FlagStack } from "../../../components/ui/Flag";
+import { InlineProgress } from "../../../components/ui/InlineProgress";
+import { AddKeyChip, ApiKeyRow } from "../../../components/provider/ApiKeyRow";
+import { CustomEndpointPopover } from "../../../components/provider/CustomEndpoint";
+import { useKeyStored } from "../../../components/provider/useProviderKey";
+import type { DiarizeEngine, ProviderConfig } from "../../../lib/ipc";
+import {
+  DIARIZE_ENGINE_LABEL,
+  DIARIZE_ENGINES,
+  DIARIZE_MODEL_BYTES,
+  downloadProgress,
+  selectedDiarizeEngine,
+} from "../../../lib/diarizeEngine";
+import { LOCAL_MODEL_DESCRIPTIONS } from "../../../lib/localModelDescriptions";
+import { languageName, useLanguagesByName } from "../../../lib/languages";
+import { useLocalOnly, useWorkspaceScope } from "../../../lib/orgPolicy";
+import { summaryProviderConfigured } from "../../../lib/setupStatus";
+import {
+  modelsInUse,
+  OTHER_LANGUAGES,
+  transcriberRows,
+  whisperQuality,
+  type TranscriberRow,
+} from "../../../lib/transcribers";
+import { TRANSCRIBE_KEY_PROVIDERS } from "../../../lib/providers";
+import { WHISPER_PRESETS } from "../types";
 import type { SettingsHook } from "../useSettings";
 
-// The selected cloud provider's key card renders right under the picker;
-// the others sit in Advanced so keys for override-only providers stay
-// reachable. Copy comes from the card's per-provider defaults.
-
-// Engine choice row: label + description left, pick-radio right, the
-// download/status manager underneath. The radio is presence-gated — an
-// engine can't be active until its models are on disk.
-function EngineOption({
-  label,
-  description,
-  checked,
-  disabled,
-  onPick,
-  children,
-}: {
-  label: string;
-  description: string;
-  checked: boolean;
-  disabled: boolean;
-  onPick: () => void;
-  children: ReactNode;
-}) {
-  const { t } = useLingui();
-  return (
-    <div className="py-3.5">
-      <div className="flex items-start justify-between gap-6">
-        <div className="min-w-0">
-          <div className="text-sm">{label}</div>
-          <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
-            {description}
-          </p>
-        </div>
-        <input
-          type="radio"
-          name="diarize_model"
-          checked={checked}
-          disabled={disabled}
-          onChange={onPick}
-          aria-label={t`Use ${label} for new recordings`}
-          className="mt-1 shrink-0"
-        />
-      </div>
-      <div className="mt-3">{children}</div>
-    </div>
-  );
-}
-
-// Small right-aligned mono numeric field with the row model's label +
-// description — the threshold knobs' shared shape.
-function ThresholdRow({
-  label,
-  description,
-  value,
-  placeholder,
-  onChange,
-}: {
-  label: string;
-  description: string;
-  value: string;
-  placeholder: string;
-  onChange: (v: string) => void;
-}) {
-  return (
-    <Row
-      label={label}
-      description={description}
-      control={
-        <input
-          type="text"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={placeholder}
-          aria-label={label}
-          className="w-24 text-sm text-right px-2.5 py-1.5 rounded-md border border-[var(--color-line-visible)] bg-[var(--color-surface)] focus:border-[var(--color-text-muted)] transition-colors"
-          style={{ fontFamily: "var(--font-mono)" }}
-        />
-      }
-    />
-  );
-}
-
-export function TranscriptionTab({
-  s,
-  update,
-  transcribeConfig,
-  setDefaultConfig,
-  setLanguageOverride,
-  removeLanguageOverride,
-  local,
-  downloadModel,
-  deleteModel,
-  diarize,
-  downloadDiarize,
-  deleteDiarize,
-}: Pick<
+type Props = Pick<
   SettingsHook,
   | "s"
   | "update"
   | "transcribeConfig"
-  | "setDefaultConfig"
-  | "setLanguageOverride"
   | "removeLanguageOverride"
+  | "chooseTranscriber"
+  | "addLanguage"
+  | "setWhisperQuality"
+  | "setCustomEndpoint"
+  | "pending"
   | "local"
   | "downloadModel"
+  | "cancelDownload"
   | "deleteModel"
   | "diarize"
+  | "pendingEngine"
+  | "chooseEngine"
   | "downloadDiarize"
   | "deleteDiarize"
->) {
-  const { t } = useLingui();
+> & { onOpenSummaries?: () => void };
+
+/** Whether the summary provider is set up, which the model passes run on. */
+function useSummaryReady(s: SettingsHook["s"]): boolean | null {
+  const [ready, setReady] = useState<boolean | null>(null);
+  useEffect(() => {
+    let live = true;
+    void summaryProviderConfigured(s.summary_provider).then((r) => live && setReady(r));
+    return () => {
+      live = false;
+    };
+  }, [s.summary_provider, s.local_llm_model, s.custom_base_url, s.custom_model]);
+  return ready;
+}
+
+export function TranscriptionTab(props: Props) {
+  const { s, update, transcribeConfig, local, diarize, onOpenSummaries } = props;
+  const { t, i18n } = useLingui();
   const languages = useLanguagesByName();
   const { managed, known } = useLocalOnly();
   const workspaceScope = useWorkspaceScope();
-  const def = managed
-    ? enforceLocalOnly(transcribeConfig.default, s.custom_base_url)
-    : transcribeConfig.default;
+  const summaryReady = useSummaryReady(s);
+
+  // A provider's key is read only once a row uses it: a read is a Keychain
+  // prompt on a fresh Mac.
+  const uses = (p: string) =>
+    !managed &&
+    [transcribeConfig.default, ...Object.values(transcribeConfig.per_language)].some((c) => c.provider === p);
+  const keys = {
+    openai: useKeyStored("openai", { enabled: known && uses("openai") }),
+    deepgram: useKeyStored("deepgram", { enabled: known && uses("deepgram") }),
+    groq: useKeyStored("groq", { enabled: known && uses("groq") }),
+  };
+
+  const rows = transcriberRows({
+    config: transcribeConfig,
+    models: local.models,
+    downloading: local.downloading,
+    pending: props.pending,
+    keys,
+    customBaseUrl: s.custom_base_url,
+    localOnly: managed !== null,
+    languageName,
+    customLabel: t`Custom endpoint`,
+  });
+  const quality = whisperQuality(transcribeConfig, local.models);
+  const customModel =
+    rows.map((r) => r.cfg).find((c): c is Extract<ProviderConfig, { provider: "custom" }> => c.provider === "custom")
+      ?.model ?? "";
+  const engine = selectedDiarizeEngine(s.diarize_model);
+  const inUse = modelsInUse(
+    rows.map((r) => r.cfg),
+    engine,
+  );
+  const busy = Object.keys(local.downloading).length > 0;
+  const onDisk = local.models.filter((m) => m.downloaded);
+  const offDisk = local.models.filter((m) => !m.downloaded);
+  const speakerOnDisk = DIARIZE_ENGINES.filter((e) => diarize[e].status?.downloaded);
+  const speakerOffDisk = DIARIZE_ENGINES.filter((e) => !diarize[e].status?.downloaded);
+  const description = (id: string) => {
+    const d = LOCAL_MODEL_DESCRIPTIONS[id];
+    return d ? i18n._(d) : undefined;
+  };
+  const setUpSummaries = summaryReady === false && (
+    <StatusChip onClick={onOpenSummaries}>
+      <Trans>Set up summaries</Trans>
+    </StatusChip>
+  );
 
   return (
     <>
       <Section title={t`Transcription`} scope={workspaceScope}>
-        <ProviderConfigForm
-          value={def}
-          onChange={setDefaultConfig}
-          localModels={local.models}
-          managed={managed}
-        />
-        {def.provider === "local" && !local.models.some((m) => m.downloaded) && (
-          <p className="text-xs text-[var(--color-danger)] py-3">
-            <Trans>No local model downloaded. Download one under Advanced.</Trans>
-          </p>
-        )}
-        {def.provider === "custom" && (
-          <CustomEndpointCard
-            baseUrl={s.custom_base_url}
-            onBaseUrlChange={(v) => update("custom_base_url", v)}
+        <div className="flex items-center justify-between gap-5 py-2.5">
+          <div className="text-sm">
+            <Trans>Language for new notes</Trans>
+          </div>
+          <Select
+            value={s.language}
+            onChange={(v) => update("language", v)}
+            ariaLabel={t`Language for new notes`}
+            triggerIcon={<LanguageMark language={s.language} />}
+            options={languages.map((l) => ({ value: l.value, label: l.label, icon: <LanguageMark language={l.value} /> }))}
           />
-        )}
-        {known && def.provider !== "local" && def.provider !== "custom" && (
-          <ProviderKeyCard provider={def.provider as KeyProvider} />
-        )}
-        <Row
-          label={t`Language`}
-          description={t`Default for new notes.`}
-          control={
-            <Select
-              value={s.language}
-              onChange={(v) => update("language", v)}
-              options={languages.map((l) => ({
-
-                value: l.value,
-                label: languageOptionLabel(l),
-              }))}
-            />
-          }
-        />
-        <Disclosure label={t`Advanced`}>
-          <div>
-            <div className="text-sm mb-2">
-              <Trans>Per-language overrides</Trans>
-            </div>
-            <PerLanguageOverrides
-              config={transcribeConfig}
-              setLanguageOverride={setLanguageOverride}
-              removeLanguageOverride={removeLanguageOverride}
-              local={local}
-              managed={managed}
-              customBaseUrl={s.custom_base_url}
-            />
+        </div>
+        <div>
+          <div className="flex items-center gap-2 pt-3 pb-0.5 text-sm">
+            <Trans>Who transcribes</Trans>
+            {managed && <ManagedBadge source={managed.source} reason={managed.reason} label={t`On this Mac only`} />}
           </div>
-          <div>
-            <div className="text-sm">
-              <Trans>Local models</Trans>
-            </div>
-            <LocalModelManager
-              state={local}
-              activeId={def.provider === "local" ? def.model_id : ""}
-              language={s.language}
-              onDownload={downloadModel}
-              onDelete={deleteModel}
-              setLanguageOverride={setLanguageOverride}
-              onSelect={(id) => {
-                // Selecting a local model from the manager pins it as the
-                // default's model_id. If currently on a non-local default,
-                // switch them to Local with this model — matches the v0.23
-                // implicit behaviour of the radio button.
-                if (def.provider === "local") {
-                  setDefaultConfig({ ...def, model_id: id });
-                } else {
-                  setDefaultConfig({
-                    provider: "local",
-                    model_id: id,
-                    preset: "quality",
-                    use_gpu: true,
-                  });
-                }
-              }}
-            />
-          </div>
-          {known && !managed && (
-            <div>
-              <div className="text-sm">
-                <Trans>Other API keys</Trans>
-              </div>
-              <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
-                <Trans>For per-language overrides.</Trans>
-              </p>
-              {KEY_ONLY_PROVIDERS.filter((p) => p !== def.provider).map((p) => (
-                <ProviderKeyCard key={p} provider={p} />
-              ))}
-            </div>
-          )}
-          {def.provider !== "custom" && (
-            <div>
-              <div className="text-sm">
-                <Trans>Custom endpoint</Trans>
-              </div>
-              <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
-                <Trans>For a per-language override.</Trans>
-              </p>
-              <CustomEndpointCard
-                baseUrl={s.custom_base_url}
-                onBaseUrlChange={(v) => update("custom_base_url", v)}
+          <div className="divide-y divide-[var(--color-line)] border-b border-[var(--color-line)]">
+            {rows.map((row) => (
+              <TranscriberRowView
+                key={row.key || "other"}
+                row={row}
+                props={props}
+                cloud={!managed}
+                preset={quality}
+                customModel={customModel}
               />
-            </div>
-          )}
-        </Disclosure>
+            ))}
+          </div>
+          <AddLanguage
+            existing={Object.keys(transcribeConfig.per_language)}
+            onAdd={(l) => void props.addLanguage(l)}
+          />
+        </div>
+      </Section>
+
+      <Section title={t`Models on this Mac`}>
+        {onDisk.map((m) => (
+          <ModelRow
+            key={m.id}
+            name={m.label}
+            title={description(m.id)}
+            badge={<FlagStack model={m} />}
+            size={formatBytes(m.sizeBytes ?? m.sizeBytesHint)}
+            action={
+              inUse.has(m.id) ? (
+                <InUseMark />
+              ) : (
+                <DeleteModelButton name={m.label} onClick={() => void props.deleteModel(m.id)} />
+              )
+            }
+          />
+        ))}
+        {speakerOnDisk.map((e) => (
+          <ModelRow
+            key={e}
+            name={DIARIZE_ENGINE_LABEL[e]}
+            badge={<SpeakerMark />}
+            size={formatBytes(diarize[e].status?.sizeBytes ?? DIARIZE_MODEL_BYTES[e])}
+            action={
+              inUse.has(e) ? (
+                <InUseMark />
+              ) : e === "community1" ? null : (
+                <DeleteModelButton name={DIARIZE_ENGINE_LABEL[e]} onClick={() => void props.deleteDiarize(e)} />
+              )
+            }
+          />
+        ))}
+        {(offDisk.length > 0 || speakerOffDisk.length > 0) && (
+          <Disclosure
+            label={t`More models`}
+            icon={<Download size={14} strokeWidth={1.8} aria-hidden />}
+            className="py-2.5"
+            contentClassName="mt-1.5 divide-y divide-[var(--color-line)]"
+          >
+            {offDisk.map((m) => {
+              const progress = local.downloading[m.id];
+              const name = m.label;
+              return (
+                <ModelRow
+                  key={m.id}
+                  name={m.label}
+                  title={description(m.id)}
+                  badge={<FlagStack model={m} />}
+                  size={
+                    progress ? (
+                      <InlineProgress
+                        percent={progress.total ? Math.round((progress.received / progress.total) * 100) : null}
+                        label={t`Downloading ${name}`}
+                        onCancel={() => void props.cancelDownload(m.id)}
+                      />
+                    ) : (
+                      formatBytes(m.sizeBytesHint)
+                    )
+                  }
+                  action={
+                    progress ? null : (
+                      <DownloadModelButton name={m.label} disabled={busy} onClick={() => void props.downloadModel(m.id)} />
+                    )
+                  }
+                />
+              );
+            })}
+            {speakerOffDisk.map((e) => (
+              <SpeakerModelToDownload key={e} engine={e} props={props} />
+            ))}
+          </Disclosure>
+        )}
       </Section>
 
       <Section title={t`Speaker labels`}>
-        <EngineOption
-          label={t`Nemotron 3 (end-to-end)`}
-          description={t`Limit: ${NEMOTRON_MAX_SPEAKERS} speakers.`}
-          checked={s.diarize_model === "nemotron3"}
-          disabled={!diarize.nemotron3.status?.downloaded}
-          onPick={() => update("diarize_model", "nemotron3")}
-        >
-          <DiarizeModelManager
-            state={diarize.nemotron3}
-            cost={t`193 MB. Setup takes about 2 minutes, once.`}
-            onDownload={() => downloadDiarize("nemotron3")}
-            onDelete={() => deleteDiarize("nemotron3")}
-          />
-          {s.diarize_model === "nemotron3" &&
-            diarize.nemotron3.status?.downloaded === false &&
-            diarize.community1.status?.downloaded && (
-              <p className="text-xs text-[var(--color-text-muted)] mt-2">
-                <Trans>Until it’s ready, recordings are labelled with Community-1.</Trans>
-              </p>
+        <div className="flex items-center justify-between gap-5 py-2.5">
+          <div className="text-sm">
+            <Trans>Engine</Trans>
+          </div>
+          <div className="flex items-center gap-3">
+            {props.pendingEngine && diarize[props.pendingEngine].downloading && (
+              <DiarizeProgress engine={props.pendingEngine} props={props} />
             )}
-        </EngineOption>
-        <EngineOption
-          label={t`Community-1 (clustering)`}
-          description={t`Uses the note’s speaker count. On Auto it can merge a meeting one person dominates into one speaker. Keep it downloaded: it labels notes set above ${NEMOTRON_MAX_SPEAKERS} speakers.`}
-          checked={s.diarize_model === "community1"}
-          disabled={!diarize.community1.status?.downloaded}
-          onPick={() => update("diarize_model", "community1")}
-        >
-          <DiarizeModelManager
-            state={diarize.community1}
-            cost={t`22 MB. Setup takes 20–30 s.`}
-
-            onDownload={() => downloadDiarize("community1")}
-            onDelete={() => deleteDiarize("community1")}
-          />
-        </EngineOption>
-        <Disclosure label={t`Advanced`}>
-          <ThresholdRow
-            label={t`Community-1 clustering threshold`}
-            description={t`Higher means more speakers. Default 0.5.`}
-            value={s.community1_threshold}
-            placeholder="0.5"
-            onChange={(v) => update("community1_threshold", v)}
-          />
-          <ThresholdRow
-            label={t`Silence RMS threshold`}
-            description={t`Quieter audio is skipped. Too high cuts quiet speech. Default 0.008.`}
-            value={s.silence_rms_threshold}
-            placeholder="0.008"
-            onChange={(v) => update("silence_rms_threshold", v)}
-          />
-          <p className="text-xs text-[var(--color-text-muted)]">
-            <Trans>Applies from the next recording or re-diarize.</Trans>
-
-          </p>
-        </Disclosure>
-
-        <Row
-          label={t`Fix speaker changes`}
-          description={t`Where a change of speaker cuts a sentence, a model from your summary provider moves the words to whoever said them.`}
-          control={
-            <Toggle
-              label={t`Fix speaker changes`}
-              checked={s.speaker_check !== "false"}
-              onChange={(on) => update("speaker_check", on ? "true" : "false")}
+            <Select
+              value={engine}
+              onChange={(v) => void props.chooseEngine(v as DiarizeEngine)}
+              ariaLabel={t`Speaker label engine`}
+              options={DIARIZE_ENGINES.map((e) => ({ value: e, label: DIARIZE_ENGINE_LABEL[e] }))}
             />
-          }
+          </div>
+        </div>
+        <ToggleRow
+          label={t`Fix speaker changes`}
+          checked={s.speaker_check !== "false"}
+          onChange={(on) => update("speaker_check", on ? "true" : "false")}
+          chip={setUpSummaries}
         />
-
-        {/* Count-gated, so it is absent for a new install and gone for good once
-            used (#116 part 2). In Transcription rather than Chat because the row
-            is about what transcripts say. */}
         <RenameYouRow />
       </Section>
 
       <Section title={t`Clean transcripts`}>
-        <Row
+        <ToggleRow
           label={t`Clean transcripts`}
-          description={t`After a recording, a model from your summary provider writes a clean read of the transcript: filler words, stutters and false starts gone, broken grammar mended. The Transcript tab shows it as Clean; Verbatim keeps every word as it was said.`}
-          control={
-            <Toggle
-              label={t`Clean transcripts`}
-              checked={s.clean_transcripts !== "false"}
-              onChange={(on) => update("clean_transcripts", on ? "true" : "false")}
-            />
-          }
+          checked={s.clean_transcripts !== "false"}
+          onChange={(on) => update("clean_transcripts", on ? "true" : "false")}
+          chip={setUpSummaries}
         />
-        {s.clean_transcripts !== "false" && (
-          <CleanModelRow
-            provider={s.summary_provider}
-            setting={s.clean_model}
-            localBaseUrl={s.local_llm_base_url}
-            onChange={(v) => update("clean_model", v)}
-          />
-        )}
       </Section>
+
+      <Disclosure label={t`Advanced`} className="pb-6" contentClassName="mt-4">
+        <Section title={t`Models`}>
+          {quality !== null && (
+            <div className="flex items-center justify-between gap-5 py-2.5">
+              <div className="text-sm">
+                <Trans>Whisper quality</Trans>
+              </div>
+              <Segmented
+                label={t`Whisper quality`}
+                size="sm"
+                value={quality}
+                onChange={(v) => void props.setWhisperQuality(v)}
+                options={WHISPER_PRESETS.map((p) => ({ value: p.value, label: i18n._(p.label) }))}
+              />
+            </div>
+          )}
+          {s.clean_transcripts !== "false" && (
+            <CleanModelRow
+              provider={s.summary_provider}
+              setting={s.clean_model}
+              localBaseUrl={s.local_llm_base_url}
+              onChange={(v) => update("clean_model", v)}
+            />
+          )}
+          {s.developer_mode === "true" && (
+            <ThresholdRow
+              label={t`Community-1 clustering threshold`}
+              description={t`Higher means more speakers. Default 0.5.`}
+              value={s.community1_threshold}
+              placeholder="0.5"
+              onChange={(v) => update("community1_threshold", v)}
+            />
+          )}
+        </Section>
+        {known && !managed && (
+          <Section title={t`API keys`}>
+            {TRANSCRIBE_KEY_PROVIDERS.map((p) => (
+              <ApiKeyRow key={p} provider={p} />
+            ))}
+          </Section>
+        )}
+        <Section title={t`Custom endpoint`}>
+          <div className="flex items-center justify-between gap-5 py-2.5">
+            <div className="min-w-0 truncate text-sm">
+              <Trans>Your server</Trans>
+              {s.custom_base_url && (
+                <span className="ml-2 text-[var(--color-text-muted)]">{s.custom_base_url}</span>
+              )}
+            </div>
+            <CustomEndpointPopover baseUrl={s.custom_base_url} model={customModel} onSave={props.setCustomEndpoint}>
+              <button type="button" className="nd-btn">
+                <Trans>Set up</Trans>
+              </button>
+            </CustomEndpointPopover>
+          </div>
+        </Section>
+      </Disclosure>
     </>
+  );
+}
+
+function LanguageMark({ language }: { language: string }) {
+  return language === "auto" ? (
+    <Globe size={16} strokeWidth={1.8} className="shrink-0 text-[var(--color-text-muted)]" aria-hidden />
+  ) : (
+    <Flag language={language} size={16} />
+  );
+}
+
+function SpeakerMark() {
+  const { t } = useLingui();
+  return (
+    <span role="img" aria-label={t`Speaker labels`} className="inline-flex shrink-0">
+      <Users size={17} strokeWidth={1.8} className="text-[var(--color-text-muted)]" aria-hidden />
+    </span>
+  );
+}
+
+function ToggleRow({
+  label,
+  checked,
+  onChange,
+  chip,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (on: boolean) => void;
+  chip?: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-5 py-2.5">
+      <div className="text-sm">{label}</div>
+      <div className="flex items-center gap-3">
+        {chip}
+        <Toggle label={label} checked={checked} onChange={onChange} />
+      </div>
+    </div>
+  );
+}
+
+function TranscriberRowView({
+  row,
+  props,
+  cloud,
+  preset,
+  customModel,
+}: {
+  row: TranscriberRow;
+  props: Props;
+  cloud: boolean;
+  preset: string | null;
+  customModel: string;
+}) {
+  const { t } = useLingui();
+  const other = row.key === OTHER_LANGUAGES;
+  const name = other ? t`Other languages` : languageName(row.key);
+  return (
+    <div className="flex items-center gap-3 py-[7px]">
+      {other ? (
+        <Globe size={18} strokeWidth={1.6} className="shrink-0 text-[var(--color-text-muted)]" aria-hidden />
+      ) : (
+        <Flag language={row.key} />
+      )}
+      <div className="min-w-0 flex-1 truncate text-sm">{name}</div>
+      <RowStatusSlot row={row} props={props} customModel={customModel} />
+      <TranscriberPicker
+        row={row}
+        models={props.local.models}
+        downloading={props.local.downloading}
+        cloud={cloud}
+        preset={preset}
+        customModel={customModel}
+        ariaLabel={other ? t`Model for other languages` : t`Model for ${name}`}
+        onChoose={(cfg) => void props.chooseTranscriber(row.key, cfg)}
+      />
+      {other ? (
+        <span className="nd-btn-icon nd-btn-icon-sm invisible" aria-hidden />
+      ) : (
+        <button
+          type="button"
+          onClick={() => void props.removeLanguageOverride(row.key)}
+          aria-label={t`Remove ${name}`}
+          className="nd-btn-icon nd-btn-icon-sm"
+        >
+          <X size={15} strokeWidth={1.8} aria-hidden />
+        </button>
+      )}
+    </div>
+  );
+}
+
+function RowStatusSlot({ row, props, customModel }: { row: TranscriberRow; props: Props; customModel: string }) {
+  const { t } = useLingui();
+  const status = row.status;
+  if (!status) return null;
+  switch (status.kind) {
+    case "downloading":
+      return <InlineProgress percent={status.percent} label={t`Downloading`} />;
+    case "failed":
+      return (
+        <StatusChip
+          tone="danger"
+          icon={<RefreshCw size={13} strokeWidth={1.8} aria-hidden />}
+          onClick={() => void props.downloadModel(status.modelId)}
+        >
+          <Trans>Try again</Trans>
+        </StatusChip>
+      );
+    case "add_key":
+      return <AddKeyChip provider={status.provider} />;
+    case "set_up":
+      return (
+        <CustomEndpointPopover
+          baseUrl={props.s.custom_base_url}
+          model={row.cfg.provider === "custom" ? row.cfg.model : customModel}
+          onSave={props.setCustomEndpoint}
+        >
+          <StatusChip>
+            <Trans>Set up</Trans>
+          </StatusChip>
+        </CustomEndpointPopover>
+      );
+  }
+}
+
+function AddLanguage({ existing, onAdd }: { existing: string[]; onAdd: (language: string) => void }) {
+  const { t } = useLingui();
+  const languages = useLanguagesByName().filter((l) => l.value !== "auto" && !existing.includes(l.value));
+  const [query, setQuery] = useState<string | null>(null);
+
+  if (query === null) {
+    return (
+      <div className="py-2.5">
+        <button type="button" onClick={() => setQuery("")} className="nd-btn">
+          <Plus size={14} strokeWidth={1.8} aria-hidden />
+          <Trans>Add a language</Trans>
+        </button>
+      </div>
+    );
+  }
+  const q = query.trim().toLocaleLowerCase();
+  const matches = languages.filter(
+    (l) => !q || l.label.toLocaleLowerCase().includes(q) || l.native?.toLocaleLowerCase().includes(q),
+  );
+  function commit(value: string) {
+    setQuery(null);
+    const picked = languages.find((l) => l.value === value) ?? (matches.length === 1 ? matches[0] : undefined);
+    if (picked) onAdd(picked.value);
+  }
+  return (
+    // Escape ends the search only; the Settings dialog closes on any Escape
+    // that reaches the window.
+    <div className="py-2.5" onKeyDown={(e) => e.key === "Escape" && e.stopPropagation()}>
+      <Combobox
+        autoFocus
+        value={query}
+        onValueChange={setQuery}
+        options={matches.map((l) => ({
+          value: l.value,
+          label: l.label,
+          content: (
+            <span className="flex items-center gap-2.5">
+              <Flag language={l.value} size={16} />
+              {l.label}
+            </span>
+          ),
+        }))}
+        preselect={q ? matches[0]?.value : undefined}
+        onCommit={commit}
+        onCancel={() => setQuery(null)}
+        placeholder={t`Search languages`}
+        aria-label={t`Add a language`}
+        listLabel={t`Languages`}
+        spellCheck={false}
+        className="w-64 text-sm px-3 py-1.5 rounded-md border border-[var(--color-line-visible)] bg-[var(--color-surface)] focus:border-[var(--color-text-muted)] [--flag-ring:var(--color-canvas)]"
+      />
+    </div>
+  );
+}
+
+function DiarizeProgress({ engine, props }: { engine: DiarizeEngine; props: Props }) {
+  const d = props.diarize[engine];
+  const { label, value } = downloadProgress(d.phase, d.fraction);
+  return <InlineProgress percent={value === null ? null : Math.round(value * 100)} label={label} />;
+}
+
+function SpeakerModelToDownload({ engine, props }: { engine: DiarizeEngine; props: Props }) {
+  const d = props.diarize[engine];
+  const name = DIARIZE_ENGINE_LABEL[engine];
+  return (
+    <ModelRow
+      name={name}
+      badge={<SpeakerMark />}
+      size={
+        d.downloading ? (
+          <DiarizeProgress engine={engine} props={props} />
+        ) : d.error ? (
+          <StatusChip
+            tone="danger"
+            icon={<RefreshCw size={13} strokeWidth={1.8} aria-hidden />}
+            onClick={() => void props.downloadDiarize(engine)}
+            title={d.error}
+          >
+            <Trans>Try again</Trans>
+          </StatusChip>
+        ) : (
+          formatBytes(DIARIZE_MODEL_BYTES[engine])
+        )
+      }
+      action={
+        d.downloading || d.error ? null : (
+          <DownloadModelButton name={name} onClick={() => void props.downloadDiarize(engine)} />
+        )
+      }
+    />
   );
 }

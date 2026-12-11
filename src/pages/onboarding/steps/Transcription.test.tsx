@@ -29,7 +29,7 @@ function whisperModels(over: { turboDownloaded?: boolean } = {}): LocalModelStat
   return [
     {
       id: TURBO,
-      label: "Large v3 Turbo (quantized)",
+      label: "Large v3 Turbo",
       sizeBytesHint: 574_000_000,
       kind: "multilingual",
       languages: [],

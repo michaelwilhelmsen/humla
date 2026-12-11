@@ -122,30 +122,7 @@ export async function computeSetupStatus(): Promise<SetupStatus> {
     stt = { working: false, kind: "none", provider: "openai", model: "" };
   }
 
-  // ---- Summary configured? (informational) --------------------------------
-  // A keyed provider → its key exists; local → a model name is set; copilot →
-  // signed in with a CLI; custom → a URL and a model. Never gates.
-  let summaryConfigured = false;
-  if (summaryProvider === "local") {
-    const model = await ipc.getSetting("local_llm_model").catch(() => null);
-    summaryConfigured = !!model && model.trim().length > 0;
-  } else if (summaryProvider === "copilot") {
-    const status = await ipc.copilotStatus().catch(() => null);
-    summaryConfigured = copilotReady(status);
-  } else if (summaryProvider === "custom") {
-    const [url, model] = await Promise.all([
-      ipc.getSetting("custom_base_url").catch(() => null),
-      ipc.getSetting("custom_model").catch(() => null),
-    ]);
-    summaryConfigured = !!url?.trim() && !!model?.trim();
-  } else {
-    // A keyed provider is configured iff its key is present; anything else
-    // reads as the default, openai. (This read may duplicate the STT one
-    // above; it's cheap and keeps the branches independent.)
-    const keyed = KEY_PROVIDERS.find((p) => p === summaryProvider) ?? "openai";
-    const key = await ipc.getProviderKey(keyed).catch(() => null);
-    summaryConfigured = !!key;
-  }
+  const summaryConfigured = await summaryProviderConfigured(summaryProvider);
 
   // ---- Cloud workspace (informational) ------------------------------------
   // Read via the cloud command directly rather than the React store so this
@@ -168,4 +145,26 @@ export async function computeSetupStatus(): Promise<SetupStatus> {
     language: language ?? "auto",
     pipelineReady: micGranted && stt.working,
   };
+}
+
+/** Whether summaries can run with `provider`: a keyed provider has its key,
+ *  local a model, Copilot a signed-in CLI, custom a URL and a model. Anything
+ *  unknown reads as the default, OpenAI. */
+export async function summaryProviderConfigured(provider: string | null): Promise<boolean> {
+  if (provider === "local") {
+    const model = await ipc.getSetting("local_llm_model").catch(() => null);
+    return !!model && model.trim().length > 0;
+  }
+  if (provider === "copilot") {
+    return copilotReady(await ipc.copilotStatus().catch(() => null));
+  }
+  if (provider === "custom") {
+    const [url, model] = await Promise.all([
+      ipc.getSetting("custom_base_url").catch(() => null),
+      ipc.getSetting("custom_model").catch(() => null),
+    ]);
+    return !!url?.trim() && !!model?.trim();
+  }
+  const keyed = KEY_PROVIDERS.find((p) => p === provider) ?? "openai";
+  return !!(await ipc.getProviderKey(keyed).catch(() => null));
 }

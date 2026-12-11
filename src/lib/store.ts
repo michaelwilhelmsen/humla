@@ -561,7 +561,11 @@ export function bindBackendListeners() {
   // download that's dead; the wizard's inline error reads the message from
   // here) and tell the user — the invoke promise that could have reported
   // this may belong to an unmounted page.
-  onLocalModelDownloadError(({ modelId, message }) => {
+  onLocalModelDownloadError(({ modelId, message, cancelled }) => {
+    if (cancelled) {
+      useDownloadStore.getState().clear();
+      return;
+    }
     useDownloadStore.getState().fail({ modelId, message });
     useRecordingStore.getState().pushError({
       noteId: null,
