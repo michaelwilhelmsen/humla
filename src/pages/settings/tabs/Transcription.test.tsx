@@ -10,7 +10,11 @@ beforeEach(() => {
   mockTauri();
 });
 
-function renderTab(def: ProviderConfig, overrides: Partial<Record<EditableKey, string>> = {}) {
+function renderTab(
+  def: ProviderConfig,
+  overrides: Partial<Record<EditableKey, string>> = {},
+  local = EMPTY_LOCAL_STATE,
+) {
   const update = vi.fn();
   render(
     <TranscriptionTab
@@ -20,7 +24,7 @@ function renderTab(def: ProviderConfig, overrides: Partial<Record<EditableKey, s
       setDefaultConfig={vi.fn()}
       setLanguageOverride={vi.fn()}
       removeLanguageOverride={vi.fn()}
-      local={EMPTY_LOCAL_STATE}
+      local={local}
       downloadModel={vi.fn()}
       deleteModel={vi.fn()}
       diarize={{ nemotron3: EMPTY_DIARIZE_STATE, community1: EMPTY_DIARIZE_STATE }}
@@ -68,5 +72,30 @@ describe("TranscriptionTab's model passes (#217)", () => {
   it("shows no clean model while cleaning is off", () => {
     renderTab({ provider: "openai", model: "whisper-1" }, { clean_transcripts: "false" });
     expect(screen.queryByRole("combobox", { name: "Default (gpt-6.2-sol)" })).toBeNull();
+  });
+});
+
+describe("TranscriptionTab's default model", () => {
+  it("offers every downloaded model, whatever the default language", async () => {
+    const model = (id: string, label: string, languages: string[]) => ({
+      id,
+      label,
+      sizeBytesHint: 0,
+      kind: "language_specific" as const,
+      languages,
+      languageCount: languages.length,
+      detectsLanguage: false,
+      engine: "parakeet" as const,
+      downloaded: true,
+      sizeBytes: null,
+      path: null,
+    });
+    renderTab(
+      { provider: "local", model_id: "pianissimo-no", preset: "quality", use_gpu: true },
+      { language: "no" },
+      { ...EMPTY_LOCAL_STATE, models: [model("pianissimo-no", "Pianissimo", ["no", "nn"]), model("parakeet-v3", "Parakeet TDT v3", ["en", "sv"])] },
+    );
+    await userEvent.click(screen.getByRole("combobox", { name: "Pianissimo" }));
+    expect(screen.getAllByRole("option").some((o) => o.textContent?.startsWith("Parakeet TDT v3"))).toBe(true);
   });
 });
