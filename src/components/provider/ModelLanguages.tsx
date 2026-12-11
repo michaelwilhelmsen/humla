@@ -1,13 +1,13 @@
 import { plural } from "@lingui/core/macro";
-import { useLingui } from "@lingui/react";
+import { useLingui } from "@lingui/react/macro";
 import { modelLanguages } from "../../lib/modelLanguages";
 
 /** The languages a local model supports: its flags, or a count above six. */
 export function ModelLanguages({ model }: { model: { languages: string[]; languageCount: number } }) {
-  useLingui();
+  const { t } = useLingui();
   const line = modelLanguages(model);
   if (line.kind === "count") {
-    return <span>{plural(line.count, { one: "# language", other: "# languages" })}</span>;
+    return <span>{t`${plural(line.count, { one: "# language", other: "# languages" })}`}</span>;
   }
   return (
     <span className="inline-flex items-center gap-1.5">

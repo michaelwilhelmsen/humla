@@ -317,11 +317,9 @@ export type SummaryPrompt = {
   org_workspaces?: string[];
 };
 
-export type LocalWhisperModelStatus = {
+export type LocalModelStatus = {
   id: string;
   label: string;
-  description: string;
-  filename: string;
   sizeBytesHint: number;
   kind: "multilingual" | "language_specific";
   /** The language codes a language-specific model supports; empty for a multilingual one. */
@@ -335,13 +333,13 @@ export type LocalWhisperModelStatus = {
   path: string | null;
 };
 
-export type LocalWhisperProgress = {
+export type LocalModelProgress = {
   modelId: string;
   received: number;
   total: number | null;
 };
 
-export type LocalWhisperDownloadError = {
+export type LocalModelDownloadError = {
   modelId: string;
   message: string;
 };
@@ -735,12 +733,12 @@ export const ipc = {
   setTranscribeConfig: (config: TranscribeConfig) =>
     invoke<void>("set_transcribe_config", { config }),
 
-  localWhisperModels: () =>
-    invoke<LocalWhisperModelStatus[]>("local_whisper_models"),
-  localWhisperDownload: (modelId: string) =>
-    invoke<void>("local_whisper_download", { modelId }),
-  localWhisperDelete: (modelId: string) =>
-    invoke<void>("local_whisper_delete", { modelId }),
+  localModels: () =>
+    invoke<LocalModelStatus[]>("local_models"),
+  localModelDownload: (modelId: string) =>
+    invoke<void>("local_model_download", { modelId }),
+  localModelDelete: (modelId: string) =>
+    invoke<void>("local_model_delete", { modelId }),
 
   diarizeStatus: (engine?: DiarizeEngine) =>
     invoke<DiarizeModelStatus>("diarize_status", { engine }),
@@ -1280,18 +1278,18 @@ export function onTranscriptionLanguageFallback(cb: (e: LanguageFallbackEvent) =
 export function onRecordingDiagnostic(cb: (e: RecordingDiagnostic) => void): Promise<UnlistenFn> {
   return listen<RecordingDiagnostic>("recording_diagnostic", (e) => cb(e.payload));
 }
-export function onLocalWhisperProgress(cb: (e: LocalWhisperProgress) => void): Promise<UnlistenFn> {
-  return listen<LocalWhisperProgress>("local_whisper_progress", (e) => cb(e.payload));
+export function onLocalModelProgress(cb: (e: LocalModelProgress) => void): Promise<UnlistenFn> {
+  return listen<LocalModelProgress>("local_model_progress", (e) => cb(e.payload));
 }
 // Fired when a model download fails on the backend. Progress events alone
 // can't express failure, and the invoke promise that started the download may
 // belong to a component that has since unmounted — this event is how any
 // still-mounted UI learns the download is dead instead of showing a
 // forever-progress bar.
-export function onLocalWhisperDownloadError(
-  cb: (e: LocalWhisperDownloadError) => void,
+export function onLocalModelDownloadError(
+  cb: (e: LocalModelDownloadError) => void,
 ): Promise<UnlistenFn> {
-  return listen<LocalWhisperDownloadError>("local_whisper_download_error", (e) => cb(e.payload));
+  return listen<LocalModelDownloadError>("local_model_download_error", (e) => cb(e.payload));
 }
 export function onCopilotSignIn(cb: (e: CopilotSignInEvent) => void): Promise<UnlistenFn> {
   return listen<CopilotSignInEvent>("copilot_sign_in", (e) => cb(e.payload));

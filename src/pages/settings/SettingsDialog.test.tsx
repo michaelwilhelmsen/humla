@@ -558,12 +558,10 @@ describe("settings dialog", () => {
         },
         per_language: {},
       }),
-      local_whisper_models: () => [
+      local_models: () => [
         {
           id: "large-v3-turbo-q5",
           label: "Large v3 Turbo (quantized)",
-          description: "",
-          filename: "x.bin",
           sizeBytesHint: 1,
           kind: "multilingual",
           languages: [],

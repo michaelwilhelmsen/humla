@@ -33,10 +33,25 @@ impl ModelInfo {
         matches!(self.engine, Engine::Parakeet { .. })
     }
 
-    /// Whether this model transcribes `language`, a note's language code or
-    /// `auto`.
+    /// The GGML file a Whisper model loads, or `None` for a Parakeet model.
+    pub fn whisper_file(&self) -> Option<&'static str> {
+        match self.engine {
+            Engine::Whisper { filename, .. } => Some(filename),
+            Engine::Parakeet { .. } => None,
+        }
+    }
+
     pub fn supports(&self, language: &str) -> bool {
-        match self.kind {
+        self.kind.supports(language)
+    }
+}
+
+impl ModelKind {
+    /// Whether a model of this kind transcribes `language`, a note's language
+    /// code or `auto`. Mirrored by `supportsLanguage` (`src/lib/modelLanguages.ts`);
+    /// `src/lib/modelLanguageVectors.json` pins both.
+    pub fn supports(&self, language: &str) -> bool {
+        match *self {
             ModelKind::Multilingual => true,
             ModelKind::LanguageSpecific { languages, detects_language } => {
                 if language == "auto" {
@@ -53,20 +68,17 @@ impl ModelInfo {
 pub struct ModelInfo {
     pub id: &'static str,
     pub label: &'static str,
-    pub filename: &'static str,
-    pub url: &'static str,
     pub size_bytes_hint: u64,
-    pub description: &'static str,
     pub kind: ModelKind,
     pub engine: Engine,
 }
 
-/// What runs a model: whisper.cpp in-process from one GGML file, or the
-/// Parakeet sidecar from a folder of CoreML bundles under FluidAudio's
-/// models root (`filename` and `url` unused).
+/// What runs a model: whisper.cpp in-process from one GGML file in the app's
+/// models folder, or the Parakeet sidecar from a folder of CoreML bundles
+/// under FluidAudio's models root.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Engine {
-    Whisper,
+    Whisper { filename: &'static str, url: &'static str },
     Parakeet { folder: &'static str, required: &'static [&'static str] },
 }
 
@@ -120,70 +132,64 @@ const MODELS: &[ModelInfo] = &[
     ModelInfo {
         id: "large-v3-turbo-q5",
         label: "Large v3 Turbo (quantized)",
-        filename: "ggml-large-v3-turbo-q5_0.bin",
-        url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin",
         size_bytes_hint: 601_620_480,
-        description: "Multilingual. ~10× realtime on Apple Silicon. The recommended default for almost all use.",
         kind: ModelKind::Multilingual,
-        engine: Engine::Whisper,
+        engine: Engine::Whisper {
+            filename: "ggml-large-v3-turbo-q5_0.bin",
+            url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin",
+        },
     },
     ModelInfo {
         id: "large-v3-q5",
         label: "Large v3 (quantized)",
-        filename: "ggml-large-v3-q5_0.bin",
-        url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-q5_0.bin",
         size_bytes_hint: 1_159_868_416,
-        description: "Multilingual. The non-turbo Large v3 — slower than Turbo but the highest-accuracy baseline on dense or noisy audio.",
         kind: ModelKind::Multilingual,
-        engine: Engine::Whisper,
+        engine: Engine::Whisper {
+            filename: "ggml-large-v3-q5_0.bin",
+            url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-q5_0.bin",
+        },
     },
     ModelInfo {
         id: "large-v2-q5",
         label: "Large v2 (quantized)",
-        filename: "ggml-large-v2-q5_0.bin",
-        url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v2-q5_0.bin",
         size_bytes_hint: 1_159_868_416,
-        description: "Multilingual. The previous Large generation — sometimes preferable to v3 on accented speech where v3 introduced regressions.",
         kind: ModelKind::Multilingual,
-        engine: Engine::Whisper,
+        engine: Engine::Whisper {
+            filename: "ggml-large-v2-q5_0.bin",
+            url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v2-q5_0.bin",
+        },
     },
     ModelInfo {
         id: "medium-q5",
         label: "Medium (quantized)",
-        filename: "ggml-medium-q5_0.bin",
-        url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-medium-q5_0.bin",
         size_bytes_hint: 565_182_464,
-        description: "Multilingual. Smaller and faster than Large on slower hardware; lower accuracy on dense or technical speech.",
         kind: ModelKind::Multilingual,
-        engine: Engine::Whisper,
+        engine: Engine::Whisper {
+            filename: "ggml-medium-q5_0.bin",
+            url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-medium-q5_0.bin",
+        },
     },
     ModelInfo {
         id: "nb-whisper-large-q5",
         label: "NB Whisper Large",
-        filename: "nb-whisper-large-q5_0.bin",
-        url: "https://huggingface.co/NbAiLab/nb-whisper-large/resolve/main/ggml-model-q5_0.bin",
         size_bytes_hint: 1_159_237_632,
-        description: "Norwegian-finetuned by Nasjonalbiblioteket. Pick this as a per-language override for Norwegian recordings — produces noticeably worse output on English or other languages.",
         kind: ModelKind::LanguageSpecific { languages: &["no", "nn"], detects_language: false },
-        engine: Engine::Whisper,
+        engine: Engine::Whisper {
+            filename: "nb-whisper-large-q5_0.bin",
+            url: "https://huggingface.co/NbAiLab/nb-whisper-large/resolve/main/ggml-model-q5_0.bin",
+        },
     },
     ModelInfo {
         id: "pianissimo-no",
         label: "Pianissimo",
-        filename: "",
-        url: "",
         size_bytes_hint: 649_000_000,
-        description: "Norwegian, by Klang (CC BY 4.0). Parakeet TDT on the Neural Engine: many times faster than NB Whisper and much lighter, as accurate on meetings. No custom vocabulary while transcribing; names are corrected after.",
         kind: ModelKind::LanguageSpecific { languages: &["no", "nn"], detects_language: false },
         engine: Engine::Parakeet { folder: "pianissimo-no-coreml", required: PIANISSIMO_REQUIRED },
     },
     ModelInfo {
         id: "parakeet-v3",
         label: "Parakeet TDT v3",
-        filename: "",
-        url: "",
         size_bytes_hint: 485_000_000,
-        description: "25 European languages, by NVIDIA (CC BY 4.0). Runs on the Neural Engine, many times faster than Whisper. No custom vocabulary.",
         kind: ModelKind::LanguageSpecific { languages: PARAKEET_V3_LANGUAGES, detects_language: true },
         engine: Engine::Parakeet { folder: "parakeet-tdt-0.6b-v3", required: PARAKEET_REQUIRED },
     },
@@ -641,6 +647,29 @@ mod tests {
     }
 
     #[test]
+    fn the_language_rule_matches_the_settings_pickers() {
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Case {
+            kind: String,
+            languages: Vec<String>,
+            detects_language: bool,
+            language: String,
+            supports: bool,
+        }
+        let cases: Vec<Case> = serde_json::from_str(include_str!("../../src/lib/modelLanguageVectors.json")).unwrap();
+        for c in cases {
+            let languages: &'static [&'static str] =
+                Box::leak(c.languages.into_iter().map(|l| &*Box::leak(l.into_boxed_str())).collect());
+            let kind = match c.kind.as_str() {
+                "multilingual" => ModelKind::Multilingual,
+                _ => ModelKind::LanguageSpecific { languages, detects_language: c.detects_language },
+            };
+            assert_eq!(kind.supports(&c.language), c.supports, "{} / {:?}", c.language, kind);
+        }
+    }
+
+    #[test]
     fn a_norwegian_model_supports_bokmal_and_nynorsk_only() {
         let nb = find_model("nb-whisper-large-q5").unwrap();
         assert!(nb.supports("no"));
@@ -710,7 +739,7 @@ mod model_tests {
         let home = std::env::var("HOME").unwrap();
         let model = PathBuf::from(format!(
             "{home}/Library/Application Support/no.humla.app/models/{}",
-            default_model().filename
+            default_model().whisper_file().unwrap()
         ));
         assert!(model.exists(), "model not downloaded: {}", model.display());
         model

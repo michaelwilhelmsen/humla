@@ -348,7 +348,7 @@ async fn transcribe_pending_take(
     streams: &UnretainedStreams,
 ) -> Result<(), String> {
     let state: State<AppState> = app.state();
-    check_provider_ready(app, &state, note_id).await.map_err(NotReady::message)?;
+    check_provider_ready(app, &state, note_id, true).await.map_err(NotReady::message)?;
     let entry = sessions::SessionEntry {
         id: take.session_id.clone(),
         index: 0,
@@ -399,7 +399,7 @@ async fn transcribe_takes(
     // The provider that runs now is the one configured now, which may not be
     // the one that was configured when the audio was captured. Check before
     // replaying an hour of it.
-    ensure_provider_ready(app, &state, note_id).await?;
+    ensure_provider_ready(app, &state, note_id, true).await?;
     transcribe_take_sources(app, note_id, takes).await
 }
 
@@ -528,6 +528,8 @@ async fn transcribe_take_sources(app: &AppHandle, note_id: &str, takes: Vec<Take
         // `timeline.jsonl` and rebuilt the note's transcript from it, so the
         // checkpoints and the asset push below still have to happen. Recorded
         // and broken out of rather than `?`-ed straight to the caller.
+        // This take's chunks are done, and diarization wants the memory.
+        state.parakeet.stop().await;
         let t_diarize = std::time::Instant::now();
         // Chosen per take, so a take after one that demoted an engine skips it.
         let settings = note_diarize_settings(app, note_id).await;

@@ -17,7 +17,7 @@ use crate::diarize::{download_event, fluidaudio_models_root, sidecar_error, side
 use crate::local_whisper::{Engine, ModelInfo};
 use crate::stt::{TranscribeResult, Word};
 
-/// A model's first load compiles its CoreML bundles, about half a minute.
+/// Long enough for a model's first load, which compiles its CoreML bundles.
 const LOAD_TIMEOUT: Duration = Duration::from_secs(180);
 const ANSWER_TIMEOUT: Duration = Duration::from_secs(120);
 /// A process with no request for this long is stopped; the next load is warm.
@@ -40,7 +40,7 @@ pub fn configured(cfg: &crate::stt::ProviderConfig) -> Option<&'static ModelInfo
 pub fn model_dir(app: &AppHandle, model: &ModelInfo) -> Option<PathBuf> {
     match model.engine {
         Engine::Parakeet { folder, .. } => Some(fluidaudio_models_root(app)?.join(folder)),
-        Engine::Whisper => None,
+        Engine::Whisper { .. } => None,
     }
 }
 
@@ -96,9 +96,12 @@ pub async fn delete(app: &AppHandle, model: &ModelInfo) -> Result<()> {
         .args(["asr-delete", "--model", model.id])
         .stdout(Stdio::null())
         .stderr(Stdio::piped())
-        .output()
+        .kill_on_drop(true)
+        .spawn()
+        .map_err(|e| anyhow!("spawn speaker-diarize asr-delete: {e}"))?
+        .wait_with_output()
         .await
-        .map_err(|e| anyhow!("spawn speaker-diarize asr-delete: {e}"))?;
+        .map_err(|e| anyhow!("wait: {e}"))?;
     if !out.status.success() {
         return Err(anyhow!("{}", sidecar_error(&String::from_utf8_lossy(&out.stderr), out.status)));
     }
@@ -124,21 +127,37 @@ fn drain(stderr: tokio::process::ChildStderr) -> tauri::async_runtime::JoinHandl
 /// The `asr-serve` process for the model in use, started on first need.
 pub struct Runner {
     serving: tokio::sync::Mutex<Option<Serving>>,
+    started: std::sync::atomic::AtomicU64,
 }
 
 struct Serving {
     model: &'static str,
+    /// Which start this is, so an idle check only ever stops its own process.
+    generation: u64,
     // Held so the process is killed when this is dropped.
-    _child: Child,
+    child: Child,
     stdin: ChildStdin,
     lines: Lines<BufReader<ChildStdout>>,
+    stderr: tauri::async_runtime::JoinHandle<String>,
     next_id: u64,
     last_used: Instant,
 }
 
+impl Serving {
+    /// Kill the process and log what it wrote to stderr.
+    fn fail(self) {
+        let Serving { model, child, stderr, .. } = self;
+        drop(child);
+        tauri::async_runtime::spawn(async move {
+            let stderr = stderr.await.unwrap_or_default();
+            eprintln!("speaker-diarize asr-serve --model {model} stopped answering:\n{stderr}");
+        });
+    }
+}
+
 impl Runner {
     pub fn new() -> Arc<Self> {
-        Arc::new(Self { serving: tokio::sync::Mutex::new(None) })
+        Arc::new(Self { serving: tokio::sync::Mutex::new(None), started: Default::default() })
     }
 
     /// Stop the running process, if any.
@@ -171,7 +190,9 @@ impl Runner {
             }
             Err(e) => {
                 // A process that didn't answer may be wedged; the next chunk starts a fresh one.
-                *serving = None;
+                if let Some(s) = serving.take() {
+                    s.fail();
+                }
                 Err(e)
             }
         }
@@ -187,8 +208,9 @@ impl Runner {
             *serving = None;
         }
         if serving.is_none() {
-            *serving = Some(start(app, model).await?);
-            reap_when_idle(Arc::downgrade(self), model.id);
+            let generation = self.started.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            *serving = Some(start(app, model, generation).await?);
+            reap_when_idle(Arc::downgrade(self), generation);
         }
         Ok(serving.as_mut().expect("just started"))
     }
@@ -213,7 +235,7 @@ async fn ask(s: &mut Serving, id: u64, wav: &Path, language: &str) -> Result<Tra
     .map_err(|_| anyhow!("parakeet: no answer in {}s", ANSWER_TIMEOUT.as_secs()))?
 }
 
-async fn start(app: &AppHandle, model: &'static ModelInfo) -> Result<Serving> {
+async fn start(app: &AppHandle, model: &'static ModelInfo, generation: u64) -> Result<Serving> {
     let mut child = Command::new(sidecar_path(app)?)
         .args(["asr-serve", "--model", model.id])
         .stdin(Stdio::piped())
@@ -243,17 +265,17 @@ async fn start(app: &AppHandle, model: &'static ModelInfo) -> Result<Serving> {
         eprintln!("speaker-diarize asr-serve --model {} failed:\n{stderr}", model.id);
         return Err(e);
     }
-    Ok(Serving { model: model.id, _child: child, stdin, lines, next_id: 1, last_used: Instant::now() })
+    Ok(Serving { model: model.id, generation, child, stdin, lines, stderr, next_id: 1, last_used: Instant::now() })
 }
 
-fn reap_when_idle(runner: Weak<Runner>, model: &'static str) {
+fn reap_when_idle(runner: Weak<Runner>, generation: u64) {
     tauri::async_runtime::spawn(async move {
         loop {
             tokio::time::sleep(IDLE / 4).await;
             let Some(runner) = runner.upgrade() else { return };
             let mut serving = runner.serving.lock().await;
             match serving.as_ref() {
-                Some(s) if s.model == model => {
+                Some(s) if s.generation == generation => {
                     if s.last_used.elapsed() >= IDLE {
                         *serving = None;
                         return;

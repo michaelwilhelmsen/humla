@@ -1,0 +1,10 @@
+[
+  { "kind": "multilingual", "languages": [], "detectsLanguage": true, "language": "en", "supports": true },
+  { "kind": "multilingual", "languages": [], "detectsLanguage": true, "language": "auto", "supports": true },
+  { "kind": "language_specific", "languages": ["no", "nn"], "detectsLanguage": false, "language": "no", "supports": true },
+  { "kind": "language_specific", "languages": ["no", "nn"], "detectsLanguage": false, "language": "nn", "supports": true },
+  { "kind": "language_specific", "languages": ["no", "nn"], "detectsLanguage": false, "language": "en", "supports": false },
+  { "kind": "language_specific", "languages": ["no", "nn"], "detectsLanguage": false, "language": "auto", "supports": false },
+  { "kind": "language_specific", "languages": ["en", "sv", "bg"], "detectsLanguage": true, "language": "auto", "supports": true },
+  { "kind": "language_specific", "languages": ["en", "sv", "bg"], "detectsLanguage": true, "language": "no", "supports": false }
+]

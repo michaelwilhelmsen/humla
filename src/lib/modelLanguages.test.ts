@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { modelLanguages, supportsLanguage } from "./modelLanguages";
+import { modelLanguages, supportsLanguage, type LanguageScope } from "./modelLanguages";
+import vectors from "./modelLanguageVectors.json";
 
 describe("the languages line under a local model", () => {
   it("shows one Norwegian flag for a model with Bokmål and Nynorsk", () => {
@@ -51,5 +52,12 @@ describe("whether a local model can transcribe a language", () => {
   it("takes a note set to detect its language only on a model that detects it", () => {
     expect(supportsLanguage(parakeet, "auto")).toBe(true);
     expect(supportsLanguage(nb, "auto")).toBe(false);
+  });
+});
+
+describe("which languages a local model takes", () => {
+  it.each(vectors)("$kind $languages, $language → $supports", (c) => {
+    const scope = { kind: c.kind, languages: c.languages, detectsLanguage: c.detectsLanguage } as LanguageScope;
+    expect(supportsLanguage(scope, c.language)).toBe(c.supports);
   });
 });

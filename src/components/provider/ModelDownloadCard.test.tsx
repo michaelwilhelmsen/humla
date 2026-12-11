@@ -1,17 +1,15 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { LocalWhisperModelStatus } from "../../lib/ipc";
+import type { LocalModelStatus } from "../../lib/ipc";
 import { useDownloadStore } from "../../lib/store";
 import { mockTauri } from "../../test/tauri";
 import { ModelDownloadCard } from "./ModelDownloadCard";
 
-function model(over: Partial<LocalWhisperModelStatus> = {}): LocalWhisperModelStatus {
+function model(over: Partial<LocalModelStatus> = {}): LocalModelStatus {
   return {
     id: "large-v3-turbo-q5",
     label: "Large v3 Turbo (quantized)",
-    description: "The recommended default for almost all use.",
-    filename: "ggml-large-v3-turbo-q5_0.bin",
     sizeBytesHint: 547 * 1024 * 1024,
     kind: "multilingual",
     languages: [],
@@ -26,7 +24,7 @@ function model(over: Partial<LocalWhisperModelStatus> = {}): LocalWhisperModelSt
 }
 
 function renderCard(
-  m: LocalWhisperModelStatus,
+  m: LocalModelStatus,
   handlers: Parameters<typeof mockTauri>[0] = {},
   onChanged = vi.fn(),
 ) {
@@ -60,7 +58,7 @@ describe("ModelDownloadCard", () => {
   it("download shows event-driven progress and refetches on completion", async () => {
     const started: unknown[] = [];
     const onChanged = renderCard(model(), {
-      local_whisper_download: (args) => {
+      local_model_download: (args) => {
         started.push(args);
         return null;
       },
@@ -139,7 +137,7 @@ describe("ModelDownloadCard", () => {
     const onDownload = vi.fn();
     const invoked: string[] = [];
     mockTauri({
-      local_whisper_download: () => {
+      local_model_download: () => {
         invoked.push("direct");
         return null;
       },

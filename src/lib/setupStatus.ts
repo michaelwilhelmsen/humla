@@ -75,7 +75,7 @@ export async function computeSetupStatus(): Promise<SetupStatus> {
   const [perm, cfg, models, language, summaryProvider] = await Promise.all([
     ipc.permissionsStatus().catch(() => null),
     ipc.getTranscribeConfig().catch(() => null),
-    ipc.localWhisperModels().catch(() => []),
+    ipc.localModels().catch(() => []),
     ipc.getSetting("language").catch(() => null),
     ipc.getSetting("summary_provider").catch(() => null),
   ]);

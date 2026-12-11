@@ -425,6 +425,10 @@ msgstr "193 MB。只需配置一次，约 2 分钟。"
 msgid "22 MB. Setup takes 20–30 s."
 msgstr "22 MB。配置需要 20–30 秒。"
 
+#: src/lib/localModelDescriptions.ts
+msgid "25 European languages, by NVIDIA. Runs on the Neural Engine, many times faster than Whisper. No custom vocabulary."
+msgstr "25 种欧洲语言，来自 NVIDIA。在神经网络引擎上运行，比 Whisper 快很多倍。不支持自定义词汇。"
+
 #. Badge: this member uses two-factor authentication
 #: src/pages/settings/tabs/Organization.tsx
 msgid "2FA"
@@ -2808,6 +2812,22 @@ msgstr "已将“{title}”移到 {dest}"
 msgid "Moved note to {dest}"
 msgstr "已将笔记移到 {dest}"
 
+#: src/lib/localModelDescriptions.ts
+msgid "Multilingual. ~10× realtime on Apple Silicon. The recommended default for almost all use."
+msgstr "多语言。在 Apple Silicon 上约为实时速度的 10 倍。几乎所有场景的推荐默认选项。"
+
+#: src/lib/localModelDescriptions.ts
+msgid "Multilingual. Slower than Turbo, and the most accurate on dense or noisy audio."
+msgstr "多语言。比 Turbo 慢，在密集或嘈杂的音频上最准确。"
+
+#: src/lib/localModelDescriptions.ts
+msgid "Multilingual. Smaller and faster than Large on slower Macs; less accurate on dense or technical speech."
+msgstr "多语言。在较慢的 Mac 上比 Large 更小更快；对密集或专业的语音准确度较低。"
+
+#: src/lib/localModelDescriptions.ts
+msgid "Multilingual. The previous Large generation; sometimes better than v3 on accented speech."
+msgstr "多语言。上一代 Large 模型；对带口音的语音有时比 v3 更好。"
+
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Must support tool calling."
 msgstr "必须支持工具调用。"
@@ -3064,6 +3084,14 @@ msgstr "无"
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Norwegian model — trained by the National Library of Norway."
 msgstr "挪威语模型，由挪威国家图书馆训练。"
+
+#: src/lib/localModelDescriptions.ts
+msgid "Norwegian, by Klang. Runs on the Neural Engine: many times faster than NB Whisper and as accurate on meetings. Names from your vocabulary are corrected after transcription."
+msgstr "挪威语，来自 Klang。在神经网络引擎上运行：比 NB Whisper 快很多倍，在会议中同样准确。词汇表中的名称会在转录后纠正。"
+
+#: src/lib/localModelDescriptions.ts
+msgid "Norwegian, fine-tuned by the National Library of Norway. Noticeably worse on other languages."
+msgstr "挪威语，由挪威国家图书馆微调。在其他语言上明显较差。"
 
 #: src/pages/Note.tsx
 msgid "Not cleaned yet"

@@ -1,13 +1,14 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { ipc, type LocalWhisperModelStatus } from "../../lib/ipc";
+import { ipc, type LocalModelStatus } from "../../lib/ipc";
 import { useDownloadStore } from "../../lib/store";
+import { LOCAL_MODEL_DESCRIPTIONS } from "../../lib/localModelDescriptions";
 import { formatBytes } from "../../pages/settings/components/format";
 import { Btn } from "../../pages/settings/components/Btn";
 
-// Per-model download/delete row for local Whisper models. Progress,
+// Per-model download/delete row for local models. Progress,
 // completion, and failure all come from useDownloadStore — the global slice
-// fed by the app's single local_whisper_progress listener — NEVER from the
+// fed by the app's single local_model_progress listener — NEVER from the
 // download invoke's promise, which dies with whatever mount started it. A
 // download started here keeps reporting after the settings dialog closes
 // and reopens, and one started in onboarding shows up here too.
@@ -28,7 +29,7 @@ export function ModelDownloadCard({
   onDownload,
   onDelete,
 }: {
-  model: LocalWhisperModelStatus;
+  model: LocalModelStatus;
   onChanged?: () => void;
   tag?: ReactNode;
   selected?: boolean;
@@ -37,7 +38,7 @@ export function ModelDownloadCard({
   onDownload?: (modelId: string) => void;
   onDelete?: (modelId: string) => void;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const active = useDownloadStore((s) => s.active);
   const mine = active?.modelId === model.id ? active : null;
 
@@ -63,7 +64,7 @@ export function ModelDownloadCard({
     // catch keeps an immediate spawn failure from becoming an unhandled
     // rejection — the backend also emits a download-error event for it.
     try {
-      await ipc.localWhisperDownload(model.id);
+      await ipc.localModelDownload(model.id);
     } catch {
       onChanged?.();
     }
@@ -74,7 +75,7 @@ export function ModelDownloadCard({
       onDelete(model.id);
       return;
     }
-    await ipc.localWhisperDelete(model.id);
+    await ipc.localModelDelete(model.id);
     onChanged?.();
   }
 
@@ -111,7 +112,7 @@ export function ModelDownloadCard({
           )}
         </div>
         <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
-          {model.description}
+          {LOCAL_MODEL_DESCRIPTIONS[model.id] && i18n._(LOCAL_MODEL_DESCRIPTIONS[model.id])}
         </p>
         <p className="text-xs text-[var(--color-text-muted)] mt-1">
           {mine

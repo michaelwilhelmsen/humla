@@ -121,7 +121,7 @@ pub async fn import_audio(
 
     // Provider prereq (key / local model). Skipped vs. recording_start:
     // mic/screen permission + cloud recording lock.
-    ensure_provider_ready(&app, &state, &note_id).await?;
+    ensure_provider_ready(&app, &state, &note_id, true).await?;
 
     emit_status(&app, Some(&note_id), Phase::Importing);
 

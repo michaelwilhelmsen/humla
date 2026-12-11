@@ -51,10 +51,8 @@ pub(super) async fn transcribe_chunk(
     let provider_cfg = {
         let state: State<AppState> = app.state();
         let cfg = read_transcribe_config(&state)?;
-        let conn = state.db.lock();
-        let (provider_cfg, _) = super::transcription_config::resolve_for_note(&conn, &cfg, &note_id, &language);
-        let (provider_cfg, _) = super::models::for_language(&app, provider_cfg, &language);
-        super::transcription_config::check(&conn, &note_id, &provider_cfg)?;
+        let provider_cfg = super::models::note_provider(&app, &state, &cfg, &note_id, &language).cfg;
+        super::transcription_config::check(&state.db.lock(), &note_id, &provider_cfg)?;
         provider_cfg
     };
     // Each provider's key has its own Keychain slot; a custom endpoint may
@@ -192,7 +190,7 @@ pub(super) async fn transcribe_chunk(
         let state: State<AppState> = app.state();
         let conn = state.db.lock();
         let fixed = crate::soundalike::fix_soundalikes(&result.text, &result.words, &vocab_terms, |w| {
-            db::word_in_transcripts(&conn, w, &note_id)
+            db::word_in_other_notes(&conn, w, &note_id)
         });
         result.text = fixed.text;
         result.words = fixed.words;

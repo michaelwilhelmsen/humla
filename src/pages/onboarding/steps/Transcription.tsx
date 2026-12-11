@@ -25,9 +25,9 @@
 // non-fatal.
 //
 // Download survival across navigation: the download runs on the Rust side
-// (local_whisper_download) independently of this component. Unmount doesn't
+// (local_model_download) independently of this component. Unmount doesn't
 // cancel it. Progress, completion, and failure are read from the global
-// useDownloadStore slice — fed by the app's single local_whisper_progress /
+// useDownloadStore slice — fed by the app's single local_model_progress /
 // download-error listener in bindBackendListeners — so navigating back
 // mid-download re-attaches to the running download instead of double-starting
 // it. Same pattern as ModelDownloadCard.
@@ -41,7 +41,7 @@ import {
 } from "lucide-react";
 import {
   ipc,
-  type LocalWhisperModelStatus,
+  type LocalModelStatus,
   type ProviderConfig,
 } from "../../../lib/ipc";
 import {
@@ -131,7 +131,7 @@ export function TranscriptionStep({ ctx }: { ctx: StepContext }) {
   // effect rewrite a stored config on its own initiative.
   const [languageKnown, setLanguageKnown] = useState(false);
   const [arch, setArch] = useState<string | null>(null);
-  const [models, setModels] = useState<LocalWhisperModelStatus[] | null>(null);
+  const [models, setModels] = useState<LocalModelStatus[] | null>(null);
 
   const [selection, setSelection] = useState<Selection>(null);
 
@@ -179,7 +179,7 @@ export function TranscriptionStep({ ctx }: { ctx: StepContext }) {
         .then((v) => ({ read: true, value: v }))
         .catch(() => ({ read: false, value: null as string | null })),
       ipc.systemArch().catch(() => "aarch64"),
-      ipc.localWhisperModels().catch(() => [] as LocalWhisperModelStatus[]),
+      ipc.localModels().catch(() => [] as LocalModelStatus[]),
       ipc.getTranscribeConfig().catch(() => null),
     ]).then(async ([langRead, a, ms, cfg]) => {
       if (cancelled) return;
@@ -237,7 +237,7 @@ export function TranscriptionStep({ ctx }: { ctx: StepContext }) {
     } else if (wasMine.current) {
       wasMine.current = false;
       ipc
-        .localWhisperModels()
+        .localModels()
         .then((ms) => {
           if (!ms) return;
           setModels(ms);
@@ -251,7 +251,7 @@ export function TranscriptionStep({ ctx }: { ctx: StepContext }) {
   const startDownload = useCallback(
     async (id: string) => {
       // Already on disk — nothing to download.
-      const status = await ipc.localWhisperModels().catch(() => null);
+      const status = await ipc.localModels().catch(() => null);
       if (status?.find((m) => m.id === id)?.downloaded) {
         setModels(status);
         setDownloadDone(true);
@@ -268,12 +268,12 @@ export function TranscriptionStep({ ctx }: { ctx: StepContext }) {
       downloads.clear();
       setDownloadStarted(true);
       try {
-        await ipc.localWhisperDownload(id);
+        await ipc.localModelDownload(id);
         // The command resolves when the file is fully written + renamed —
         // authoritative while this mount lives (the store transition above
         // covers the navigated-away case).
         setDownloadDone(true);
-        const refreshed = await ipc.localWhisperModels().catch(() => null);
+        const refreshed = await ipc.localModels().catch(() => null);
         if (refreshed) setModels(refreshed);
       } catch (e) {
         // Immediate spawn failure. The backend emits a download-error event

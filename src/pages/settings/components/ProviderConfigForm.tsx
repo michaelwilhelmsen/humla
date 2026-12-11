@@ -91,12 +91,12 @@ export function ProviderConfigForm({
     }));
   const localAvailable = !hideLocal && localModels.some((m) => m.downloaded);
 
+  const localModelId = value.provider === "local" ? value.model_id : "";
+  // The chosen model stays listed after the language changes under it.
   const localModelOptions = localModels
     .filter((m) => m.downloaded)
-    .filter((m) => !filterLocalToLanguage || supportsLanguage(m, filterLocalToLanguage))
+    .filter((m) => m.id === localModelId || !filterLocalToLanguage || supportsLanguage(m, filterLocalToLanguage))
     .map((m) => ({ value: m.id, label: m.label, meta: <ModelLanguages model={m} /> }));
-
-  const localModelId = value.provider === "local" ? value.model_id : "";
   const modelSelect =
     value.provider === "openai" ? (
       <Select

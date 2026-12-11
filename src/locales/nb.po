@@ -425,6 +425,10 @@ msgstr "193 MB. Oppsettet tar omtrent 2 minutter, én gang."
 msgid "22 MB. Setup takes 20–30 s."
 msgstr "22 MB. Oppsettet tar 20–30 s."
 
+#: src/lib/localModelDescriptions.ts
+msgid "25 European languages, by NVIDIA. Runs on the Neural Engine, many times faster than Whisper. No custom vocabulary."
+msgstr "25 europeiske språk, fra NVIDIA. Kjører på Neural Engine, mange ganger raskere enn Whisper. Ingen egen ordliste."
+
 #. Badge: this member uses two-factor authentication
 #: src/pages/settings/tabs/Organization.tsx
 msgid "2FA"
@@ -2808,6 +2812,22 @@ msgstr "Flyttet «{title}» til {dest}"
 msgid "Moved note to {dest}"
 msgstr "Flyttet notatet til {dest}"
 
+#: src/lib/localModelDescriptions.ts
+msgid "Multilingual. ~10× realtime on Apple Silicon. The recommended default for almost all use."
+msgstr "Flerspråklig. Rundt 10× sanntid på Apple Silicon. Anbefalt standard for nesten alt."
+
+#: src/lib/localModelDescriptions.ts
+msgid "Multilingual. Slower than Turbo, and the most accurate on dense or noisy audio."
+msgstr "Flerspråklig. Tregere enn Turbo, og mest nøyaktig på tett eller støyete lyd."
+
+#: src/lib/localModelDescriptions.ts
+msgid "Multilingual. Smaller and faster than Large on slower Macs; less accurate on dense or technical speech."
+msgstr "Flerspråklig. Mindre og raskere enn Large på tregere Macer; mindre nøyaktig på tett eller teknisk tale."
+
+#: src/lib/localModelDescriptions.ts
+msgid "Multilingual. The previous Large generation; sometimes better than v3 on accented speech."
+msgstr "Flerspråklig. Forrige Large-generasjon; noen ganger bedre enn v3 på tale med aksent."
+
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Must support tool calling."
 msgstr "Må støtte verktøykall."
@@ -3064,6 +3084,14 @@ msgstr "Ingen"
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Norwegian model — trained by the National Library of Norway."
 msgstr "Norsk modell – trent av Nasjonalbiblioteket."
+
+#: src/lib/localModelDescriptions.ts
+msgid "Norwegian, by Klang. Runs on the Neural Engine: many times faster than NB Whisper and as accurate on meetings. Names from your vocabulary are corrected after transcription."
+msgstr "Norsk, fra Klang. Kjører på Neural Engine: mange ganger raskere enn NB Whisper og like nøyaktig på møter. Navn fra ordlisten din rettes etter transkriberingen."
+
+#: src/lib/localModelDescriptions.ts
+msgid "Norwegian, fine-tuned by the National Library of Norway. Noticeably worse on other languages."
+msgstr "Norsk, finjustert av Nasjonalbiblioteket. Merkbart dårligere på andre språk."
 
 #: src/pages/Note.tsx
 msgid "Not cleaned yet"

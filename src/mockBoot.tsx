@@ -144,12 +144,10 @@ function resumeCase(
       get_transcribe_config: () => (def ? { default: def, per_language: {} } : null),
       provider_key_get: (args) => keys[(args as { provider: string }).provider] ?? null,
       provider_key_test: () => ({ ok: true, status: 200, error: null }),
-      local_whisper_models: () => [
+      local_models: () => [
         {
           id: "large-v3-turbo-q5",
           label: "Large v3 Turbo (quantized)",
-          description: "The recommended default for almost all use.",
-          filename: "ggml-large-v3-turbo-q5_0.bin",
           sizeBytesHint: 574_000_000,
           kind: "multilingual",
           languages: [],
@@ -850,7 +848,7 @@ function customCase(surface: "summary" | "chat" | "transcription"): Scenario {
       }),
       settings_get: (args) =>
         (args as { key: string }).key === "custom_base_url" ? "https://openrouter.ai/api/v1" : null,
-      local_whisper_models: () => [],
+      local_models: () => [],
       diarize_status: () => ({ downloaded: false, needsWarmUp: false, warmUpError: null, sizeBytes: 0, path: "" }),
     },
   };
@@ -1081,7 +1079,7 @@ function transcriptionKeysCase(def: ProviderConfig): Scenario {
       provider_key_get: (args) =>
         (args as { provider: string }).provider === def.provider ? "stored" : null,
       provider_key_test: () => ({ ok: true, status: 200, error: null }),
-      local_whisper_models: () => [],
+      local_models: () => [],
       diarize_status: () => ({ downloaded: false, needsWarmUp: false, warmUpError: null, sizeBytes: 0, path: "" }),
     },
   };
@@ -1109,7 +1107,7 @@ function speakerEnginesCase(
     ipc: {
       get_transcribe_config: () => ({ default: { provider: "openai", model: "whisper-1" }, per_language: {} }),
       provider_key_get: () => "stored",
-      local_whisper_models: () => [],
+      local_models: () => [],
       settings_get: (args) => ((args as { key: string }).key === "diarize_model" ? stored : null),
       diarize_status: (args) => {
         const engine = (args as { engine: DiarizeEngine }).engine;
@@ -2821,12 +2819,10 @@ function localOnlyIpc({ inDepartment = true }: { inDepartment?: boolean } = {}):
         nn: { provider: "local", model_id: "pianissimo-no", preset: "quality", use_gpu: true },
       },
     }),
-    local_whisper_models: () => [
+    local_models: () => [
       {
         id: "large-v3-turbo-q5",
         label: "Large v3 Turbo (quantized)",
-        description: "The recommended default for almost all use.",
-        filename: "ggml-large-v3-turbo-q5_0.bin",
         sizeBytesHint: 574_000_000,
         kind: "multilingual",
         languages: [],
@@ -2840,8 +2836,6 @@ function localOnlyIpc({ inDepartment = true }: { inDepartment?: boolean } = {}):
       {
         id: "nb-whisper-large-q5",
         label: "NB Whisper Large",
-        description: "Norwegian-finetuned by Nasjonalbiblioteket.",
-        filename: "nb-whisper-large-q5_0.bin",
         sizeBytesHint: 1_159_237_632,
         kind: "language_specific",
         languages: ["no", "nn"],
@@ -2855,8 +2849,6 @@ function localOnlyIpc({ inDepartment = true }: { inDepartment?: boolean } = {}):
       {
         id: "pianissimo-no",
         label: "Pianissimo",
-        description: "Norwegian, by Klang (CC BY 4.0).",
-        filename: "",
         sizeBytesHint: 649_000_000,
         kind: "language_specific",
         languages: ["no", "nn"],
@@ -2870,8 +2862,6 @@ function localOnlyIpc({ inDepartment = true }: { inDepartment?: boolean } = {}):
       {
         id: "parakeet-v3",
         label: "Parakeet TDT v3",
-        description: "25 European languages, by NVIDIA (CC BY 4.0).",
-        filename: "",
         sizeBytesHint: 485_000_000,
         kind: "language_specific",
         languages: ["bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt", "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk"],

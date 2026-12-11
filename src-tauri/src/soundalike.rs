@@ -23,8 +23,8 @@ pub struct Fixed {
     pub words: Vec<Word>,
 }
 
-/// The spelling `is_common` is asked about: lowercase, accents stripped
-/// (æ, ø, å kept; ä → æ, ö → ø, aa → å), letters only.
+/// A word as the sound key reads it: lowercase, accents stripped (æ, ø, å
+/// kept; ä → æ, ö → ø, aa → å), letters only.
 pub fn fold(word: &str) -> String {
     word.to_lowercase()
         .replace('ö', "ø")
@@ -37,8 +37,8 @@ pub fn fold(word: &str) -> String {
 }
 
 /// Replace misheard names in a chunk with the vocabulary terms they sound
-/// like. `is_common` gets a word's `fold` and answers whether it occurs in
-/// the user's past transcripts at all; such a word is never replaced.
+/// like. `is_known` gets a word lowercased, letters only, and answers whether
+/// the user's other notes already have it; such a word is never replaced.
 ///
 /// When `words` is non-empty, a name is replaced only where it is a whole
 /// word token in both the text and the words, so the two stay in step.
@@ -46,7 +46,7 @@ pub fn fix_soundalikes(
     text: &str,
     words: &[Word],
     terms: &[&str],
-    is_common: impl Fn(&str) -> bool,
+    is_known: impl Fn(&str) -> bool,
 ) -> Fixed {
     let terms: Vec<(&str, Vec<char>)> = terms
         .iter()
@@ -71,7 +71,7 @@ pub fn fix_soundalikes(
     let mut new_text = text.to_string();
     let mut new_words = words.to_vec();
     for (i, token) in text_tokens.iter().enumerate().rev() {
-        let Some(replacement) = best_term(token, &terms, &folded_terms, &is_common) else {
+        let Some(replacement) = best_term(token, &terms, &folded_terms, &is_known) else {
             continue;
         };
         if !words.is_empty() {
@@ -155,13 +155,13 @@ fn best_term(
     token: &Token,
     terms: &[(&str, Vec<char>)],
     folded_terms: &HashSet<String>,
-    is_common: &impl Fn(&str) -> bool,
+    is_known: &impl Fn(&str) -> bool,
 ) -> Option<String> {
     let folded = fold(token.word);
     if !(token.capitalised || token.acronym) {
         return None;
     }
-    if folded.is_empty() || folded_terms.contains(&folded) || is_common(&folded) {
+    if folded.is_empty() || folded_terms.contains(&folded) {
         return None;
     }
     let mut forms = vec![(folded.as_str(), "", false)];
@@ -196,7 +196,8 @@ fn best_term(
             }
         }
     }
-    best.map(|(_, replacement)| replacement)
+    let written: String = token.word.to_lowercase().chars().filter(|c| c.is_alphabetic()).collect();
+    best.filter(|_| !is_known(&written)).map(|(_, replacement)| replacement)
 }
 
 fn strip_accent(c: char) -> char {
@@ -498,7 +499,7 @@ mod tests {
     }
 
     #[test]
-    fn fold_is_what_the_common_word_check_sees() {
+    fn fold_is_what_the_sound_key_reads() {
         assert_eq!(fold("Ångström-Øl 3x"), "ångstrømølx");
         assert_eq!(fold("Crème"), "creme");
         assert_eq!(fold("Gaarder"), "gårder");
@@ -566,11 +567,38 @@ mod tests {
     }
 
     #[test]
-    fn a_common_word_is_kept() {
+    fn a_word_the_other_notes_have_is_kept() {
         let fixed = fix_soundalikes("Vi spurte Mikael om det.", &[], &["Michael"], |w| {
             w == "mikael"
         });
         assert_eq!(fixed.text, "Vi spurte Mikael om det.");
+    }
+
+    #[test]
+    fn the_known_word_check_sees_the_word_as_written() {
+        let asked = std::cell::RefCell::new(Vec::new());
+        fix_soundalikes("Vi spurte Gaarder og Grönvik.", &[], &["Garder", "Grenvik"], |w| {
+            asked.borrow_mut().push(w.to_string());
+            false
+        });
+        let mut asked = asked.into_inner();
+        asked.sort();
+        assert_eq!(asked, ["gaarder", "grönvik"]);
+    }
+
+    #[test]
+    fn ordinary_words_that_sound_like_first_names_are_kept() {
+        let names = ["Live", "Even", "Vile", "Hege", "Sol"];
+        for text in [
+            "Vi hadde live musikk i går.",
+            "Det er even bedre nå.",
+            "Vi må hvile litt etter lunsj.",
+            "Hun satt i hagen hele dagen.",
+            "Det var sol og varmt.",
+            "Hage er fint om våren.",
+        ] {
+            assert_eq!(fix(text, &names), text);
+        }
     }
 
     #[test]

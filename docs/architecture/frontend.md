@@ -6,7 +6,7 @@ React 19, TypeScript 7 (`tsc` is the Go compiler; `typescript` stays on 6 for ty
 
 ## Stores and events
 
-`useNotesStore` (notes, folders) and `useRecordingStore` (status, errors, diagnostics); backend events are bound once via `bindBackendListeners`: `transcript_replaced`, `summary_ready`, `summary_thinking_delta`, `summary_content_delta`, `summary_status`, `title_status`, `transcribe_status`, `diarize_status`, `recording_status`, `recording_error`, `recording_diagnostic`, `local_whisper_progress`, `local_whisper_download_error`, `diarize_download_progress`.
+`useNotesStore` (notes, folders) and `useRecordingStore` (status, errors, diagnostics); backend events are bound once via `bindBackendListeners`: `transcript_replaced`, `summary_ready`, `summary_thinking_delta`, `summary_content_delta`, `summary_status`, `title_status`, `transcribe_status`, `diarize_status`, `recording_status`, `recording_error`, `recording_diagnostic`, `local_model_progress`, `local_model_download_error`, `diarize_download_progress`.
 
 On `transcribe_status` (`step` / `index` / `count` / `doneMs` / `totalMs` / `take` / `takes`), a measure naming a step **replaces** the run's measure while a bracket merges into it, so a counter can't survive into a step that counts nothing.
 

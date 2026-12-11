@@ -43,6 +43,7 @@ export function modelLanguages(model: { languages: string[]; languageCount: numb
   return { kind: "flags", flags };
 }
 
+/** Mirrors `ModelKind::supports`; `modelLanguageVectors.json` pins both. */
 export function supportsLanguage(model: LanguageScope, language: string): boolean {
   if (language === "auto") return model.detectsLanguage;
   return model.kind === "multilingual" || model.languages.includes(language);

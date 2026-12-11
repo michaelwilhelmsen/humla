@@ -1,4 +1,4 @@
-//! Model lifecycle commands — local Whisper model files + speaker
+//! Model lifecycle commands — local transcription models + speaker
 //! diarization engine models. Download / status / delete, surfaced to
 //! the frontend via `commands::*` (re-exported from the parent module).
 //! `local_model_path` is also called by the recording / transcribe paths
@@ -45,75 +45,103 @@ pub async fn diarize_delete(app: AppHandle, engine: Option<String>) -> Result<()
     diarize::delete(&app, parse_engine(engine)?).await.map_err(super::command_err(crate::interface_language::for_app(&app)))
 }
 
-// ---- Local Whisper model management ----------------------------------------
+// ---- Local model management ------------------------------------------------
 
 fn local_model_dir(app: &AppHandle) -> Result<PathBuf, String> {
     let dir = app.path().app_data_dir().map_err(err)?.join("models");
     Ok(dir)
 }
 
-fn model_path_for(app: &AppHandle, info: &local_whisper::ModelInfo) -> Result<PathBuf, String> {
-    Ok(local_model_dir(app)?.join(info.filename))
+/// Where `info` lives: a Whisper model's file in the app's models folder, a
+/// Parakeet model's folder under FluidAudio's.
+fn model_location(app: &AppHandle, info: &local_whisper::ModelInfo) -> Result<PathBuf, String> {
+    match info.engine {
+        local_whisper::Engine::Whisper { filename, .. } => Ok(local_model_dir(app)?.join(filename)),
+        local_whisper::Engine::Parakeet { .. } => {
+            crate::parakeet::model_dir(app, info).ok_or_else(|| "FluidAudio's models folder is unavailable".to_string())
+        }
+    }
 }
 
-/// Resolve the model file path for a `model_id` from `LocalWhisperConfig`.
-/// Caller is responsible for providing the right id — either the user's
-/// default-provider model_id, or one from a per-language override. A
-/// stale id (model removed from the registry) falls through to the
-/// hardcoded default model.
-///
-/// Returns the resolved path even when the file doesn't exist on disk —
-/// that's how the caller's "not downloaded" error surfaces with a real
-/// path the user can recognise.
-///
-/// `_language` is unused after Phase 4 dropped the auto-route addon
-/// mechanism; kept in the signature so callers don't have to thread it
-/// out (and so a future language-aware behaviour can slot back in
-/// without re-touching every call site).
+/// The GGML file a Whisper `model_id` loads, or the default model's when the
+/// id is unknown, a Parakeet model's, or not on disk. The path is returned
+/// even when that file is missing too, so the caller's error can name it.
 pub(crate) fn local_model_path(
     app: &AppHandle,
     _language: &str,
     model_id: &str,
 ) -> Result<PathBuf, String> {
     let dir = local_model_dir(app)?;
-    // Accept any kind — Multilingual is the user's general default; a
-    // LanguageSpecific id is legitimate when it comes from a per-language
-    // override's `model_id`. The fallback to default_model() handles
-    // unknown ids (e.g. a stale config pointing at a removed model).
-    let info =
-        local_whisper::find_model(model_id).unwrap_or_else(local_whisper::default_model);
-    let path = dir.join(info.filename);
-    if !info.is_parakeet() && path.exists() {
+    let default = local_whisper::default_model().whisper_file().unwrap_or_default();
+    let file = local_whisper::find_model(model_id).and_then(|m| m.whisper_file()).unwrap_or(default);
+    let path = dir.join(file);
+    if path.exists() {
         return Ok(path);
     }
-    Ok(dir.join(local_whisper::default_model().filename))
+    Ok(dir.join(default))
 }
 
-/// `cfg` with its local model replaced by a downloaded one that supports
-/// `language`, when the configured model doesn't. Other providers pass
-/// through.
-pub(crate) fn for_language(
+/// A local model that doesn't support a note's language, and the downloaded
+/// one used instead, if any.
+pub(crate) struct LanguageFallback {
+    pub language: String,
+    pub from: &'static local_whisper::ModelInfo,
+    pub to: Option<&'static local_whisper::ModelInfo>,
+}
+
+/// The provider a note transcribes with in `language`: its override or the
+/// default, kept on this Mac where a policy says so (`kept_by`), and a local
+/// model that doesn't support the language swapped for a downloaded one that
+/// does.
+pub(crate) struct NoteProvider {
+    pub cfg: crate::stt::ProviderConfig,
+    pub kept_by: Option<String>,
+    pub fallback: Option<LanguageFallback>,
+}
+
+pub(crate) fn note_provider(
+    app: &AppHandle,
+    state: &AppState,
+    cfg: &crate::stt::TranscribeConfig,
+    note_id: &str,
+    language: &str,
+) -> NoteProvider {
+    let (resolved, kept_by) = {
+        let conn = state.db.lock();
+        super::transcription_config::resolve_for_note(&conn, cfg, note_id, language)
+    };
+    let (cfg, fallback) = for_language(app, resolved, language);
+    NoteProvider { cfg, kept_by, fallback }
+}
+
+fn for_language(
     app: &AppHandle,
     cfg: crate::stt::ProviderConfig,
     language: &str,
-) -> (crate::stt::ProviderConfig, local_whisper::Fallback) {
+) -> (crate::stt::ProviderConfig, Option<LanguageFallback>) {
     let crate::stt::ProviderConfig::Local(mut local) = cfg else {
-        return (cfg, local_whisper::Fallback::Keep);
+        return (cfg, None);
     };
-    let fallback = local_whisper::language_fallback(&local.model_id, language, |m| model_downloaded(app, m));
-    if let local_whisper::Fallback::Use(m) = fallback {
-        local.model_id = m.id.to_string();
-    }
-    (crate::stt::ProviderConfig::Local(local), fallback)
+    let Some(from) = local_whisper::find_model(&local.model_id) else {
+        return (crate::stt::ProviderConfig::Local(local), None);
+    };
+    let to = match local_whisper::language_fallback(&local.model_id, language, |m| model_downloaded(app, m)) {
+        local_whisper::Fallback::Keep => return (crate::stt::ProviderConfig::Local(local), None),
+        local_whisper::Fallback::Use(m) => {
+            local.model_id = m.id.to_string();
+            Some(m)
+        }
+        local_whisper::Fallback::NoneDownloaded => None,
+    };
+    let fallback = LanguageFallback { language: language.to_string(), from, to };
+    (crate::stt::ProviderConfig::Local(local), Some(fallback))
 }
 
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct LocalWhisperModelStatus {
+pub struct LocalModelStatus {
     id: String,
     label: String,
-    description: String,
-    filename: String,
     size_bytes_hint: u64,
     /// "multilingual" (every Whisper language) or "language_specific".
     kind: &'static str,
@@ -129,16 +157,15 @@ pub struct LocalWhisperModelStatus {
 }
 
 #[tauri::command]
-pub fn local_whisper_models(app: AppHandle) -> Result<Vec<LocalWhisperModelStatus>, String> {
-    let dir = local_model_dir(&app)?;
+pub fn local_models(app: AppHandle) -> Result<Vec<LocalModelStatus>, String> {
     let mut out = Vec::with_capacity(local_whisper::models().len());
     for info in local_whisper::models() {
-        let path = crate::parakeet::model_dir(&app, info).unwrap_or_else(|| dir.join(info.filename));
+        let path = model_location(&app, info).ok();
         let downloaded = model_downloaded(&app, info);
-        let size_bytes = match (downloaded, info.engine) {
-            (false, _) => None,
-            (true, local_whisper::Engine::Whisper) => std::fs::metadata(&path).ok().map(|m| m.len()),
-            (true, local_whisper::Engine::Parakeet { .. }) => Some(crate::parakeet::size_on_disk(&path)),
+        let size_bytes = match (downloaded, &path) {
+            (true, Some(path)) if path.is_dir() => Some(crate::parakeet::size_on_disk(path)),
+            (true, Some(path)) => std::fs::metadata(path).ok().map(|m| m.len()),
+            _ => None,
         };
         let (kind, languages, language_count) = match info.kind {
             local_whisper::ModelKind::Multilingual => {
@@ -150,23 +177,21 @@ pub fn local_whisper_models(app: AppHandle) -> Result<Vec<LocalWhisperModelStatu
                 languages.len(),
             ),
         };
-        out.push(LocalWhisperModelStatus {
+        out.push(LocalModelStatus {
             id: info.id.to_string(),
             label: info.label.to_string(),
-            description: info.description.to_string(),
-            filename: info.filename.to_string(),
             size_bytes_hint: info.size_bytes_hint,
             kind,
             languages,
             language_count,
             detects_language: info.supports("auto"),
             engine: match info.engine {
-                local_whisper::Engine::Whisper => "whisper",
+                local_whisper::Engine::Whisper { .. } => "whisper",
                 local_whisper::Engine::Parakeet { .. } => "parakeet",
             },
             downloaded,
             size_bytes,
-            path: if downloaded { path.to_str().map(|s| s.to_string()) } else { None },
+            path: path.filter(|_| downloaded).and_then(|p| p.to_str().map(str::to_string)),
         });
     }
     Ok(out)
@@ -188,14 +213,14 @@ struct DownloadError {
 }
 
 #[tauri::command]
-pub async fn local_whisper_download(app: AppHandle, model_id: String) -> Result<(), String> {
-    let r = local_whisper_download_inner(&app, &model_id).await;
+pub async fn local_model_download(app: AppHandle, model_id: String) -> Result<(), String> {
+    let r = local_model_download_inner(&app, &model_id).await;
     // Failure must reach the UI as an event, not only as this command's Err:
     // the invoke promise that started the download may belong to a page that
     // has since unmounted, and progress events alone would leave any mounted
     // listener showing a forever-progress bar.
     if let Err(ref message) = r {
-        let _ = app.emit("local_whisper_download_error", DownloadError {
+        let _ = app.emit("local_model_download_error", DownloadError {
             model_id: model_id.clone(),
             message: message.clone(),
         });
@@ -203,32 +228,32 @@ pub async fn local_whisper_download(app: AppHandle, model_id: String) -> Result<
     r
 }
 
-async fn local_whisper_download_inner(app: &AppHandle, model_id: &str) -> Result<(), String> {
+async fn local_model_download_inner(app: &AppHandle, model_id: &str) -> Result<(), String> {
     let info = local_whisper::find_model(model_id)
         .ok_or_else(|| format!("unknown model id: {model_id}"))?;
-    if info.is_parakeet() {
+    let local_whisper::Engine::Whisper { filename, url } = info.engine else {
         return download_parakeet(app, info).await;
-    }
+    };
     let dir = local_model_dir(app)?;
     tokio::fs::create_dir_all(&dir).await.map_err(|e| format!("mkdir: {e}"))?;
-    let final_path = dir.join(info.filename);
+    let final_path = dir.join(filename);
     // Download to a temp file in the same dir, then rename atomically so a
     // crash mid-download never leaves a half-written model in place.
-    let tmp_path = dir.join(format!("{}.partial", info.filename));
+    let tmp_path = dir.join(format!("{filename}.partial"));
 
     let resp = crate::http::client_builder()
         .timeout(std::time::Duration::from_secs(60 * 30))
         .build()
         .map_err(|e| format!("client: {e}"))?
-        .get(info.url)
+        .get(url)
         .send()
         .await
         .map_err(|e| format!("network: {e}"))?;
     if !resp.status().is_success() {
-        return Err(format!("download {}: HTTP {}", info.url, resp.status()));
+        return Err(format!("download {url}: HTTP {}", resp.status()));
     }
     let total = resp.content_length();
-    let _ = app.emit("local_whisper_progress", DownloadProgress {
+    let _ = app.emit("local_model_progress", DownloadProgress {
         model_id: info.id.to_string(),
         received: 0,
         total,
@@ -247,7 +272,7 @@ async fn local_whisper_download_inner(app: &AppHandle, model_id: &str) -> Result
         received += bytes.len() as u64;
         // Throttle progress events to ~10/sec; UI doesn't need every chunk.
         if last_emit.elapsed() >= std::time::Duration::from_millis(100) {
-            let _ = app.emit("local_whisper_progress", DownloadProgress {
+            let _ = app.emit("local_model_progress", DownloadProgress {
                 model_id: info.id.to_string(),
                 received,
                 total,
@@ -265,7 +290,7 @@ async fn local_whisper_download_inner(app: &AppHandle, model_id: &str) -> Result
     // `total` was None all along) is what lets listeners detect completion
     // as `received >= total` — the invoke promise that started the download
     // may belong to a page that has since unmounted.
-    let _ = app.emit("local_whisper_progress", DownloadProgress {
+    let _ = app.emit("local_model_progress", DownloadProgress {
         model_id: info.id.to_string(),
         received,
         total: total.or(Some(received)),
@@ -278,7 +303,7 @@ async fn local_whisper_download_inner(app: &AppHandle, model_id: &str) -> Result
 async fn download_parakeet(app: &AppHandle, info: &'static local_whisper::ModelInfo) -> Result<(), String> {
     let total = info.size_bytes_hint;
     let emit = |received: u64| {
-        let _ = app.emit("local_whisper_progress", DownloadProgress {
+        let _ = app.emit("local_model_progress", DownloadProgress {
             model_id: info.id.to_string(),
             received,
             total: Some(total),
@@ -296,12 +321,12 @@ async fn download_parakeet(app: &AppHandle, info: &'static local_whisper::ModelI
 pub(crate) fn model_downloaded(app: &AppHandle, info: &local_whisper::ModelInfo) -> bool {
     match info.engine {
         local_whisper::Engine::Parakeet { .. } => crate::parakeet::is_downloaded(app, info),
-        local_whisper::Engine::Whisper => local_model_dir(app).is_ok_and(|d| d.join(info.filename).exists()),
+        local_whisper::Engine::Whisper { .. } => model_location(app, info).is_ok_and(|p| p.exists()),
     }
 }
 
 #[tauri::command]
-pub async fn local_whisper_delete(
+pub async fn local_model_delete(
     app: AppHandle,
     state: State<'_, AppState>,
     model_id: String,
@@ -312,7 +337,7 @@ pub async fn local_whisper_delete(
         state.parakeet.stop().await;
         return crate::parakeet::delete(&app, info).await.map_err(|e| e.to_string());
     }
-    let path = model_path_for(&app, info)?;
+    let path = model_location(&app, info)?;
     // Drop the loaded model from RAM first when it's the one being deleted,
     // so we're not holding the file. SharedContext keys by path, so it's
     // safe to call unconditionally; worst case the next transcribe reloads

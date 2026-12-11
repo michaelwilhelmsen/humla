@@ -54,7 +54,7 @@ One `Step` vocabulary in `recording.rs` for both chains: `transcribing` · `savi
 **Transcribe manually** (Settings → Recording → Audio retention) captures and retains the streams but sends nothing to a provider until the user presses **Transcribe** on the note.
 
 - `keep_audio` is the outer gate. Deferring with no stored audio would lose the meeting, and force-retaining is the exception #24 removed. `sessions::defer_transcription` owns the rule; Settings shows the toggle only once retention is on.
-- It applies only to on-device Whisper, resolved through the note's language: a per-language override that routes a note to a cloud provider keeps its live transcript.
+- It applies only to on-device models, Whisper or Parakeet, resolved through the note's language: a per-language override that routes a note to a cloud provider keeps its live transcript.
 - Read once at `recording_start`; changing it mid-meeting leaves the running capture alone.
 - Each take has a persisted `transcribed` flag in `sessions.json`, defaulting to **true** so existing takes are not offered for re-transcription. It is independent of the setting's current value. It is a local fact with no server field: `reconcile_manifest` keeps the local value on a cloud pull and treats a newly arriving session as transcribed.
 - **Transcribe** replays each pending take's retained audio, oldest first, through the import pipeline (decode → VAD chunk → transcribe → diarize), since each take's timeline is numbered off the takes before it.
