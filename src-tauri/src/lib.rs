@@ -30,6 +30,7 @@ mod embed;
 mod import_date;
 mod org_policy;
 mod org_audit;
+mod soundalike;
 // Public so the `humla-mcp` binary (#172) can drive it. Everything below it —
 // `db`, `html_text` — stays private to the crate.
 pub mod mcp;
