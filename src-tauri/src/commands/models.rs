@@ -210,29 +210,111 @@ struct DownloadProgress {
 struct DownloadError {
     model_id: String,
     message: String,
+    /// The user stopped it; nothing went wrong.
+    cancelled: bool,
+}
+
+/// Why a download ended without the model on disk.
+#[derive(Debug, PartialEq)]
+enum Stop {
+    Cancelled,
+    Failed(String),
+}
+
+impl From<String> for Stop {
+    fn from(message: String) -> Self {
+        Stop::Failed(message)
+    }
+}
+
+/// The start that registered a download, and the sender that cancels it.
+type Registration = (u64, tokio::sync::watch::Sender<bool>);
+
+/// Local model downloads in flight, by model id.
+static IN_FLIGHT: std::sync::LazyLock<parking_lot::Mutex<std::collections::HashMap<String, Registration>>> =
+    std::sync::LazyLock::new(Default::default);
+static STARTS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// A registered download. Dropping it unregisters it, unless a later start of
+/// the same model has taken its place.
+struct InFlight {
+    model_id: String,
+    start: u64,
+    cancel: tokio::sync::watch::Receiver<bool>,
+}
+
+impl InFlight {
+    fn begin(model_id: &str) -> Self {
+        let start = STARTS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let (tx, cancel) = tokio::sync::watch::channel(false);
+        IN_FLIGHT.lock().insert(model_id.to_string(), (start, tx));
+        Self { model_id: model_id.to_string(), start, cancel }
+    }
+
+    /// Resolves once the download is cancelled; never otherwise.
+    async fn cancelled(&mut self) {
+        if self.cancel.wait_for(|c| *c).await.is_err() {
+            std::future::pending::<()>().await;
+        }
+    }
+}
+
+impl Drop for InFlight {
+    fn drop(&mut self) {
+        let mut map = IN_FLIGHT.lock();
+        if map.get(&self.model_id).is_some_and(|(start, _)| *start == self.start) {
+            map.remove(&self.model_id);
+        }
+    }
+}
+
+/// Cancels `model_id`'s download; false when none is in flight.
+fn cancel_download(model_id: &str) -> bool {
+    match IN_FLIGHT.lock().get(model_id) {
+        Some((_, tx)) => {
+            let _ = tx.send(true);
+            true
+        }
+        None => false,
+    }
 }
 
 #[tauri::command]
 pub async fn local_model_download(app: AppHandle, model_id: String) -> Result<(), String> {
-    let r = local_model_download_inner(&app, &model_id).await;
-    // Failure must reach the UI as an event, not only as this command's Err:
-    // the invoke promise that started the download may belong to a page that
-    // has since unmounted, and progress events alone would leave any mounted
-    // listener showing a forever-progress bar.
-    if let Err(ref message) = r {
-        let _ = app.emit("local_model_download_error", DownloadError {
-            model_id: model_id.clone(),
-            message: message.clone(),
-        });
+    let mut in_flight = InFlight::begin(&model_id);
+    let r = local_model_download_inner(&app, &model_id, &mut in_flight).await;
+    // The outcome must reach the UI as an event, not only as this command's
+    // result: the invoke promise that started the download may belong to a
+    // page that has since unmounted.
+    match r {
+        Ok(()) => Ok(()),
+        Err(stop) => {
+            let (message, cancelled) = match stop {
+                Stop::Cancelled => ("download cancelled".to_string(), true),
+                Stop::Failed(message) => (message, false),
+            };
+            let _ = app.emit("local_model_download_error", DownloadError {
+                model_id: model_id.clone(),
+                message: message.clone(),
+                cancelled,
+            });
+            Err(message)
+        }
     }
-    r
 }
 
-async fn local_model_download_inner(app: &AppHandle, model_id: &str) -> Result<(), String> {
+/// Stops `model_id`'s download and removes what it wrote. The download reports
+/// the end itself, as a `local_model_download_error` marked `cancelled`.
+#[tauri::command]
+pub fn local_model_cancel(model_id: String) -> bool {
+    cancel_download(&model_id)
+}
+
+async fn local_model_download_inner(app: &AppHandle, model_id: &str, in_flight: &mut InFlight) -> Result<(), Stop> {
     let info = local_whisper::find_model(model_id)
         .ok_or_else(|| format!("unknown model id: {model_id}"))?;
     let local_whisper::Engine::Whisper { filename, url } = info.engine else {
-        return download_parakeet(app, info).await;
+        return download_parakeet(app, info, in_flight).await;
     };
     let dir = local_model_dir(app)?;
     tokio::fs::create_dir_all(&dir).await.map_err(|e| format!("mkdir: {e}"))?;
@@ -241,55 +323,41 @@ async fn local_model_download_inner(app: &AppHandle, model_id: &str) -> Result<(
     // crash mid-download never leaves a half-written model in place.
     let tmp_path = dir.join(format!("{filename}.partial"));
 
-    let resp = crate::http::client_builder()
-        .timeout(std::time::Duration::from_secs(60 * 30))
-        .build()
-        .map_err(|e| format!("client: {e}"))?
-        .get(url)
-        .send()
-        .await
-        .map_err(|e| format!("network: {e}"))?;
+    let request = async {
+        crate::http::client_builder()
+            .timeout(std::time::Duration::from_secs(60 * 30))
+            .build()
+            .map_err(|e| format!("client: {e}"))?
+            .get(url)
+            .send()
+            .await
+            .map_err(|e| format!("network: {e}"))
+    };
+    let resp = tokio::select! {
+        biased;
+        _ = in_flight.cancelled() => return Err(Stop::Cancelled),
+        r = request => r?,
+    };
     if !resp.status().is_success() {
-        return Err(format!("download {url}: HTTP {}", resp.status()));
+        return Err(format!("download {url}: HTTP {}", resp.status()).into());
     }
     let total = resp.content_length();
-    let _ = app.emit("local_model_progress", DownloadProgress {
-        model_id: info.id.to_string(),
-        received: 0,
-        total,
-    });
-
-    use tokio::io::AsyncWriteExt;
-    let mut file = tokio::fs::File::create(&tmp_path)
-        .await
-        .map_err(|e| format!("create tmp: {e}"))?;
-    let mut received: u64 = 0;
-    let mut last_emit = std::time::Instant::now();
-    let mut stream = resp.bytes_stream();
-    while let Some(chunk) = stream.next().await {
-        let bytes = chunk.map_err(|e| format!("stream: {e}"))?;
-        file.write_all(&bytes).await.map_err(|e| format!("write: {e}"))?;
-        received += bytes.len() as u64;
-        // Throttle progress events to ~10/sec; UI doesn't need every chunk.
-        if last_emit.elapsed() >= std::time::Duration::from_millis(100) {
-            let _ = app.emit("local_model_progress", DownloadProgress {
-                model_id: info.id.to_string(),
-                received,
-                total,
-            });
-            last_emit = std::time::Instant::now();
-        }
-    }
-    file.flush().await.map_err(|e| format!("flush: {e}"))?;
-    drop(file);
+    let emit = |received: u64| {
+        let _ = app.emit("local_model_progress", DownloadProgress {
+            model_id: info.id.to_string(),
+            received,
+            total,
+        });
+    };
+    emit(0);
+    let received = write_stream(resp.bytes_stream(), &tmp_path, in_flight, emit).await?;
     tokio::fs::rename(&tmp_path, &final_path)
         .await
         .map_err(|e| format!("rename: {e}"))?;
     // Post-rename event: the file is fully in place, so `received` IS the
     // total. Stamping it in (even when the server sent no Content-Length and
     // `total` was None all along) is what lets listeners detect completion
-    // as `received >= total` — the invoke promise that started the download
-    // may belong to a page that has since unmounted.
+    // as `received >= total`.
     let _ = app.emit("local_model_progress", DownloadProgress {
         model_id: info.id.to_string(),
         received,
@@ -298,9 +366,56 @@ async fn local_model_download_inner(app: &AppHandle, model_id: &str) -> Result<(
     Ok(())
 }
 
+/// Writes `stream` to `path`, reporting the bytes written about ten times a
+/// second. A cancel or a failure removes the file.
+async fn write_stream<S, B, E>(
+    stream: S,
+    path: &std::path::Path,
+    in_flight: &mut InFlight,
+    mut progress: impl FnMut(u64),
+) -> Result<u64, Stop>
+where
+    S: futures_util::Stream<Item = Result<B, E>>,
+    B: AsRef<[u8]>,
+    E: std::fmt::Display,
+{
+    use tokio::io::AsyncWriteExt;
+    let write = async {
+        let mut file = tokio::fs::File::create(path).await.map_err(|e| format!("create tmp: {e}"))?;
+        let mut received: u64 = 0;
+        let mut last_emit = std::time::Instant::now();
+        let mut stream = std::pin::pin!(stream);
+        while let Some(chunk) = stream.next().await {
+            let bytes = chunk.map_err(|e| format!("stream: {e}"))?;
+            let bytes = bytes.as_ref();
+            file.write_all(bytes).await.map_err(|e| format!("write: {e}"))?;
+            received += bytes.len() as u64;
+            if last_emit.elapsed() >= std::time::Duration::from_millis(100) {
+                progress(received);
+                last_emit = std::time::Instant::now();
+            }
+        }
+        file.flush().await.map_err(|e| format!("flush: {e}"))?;
+        Ok::<u64, String>(received)
+    };
+    let outcome = tokio::select! {
+        biased;
+        _ = in_flight.cancelled() => Err(Stop::Cancelled),
+        r = write => r.map_err(Stop::Failed),
+    };
+    if outcome.is_err() {
+        let _ = tokio::fs::remove_file(path).await;
+    }
+    outcome
+}
+
 /// A Parakeet model through the sidecar, its progress reported on the same
 /// channel as Whisper's against the model's approximate size.
-async fn download_parakeet(app: &AppHandle, info: &'static local_whisper::ModelInfo) -> Result<(), String> {
+async fn download_parakeet(
+    app: &AppHandle,
+    info: &'static local_whisper::ModelInfo,
+    in_flight: &mut InFlight,
+) -> Result<(), Stop> {
     let total = info.size_bytes_hint;
     let emit = |received: u64| {
         let _ = app.emit("local_model_progress", DownloadProgress {
@@ -310,9 +425,12 @@ async fn download_parakeet(app: &AppHandle, info: &'static local_whisper::ModelI
         });
     };
     emit(0);
-    crate::parakeet::download(app, info, |fraction| emit((fraction.clamp(0.0, 0.99) * total as f64) as u64))
-        .await
-        .map_err(|e| e.to_string())?;
+    let progress = |fraction: f64| emit((fraction.clamp(0.0, 0.99) * total as f64) as u64);
+    match crate::parakeet::download(app, info, progress, in_flight.cancelled()).await {
+        Ok(crate::parakeet::Downloaded::Done) => {}
+        Ok(crate::parakeet::Downloaded::Cancelled) => return Err(Stop::Cancelled),
+        Err(e) => return Err(Stop::Failed(e.to_string())),
+    }
     emit(total);
     Ok(())
 }
@@ -384,4 +502,74 @@ pub async fn custom_list_models(state: State<'_, AppState>) -> Result<Vec<String
     };
     let key = super::read_provider_api_key(&state, "custom")?;
     crate::custom_endpoint::list_models(&base_url, key.as_deref()).await.map_err(super::command_err(locale))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use futures_util::stream;
+
+    fn chunks(parts: &[&'static [u8]]) -> impl futures_util::Stream<Item = Result<&'static [u8], String>> {
+        stream::iter(parts.iter().map(|p| Ok::<_, String>(*p)).collect::<Vec<_>>())
+    }
+
+    #[test]
+    fn cancelling_a_model_nobody_downloads_does_nothing() {
+        assert!(!cancel_download("test-nothing-in-flight"));
+    }
+
+    #[tokio::test]
+    async fn a_cancel_reaches_the_download_until_it_ends() {
+        let mut in_flight = InFlight::begin("test-cancel-reaches");
+        assert!(cancel_download("test-cancel-reaches"));
+        tokio::time::timeout(std::time::Duration::from_secs(1), in_flight.cancelled()).await.unwrap();
+        drop(in_flight);
+        assert!(!cancel_download("test-cancel-reaches"));
+    }
+
+    #[tokio::test]
+    async fn an_earlier_start_ending_leaves_a_later_one_cancellable() {
+        let first = InFlight::begin("test-restart");
+        let _second = InFlight::begin("test-restart");
+        drop(first);
+        assert!(cancel_download("test-restart"));
+    }
+
+    #[tokio::test]
+    async fn a_finished_stream_is_written_whole() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("model.bin.partial");
+        let mut in_flight = InFlight::begin("test-write-whole");
+        let received = write_stream(chunks(&[b"abc", b"defg"]), &path, &mut in_flight, |_| {}).await.unwrap();
+        assert_eq!(received, 7);
+        assert_eq!(std::fs::read(&path).unwrap(), b"abcdefg");
+    }
+
+    #[tokio::test]
+    async fn a_cancelled_download_removes_its_partial_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("model.bin.partial");
+        let mut in_flight = InFlight::begin("test-write-cancel");
+        // One chunk arrives, then the server goes quiet until the cancel.
+        let stalled = chunks(&[b"abc"]).chain(stream::pending());
+        let cancel = async {
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+            assert!(path.exists());
+            cancel_download("test-write-cancel");
+        };
+        let (outcome, ()) = tokio::join!(write_stream(stalled, &path, &mut in_flight, |_| {}), cancel);
+        assert_eq!(outcome, Err(Stop::Cancelled));
+        assert!(!path.exists());
+    }
+
+    #[tokio::test]
+    async fn a_failed_stream_removes_its_partial_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("model.bin.partial");
+        let mut in_flight = InFlight::begin("test-write-fail");
+        let broken = stream::iter(vec![Ok::<&[u8], String>(b"abc"), Err("connection reset".to_string())]);
+        let outcome = write_stream(broken, &path, &mut in_flight, |_| {}).await;
+        assert!(matches!(outcome, Err(Stop::Failed(m)) if m.contains("connection reset")));
+        assert!(!path.exists());
+    }
 }
