@@ -19,12 +19,15 @@ import { Toggle } from "./Toggle";
 import { CustomModelField } from "../../../components/provider/CustomEndpoint";
 import type { PolicyRule } from "../../../lib/orgPolicy";
 import { ManagedRow } from "../ManagedRow";
+import { ModelLanguages } from "../../../components/provider/ModelLanguages";
+import { supportsLanguage, type LanguageScope } from "../../../lib/modelLanguages";
 
-type LocalModelSummary = {
+type LocalModelSummary = LanguageScope & {
   id: string;
   label: string;
-  kind: "multilingual" | "language_specific";
-  specificLanguage: string | null;
+  languageCount: number;
+  detectsLanguage: boolean;
+  engine: "whisper" | "parakeet";
   downloaded: boolean;
 };
 
@@ -88,18 +91,12 @@ export function ProviderConfigForm({
     }));
   const localAvailable = !hideLocal && localModels.some((m) => m.downloaded);
 
+  const localModelId = value.provider === "local" ? value.model_id : "";
+  // The chosen model stays listed after the language changes under it.
   const localModelOptions = localModels
     .filter((m) => m.downloaded)
-    .filter((m) => {
-      if (!filterLocalToLanguage) return true;
-      // Multilingual models always usable; language-specific must match.
-      return (
-        m.kind === "multilingual" || m.specificLanguage === filterLocalToLanguage
-      );
-    })
-    .map((m) => ({ value: m.id, label: m.label }));
-
-  const localModelId = value.provider === "local" ? value.model_id : "";
+    .filter((m) => m.id === localModelId || !filterLocalToLanguage || supportsLanguage(m, filterLocalToLanguage))
+    .map((m) => ({ value: m.id, label: m.label, meta: <ModelLanguages model={m} /> }));
   const modelSelect =
     value.provider === "openai" ? (
       <Select
@@ -168,8 +165,7 @@ export function ProviderConfigForm({
                     (m) =>
                       m.downloaded &&
                       (filterLocalToLanguage
-                        ? m.kind === "multilingual" ||
-                          m.specificLanguage === filterLocalToLanguage
+                        ? supportsLanguage(m, filterLocalToLanguage)
                         : m.kind === "multilingual"),
                   );
                   onChange({
@@ -202,7 +198,7 @@ export function ProviderConfigForm({
         <Row label={t`Model`} description={described(i18n, MODEL_DESCRIPTIONS[provider])} control={modelSelect} />
       )}
 
-      {value.provider === "local" && (
+      {value.provider === "local" && localModels.find((m) => m.id === value.model_id)?.engine !== "parakeet" && (
         <>
           <Row
             label={t`Quality`}

@@ -44,6 +44,7 @@ export function PerLanguageOverrides({
               language={language}
               cfg={managed ? enforceLocalOnly(cfg, customBaseUrl) : cfg}
               managed={managed}
+              localModels={local.models}
               onDelete={() => removeLanguageOverride(language)}
             />
           ))}
@@ -83,11 +84,13 @@ function OverrideRow({
   language,
   cfg,
   managed,
+  localModels,
   onDelete,
 }: {
   language: string;
   cfg: ProviderConfig;
   managed: PolicyRule | null;
+  localModels: LocalState["models"];
   onDelete: () => void;
 }) {
   const { t } = useLingui();
@@ -107,6 +110,11 @@ function OverrideRow({
       }
       case "local": {
         const { model_id: modelId, preset } = cfg;
+        const model = localModels.find((m) => m.id === modelId);
+        if (model?.engine === "parakeet") {
+          const label = model.label;
+          return t`Local · ${label}`;
+        }
         return cfg.use_gpu
           ? t`Local · ${modelId} · ${preset} preset · GPU on`
           : t`Local · ${modelId} · ${preset} preset · GPU off`;

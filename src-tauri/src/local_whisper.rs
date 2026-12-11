@@ -12,30 +12,74 @@ use crate::wav;
 // approximate (HF doesn't always return Content-Length on the first
 // hop) and used as the progress bar's pre-stream estimate.
 //
-// Each model declares its language scope:
-//   - Multilingual: handles any language. These are the user-pickable
-//     general-purpose models, one of which is always the active default.
-//   - LanguageSpecific { language }: specialised for one ISO 639-1
-//     language. Never the default; selected via a per-language override
-//     in `transcribe_config.per_language`. NB Whisper Large is finetuned
-//     by Nasjonalbiblioteket on Norwegian and produces noticeably worse
-//     output on other languages — that's why it's tagged here instead
-//     of being a general option in the picker.
+// Each model declares the languages it transcribes: every language Whisper
+// knows, including auto-detection, or a fixed set of ISO 639-1 codes. A note
+// in a language its model doesn't support is transcribed by another model
+// (`language_fallback`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ModelKind {
     Multilingual,
-    LanguageSpecific { language: &'static str },
+    LanguageSpecific {
+        languages: &'static [&'static str],
+        detects_language: bool,
+    },
+}
+
+/// How many languages Whisper's multilingual models cover.
+pub const WHISPER_LANGUAGE_COUNT: usize = 99;
+
+impl ModelInfo {
+    pub fn is_parakeet(&self) -> bool {
+        matches!(self.engine, Engine::Parakeet { .. })
+    }
+
+    /// The GGML file a Whisper model loads, or `None` for a Parakeet model.
+    pub fn whisper_file(&self) -> Option<&'static str> {
+        match self.engine {
+            Engine::Whisper { filename, .. } => Some(filename),
+            Engine::Parakeet { .. } => None,
+        }
+    }
+
+    pub fn supports(&self, language: &str) -> bool {
+        self.kind.supports(language)
+    }
+}
+
+impl ModelKind {
+    /// Whether a model of this kind transcribes `language`, a note's language
+    /// code or `auto`. Mirrored by `supportsLanguage` (`src/lib/modelLanguages.ts`);
+    /// `src/lib/modelLanguageVectors.json` pins both.
+    pub fn supports(&self, language: &str) -> bool {
+        match *self {
+            ModelKind::Multilingual => true,
+            ModelKind::LanguageSpecific { languages, detects_language } => {
+                if language == "auto" {
+                    detects_language
+                } else {
+                    languages.contains(&language)
+                }
+            }
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
 pub struct ModelInfo {
     pub id: &'static str,
     pub label: &'static str,
-    pub filename: &'static str,
-    pub url: &'static str,
     pub size_bytes_hint: u64,
-    pub description: &'static str,
     pub kind: ModelKind,
+    pub engine: Engine,
+}
+
+/// What runs a model: whisper.cpp in-process from one GGML file in the app's
+/// models folder, or the Parakeet sidecar from a folder of CoreML bundles
+/// under FluidAudio's models root.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Engine {
+    Whisper { filename: &'static str, url: &'static str },
+    Parakeet { folder: &'static str, required: &'static [&'static str] },
 }
 
 pub const DEFAULT_MODEL_ID: &str = "large-v3-turbo-q5";
@@ -52,52 +96,126 @@ pub fn default_model() -> &'static ModelInfo {
     find_model(DEFAULT_MODEL_ID).expect("default model id must be in registry")
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub enum Fallback {
+    Keep,
+    Use(&'static ModelInfo),
+    /// No downloaded model supports the language; the chosen one runs.
+    NoneDownloaded,
+}
+
+impl PartialEq for ModelInfo {
+    fn eq(&self, other: &Self) -> bool {
+        self.id == other.id
+    }
+}
+impl Eq for ModelInfo {}
+
+/// Which model transcribes a note in `language` when `chosen` is configured:
+/// the default model first, then the others in registry order, among those
+/// `downloaded` says are on disk.
+pub fn language_fallback(
+    chosen: &str,
+    language: &str,
+    downloaded: impl Fn(&ModelInfo) -> bool,
+) -> Fallback {
+    match find_model(chosen) {
+        Some(m) if !m.supports(language) => std::iter::once(default_model())
+            .chain(MODELS.iter())
+            .find(|m| m.supports(language) && downloaded(m))
+            .map_or(Fallback::NoneDownloaded, Fallback::Use),
+        _ => Fallback::Keep,
+    }
+}
+
 const MODELS: &[ModelInfo] = &[
     ModelInfo {
         id: "large-v3-turbo-q5",
         label: "Large v3 Turbo (quantized)",
-        filename: "ggml-large-v3-turbo-q5_0.bin",
-        url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin",
         size_bytes_hint: 601_620_480,
-        description: "Multilingual. ~10× realtime on Apple Silicon. The recommended default for almost all use.",
         kind: ModelKind::Multilingual,
+        engine: Engine::Whisper {
+            filename: "ggml-large-v3-turbo-q5_0.bin",
+            url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin",
+        },
     },
     ModelInfo {
         id: "large-v3-q5",
         label: "Large v3 (quantized)",
-        filename: "ggml-large-v3-q5_0.bin",
-        url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-q5_0.bin",
         size_bytes_hint: 1_159_868_416,
-        description: "Multilingual. The non-turbo Large v3 — slower than Turbo but the highest-accuracy baseline on dense or noisy audio.",
         kind: ModelKind::Multilingual,
+        engine: Engine::Whisper {
+            filename: "ggml-large-v3-q5_0.bin",
+            url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-q5_0.bin",
+        },
     },
     ModelInfo {
         id: "large-v2-q5",
         label: "Large v2 (quantized)",
-        filename: "ggml-large-v2-q5_0.bin",
-        url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v2-q5_0.bin",
         size_bytes_hint: 1_159_868_416,
-        description: "Multilingual. The previous Large generation — sometimes preferable to v3 on accented speech where v3 introduced regressions.",
         kind: ModelKind::Multilingual,
+        engine: Engine::Whisper {
+            filename: "ggml-large-v2-q5_0.bin",
+            url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v2-q5_0.bin",
+        },
     },
     ModelInfo {
         id: "medium-q5",
         label: "Medium (quantized)",
-        filename: "ggml-medium-q5_0.bin",
-        url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-medium-q5_0.bin",
         size_bytes_hint: 565_182_464,
-        description: "Multilingual. Smaller and faster than Large on slower hardware; lower accuracy on dense or technical speech.",
         kind: ModelKind::Multilingual,
+        engine: Engine::Whisper {
+            filename: "ggml-medium-q5_0.bin",
+            url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-medium-q5_0.bin",
+        },
     },
     ModelInfo {
         id: "nb-whisper-large-q5",
         label: "NB Whisper Large",
-        filename: "nb-whisper-large-q5_0.bin",
-        url: "https://huggingface.co/NbAiLab/nb-whisper-large/resolve/main/ggml-model-q5_0.bin",
         size_bytes_hint: 1_159_237_632,
-        description: "Norwegian-finetuned by Nasjonalbiblioteket. Pick this as a per-language override for Norwegian recordings — produces noticeably worse output on English or other languages.",
-        kind: ModelKind::LanguageSpecific { language: "no" },
+        kind: ModelKind::LanguageSpecific { languages: &["no", "nn"], detects_language: false },
+        engine: Engine::Whisper {
+            filename: "nb-whisper-large-q5_0.bin",
+            url: "https://huggingface.co/NbAiLab/nb-whisper-large/resolve/main/ggml-model-q5_0.bin",
+        },
     },
+    ModelInfo {
+        id: "pianissimo-no",
+        label: "Pianissimo",
+        size_bytes_hint: 649_000_000,
+        kind: ModelKind::LanguageSpecific { languages: &["no", "nn"], detects_language: false },
+        engine: Engine::Parakeet { folder: "pianissimo-no-coreml", required: PIANISSIMO_REQUIRED },
+    },
+    ModelInfo {
+        id: "parakeet-v3",
+        label: "Parakeet TDT v3",
+        size_bytes_hint: 485_000_000,
+        kind: ModelKind::LanguageSpecific { languages: PARAKEET_V3_LANGUAGES, detects_language: true },
+        engine: Engine::Parakeet { folder: "parakeet-tdt-0.6b-v3", required: PARAKEET_REQUIRED },
+    },
+];
+
+/// What has to be on disk for a Parakeet model to load.
+const PARAKEET_REQUIRED: &[&str] = &[
+    "Preprocessor.mlmodelc/coremldata.bin",
+    "Encoder.mlmodelc/coremldata.bin",
+    "Decoder.mlmodelc/coremldata.bin",
+    "JointDecisionv3.mlmodelc/coremldata.bin",
+    "parakeet_vocab.json",
+];
+
+const PIANISSIMO_REQUIRED: &[&str] = &[
+    "Preprocessor.mlmodelc/coremldata.bin",
+    "Encoder.mlmodelc/coremldata.bin",
+    "Decoder.mlmodelc/coremldata.bin",
+    "JointDecisionv3.mlmodelc/coremldata.bin",
+    "Prompt.mlmodelc/coremldata.bin",
+    "parakeet_vocab.json",
+];
+
+const PARAKEET_V3_LANGUAGES: &[&str] = &[
+    "bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt",
+    "mt", "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk",
 ];
 
 // A loaded WhisperContext is reusable across calls and is the bulk of the
@@ -527,6 +645,82 @@ mod tests {
     fn dtw_stays_off() {
         assert!(matches!(context_params(true).dtw_parameters.mode, DtwMode::None));
     }
+
+    #[test]
+    fn the_language_rule_matches_the_settings_pickers() {
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Case {
+            kind: String,
+            languages: Vec<String>,
+            detects_language: bool,
+            language: String,
+            supports: bool,
+        }
+        let cases: Vec<Case> = serde_json::from_str(include_str!("../../src/lib/modelLanguageVectors.json")).unwrap();
+        for c in cases {
+            let languages: &'static [&'static str] =
+                Box::leak(c.languages.into_iter().map(|l| &*Box::leak(l.into_boxed_str())).collect());
+            let kind = match c.kind.as_str() {
+                "multilingual" => ModelKind::Multilingual,
+                _ => ModelKind::LanguageSpecific { languages, detects_language: c.detects_language },
+            };
+            assert_eq!(kind.supports(&c.language), c.supports, "{} / {:?}", c.language, kind);
+        }
+    }
+
+    #[test]
+    fn a_norwegian_model_supports_bokmal_and_nynorsk_only() {
+        let nb = find_model("nb-whisper-large-q5").unwrap();
+        assert!(nb.supports("no"));
+        assert!(nb.supports("nn"));
+        assert!(!nb.supports("en"));
+        assert!(!nb.supports("auto"));
+    }
+
+    #[test]
+    fn a_multilingual_model_supports_every_language_and_auto() {
+        let turbo = default_model();
+        for language in ["en", "no", "nn", "sv", "auto"] {
+            assert!(turbo.supports(language), "{language}");
+        }
+    }
+
+    #[test]
+    fn a_model_that_supports_the_language_is_kept() {
+        let any = |_: &ModelInfo| true;
+        assert_eq!(language_fallback("nb-whisper-large-q5", "nn", any), Fallback::Keep);
+        assert_eq!(language_fallback("medium-q5", "en", any), Fallback::Keep);
+    }
+
+    #[test]
+    fn an_unsupported_language_moves_to_the_default_model_when_it_is_downloaded() {
+        let downloaded = |m: &ModelInfo| matches!(m.id, "nb-whisper-large-q5" | "medium-q5" | "large-v3-turbo-q5");
+        assert_eq!(
+            language_fallback("nb-whisper-large-q5", "en", downloaded),
+            Fallback::Use(default_model())
+        );
+    }
+
+    #[test]
+    fn an_unsupported_language_moves_to_another_downloaded_model_that_supports_it() {
+        let downloaded = |m: &ModelInfo| matches!(m.id, "nb-whisper-large-q5" | "medium-q5");
+        assert_eq!(
+            language_fallback("nb-whisper-large-q5", "auto", downloaded),
+            Fallback::Use(find_model("medium-q5").unwrap())
+        );
+    }
+
+    #[test]
+    fn an_unsupported_language_with_nothing_else_downloaded_has_no_fallback() {
+        let downloaded = |m: &ModelInfo| m.id == "nb-whisper-large-q5";
+        assert_eq!(language_fallback("nb-whisper-large-q5", "en", downloaded), Fallback::NoneDownloaded);
+    }
+
+    #[test]
+    fn an_unknown_model_is_left_to_the_caller() {
+        assert_eq!(language_fallback("retired-model", "en", |_: &ModelInfo| true), Fallback::Keep);
+    }
 }
 
 /// Tests that run the real on-device model. Ignored by default: they need
@@ -545,7 +739,7 @@ mod model_tests {
         let home = std::env::var("HOME").unwrap();
         let model = PathBuf::from(format!(
             "{home}/Library/Application Support/no.humla.app/models/{}",
-            default_model().filename
+            default_model().whisper_file().unwrap()
         ));
         assert!(model.exists(), "model not downloaded: {}", model.display());
         model

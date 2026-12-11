@@ -144,15 +144,16 @@ function resumeCase(
       get_transcribe_config: () => (def ? { default: def, per_language: {} } : null),
       provider_key_get: (args) => keys[(args as { provider: string }).provider] ?? null,
       provider_key_test: () => ({ ok: true, status: 200, error: null }),
-      local_whisper_models: () => [
+      local_models: () => [
         {
           id: "large-v3-turbo-q5",
           label: "Large v3 Turbo (quantized)",
-          description: "The recommended default for almost all use.",
-          filename: "ggml-large-v3-turbo-q5_0.bin",
           sizeBytesHint: 574_000_000,
           kind: "multilingual",
-          specificLanguage: null,
+          languages: [],
+          languageCount: 99,
+          detectsLanguage: true,
+          engine: "whisper",
           downloaded: false,
           sizeBytes: null,
           path: null,
@@ -847,7 +848,7 @@ function customCase(surface: "summary" | "chat" | "transcription"): Scenario {
       }),
       settings_get: (args) =>
         (args as { key: string }).key === "custom_base_url" ? "https://openrouter.ai/api/v1" : null,
-      local_whisper_models: () => [],
+      local_models: () => [],
       diarize_status: () => ({ downloaded: false, needsWarmUp: false, warmUpError: null, sizeBytes: 0, path: "" }),
     },
   };
@@ -1078,7 +1079,7 @@ function transcriptionKeysCase(def: ProviderConfig): Scenario {
       provider_key_get: (args) =>
         (args as { provider: string }).provider === def.provider ? "stored" : null,
       provider_key_test: () => ({ ok: true, status: 200, error: null }),
-      local_whisper_models: () => [],
+      local_models: () => [],
       diarize_status: () => ({ downloaded: false, needsWarmUp: false, warmUpError: null, sizeBytes: 0, path: "" }),
     },
   };
@@ -1106,7 +1107,7 @@ function speakerEnginesCase(
     ipc: {
       get_transcribe_config: () => ({ default: { provider: "openai", model: "whisper-1" }, per_language: {} }),
       provider_key_get: () => "stored",
-      local_whisper_models: () => [],
+      local_models: () => [],
       settings_get: (args) => ((args as { key: string }).key === "diarize_model" ? stored : null),
       diarize_status: (args) => {
         const engine = (args as { engine: DiarizeEngine }).engine;
@@ -2815,20 +2816,61 @@ function localOnlyIpc({ inDepartment = true }: { inDepartment?: boolean } = {}):
       per_language: {
         no: { provider: "groq", model: "whisper-large-v3-turbo" },
         sv: { provider: "local", model_id: "large-v3-turbo-q5", preset: "balanced", use_gpu: true },
+        nn: { provider: "local", model_id: "pianissimo-no", preset: "quality", use_gpu: true },
       },
     }),
-    local_whisper_models: () => [
+    local_models: () => [
       {
         id: "large-v3-turbo-q5",
         label: "Large v3 Turbo (quantized)",
-        description: "The recommended default for almost all use.",
-        filename: "ggml-large-v3-turbo-q5_0.bin",
         sizeBytesHint: 574_000_000,
         kind: "multilingual",
-        specificLanguage: null,
+        languages: [],
+        languageCount: 99,
+        detectsLanguage: true,
+        engine: "whisper",
         downloaded: true,
         sizeBytes: 574_000_000,
         path: "/x",
+      },
+      {
+        id: "nb-whisper-large-q5",
+        label: "NB Whisper Large",
+        sizeBytesHint: 1_159_237_632,
+        kind: "language_specific",
+        languages: ["no", "nn"],
+        languageCount: 2,
+        detectsLanguage: false,
+        engine: "whisper",
+        downloaded: true,
+        sizeBytes: 1_159_237_632,
+        path: "/x",
+      },
+      {
+        id: "pianissimo-no",
+        label: "Pianissimo",
+        sizeBytesHint: 649_000_000,
+        kind: "language_specific",
+        languages: ["no", "nn"],
+        languageCount: 2,
+        detectsLanguage: false,
+        engine: "parakeet",
+        downloaded: true,
+        sizeBytes: 649_000_000,
+        path: "/x",
+      },
+      {
+        id: "parakeet-v3",
+        label: "Parakeet TDT v3",
+        sizeBytesHint: 485_000_000,
+        kind: "language_specific",
+        languages: ["bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt", "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk"],
+        languageCount: 25,
+        detectsLanguage: true,
+        engine: "parakeet",
+        downloaded: false,
+        sizeBytes: null,
+        path: null,
       },
     ],
     mcp_server_path: () => "/Applications/Humla.app/Contents/MacOS/humla-mcp",

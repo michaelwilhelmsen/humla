@@ -10,6 +10,7 @@ import Foundation
 //
 //   speaker-diarize <wav-path> [--engine community1|nemotron3] [--num-speakers N] [--threshold T]
 //   speaker-diarize status|download|delete [--engine community1|nemotron3]
+//   speaker-diarize asr-status|asr-download|asr-delete|asr-serve --model <id>   (see Asr.swift)
 //
 // `--num-speakers` and `--threshold` apply to community-1 only: Nemotron 3 counts
 // speakers itself, up to eight.
@@ -40,12 +41,19 @@ func writeDownloadFailure(_ error: Error, filesOnDisk: Bool) {
 }
 
 func writeStdout(_ obj: Any) {
-    if let data = try? JSONSerialization.data(withJSONObject: obj),
-       let s = String(data: data, encoding: .utf8) {
+    guard let data = try? JSONSerialization.data(withJSONObject: obj),
+          let s = String(data: data, encoding: .utf8)
+    else { return }
+    if let protocolOut {
+        protocolOut.write(Data((s + "\n").utf8))
+    } else {
         print(s)
         fflush(stdout)
     }
 }
+
+/// Set by the ASR commands, which keep stdout for their own lines (see `takeStdoutForProtocol`).
+var protocolOut: FileHandle?
 
 /// The segment payload goes straight to fd 1: a stdio-buffered `print()` inside
 /// FluidAudio would otherwise flush around it.
@@ -57,7 +65,8 @@ func writePayload(_ payload: [[String: Any]]) throws {
 
 func usage() -> Never {
     writeStderr(
-        "usage: speaker-diarize (<wav-path>|status|download|delete) [--engine community1|nemotron3] [--num-speakers N] [--threshold T]"
+        "usage: speaker-diarize (<wav-path>|status|download|delete) [--engine community1|nemotron3] [--num-speakers N] [--threshold T]\n"
+            + "       speaker-diarize (asr-status|asr-download|asr-delete|asr-serve) --model <id> [--models-dir <path>]"
     )
     exit(2)
 }
@@ -83,7 +92,7 @@ func parseDoubleFlag(_ flag: String) -> Double? {
 // CoreML models are .mlmodelc directories, so sizes have to be summed recursively.
 func directorySize(_ url: URL) -> Int64 {
     let enumerator = FileManager.default.enumerator(
-        at: url,
+        at: url.resolvingSymlinksInPath(),
         includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey],
         options: [.skipsHiddenFiles]
     )
@@ -431,6 +440,19 @@ case "download":
         semaphore.signal()
     }
     semaphore.wait()
+case "asr-status":
+    runAsrStatus(asrModelId())
+case "asr-delete":
+    runAsrDelete(asrModelId())
+case "asr-download":
+    let id = asrModelId()
+    Task {
+        exitCode = await runAsrDownload(id)
+        semaphore.signal()
+    }
+    semaphore.wait()
+case "asr-serve":
+    exitCode = runAsrServe(asrModelId())
 default:
     let path = args[1]
     var numSpeakers: Int? = nil

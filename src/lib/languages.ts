@@ -163,6 +163,11 @@ export const LANGUAGES: Language[] = ROWS.map((row) => ({
   },
 }));
 
+/** A language code's name in the interface language. */
+export function languageName(code: string): string {
+  return LANGUAGES.find((l) => l.value === code)?.label ?? code;
+}
+
 export function languageOptionLabel(lang: Language): string {
   const label = lang.label;
   if (!lang.native || lang.native.toLocaleLowerCase() === label.toLocaleLowerCase()) return label;

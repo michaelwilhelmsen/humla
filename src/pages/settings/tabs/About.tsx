@@ -203,6 +203,11 @@ export function AboutTab() {
             </Trans>
           </p>
         </Row>
+        <Row label={t`Transcription models`}>
+          <p className="text-sm">
+            <Trans>Pianissimo by Klang and Parakeet TDT v3 by NVIDIA, both under CC BY 4.0.</Trans>
+          </p>
+        </Row>
         <Row label={t`Privacy`}>
           <p className="text-sm">
             <Trans>No tracking, no profiles, no third-party analytics.</Trans>

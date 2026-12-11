@@ -8,7 +8,7 @@
 import { msg } from "@lingui/core/macro";
 import { i18n as globalI18n, type MessageDescriptor } from "@lingui/core";
 import type { OptionLabel } from "../../lib/locale";
-import type { DiarizeDownloadProgress, DiarizeModelStatus, LocalWhisperModelStatus, SettingsKey } from "../../lib/ipc";
+import type { DiarizeDownloadProgress, DiarizeModelStatus, LocalModelStatus, SettingsKey } from "../../lib/ipc";
 import { DEFAULT_DIARIZE_ENGINE } from "../../lib/diarizeEngine";
 import { SUMMARY_PRESETS, presetPromptForLang } from "../../lib/presets";
 import type { Theme } from "../../lib/theme";
@@ -93,7 +93,7 @@ export const PROVIDERS_BASE: { value: string; label: OptionLabel }[] = [
 ];
 export const LOCAL_PROVIDER: { value: string; label: OptionLabel } = {
   value: "local",
-  label: msg`Local (Whisper turbo, on-device)`,
+  label: msg`Local (on-device)`,
 };
 
 // How each capable provider is named in the two pickers. Which providers
@@ -196,7 +196,7 @@ export type LocalState = {
   // List of all known models with their per-id download status. Sourced
   // from the backend registry; the UI filters by language and surfaces
   // download / delete / select per row.
-  models: LocalWhisperModelStatus[];
+  models: LocalModelStatus[];
   // Per-model download progress while a download is in flight. Keyed by
   // model id so two simultaneous downloads (rare) wouldn't fight.
   downloading: Record<string, { received: number; total: number | null }>;

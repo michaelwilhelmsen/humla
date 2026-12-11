@@ -558,15 +558,16 @@ describe("settings dialog", () => {
         },
         per_language: {},
       }),
-      local_whisper_models: () => [
+      local_models: () => [
         {
           id: "large-v3-turbo-q5",
           label: "Large v3 Turbo (quantized)",
-          description: "",
-          filename: "x.bin",
           sizeBytesHint: 1,
           kind: "multilingual",
-          specificLanguage: null,
+          languages: [],
+          languageCount: 99,
+          detectsLanguage: true,
+          engine: "whisper",
           downloaded: true,
           sizeBytes: 1,
           path: null,

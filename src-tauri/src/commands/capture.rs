@@ -429,22 +429,21 @@ pub async fn recording_start(
     // will run later is the one configured now, and finding out at Transcribe
     // time that no model is downloaded would mean the meeting was captured
     // against a pipeline that was never going to work.
-    let provider_cfg = ensure_provider_ready(&app, &state, &note_id).await?;
+    let deferred = deferred_transcription_enabled(&app, &note_id);
+    let provider_cfg = ensure_provider_ready(&app, &state, &note_id, !deferred).await?;
 
     // "Transcribe manually" (#146), decided once per recording: flipping the
     // setting mid-meeting must not change a capture already running, since half
     // a transcript is worse than either regime.
     //
-    // Only for on-device Whisper. What the setting buys is a Mac that isn't
-    // running Metal inference for the length of a meeting; a cloud provider
+    // Only for on-device models. What the setting buys is a Mac that isn't
+    // running inference for the length of a meeting; a cloud provider
     // dispatches over the network and costs the machine nothing, so deferring
     // there would trade a live transcript for no saving at all. Resolved
     // through the note's own language, so a per-language override that routes
     // this note to Deepgram keeps its live transcript while a Norwegian note on
-    // local Whisper defers.
-    let sink_mode = if matches!(provider_cfg, crate::stt::ProviderConfig::Local(_))
-        && deferred_transcription_enabled(&app, &note_id)
-    {
+    // a local model defers.
+    let sink_mode = if matches!(provider_cfg, crate::stt::ProviderConfig::Local(_)) && deferred {
         SinkMode::Deferred
     } else {
         SinkMode::Live
@@ -946,6 +945,8 @@ pub(super) async fn run_post_stop_chain(
     // indicator and the tray pinned on "Identifying speakers…".
     {
         let _slot = SlotGuard { app: app.clone() };
+        // The take's chunks are drained, and diarization wants the memory.
+        app.state::<AppState>().parakeet.stop().await;
         post_stop_chain_inner(app.clone(), note_id.clone(), temp_dir, post_stop, &clock).await;
     }
     let timings = clock.finish();
@@ -1338,15 +1339,15 @@ async fn clear_temp_dir(dir: Option<PathBuf>, clock: &StopClock) {
 /// verify its prerequisites are in place — a stored API key for a cloud
 /// provider, or a downloaded model file for local Whisper. On a miss it emits
 /// a `recording_error` toast for the note and returns `Err(msg)`. On success it
-/// also fires the local-Whisper prewarm (fire-and-forget) so the first chunk
-/// doesn't pay the cold-start tax. Shared by `recording_start` and
-/// `import_audio`.
+/// loads a local model in the background when `prewarm`, so the first chunk
+/// doesn't wait for it.
 pub(super) async fn ensure_provider_ready(
     app: &AppHandle,
     state: &State<'_, AppState>,
     note_id: &str,
+    prewarm: bool,
 ) -> Result<crate::stt::ProviderConfig, String> {
-    let (cfg, kept_by) = check_provider_ready(app, state, note_id).await.map_err(|e| match e {
+    let super::models::NoteProvider { cfg, kept_by, fallback } = check_provider_ready(app, state, note_id, prewarm).await.map_err(|e| match e {
         NotReady::Missing(msg) => {
             emit_settings_error(app, Some(note_id), &msg);
             errors::for_command(msg, true)
@@ -1357,6 +1358,17 @@ pub(super) async fn ensure_provider_ready(
         let _ = app.emit(
             "transcription_kept_local",
             serde_json::json!({ "noteId": note_id, "source": source }),
+        );
+    }
+    if let Some(f) = fallback.filter(|f| ANNOUNCED_FALLBACKS.lock().insert(fallback_key(f))) {
+        let _ = app.emit(
+            "transcription_language_fallback",
+            serde_json::json!({
+                "noteId": note_id,
+                "language": f.language,
+                "from": f.from.label,
+                "to": f.to.map(|m| m.label),
+            }),
         );
     }
     Ok(cfg)
@@ -1383,13 +1395,23 @@ impl NotReady {
     }
 }
 
+/// Language fallbacks already announced since launch: each is said once.
+static ANNOUNCED_FALLBACKS: std::sync::LazyLock<parking_lot::Mutex<std::collections::HashSet<String>>> =
+    std::sync::LazyLock::new(Default::default);
+
+fn fallback_key(f: &super::models::LanguageFallback) -> String {
+    format!("{}|{}|{}", f.from.id, f.language, f.to.map_or("", |m| m.id))
+}
+
 /// [`ensure_provider_ready`] without the toast. Also names who keeps this note's
-/// transcription on this Mac, when that changed the provider.
+/// transcription on this Mac, when that changed the provider, and the local
+/// model the note's language moved it off.
 pub(super) async fn check_provider_ready(
     app: &AppHandle,
     state: &State<'_, AppState>,
     note_id: &str,
-) -> Result<(crate::stt::ProviderConfig, Option<String>), NotReady> {
+    prewarm: bool,
+) -> Result<super::models::NoteProvider, NotReady> {
     // Resolve the per-language override (if any) up front: both the prereq
     // check and the prewarm use the resolved provider — otherwise a user with a
     // Norwegian override (Local) and an English default (Deepgram) would prewarm
@@ -1405,20 +1427,24 @@ pub(super) async fn check_provider_ready(
             .unwrap_or_default();
         if note_lang.trim().is_empty() { global } else { note_lang }
     };
-    let ((provider_cfg, kept_by), locale) = {
+    let super::models::NoteProvider { cfg: provider_cfg, kept_by, fallback: language_fallback } =
+        super::models::note_provider(app, state, &transcribe_cfg, note_id, &language);
+    let locale = {
         let conn = state.db.lock();
-        let resolved = super::transcription_config::resolve_for_note(&conn, &transcribe_cfg, note_id, &language);
         let locale = interface_language::current(&conn);
-        super::transcription_config::check(&conn, note_id, &resolved.0).map_err(super::command_err(locale))?;
-        (resolved, locale)
+        super::transcription_config::check(&conn, note_id, &provider_cfg).map_err(super::command_err(locale))?;
+        locale
     };
     // Each cloud provider has its own Keychain slot. Look up the right one so
     // the check doesn't pass when (e.g.) the user picked Deepgram but only saved
     // an OpenAI key.
     let pre_err: Option<String> = match &provider_cfg {
         crate::stt::ProviderConfig::Local(local_cfg) => {
-            let p = local_model_path(app, &language, &local_cfg.model_id)?;
-            if p.exists() {
+            let present = match crate::parakeet::configured(&provider_cfg) {
+                Some(m) => super::models::model_downloaded(app, m),
+                None => local_model_path(app, &language, &local_cfg.model_id)?.exists(),
+            };
+            if present {
                 None
             } else {
                 Some(ErrorText::LocalWhisperModelMissing.get(locale).to_string())
@@ -1448,9 +1474,20 @@ pub(super) async fn check_provider_ready(
         return Err(NotReady::Missing(msg));
     }
 
-    // Race a Whisper model load against the sidecar startup so the first chunk
-    // doesn't pay the cold-start tax (~1–2 s on Apple Silicon). Fire and forget.
-    if let crate::stt::ProviderConfig::Local(local_cfg) = &provider_cfg {
+    if !prewarm {
+        return Ok(super::models::NoteProvider { cfg: provider_cfg, kept_by, fallback: language_fallback });
+    }
+    // Load the local model while the capture sidecar starts, so the first
+    // chunk doesn't wait for it. Fire and forget.
+    if let Some(model) = crate::parakeet::configured(&provider_cfg) {
+        let runner = state.parakeet.clone();
+        let app = app.clone();
+        tauri::async_runtime::spawn(async move {
+            if let Err(e) = runner.prewarm(&app, model).await {
+                eprintln!("parakeet prewarm: {e}");
+            }
+        });
+    } else if let crate::stt::ProviderConfig::Local(local_cfg) = &provider_cfg {
         let model_id = local_cfg.model_id.clone();
         let use_gpu = local_cfg.use_gpu;
         if let Ok(model_path) = local_model_path(app, &language, &model_id) {
@@ -1462,7 +1499,7 @@ pub(super) async fn check_provider_ready(
             });
         }
     }
-    Ok((provider_cfg, kept_by))
+    Ok(super::models::NoteProvider { cfg: provider_cfg, kept_by, fallback: language_fallback })
 }
 
 /// A sidecar error event as the UI shows it. An event whose code this build

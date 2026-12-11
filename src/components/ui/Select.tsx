@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import * as RadixSelect from "@radix-ui/react-select";
 import { Check, ChevronDown } from "lucide-react";
 import { cn } from "../../lib/cn";
@@ -49,7 +49,8 @@ export function Select({
 }: {
   value: string;
   onChange: (v: string) => void;
-  options: { value: string; label: string }[];
+  /** `meta` is a second, quieter line under an option's label in the list. */
+  options: { value: string; label: string; meta?: ReactNode }[];
   // Optional id placed on the trigger (a labelable element) so an external
   // <label htmlFor> can name this control.
   id?: string;
@@ -122,9 +123,18 @@ export function Select({
                   "justify-between gap-3 data-[state=checked]:text-[var(--color-text)]",
                 )}
               >
-                <RadixSelect.ItemText>
-                  <span className="truncate">{o.label}</span>
-                </RadixSelect.ItemText>
+                {o.meta ? (
+                  <span className="flex min-w-0 flex-col">
+                    <RadixSelect.ItemText>
+                      <span className="truncate">{o.label}</span>
+                    </RadixSelect.ItemText>
+                    <span className="text-xs text-[var(--color-text-muted)]">{o.meta}</span>
+                  </span>
+                ) : (
+                  <RadixSelect.ItemText>
+                    <span className="truncate">{o.label}</span>
+                  </RadixSelect.ItemText>
+                )}
                 <RadixSelect.ItemIndicator>
                   <Check
                     size={14}

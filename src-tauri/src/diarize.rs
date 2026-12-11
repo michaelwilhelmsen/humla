@@ -429,7 +429,7 @@ pub async fn diarize_file(
 /// The sidecar's own error line out of its stderr, which FluidAudio fills with
 /// logging, so the sidecar tags that line `humla-error:`. An untagged failure
 /// (a crash) gives its last line and how the process exited.
-fn sidecar_error(stderr: &str, exit: impl std::fmt::Display) -> String {
+pub(crate) fn sidecar_error(stderr: &str, exit: impl std::fmt::Display) -> String {
     const TAG: &str = "humla-error:";
     let tagged = stderr
         .lines()
@@ -483,7 +483,7 @@ fn parse_segment_payload(stdout: &str) -> serde_json::Result<Vec<Segment>> {
 
 /// Mirror of audio-capture sidecar resolution: bundle path in production,
 /// `src-tauri/binaries/` in dev.
-fn sidecar_path(app: &AppHandle) -> Result<PathBuf> {
+pub(crate) fn sidecar_path(app: &AppHandle) -> Result<PathBuf> {
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
             for name in [
@@ -540,7 +540,7 @@ const RETIRED_MODEL_DIRS: &[(&str, &[&str])] = &[
 ];
 
 /// FluidAudio's shared model cache, a sibling of Humla's own app-data directory.
-fn fluidaudio_models_root(app: &AppHandle) -> Option<PathBuf> {
+pub(crate) fn fluidaudio_models_root(app: &AppHandle) -> Option<PathBuf> {
     let app_data = match app.path().app_data_dir() {
         Ok(p) => p,
         Err(e) => {
@@ -768,7 +768,7 @@ impl DownloadStep {
 
 /// The sidecar's JSON event on one stdout line. CoreML writes its own errors to
 /// stdout without a trailing newline, so an event can end a line of its text.
-fn download_event(line: &str) -> Option<serde_json::Value> {
+pub(crate) fn download_event(line: &str) -> Option<serde_json::Value> {
     let line = line.trim();
     line.match_indices('{')
         .find_map(|(i, _)| serde_json::from_str::<serde_json::Value>(&line[i..]).ok())

@@ -87,6 +87,11 @@ msgstr "{0, plural, one {# chunk} other {# chunks}}"
 msgid "{0, plural, one {# invitation} other {# invitations}}"
 msgstr "{0, plural, one {# invitation} other {# invitations}}"
 
+#. placeholder {0}: line.count
+#: src/components/provider/ModelLanguages.tsx
+msgid "{0, plural, one {# language} other {# languages}}"
+msgstr "{0, plural, one {# language} other {# languages}}"
+
 #. placeholder {0}: stats.notes
 #. placeholder {1}: formatBytes(stats.bytes)
 #: src/pages/settings/tabs/Recording.tsx
@@ -189,6 +194,22 @@ msgstr "{engineLabel} model downloaded"
 #: src/lib/noteAccess.ts
 msgid "{first}, {second}"
 msgstr "{first}, {second}"
+
+#: src/lib/store.ts
+msgid "{from} doesn't detect languages, so {to} transcribes this note."
+msgstr "{from} doesn't detect languages, so {to} transcribes this note."
+
+#: src/lib/store.ts
+msgid "{from} doesn't detect languages. Download a multilingual model in Settings → Transcription."
+msgstr "{from} doesn't detect languages. Download a multilingual model in Settings → Transcription."
+
+#: src/lib/store.ts
+msgid "{from} doesn't support {language}, so {to} transcribes this note."
+msgstr "{from} doesn't support {language}, so {to} transcribes this note."
+
+#: src/lib/store.ts
+msgid "{from} doesn't support {language}. Download a model that does in Settings → Transcription."
+msgstr "{from} doesn't support {language}. Download a model that does in Settings → Transcription."
 
 #: src/lib/sessions.ts
 msgid "{h} h"
@@ -403,6 +424,10 @@ msgstr "193 MB. Setup takes about 2 minutes, once."
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "22 MB. Setup takes 20–30 s."
 msgstr "22 MB. Setup takes 20–30 s."
+
+#: src/lib/localModelDescriptions.ts
+msgid "25 European languages, by NVIDIA. Runs on the Neural Engine, many times faster than Whisper. No custom vocabulary."
+msgstr "25 European languages, by NVIDIA. Runs on the Neural Engine, many times faster than Whisper. No custom vocabulary."
 
 #. Badge: this member uses two-factor authentication
 #: src/pages/settings/tabs/Organization.tsx
@@ -2564,6 +2589,10 @@ msgid "Local"
 msgstr "Local"
 
 #: src/pages/settings/components/PerLanguageOverrides.tsx
+msgid "Local · {label}"
+msgstr "Local · {label}"
+
+#: src/pages/settings/components/PerLanguageOverrides.tsx
 msgid "Local · {modelId} · {preset} preset · GPU off"
 msgstr "Local · {modelId} · {preset} preset · GPU off"
 
@@ -2580,8 +2609,8 @@ msgid "Local (Ollama)"
 msgstr "Local (Ollama)"
 
 #: src/pages/settings/types.ts
-msgid "Local (Whisper turbo, on-device)"
-msgstr "Local (Whisper turbo, on-device)"
+msgid "Local (on-device)"
+msgstr "Local (on-device)"
 
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Local keeps the transcript on your Mac. The others send it to the provider."
@@ -2783,9 +2812,21 @@ msgstr "Moved “{title}” to {dest}"
 msgid "Moved note to {dest}"
 msgstr "Moved note to {dest}"
 
-#: src/pages/settings/components/LocalModelManager.tsx
-msgid "Multilingual"
-msgstr "Multilingual"
+#: src/lib/localModelDescriptions.ts
+msgid "Multilingual. ~10× realtime on Apple Silicon. The recommended default for almost all use."
+msgstr "Multilingual. ~10× realtime on Apple Silicon. The recommended default for almost all use."
+
+#: src/lib/localModelDescriptions.ts
+msgid "Multilingual. Slower than Turbo, and the most accurate on dense or noisy audio."
+msgstr "Multilingual. Slower than Turbo, and the most accurate on dense or noisy audio."
+
+#: src/lib/localModelDescriptions.ts
+msgid "Multilingual. Smaller and faster than Large on slower Macs; less accurate on dense or technical speech."
+msgstr "Multilingual. Smaller and faster than Large on slower Macs; less accurate on dense or technical speech."
+
+#: src/lib/localModelDescriptions.ts
+msgid "Multilingual. The previous Large generation; sometimes better than v3 on accented speech."
+msgstr "Multilingual. The previous Large generation; sometimes better than v3 on accented speech."
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Must support tool calling."
@@ -3043,6 +3084,14 @@ msgstr "None"
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Norwegian model — trained by the National Library of Norway."
 msgstr "Norwegian model — trained by the National Library of Norway."
+
+#: src/lib/localModelDescriptions.ts
+msgid "Norwegian, by Klang. Runs on the Neural Engine: many times faster than NB Whisper and as accurate on meetings. Names from your vocabulary are corrected after transcription."
+msgstr "Norwegian, by Klang. Runs on the Neural Engine: many times faster than NB Whisper and as accurate on meetings. Names from your vocabulary are corrected after transcription."
+
+#: src/lib/localModelDescriptions.ts
+msgid "Norwegian, fine-tuned by the National Library of Norway. Noticeably worse on other languages."
+msgstr "Norwegian, fine-tuned by the National Library of Norway. Noticeably worse on other languages."
 
 #: src/pages/Note.tsx
 msgid "Not cleaned yet"
@@ -3483,6 +3532,10 @@ msgstr "Personal"
 #: src/pages/Note.tsx
 msgid "Personal (this device)"
 msgstr "Personal (this device)"
+
+#: src/pages/settings/tabs/About.tsx
+msgid "Pianissimo by Klang and Parakeet TDT v3 by NVIDIA, both under CC BY 4.0."
+msgstr "Pianissimo by Klang and Parakeet TDT v3 by NVIDIA, both under CC BY 4.0."
 
 #: src/components/ChatPanel.tsx
 msgid "Pin to a client"
@@ -4942,6 +4995,10 @@ msgstr "Transcription language"
 msgid "Transcription model download failed: {message}"
 msgstr "Transcription model download failed: {message}"
 
+#: src/pages/settings/tabs/About.tsx
+msgid "Transcription models"
+msgstr "Transcription models"
+
 #: src/components/ImportDialog.tsx
 msgid "Transcription runs once. It can’t be re-run in another language."
 msgstr "Transcription runs once. It can’t be re-run in another language."
@@ -5065,7 +5122,6 @@ msgstr "Typeface, type scale and colours."
 #. Permission status
 #: src/components/Permissions.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
-#: src/pages/settings/components/LocalModelManager.tsx
 msgid "Unknown"
 msgstr "Unknown"
 

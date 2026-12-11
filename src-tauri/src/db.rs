@@ -2296,6 +2296,22 @@ pub fn note_chunk_texts(body_text: &str, transcript: &str, summary: &str) -> Vec
     out
 }
 
+/// Whether `word` (one word, lowercase) occurs anywhere in the indexed text of
+/// any note but `except_note`: its notes, summary or transcript. The index
+/// folds accents the same way for the word as for the text. A failed lookup
+/// answers yes, so nothing is replaced on a guess.
+pub fn word_in_other_notes(conn: &Connection, word: &str, except_note: &str) -> bool {
+    if word.is_empty() || !word.chars().all(char::is_alphabetic) {
+        return false;
+    }
+    conn.query_row(
+        "SELECT 1 FROM note_chunks_fts WHERE note_chunks_fts MATCH ?1 AND note_id != ?2 LIMIT 1",
+        params![format!("\"{word}\""), except_note],
+        |_| Ok(()),
+    )
+    .map_or_else(|e| !matches!(e, rusqlite::Error::QueryReturnedNoRows), |()| true)
+}
+
 /// Rebuild a Note's chunk rows + FTS index from its current content. Idempotent:
 /// clears the Note's existing chunks first, so calling it on every
 /// content-settled checkpoint keeps the index fresh without duplication.
@@ -4644,6 +4660,24 @@ mod tests {
             !note_ids_needing_reindex(&conn).unwrap().contains(&keep_a),
             "...which is exactly what the lazy work-list does NOT cover"
         );
+    }
+
+    #[test]
+    fn a_word_counts_as_known_only_from_other_notes() {
+        let dir = tempfile::tempdir().unwrap();
+        let conn = open(&dir.path().join("t.sqlite")).unwrap();
+        let earlier = create_note(&conn, "no", "meeting", "").unwrap().id;
+        let current = create_note(&conn, "no", "meeting", "").unwrap().id;
+        reindex_note(&conn, &earlier, "", "Kari: vi ferdigstiller planen for Ellinor, Gaarder og Grönvik", "").unwrap();
+        reindex_note(&conn, &current, "", "Kari: Valdoren kommer i morgen", "").unwrap();
+
+        assert!(word_in_other_notes(&conn, "ellinor", &current));
+        assert!(word_in_other_notes(&conn, "gaarder", &current));
+        assert!(word_in_other_notes(&conn, "grönvik", &current));
+        assert!(word_in_other_notes(&conn, "ferdigstiller", &current));
+        assert!(!word_in_other_notes(&conn, "valdoren", &current), "the note being transcribed doesn't count");
+        assert!(!word_in_other_notes(&conn, "ferdig", &current), "whole words only");
+        assert!(!word_in_other_notes(&conn, "", &current));
     }
 
     /// Issue #121, which ADR-0002 turns from untidiness into a rule: derived person

@@ -4,8 +4,8 @@ import { useLingui } from "@lingui/react/macro";
 import {
   ipc,
   onDiarizeDownloadProgress,
-  onLocalWhisperDownloadError,
-  onLocalWhisperProgress,
+  onLocalModelDownloadError,
+  onLocalModelProgress,
   type DiarizeEngine,
   type ProviderConfig,
   type TranscribeConfig,
@@ -71,7 +71,7 @@ export function useSettings() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const [models] = await Promise.all([ipc.localWhisperModels(), loadDiarizeStatuses()]);
+      const [models] = await Promise.all([ipc.localModels(), loadDiarizeStatuses()]);
       if (cancelled) return;
       setLocal((p) => ({ ...p, models }));
       await loadStored(() => !cancelled);
@@ -120,7 +120,7 @@ export function useSettings() {
     // back-to-back around the backend's atomic rename, and their fetches can
     // resolve out of order — a stale one must not re-add a cleared bar).
     let fetchSeq = 0;
-    onLocalWhisperProgress((p) => {
+    onLocalModelProgress((p) => {
       // Terminal event (received caught up with a known total): completion
       // must be derived HERE, from the event stream — the invoke promise in
       // downloadModel() dies with the mount that started it, and a download
@@ -129,7 +129,7 @@ export function useSettings() {
       if (p.total !== null && p.received >= p.total) {
         const seq = ++fetchSeq;
         void ipc
-          .localWhisperModels()
+          .localModels()
           .then((models) => {
             if (cancelled || seq !== fetchSeq) return;
             setLocal((s) => {
@@ -168,7 +168,7 @@ export function useSettings() {
   useEffect(() => {
     let cancelled = false;
     let unlisten: (() => void) | undefined;
-    onLocalWhisperDownloadError((e) => {
+    onLocalModelDownloadError((e) => {
       setLocal((s) => {
         const next = { ...s.downloading };
         delete next[e.modelId];
@@ -230,8 +230,8 @@ export function useSettings() {
       flash: null,
     }));
     try {
-      await ipc.localWhisperDownload(modelId);
-      const models = await ipc.localWhisperModels();
+      await ipc.localModelDownload(modelId);
+      const models = await ipc.localModels();
       setLocal((p) => {
         const next = { ...p.downloading };
         delete next[modelId];
@@ -254,26 +254,22 @@ export function useSettings() {
       }
       const downloaded = models.find((m) => m.id === modelId);
       const label = downloaded?.label ?? modelId;
-      // For language-specific models, surface a one-click "Add as
-      // <language> override?" affordance so the user gets the v0.23
-      // auto-apply convenience back without the implicit routing.
-      // Skip when an override for that language already exists.
-      if (
-        downloaded?.kind === "language_specific" &&
-        downloaded.specificLanguage &&
-        !(downloaded.specificLanguage in transcribeConfig.per_language)
-      ) {
+      // A model for one language offers to become that language's override,
+      // unless it already has one.
+      const singleLanguage = downloaded?.kind === "language_specific" && !downloaded.detectsLanguage;
+      const language = singleLanguage ? downloaded.languages[0] : undefined;
+      if (language && !(language in transcribeConfig.per_language)) {
         flashLocal({
           kind: "suggest_language_override",
           message: t`${label} downloaded.`,
-          language: downloaded.specificLanguage,
+          language,
           modelId,
         });
       } else {
         flashLocal({ kind: "info", message: t`${label} downloaded` });
       }
     } catch (e) {
-      const models = await ipc.localWhisperModels().catch(() => local.models);
+      const models = await ipc.localModels().catch(() => local.models);
       setLocal((p) => {
         const next = { ...p.downloading };
         delete next[modelId];
@@ -285,8 +281,8 @@ export function useSettings() {
   async function deleteModel(modelId: string) {
     const before = local.models.find((m) => m.id === modelId);
     try {
-      await ipc.localWhisperDelete(modelId);
-      const models = await ipc.localWhisperModels();
+      await ipc.localModelDelete(modelId);
+      const models = await ipc.localModels();
       setLocal((p) => ({ ...p, models, error: null, flash: null }));
       flashLocal({
         kind: "info",

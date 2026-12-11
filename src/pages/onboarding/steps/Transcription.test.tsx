@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, act, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type {
-  LocalWhisperModelStatus,
+  LocalModelStatus,
   ProviderConfig,
   TranscribeConfig,
 } from "../../../lib/ipc";
@@ -25,16 +25,17 @@ import type { StepContext } from "../types";
 const TURBO = "large-v3-turbo-q5";
 const NB = "nb-whisper-large-q5";
 
-function whisperModels(over: { turboDownloaded?: boolean } = {}): LocalWhisperModelStatus[] {
+function whisperModels(over: { turboDownloaded?: boolean } = {}): LocalModelStatus[] {
   return [
     {
       id: TURBO,
       label: "Large v3 Turbo (quantized)",
-      description: "The recommended default for almost all use.",
-      filename: "ggml-large-v3-turbo-q5_0.bin",
       sizeBytesHint: 574_000_000,
       kind: "multilingual",
-      specificLanguage: null,
+      languages: [],
+      languageCount: 99,
+      detectsLanguage: true,
+      engine: "whisper",
       downloaded: over.turboDownloaded ?? false,
       sizeBytes: over.turboDownloaded ? 574_000_000 : null,
       path: null,
@@ -42,11 +43,12 @@ function whisperModels(over: { turboDownloaded?: boolean } = {}): LocalWhisperMo
     {
       id: NB,
       label: "NB Whisper Large (Norwegian)",
-      description: "Norwegian-specific model from the National Library.",
-      filename: "nb-whisper-large-q5_0.bin",
       sizeBytesHint: 1_160_000_000,
       kind: "language_specific",
-      specificLanguage: "no",
+      languages: ["no", "nn"],
+      languageCount: 2,
+      detectsLanguage: false,
+      engine: "whisper",
       downloaded: false,
       sizeBytes: null,
       path: null,
@@ -69,7 +71,7 @@ function ctx(): StepContext {
 
 function renderStep(handlers: Parameters<typeof mockTauri>[0] = {}) {
   mockTauri({
-    local_whisper_models: () => whisperModels(),
+    local_models: () => whisperModels(),
     ...handlers,
   });
   const c = ctx();
@@ -146,7 +148,7 @@ describe("onboarding TranscriptionStep — layout", () => {
         written = (args as { config: TranscribeConfig }).config;
         return null;
       },
-      local_whisper_download: (args) => {
+      local_model_download: (args) => {
         downloads.push((args as { modelId: string }).modelId);
         return dl.promise;
       },
@@ -179,7 +181,7 @@ describe("onboarding TranscriptionStep — on-device download flow", () => {
         written = (args as { config: TranscribeConfig }).config;
         return null;
       },
-      local_whisper_download: (args) => {
+      local_model_download: (args) => {
         downloads.push((args as { modelId: string }).modelId);
         return dl.promise;
       },
@@ -243,7 +245,7 @@ describe("onboarding TranscriptionStep — on-device download flow", () => {
         written = (args as { config: TranscribeConfig }).config;
         return null;
       },
-      local_whisper_download: (args) => {
+      local_model_download: (args) => {
         downloads.push((args as { modelId: string }).modelId);
         return dl.promise;
       },
@@ -285,7 +287,7 @@ describe("onboarding TranscriptionStep — on-device download flow", () => {
     renderStep({
       settings_get: (args) =>
         (args as { key: string }).key === "language" ? "no" : null,
-      local_whisper_models: () => whisperModels(),
+      local_models: () => whisperModels(),
       get_transcribe_config: () => ({
         default: { provider: "local", model_id: NB, preset: "quality", use_gpu: true },
         per_language: {},
@@ -294,7 +296,7 @@ describe("onboarding TranscriptionStep — on-device download flow", () => {
         writes++;
         return null;
       },
-      local_whisper_download: (args) => {
+      local_model_download: (args) => {
         downloads.push((args as { modelId: string }).modelId);
         return null;
       },
@@ -341,7 +343,7 @@ describe("onboarding TranscriptionStep — on-device download flow", () => {
         writes++;
         return null;
       },
-      local_whisper_download: (args) => {
+      local_model_download: (args) => {
         downloads.push((args as { modelId: string }).modelId);
         return null;
       },
@@ -365,7 +367,7 @@ describe("onboarding TranscriptionStep — on-device download flow", () => {
         if (attempts === 1) throw new Error("disk full");
         return null;
       },
-      local_whisper_download: () => null,
+      local_model_download: () => null,
     });
 
     await userEvent.click(await onDeviceCard());
@@ -389,7 +391,7 @@ describe("onboarding TranscriptionStep — on-device download flow", () => {
   it("retries a failed download when the card is selected again", async () => {
     const downloads: string[] = [];
     renderStep({
-      local_whisper_download: (args) => {
+      local_model_download: (args) => {
         downloads.push((args as { modelId: string }).modelId);
         throw new Error("connection reset");
       },
@@ -407,8 +409,8 @@ describe("onboarding TranscriptionStep — on-device download flow", () => {
   it("shows Model ready without re-downloading when the model is already on disk", async () => {
     const downloads: string[] = [];
     renderStep({
-      local_whisper_models: () => whisperModels({ turboDownloaded: true }),
-      local_whisper_download: (args) => {
+      local_models: () => whisperModels({ turboDownloaded: true }),
+      local_model_download: (args) => {
         downloads.push((args as { modelId: string }).modelId);
         return null;
       },
@@ -425,8 +427,8 @@ describe("onboarding TranscriptionStep — on-device download flow", () => {
     let turboDownloaded = false;
     const dl = deferred<null>();
     renderStep({
-      local_whisper_models: () => whisperModels({ turboDownloaded }),
-      local_whisper_download: () => dl.promise,
+      local_models: () => whisperModels({ turboDownloaded }),
+      local_model_download: () => dl.promise,
     });
 
     await userEvent.click(await onDeviceCard());
@@ -447,7 +449,7 @@ describe("onboarding TranscriptionStep — on-device download flow", () => {
 
   it("surfaces a failed download start inline", async () => {
     renderStep({
-      local_whisper_download: () => {
+      local_model_download: () => {
         throw new Error("no space left on device");
       },
     });
@@ -467,7 +469,7 @@ describe("onboarding TranscriptionStep — on-device download flow", () => {
         default: { provider: "local", model_id: TURBO, preset: "quality", use_gpu: true },
         per_language: {},
       }),
-      local_whisper_download: (args) => {
+      local_model_download: (args) => {
         downloads.push((args as { modelId: string }).modelId);
         return dl.promise;
       },
@@ -480,7 +482,7 @@ describe("onboarding TranscriptionStep — on-device download flow", () => {
 
     // Navigate away and back: the download keeps running on the backend.
     first.unmount();
-    mockTauri({ local_whisper_models: () => whisperModels(), ...handlers });
+    mockTauri({ local_models: () => whisperModels(), ...handlers });
     render(<TranscriptionStep ctx={ctx()} />);
 
     // The panel reflects the still-running download…
@@ -507,7 +509,7 @@ describe("onboarding TranscriptionStep — on-device download flow", () => {
         default: { provider: "local", model_id: TURBO, preset: "quality", use_gpu: true },
         per_language: {},
       }),
-      local_whisper_download: () => new Promise(() => {}),
+      local_model_download: () => new Promise(() => {}),
     };
     const first = renderStep(handlers);
     await userEvent.click(await onDeviceCard());
@@ -519,7 +521,7 @@ describe("onboarding TranscriptionStep — on-device download flow", () => {
       useDownloadStore.getState().fail({ modelId: TURBO, message: "connection reset" });
     });
 
-    mockTauri({ local_whisper_models: () => whisperModels(), ...handlers });
+    mockTauri({ local_models: () => whisperModels(), ...handlers });
     render(<TranscriptionStep ctx={ctx()} />);
 
     expect(await screen.findByText(/download failed/i)).toBeInTheDocument();

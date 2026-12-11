@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { t } from "@lingui/core/macro";
-import { ipc, onRecordingDiagnostic, onRecordingError, onTranscriptionKeptLocal, onRecordingStatus, onSummary, onSummaryStatus, onTitleStatus, onCleanStatus, onTranscribeStatus, onDiarizeStatus, onTranscript, onTranscriptReplaced, onNotesChanged, onSyncStatus, onSyncConflict, onLocalWhisperProgress, onLocalWhisperDownloadError, type Client, type Folder, type Note, type RecordingDiagnostic, type RecordingStatus, type Step } from "./ipc";
+import { languageName } from "./languages";
+import { ipc, onRecordingDiagnostic, onRecordingError, onTranscriptionKeptLocal, onTranscriptionLanguageFallback, onRecordingStatus, onSummary, onSummaryStatus, onTitleStatus, onCleanStatus, onTranscribeStatus, onDiarizeStatus, onTranscript, onTranscriptReplaced, onNotesChanged, onSyncStatus, onSyncConflict, onLocalModelProgress, onLocalModelDownloadError, type Client, type Folder, type LanguageFallbackEvent, type Note, type RecordingDiagnostic, type RecordingStatus, type Step } from "./ipc";
 import { onOrgInvitesChanged, useCloudStore } from "./cloud";
 
 type NotesState = {
@@ -376,7 +377,7 @@ export const useRecordingStore = create<RecordingState>((set, get) => ({
 // Global model-download slice (WP-E). The wizard's Transcription step tracks
 // download progress only while mounted; the sidebar nag chip and the "You're
 // all set" recap need it AFTER the user skips out mid-download. This tiny
-// store is fed by a single `local_whisper_progress` listener registered in
+// store is fed by a single `local_model_progress` listener registered in
 // bindBackendListeners() so the chip can show "Downloading — NN%" and clear
 // itself (re-evaluating pipelineReady) the instant the download completes.
 type WhisperDownload = { modelId: string; received: number; total: number | null };
@@ -415,6 +416,19 @@ export function keptLocalMessage(source: string): string {
   return source
     ? t`Transcription stays on this Mac for ${source}.`
     : t`Transcription stays on this Mac for your organisation.`;
+}
+
+export function languageFallbackMessage(e: LanguageFallbackEvent): string {
+  const { from, to } = e;
+  if (e.language === "auto") {
+    return to
+      ? t`${from} doesn't detect languages, so ${to} transcribes this note.`
+      : t`${from} doesn't detect languages. Download a multilingual model in Settings → Transcription.`;
+  }
+  const language = languageName(e.language);
+  return to
+    ? t`${from} doesn't support ${language}, so ${to} transcribes this note.`
+    : t`${from} doesn't support ${language}. Download a model that does in Settings → Transcription.`;
 }
 
 export function bindBackendListeners() {
@@ -499,6 +513,7 @@ export function bindBackendListeners() {
     useRecordingStore.getState().pushError({ noteId, message, settings, notice }),
   );
   onTranscriptionKeptLocal(({ source }) => useRecordingStore.getState().pushFlash(keptLocalMessage(source)));
+  onTranscriptionLanguageFallback((e) => useRecordingStore.getState().pushFlash(languageFallbackMessage(e)));
   onRecordingDiagnostic((d) => {
     const st = useRecordingStore.getState();
     st.setDiag(d);
@@ -535,7 +550,7 @@ export function bindBackendListeners() {
   // "You're all set" recap so a model download that finishes AFTER the user
   // leaves the wizard still clears the nag. On the final event (received >=
   // total) we clear the slice, which re-evaluates pipelineReady everywhere.
-  onLocalWhisperProgress(({ modelId, received, total }) => {
+  onLocalModelProgress(({ modelId, received, total }) => {
     if (total !== null && received >= total) {
       useDownloadStore.getState().clear();
     } else {
@@ -546,7 +561,7 @@ export function bindBackendListeners() {
   // download that's dead; the wizard's inline error reads the message from
   // here) and tell the user — the invoke promise that could have reported
   // this may belong to an unmounted page.
-  onLocalWhisperDownloadError(({ modelId, message }) => {
+  onLocalModelDownloadError(({ modelId, message }) => {
     useDownloadStore.getState().fail({ modelId, message });
     useRecordingStore.getState().pushError({
       noteId: null,

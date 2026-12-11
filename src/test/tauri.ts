@@ -33,7 +33,7 @@ export function mockTauri(
       case "folders_list":
       case "clients_list":
       case "summary_prompts_list":
-      case "local_whisper_models":
+      case "local_models":
       case "note_audio_files":
       case "note_audio_export_info":
       case "note_diagnostics_files":
