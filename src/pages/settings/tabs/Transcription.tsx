@@ -142,7 +142,6 @@ export function TranscriptionTab({
           value={def}
           onChange={setDefaultConfig}
           localModels={local.models}
-          filterLocalToLanguage={s.language}
           managed={managed}
         />
         {def.provider === "local" && !local.models.some((m) => m.downloaded) && (
