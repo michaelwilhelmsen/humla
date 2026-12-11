@@ -12,19 +12,37 @@ use crate::wav;
 // approximate (HF doesn't always return Content-Length on the first
 // hop) and used as the progress bar's pre-stream estimate.
 //
-// Each model declares its language scope:
-//   - Multilingual: handles any language. These are the user-pickable
-//     general-purpose models, one of which is always the active default.
-//   - LanguageSpecific { language }: specialised for one ISO 639-1
-//     language. Never the default; selected via a per-language override
-//     in `transcribe_config.per_language`. NB Whisper Large is finetuned
-//     by Nasjonalbiblioteket on Norwegian and produces noticeably worse
-//     output on other languages — that's why it's tagged here instead
-//     of being a general option in the picker.
+// Each model declares the languages it transcribes: every language Whisper
+// knows, including auto-detection, or a fixed set of ISO 639-1 codes. A note
+// in a language its model doesn't support is transcribed by another model
+// (`language_fallback`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ModelKind {
     Multilingual,
-    LanguageSpecific { language: &'static str },
+    LanguageSpecific {
+        languages: &'static [&'static str],
+        detects_language: bool,
+    },
+}
+
+/// How many languages Whisper's multilingual models cover.
+pub const WHISPER_LANGUAGE_COUNT: usize = 99;
+
+impl ModelInfo {
+    /// Whether this model transcribes `language`, a note's language code or
+    /// `auto`.
+    pub fn supports(&self, language: &str) -> bool {
+        match self.kind {
+            ModelKind::Multilingual => true,
+            ModelKind::LanguageSpecific { languages, detects_language } => {
+                if language == "auto" {
+                    detects_language
+                } else {
+                    languages.contains(&language)
+                }
+            }
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -50,6 +68,38 @@ pub fn find_model(id: &str) -> Option<&'static ModelInfo> {
 
 pub fn default_model() -> &'static ModelInfo {
     find_model(DEFAULT_MODEL_ID).expect("default model id must be in registry")
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Fallback {
+    Keep,
+    Use(&'static ModelInfo),
+    /// No downloaded model supports the language; the chosen one runs.
+    NoneDownloaded,
+}
+
+impl PartialEq for ModelInfo {
+    fn eq(&self, other: &Self) -> bool {
+        self.id == other.id
+    }
+}
+impl Eq for ModelInfo {}
+
+/// Which model transcribes a note in `language` when `chosen` is configured:
+/// the default model first, then the others in registry order, among those
+/// `downloaded` says are on disk.
+pub fn language_fallback(
+    chosen: &str,
+    language: &str,
+    downloaded: impl Fn(&ModelInfo) -> bool,
+) -> Fallback {
+    match find_model(chosen) {
+        Some(m) if !m.supports(language) => std::iter::once(default_model())
+            .chain(MODELS.iter())
+            .find(|m| m.supports(language) && downloaded(m))
+            .map_or(Fallback::NoneDownloaded, Fallback::Use),
+        _ => Fallback::Keep,
+    }
 }
 
 const MODELS: &[ModelInfo] = &[
@@ -96,7 +146,7 @@ const MODELS: &[ModelInfo] = &[
         url: "https://huggingface.co/NbAiLab/nb-whisper-large/resolve/main/ggml-model-q5_0.bin",
         size_bytes_hint: 1_159_237_632,
         description: "Norwegian-finetuned by Nasjonalbiblioteket. Pick this as a per-language override for Norwegian recordings — produces noticeably worse output on English or other languages.",
-        kind: ModelKind::LanguageSpecific { language: "no" },
+        kind: ModelKind::LanguageSpecific { languages: &["no", "nn"], detects_language: false },
     },
 ];
 
@@ -526,6 +576,59 @@ mod tests {
     #[test]
     fn dtw_stays_off() {
         assert!(matches!(context_params(true).dtw_parameters.mode, DtwMode::None));
+    }
+
+    #[test]
+    fn a_norwegian_model_supports_bokmal_and_nynorsk_only() {
+        let nb = find_model("nb-whisper-large-q5").unwrap();
+        assert!(nb.supports("no"));
+        assert!(nb.supports("nn"));
+        assert!(!nb.supports("en"));
+        assert!(!nb.supports("auto"));
+    }
+
+    #[test]
+    fn a_multilingual_model_supports_every_language_and_auto() {
+        let turbo = default_model();
+        for language in ["en", "no", "nn", "sv", "auto"] {
+            assert!(turbo.supports(language), "{language}");
+        }
+    }
+
+    #[test]
+    fn a_model_that_supports_the_language_is_kept() {
+        let any = |_: &ModelInfo| true;
+        assert_eq!(language_fallback("nb-whisper-large-q5", "nn", any), Fallback::Keep);
+        assert_eq!(language_fallback("medium-q5", "en", any), Fallback::Keep);
+    }
+
+    #[test]
+    fn an_unsupported_language_moves_to_the_default_model_when_it_is_downloaded() {
+        let downloaded = |m: &ModelInfo| matches!(m.id, "nb-whisper-large-q5" | "medium-q5" | "large-v3-turbo-q5");
+        assert_eq!(
+            language_fallback("nb-whisper-large-q5", "en", downloaded),
+            Fallback::Use(default_model())
+        );
+    }
+
+    #[test]
+    fn an_unsupported_language_moves_to_another_downloaded_model_that_supports_it() {
+        let downloaded = |m: &ModelInfo| matches!(m.id, "nb-whisper-large-q5" | "medium-q5");
+        assert_eq!(
+            language_fallback("nb-whisper-large-q5", "auto", downloaded),
+            Fallback::Use(find_model("medium-q5").unwrap())
+        );
+    }
+
+    #[test]
+    fn an_unsupported_language_with_nothing_else_downloaded_has_no_fallback() {
+        let downloaded = |m: &ModelInfo| m.id == "nb-whisper-large-q5";
+        assert_eq!(language_fallback("nb-whisper-large-q5", "en", downloaded), Fallback::NoneDownloaded);
+    }
+
+    #[test]
+    fn an_unknown_model_is_left_to_the_caller() {
+        assert_eq!(language_fallback("retired-model", "en", |_: &ModelInfo| true), Fallback::Keep);
     }
 }
 

@@ -53,6 +53,7 @@ pub(super) async fn transcribe_chunk(
         let cfg = read_transcribe_config(&state)?;
         let conn = state.db.lock();
         let (provider_cfg, _) = super::transcription_config::resolve_for_note(&conn, &cfg, &note_id, &language);
+        let (provider_cfg, _) = super::models::for_language(&app, provider_cfg, &language);
         super::transcription_config::check(&conn, &note_id, &provider_cfg)?;
         provider_cfg
     };

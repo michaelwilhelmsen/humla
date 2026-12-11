@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ipc, type LocalWhisperModelStatus } from "../../lib/ipc";
 import { useDownloadStore } from "../../lib/store";
@@ -30,7 +30,7 @@ export function ModelDownloadCard({
 }: {
   model: LocalWhisperModelStatus;
   onChanged?: () => void;
-  tag?: string;
+  tag?: ReactNode;
   selected?: boolean;
   onSelect?: () => void;
   warning?: string;

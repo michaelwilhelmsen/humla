@@ -1,6 +1,7 @@
+import { ModelLanguages } from "../../../components/provider/ModelLanguages";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ProviderConfig } from "../../../lib/ipc";
-import { LANGUAGES } from "../../../lib/languages";
+import { languageName } from "../../../lib/languages";
 import type { LocalState } from "../types";
 import { ModelDownloadCard } from "../../../components/provider/ModelDownloadCard";
 
@@ -30,10 +31,8 @@ export function LocalModelManager({
   setLanguageOverride: (language: string, cfg: ProviderConfig) => Promise<void>;
 }) {
   const { t } = useLingui();
-  const languageLabel = (code: string | null): string =>
-    code ? (LANGUAGES.find((l) => l.value === code)?.label ?? code) : t`Unknown`;
   const overrideLanguage =
-    state.flash?.kind === "suggest_language_override" ? languageLabel(state.flash.language) : "";
+    state.flash?.kind === "suggest_language_override" ? languageName(state.flash.language) : "";
   return (
     <>
       <p className="text-xs text-[var(--color-text-muted)] py-3">
@@ -46,11 +45,7 @@ export function LocalModelManager({
           <ModelDownloadCard
             key={m.id}
             model={m}
-            tag={
-              m.kind === "multilingual"
-                ? t`Multilingual`
-                : languageLabel(m.specificLanguage)
-            }
+            tag={<ModelLanguages model={m} />}
             selected={isActive}
             onSelect={selectable ? () => onSelect(m.id) : undefined}
             onDownload={onDownload}

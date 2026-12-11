@@ -89,6 +89,27 @@ pub(crate) fn local_model_path(
     Ok(dir.join(local_whisper::default_model().filename))
 }
 
+/// `cfg` with its local model replaced by a downloaded one that supports
+/// `language`, when the configured model doesn't. Other providers pass
+/// through.
+pub(crate) fn for_language(
+    app: &AppHandle,
+    cfg: crate::stt::ProviderConfig,
+    language: &str,
+) -> (crate::stt::ProviderConfig, local_whisper::Fallback) {
+    let crate::stt::ProviderConfig::Local(mut local) = cfg else {
+        return (cfg, local_whisper::Fallback::Keep);
+    };
+    let Ok(dir) = local_model_dir(app) else {
+        return (crate::stt::ProviderConfig::Local(local), local_whisper::Fallback::Keep);
+    };
+    let fallback = local_whisper::language_fallback(&local.model_id, language, |m| dir.join(m.filename).exists());
+    if let local_whisper::Fallback::Use(m) = fallback {
+        local.model_id = m.id.to_string();
+    }
+    (crate::stt::ProviderConfig::Local(local), fallback)
+}
+
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LocalWhisperModelStatus {
@@ -97,14 +118,12 @@ pub struct LocalWhisperModelStatus {
     description: String,
     filename: String,
     size_bytes_hint: u64,
-    /// "multilingual" — selectable as the default transcription model.
-    /// "language_specific" — usable only as the model behind a per-
-    /// language override in `transcribe_config.per_language`. Never the
-    /// default.
+    /// "multilingual" (every Whisper language) or "language_specific".
     kind: &'static str,
-    /// Set for `kind == "language_specific"`. The ISO 639-1 code this
-    /// model is tuned for. None for multilingual models.
-    specific_language: Option<String>,
+    /// The language codes a "language_specific" model supports; empty for
+    /// a multilingual one.
+    languages: Vec<String>,
+    language_count: usize,
     downloaded: bool,
     size_bytes: Option<u64>,
     path: Option<String>,
@@ -122,11 +141,15 @@ pub fn local_whisper_models(app: AppHandle) -> Result<Vec<LocalWhisperModelStatu
         } else {
             None
         };
-        let (kind, specific_language) = match info.kind {
-            local_whisper::ModelKind::Multilingual => ("multilingual", None),
-            local_whisper::ModelKind::LanguageSpecific { language } => {
-                ("language_specific", Some(language.to_string()))
+        let (kind, languages, language_count) = match info.kind {
+            local_whisper::ModelKind::Multilingual => {
+                ("multilingual", Vec::new(), local_whisper::WHISPER_LANGUAGE_COUNT)
             }
+            local_whisper::ModelKind::LanguageSpecific { languages, .. } => (
+                "language_specific",
+                languages.iter().map(|l| l.to_string()).collect(),
+                languages.len(),
+            ),
         };
         out.push(LocalWhisperModelStatus {
             id: info.id.to_string(),
@@ -135,7 +158,8 @@ pub fn local_whisper_models(app: AppHandle) -> Result<Vec<LocalWhisperModelStatu
             filename: info.filename.to_string(),
             size_bytes_hint: info.size_bytes_hint,
             kind,
-            specific_language,
+            languages,
+            language_count,
             downloaded,
             size_bytes,
             path: if downloaded { path.to_str().map(|s| s.to_string()) } else { None },

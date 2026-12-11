@@ -19,12 +19,13 @@ import { Toggle } from "./Toggle";
 import { CustomModelField } from "../../../components/provider/CustomEndpoint";
 import type { PolicyRule } from "../../../lib/orgPolicy";
 import { ManagedRow } from "../ManagedRow";
+import { ModelLanguages } from "../../../components/provider/ModelLanguages";
+import { supportsLanguage, type LanguageScope } from "../../../lib/modelLanguages";
 
-type LocalModelSummary = {
+type LocalModelSummary = LanguageScope & {
   id: string;
   label: string;
-  kind: "multilingual" | "language_specific";
-  specificLanguage: string | null;
+  languageCount: number;
   downloaded: boolean;
 };
 
@@ -90,14 +91,8 @@ export function ProviderConfigForm({
 
   const localModelOptions = localModels
     .filter((m) => m.downloaded)
-    .filter((m) => {
-      if (!filterLocalToLanguage) return true;
-      // Multilingual models always usable; language-specific must match.
-      return (
-        m.kind === "multilingual" || m.specificLanguage === filterLocalToLanguage
-      );
-    })
-    .map((m) => ({ value: m.id, label: m.label }));
+    .filter((m) => !filterLocalToLanguage || supportsLanguage(m, filterLocalToLanguage))
+    .map((m) => ({ value: m.id, label: m.label, meta: <ModelLanguages model={m} /> }));
 
   const localModelId = value.provider === "local" ? value.model_id : "";
   const modelSelect =
@@ -168,8 +163,7 @@ export function ProviderConfigForm({
                     (m) =>
                       m.downloaded &&
                       (filterLocalToLanguage
-                        ? m.kind === "multilingual" ||
-                          m.specificLanguage === filterLocalToLanguage
+                        ? supportsLanguage(m, filterLocalToLanguage)
                         : m.kind === "multilingual"),
                   );
                   onChange({

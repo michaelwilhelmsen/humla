@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { t } from "@lingui/core/macro";
-import { ipc, onRecordingDiagnostic, onRecordingError, onTranscriptionKeptLocal, onRecordingStatus, onSummary, onSummaryStatus, onTitleStatus, onCleanStatus, onTranscribeStatus, onDiarizeStatus, onTranscript, onTranscriptReplaced, onNotesChanged, onSyncStatus, onSyncConflict, onLocalWhisperProgress, onLocalWhisperDownloadError, type Client, type Folder, type Note, type RecordingDiagnostic, type RecordingStatus, type Step } from "./ipc";
+import { languageName } from "./languages";
+import { ipc, onRecordingDiagnostic, onRecordingError, onTranscriptionKeptLocal, onTranscriptionLanguageFallback, onRecordingStatus, onSummary, onSummaryStatus, onTitleStatus, onCleanStatus, onTranscribeStatus, onDiarizeStatus, onTranscript, onTranscriptReplaced, onNotesChanged, onSyncStatus, onSyncConflict, onLocalWhisperProgress, onLocalWhisperDownloadError, type Client, type Folder, type LanguageFallbackEvent, type Note, type RecordingDiagnostic, type RecordingStatus, type Step } from "./ipc";
 import { onOrgInvitesChanged, useCloudStore } from "./cloud";
 
 type NotesState = {
@@ -417,6 +418,19 @@ export function keptLocalMessage(source: string): string {
     : t`Transcription stays on this Mac for your organisation.`;
 }
 
+export function languageFallbackMessage(e: LanguageFallbackEvent): string {
+  const { from, to } = e;
+  if (e.language === "auto") {
+    return to
+      ? t`${from} doesn't detect languages, so ${to} transcribes this note.`
+      : t`${from} doesn't detect languages. Download a multilingual model in Settings → Transcription.`;
+  }
+  const language = languageName(e.language);
+  return to
+    ? t`${from} doesn't support ${language}, so ${to} transcribes this note.`
+    : t`${from} doesn't support ${language}. Download a model that does in Settings → Transcription.`;
+}
+
 export function bindBackendListeners() {
   if (listenersBound) return;
   listenersBound = true;
@@ -499,6 +513,7 @@ export function bindBackendListeners() {
     useRecordingStore.getState().pushError({ noteId, message, settings, notice }),
   );
   onTranscriptionKeptLocal(({ source }) => useRecordingStore.getState().pushFlash(keptLocalMessage(source)));
+  onTranscriptionLanguageFallback((e) => useRecordingStore.getState().pushFlash(languageFallbackMessage(e)));
   onRecordingDiagnostic((d) => {
     const st = useRecordingStore.getState();
     st.setDiag(d);

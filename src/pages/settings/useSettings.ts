@@ -258,15 +258,12 @@ export function useSettings() {
       // <language> override?" affordance so the user gets the v0.23
       // auto-apply convenience back without the implicit routing.
       // Skip when an override for that language already exists.
-      if (
-        downloaded?.kind === "language_specific" &&
-        downloaded.specificLanguage &&
-        !(downloaded.specificLanguage in transcribeConfig.per_language)
-      ) {
+      const language = downloaded?.kind === "language_specific" ? downloaded.languages[0] : undefined;
+      if (language && !(language in transcribeConfig.per_language)) {
         flashLocal({
           kind: "suggest_language_override",
           message: t`${label} downloaded.`,
-          language: downloaded.specificLanguage,
+          language,
           modelId,
         });
       } else {

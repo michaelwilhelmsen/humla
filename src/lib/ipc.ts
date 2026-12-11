@@ -323,11 +323,10 @@ export type LocalWhisperModelStatus = {
   description: string;
   filename: string;
   sizeBytesHint: number;
-  // "multilingual" — selectable as the default transcription model.
-  // "language_specific" — usable only as the model behind a per-language
-  // override in `transcribeConfig.per_language`. Never the default.
   kind: "multilingual" | "language_specific";
-  specificLanguage: string | null;
+  /** The language codes a language-specific model supports; empty for a multilingual one. */
+  languages: string[];
+  languageCount: number;
   downloaded: boolean;
   sizeBytes: number | null;
   path: string | null;
@@ -1262,6 +1261,18 @@ export function onRecordingError(cb: (e: RecordingError) => void): Promise<Unlis
  *  `local_only`. */
 export function onTranscriptionKeptLocal(cb: (e: { noteId: string; source: string }) => void): Promise<UnlistenFn> {
   return listen<{ noteId: string; source: string }>("transcription_kept_local", (e) => cb(e.payload));
+}
+export type LanguageFallbackEvent = {
+  noteId: string;
+  language: string;
+  /** The configured model's name. */
+  from: string;
+  /** The model used instead; null when none that supports the language is downloaded. */
+  to: string | null;
+};
+/** A recording or import's language isn't one its local model supports. */
+export function onTranscriptionLanguageFallback(cb: (e: LanguageFallbackEvent) => void): Promise<UnlistenFn> {
+  return listen<LanguageFallbackEvent>("transcription_language_fallback", (e) => cb(e.payload));
 }
 export function onRecordingDiagnostic(cb: (e: RecordingDiagnostic) => void): Promise<UnlistenFn> {
   return listen<RecordingDiagnostic>("recording_diagnostic", (e) => cb(e.payload));
