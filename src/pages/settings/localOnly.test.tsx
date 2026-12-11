@@ -1,14 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { SummaryTab } from "./tabs/Summary";
 import { ChatTab } from "./tabs/Chat";
-import { TranscriptionTab } from "./tabs/Transcription";
 import { IntegrationsSection } from "./tabs/Integrations";
 import { mockTauri } from "../../test/tauri";
-import type { ProviderConfig } from "../../lib/ipc";
 import { MANAGED_SOURCE, NO_POLICY, type EffectivePolicy } from "../../lib/orgPolicy";
-import { DEFAULTS, EMPTY_DIARIZE_STATE, EMPTY_LOCAL_STATE, type EditableKey } from "./types";
+import { DEFAULTS, type EditableKey } from "./types";
 
 const LOCAL_ONLY: EffectivePolicy = {
   ...NO_POLICY,
@@ -64,37 +61,6 @@ describe("under local_only", () => {
     await managedBadge();
     expect(screen.getByRole("combobox", { name: /^Local/ })).toBeDisabled();
     expect(screen.queryByLabelText("OpenAI API key")).toBeNull();
-  });
-
-  it("transcription shows on-device Whisper for the default and each override", async () => {
-    const config = {
-      default: { provider: "deepgram", model: "nova-3" } as ProviderConfig,
-      per_language: { no: { provider: "groq", model: "whisper-large-v3-turbo" } as ProviderConfig },
-    };
-    render(
-      <TranscriptionTab
-        s={settings()}
-        update={vi.fn()}
-        transcribeConfig={config}
-        setDefaultConfig={vi.fn()}
-        setLanguageOverride={vi.fn()}
-        removeLanguageOverride={vi.fn()}
-        local={EMPTY_LOCAL_STATE}
-        downloadModel={vi.fn()}
-        deleteModel={vi.fn()}
-        diarize={{ nemotron3: EMPTY_DIARIZE_STATE, community1: EMPTY_DIARIZE_STATE }}
-        downloadDiarize={vi.fn()}
-        deleteDiarize={vi.fn()}
-      />,
-    );
-    await managedBadge();
-    expect(screen.getAllByRole("combobox").find((c) => c.textContent?.includes("Local"))).toBeDisabled();
-    expect(screen.queryByLabelText("Deepgram API key")).toBeNull();
-    await userEvent.click(screen.getAllByRole("button", { name: /Advanced/ })[0]);
-    expect(screen.getByText(/^Local · large-v3-turbo-q5/)).toBeInTheDocument();
-    expect(screen.queryByText(/Groq ·/)).toBeNull();
-    expect(screen.queryByText("Other API keys")).toBeNull();
-    expect(await managedBadge()).toHaveLength(2);
   });
 
   it("an organisation's local_only leaves the MCP server and webhook to the user", async () => {

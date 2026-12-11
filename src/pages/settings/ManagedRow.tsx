@@ -5,8 +5,8 @@ import { useLingui } from "@lingui/react";
 import { sourceName } from "../../lib/orgPolicy";
 import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui/Popover";
 
-/** "Managed by <source>": opens who set the value and why. */
-export function ManagedBadge({ source: from, reason }: { source: string; reason: string }) {
+/** "Managed by <source>", or `label`: opens who set the value and why. */
+export function ManagedBadge({ source: from, reason, label }: { source: string; reason: string; label?: string }) {
   useLingui();
   const source = sourceName(from);
   return (
@@ -17,7 +17,7 @@ export function ManagedBadge({ source: from, reason }: { source: string; reason:
           className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-xs text-[var(--color-text-muted)] hover:bg-[var(--color-pill-hover)] hover:text-[var(--color-text)] transition-colors"
         >
           <Lock size={12} strokeWidth={2} aria-hidden />
-          <Trans>Managed by {source}</Trans>
+          {label ?? <Trans>Managed by {source}</Trans>}
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-72 p-3 text-xs leading-relaxed">

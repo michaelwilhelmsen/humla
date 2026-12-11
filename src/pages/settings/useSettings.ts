@@ -1,16 +1,24 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
-import { useLingui } from "@lingui/react/macro";
 import {
   ipc,
   onDiarizeDownloadProgress,
   onLocalModelDownloadError,
   onLocalModelProgress,
   type DiarizeEngine,
+  type LocalModelStatus,
   type ProviderConfig,
   type TranscribeConfig,
 } from "../../lib/ipc";
-import { DIARIZE_ENGINE_LABEL, DIARIZE_ENGINES } from "../../lib/diarizeEngine";
+import { DIARIZE_ENGINES } from "../../lib/diarizeEngine";
+import {
+  localConfig,
+  recommendedTranscriber,
+  whisperQuality,
+  withRow,
+  withWhisperQuality,
+  type PendingChoice,
+} from "../../lib/transcribers";
 import { onSettingChange, writeSetting } from "../../lib/settingsBus";
 import {
   DEFAULTS,
@@ -26,7 +34,6 @@ import {
 // can grab only the slices they care about, and so the page renders
 // stay focused on layout.
 export function useSettings() {
-  const { t } = useLingui();
   const [local, setLocal] = useState<LocalState>(EMPTY_LOCAL_STATE);
   // One per engine, so each can be downloaded or deleted on its own whichever
   // `diarize_model` selects.
@@ -53,12 +60,25 @@ export function useSettings() {
     per_language: {},
   });
 
+  // The local download listeners below outlive the render that bound them, so
+  // they read the config and pending choices through refs.
+  const configRef = useRef(transcribeConfig);
+  const pendingRef = useRef<Record<string, PendingChoice>>({});
+  const [pending, setPendingState] = useState<Record<string, PendingChoice>>({});
+  const setPending = useCallback((f: (p: Record<string, PendingChoice>) => Record<string, PendingChoice>) => {
+    pendingRef.current = f(pendingRef.current);
+    setPendingState(pendingRef.current);
+  }, []);
+
   // The stored settings and transcription config. `live` is asked before each
   // write so an unmounted or superseded load changes nothing.
   const loadStored = useCallback(async (live: () => boolean) => {
     const cfg = await ipc.getTranscribeConfig().catch(() => null);
     if (!live()) return;
-    if (cfg) setTranscribeConfig(cfg);
+    if (cfg) {
+      configRef.current = cfg;
+      setTranscribeConfig(cfg);
+    }
     const entries = await Promise.all(
       (Object.keys(DEFAULTS) as EditableKey[]).map(
         async (key) => [key, (await ipc.getSetting(key)) ?? DEFAULTS[key]] as const,
@@ -109,49 +129,62 @@ export function useSettings() {
     [loadDiarizeStatuses],
   );
 
-  // Tauri listen() is async; the .then() can resolve *after* a StrictMode
-  // remount has already torn down this effect, leaking the listener. The
-  // cancelled flag plus immediate-unsub on race protects against that.
+  const writeConfig = useCallback(async (f: (c: TranscribeConfig) => TranscribeConfig) => {
+    const next = f(configRef.current);
+    configRef.current = next;
+    setTranscribeConfig(next);
+    try {
+      await ipc.setTranscribeConfig(next);
+    } catch (e) {
+      console.warn("[settings] setTranscribeConfig failed:", e);
+    }
+  }, []);
+
+  // A finished download: the rows waiting on the model switch to it.
+  const settleDownload = useCallback(
+    (modelId: string, models: LocalModelStatus[]) => {
+      const inPlace = models.find((m) => m.id === modelId)?.downloaded ?? false;
+      setLocal((s) => {
+        const downloading = { ...s.downloading };
+        if (inPlace) delete downloading[modelId];
+        return { models, downloading };
+      });
+      if (!inPlace) return;
+      const waiting = Object.entries(pendingRef.current).filter(([, p]) => p.modelId === modelId && !p.failed);
+      if (waiting.length === 0) return;
+      setPending((p) => Object.fromEntries(Object.entries(p).filter(([, c]) => c.modelId !== modelId)));
+      void writeConfig((c) =>
+        waiting.reduce(
+          (acc, [key]) => withRow(acc, key, localConfig(modelId, whisperQuality(acc, models))),
+          c,
+        ),
+      );
+    },
+    [setPending, writeConfig],
+  );
+
+  // Completion is read from the event stream: the invoke promise in
+  // downloadModel() dies with the mount that started it.
   useEffect(() => {
     let cancelled = false;
     let unlisten: (() => void) | undefined;
-    // Terminal events trigger an async model-status refetch; the seq guard
-    // drops any refetch that isn't the newest (two terminal events can fire
-    // back-to-back around the backend's atomic rename, and their fetches can
-    // resolve out of order — a stale one must not re-add a cleared bar).
+    // Two terminal events can fire around the backend's atomic rename and
+    // their fetches resolve out of order; only the newest is applied.
     let fetchSeq = 0;
     onLocalModelProgress((p) => {
-      // Terminal event (received caught up with a known total): completion
-      // must be derived HERE, from the event stream — the invoke promise in
-      // downloadModel() dies with the mount that started it, and a download
-      // that outlives a Settings visit would otherwise sit on a full
-      // progress bar reading "Not downloaded" until app restart.
       if (p.total !== null && p.received >= p.total) {
         const seq = ++fetchSeq;
         void ipc
           .localModels()
           .then((models) => {
-            if (cancelled || seq !== fetchSeq) return;
-            setLocal((s) => {
-              // The loop can emit received == total just before the atomic
-              // rename; only clear the bar once the file is really in place.
-              // The backend's post-rename event settles the race.
-              const inPlace = models.find((m) => m.id === p.modelId)?.downloaded ?? false;
-              const next = { ...s.downloading };
-              if (inPlace) delete next[p.modelId];
-              else next[p.modelId] = { received: p.received, total: p.total };
-              return { ...s, models, downloading: next };
-            });
+            if (!cancelled && seq === fetchSeq) settleDownload(p.modelId, models);
           })
           .catch(() => {});
         return;
       }
       setLocal((s) => ({
         ...s,
-        downloading: {
-          ...s.downloading,
-          [p.modelId]: { received: p.received, total: p.total },
-        },
+        downloading: { ...s.downloading, [p.modelId]: { received: p.received, total: p.total } },
       }));
     }).then((u) => {
       if (cancelled) u();
@@ -161,19 +194,26 @@ export function useSettings() {
       cancelled = true;
       unlisten?.();
     };
-  }, []);
+  }, [settleDownload]);
 
-  // Failure counterpart: without this, a download that errors after its
-  // initiating mount is gone leaves a forever-progress bar.
+  // A cancelled download drops the choices waiting on it; a failed one keeps
+  // them, marked, so their rows offer to try again.
   useEffect(() => {
     let cancelled = false;
     let unlisten: (() => void) | undefined;
     onLocalModelDownloadError((e) => {
       setLocal((s) => {
-        const next = { ...s.downloading };
-        delete next[e.modelId];
-        return { ...s, downloading: next, error: e.message };
+        const downloading = { ...s.downloading };
+        delete downloading[e.modelId];
+        return { ...s, downloading };
       });
+      setPending((p) =>
+        Object.fromEntries(
+          Object.entries(p)
+            .filter(([, c]) => !(e.cancelled && c.modelId === e.modelId))
+            .map(([k, c]) => [k, c.modelId === e.modelId ? { ...c, failed: true } : c]),
+        ),
+      );
     }).then((u) => {
       if (cancelled) u();
       else unlisten = u;
@@ -182,7 +222,7 @@ export function useSettings() {
       cancelled = true;
       unlisten?.();
     };
-  }, []);
+  }, [setPending]);
 
   useEffect(() => {
     let cancelled = false;
@@ -200,114 +240,71 @@ export function useSettings() {
     };
   }, [updateDiarize]);
 
-  // Local-model flash helper. 8s clear (instead of the 4s used by other
-  // flashes) — gives the user time to read + act on the
-  // `suggest_language_override` affordance after downloading a
-  // language-specific model. Identity-keyed clear: if a fresh action
-  // replaces the toast, the stale timer doesn't wipe the new one.
-  function flashLocal(flash: NonNullable<LocalState["flash"]>) {
-    setLocal((p) => ({ ...p, flash }));
-    window.setTimeout(() => {
-      setLocal((p) => (p.flash === flash ? { ...p, flash: null } : p));
-    }, 8000);
-  }
-  function flashDiarize(engine: DiarizeEngine, msg: string) {
-    updateDiarize(engine, (d) => ({ ...d, flash: msg }));
-    window.setTimeout(() => {
-      updateDiarize(engine, (d) => (d.flash === msg ? { ...d, flash: null } : d));
-    }, 4000);
-  }
-
-  // Local-LLM model listing moved into OllamaConnect
-  // (src/components/provider/), which owns probing/polling and the
-  // empty-selection self-heal — nothing here tracks llm models anymore.
-
   async function downloadModel(modelId: string) {
-    setLocal((p) => ({
-      ...p,
-      downloading: { ...p.downloading, [modelId]: { received: 0, total: null } },
-      error: null,
-      flash: null,
-    }));
+    setLocal((p) => ({ ...p, downloading: { ...p.downloading, [modelId]: { received: 0, total: null } } }));
+    setPending((p) =>
+      Object.fromEntries(Object.entries(p).map(([k, c]) => [k, c.modelId === modelId ? { ...c, failed: false } : c])),
+    );
     try {
       await ipc.localModelDownload(modelId);
-      const models = await ipc.localModels();
-      setLocal((p) => {
-        const next = { ...p.downloading };
-        delete next[modelId];
-        return { models, downloading: next, error: null, flash: null };
-      });
-      // First downloaded multilingual auto-becomes the default's
-      // model_id. Language-specific models never become the default;
-      // they're picked via per-language overrides. Only fires when the
-      // user is on the local provider.
-      const downloadedInfo = models.find((m) => m.id === modelId);
-      if (
-        downloadedInfo?.kind === "multilingual" &&
-        models.filter((m) => m.kind === "multilingual" && m.downloaded).length === 1 &&
-        transcribeConfig.default.provider === "local"
-      ) {
-        await setDefaultConfig({
-          ...transcribeConfig.default,
-          model_id: modelId,
-        });
-      }
-      const downloaded = models.find((m) => m.id === modelId);
-      const label = downloaded?.label ?? modelId;
-      // A model for one language offers to become that language's override,
-      // unless it already has one.
-      const singleLanguage = downloaded?.kind === "language_specific" && !downloaded.detectsLanguage;
-      const language = singleLanguage ? downloaded.languages[0] : undefined;
-      if (language && !(language in transcribeConfig.per_language)) {
-        flashLocal({
-          kind: "suggest_language_override",
-          message: t`${label} downloaded.`,
-          language,
-          modelId,
-        });
-      } else {
-        flashLocal({ kind: "info", message: t`${label} downloaded` });
-      }
-    } catch (e) {
-      const models = await ipc.localModels().catch(() => local.models);
-      setLocal((p) => {
-        const next = { ...p.downloading };
-        delete next[modelId];
-        return { models, downloading: next, error: String(e), flash: null };
-      });
+      settleDownload(modelId, await ipc.localModels());
+    } catch {
+      // The download's error event reports how it ended.
     }
+  }
+
+  async function cancelDownload(modelId: string) {
+    await ipc.localModelCancel(modelId).catch(() => false);
   }
 
   async function deleteModel(modelId: string) {
-    const before = local.models.find((m) => m.id === modelId);
     try {
       await ipc.localModelDelete(modelId);
-      const models = await ipc.localModels();
-      setLocal((p) => ({ ...p, models, error: null, flash: null }));
-      flashLocal({
-        kind: "info",
-        message: before ? t`Deleted ${before.label}` : t`Whisper model deleted`,
-      });
-      // If the deleted model was the default's model_id, fall back to
-      // the first still-downloaded multilingual (or the registry default
-      // if none). Language-specific entries aren't candidates here —
-      // they're picked via per-language overrides.
-      if (
-        transcribeConfig.default.provider === "local" &&
-        transcribeConfig.default.model_id === modelId
-      ) {
-        const fallback =
-          models.find((m) => m.kind === "multilingual" && m.downloaded)?.id ??
-          "large-v3-turbo-q5";
-        await setDefaultConfig({
-          ...transcribeConfig.default,
-          model_id: fallback,
-        });
-      }
-    } catch (e) {
-      setLocal((p) => ({ ...p, error: String(e) }));
+    } finally {
+      const models = await ipc.localModels().catch(() => null);
+      if (models) setLocal((p) => ({ ...p, models }));
     }
   }
+
+  /** Points row `key` at `cfg`; a local model not on disk is downloaded first
+   *  and the row keeps its model until it is. */
+  async function chooseTranscriber(key: string, cfg: ProviderConfig) {
+    const model = cfg.provider === "local" ? local.models.find((m) => m.id === cfg.model_id) : undefined;
+    if (model && !model.downloaded) {
+      setPending((p) => ({ ...p, [key]: { modelId: model.id, failed: false } }));
+      if (!(model.id in local.downloading)) await downloadModel(model.id);
+      return;
+    }
+    setPending((p) => {
+      const next = { ...p };
+      delete next[key];
+      return next;
+    });
+    await writeConfig((c) => withRow(c, key, cfg));
+  }
+
+  async function addLanguage(language: string) {
+    await writeConfig((c) =>
+      withRow(c, language, recommendedTranscriber(language, local.models, c.default)),
+    );
+  }
+
+  async function setWhisperQuality(preset: string) {
+    await writeConfig((c) => withWhisperQuality(c, local.models, preset));
+  }
+
+  /** The custom endpoint's base URL, as typed, and the model every row on it uses. */
+  async function setCustomEndpoint(baseUrl: string, model: string) {
+    await update("custom_base_url", baseUrl);
+    const onCustom = (c: ProviderConfig): ProviderConfig => (c.provider === "custom" ? { provider: "custom", model } : c);
+    await writeConfig((c) => ({
+      default: onCustom(c.default),
+      per_language: Object.fromEntries(Object.entries(c.per_language).map(([l, cfg]) => [l, onCustom(cfg)])),
+    }));
+  }
+
+  const pendingEngineRef = useRef<DiarizeEngine | null>(null);
+  const [pendingEngine, setPendingEngine] = useState<DiarizeEngine | null>(null);
 
   async function downloadDiarize(engine: DiarizeEngine) {
     updateDiarize(engine, () => ({ ...EMPTY_DIARIZE_STATE, downloading: true }));
@@ -315,25 +312,39 @@ export function useSettings() {
       await ipc.diarizeDownload(engine);
       const status = await ipc.diarizeStatus(engine);
       updateDiarize(engine, () => ({ ...EMPTY_DIARIZE_STATE, status }));
-      const engineLabel = DIARIZE_ENGINE_LABEL[engine];
-      flashDiarize(engine, t`${engineLabel} model downloaded`);
+      if (pendingEngineRef.current === engine && status.downloaded) {
+        pendingEngineRef.current = null;
+        setPendingEngine(null);
+        await update("diarize_model", engine);
+      }
     } catch (e) {
       const status = await ipc.diarizeStatus(engine).catch(() => null);
       updateDiarize(engine, () => ({ ...EMPTY_DIARIZE_STATE, status, error: String(e) }));
+      if (pendingEngineRef.current === engine) {
+        pendingEngineRef.current = null;
+        setPendingEngine(null);
+      }
     }
   }
 
+  /** Labels speakers with `engine`, downloading it first when it isn't on disk. */
+  async function chooseEngine(engine: DiarizeEngine) {
+    if (diarize[engine].status?.downloaded) {
+      pendingEngineRef.current = null;
+      setPendingEngine(null);
+      await update("diarize_model", engine);
+      return;
+    }
+    pendingEngineRef.current = engine;
+    setPendingEngine(engine);
+    if (!diarize[engine].downloading) await downloadDiarize(engine);
+  }
+
   async function deleteDiarize(engine: DiarizeEngine) {
-    const beforePath = diarize[engine].status?.path;
-    const engineLabel = DIARIZE_ENGINE_LABEL[engine];
     try {
       await ipc.diarizeDelete(engine);
       const status = await ipc.diarizeStatus(engine);
       updateDiarize(engine, () => ({ ...EMPTY_DIARIZE_STATE, status }));
-      flashDiarize(
-        engine,
-        beforePath ? t`Deleted ${beforePath}` : t`${engineLabel} model deleted`,
-      );
     } catch (e) {
       updateDiarize(engine, (d) => ({ ...d, error: String(e) }));
     }
@@ -345,53 +356,41 @@ export function useSettings() {
   }
 
   async function updateTranscribeConfig(cfg: TranscribeConfig) {
-    setTranscribeConfig(cfg);
-    try {
-      await ipc.setTranscribeConfig(cfg);
-    } catch (e) {
-      console.warn("[settings] setTranscribeConfig failed:", e);
-    }
+    await writeConfig(() => cfg);
   }
 
-  // Convenience for the Default provider section. Only mutates the
-  // `default` slot; per-language overrides untouched.
-  async function setDefaultConfig(cfg: ProviderConfig) {
-    await updateTranscribeConfig({ ...transcribeConfig, default: cfg });
-  }
-
-  // Add or replace a per-language override.
-  async function setLanguageOverride(language: string, cfg: ProviderConfig) {
-    await updateTranscribeConfig({
-      ...transcribeConfig,
-      per_language: { ...transcribeConfig.per_language, [language]: cfg },
+  async function removeLanguageOverride(language: string) {
+    setPending((p) => {
+      const next = { ...p };
+      delete next[language];
+      return next;
+    });
+    await writeConfig((c) => {
+      if (!(language in c.per_language)) return c;
+      const per_language = { ...c.per_language };
+      delete per_language[language];
+      return { ...c, per_language };
     });
   }
-
-  // Remove a per-language override entirely. No-op if the language
-  // isn't currently mapped.
-  async function removeLanguageOverride(language: string) {
-    if (!(language in transcribeConfig.per_language)) return;
-    const next = { ...transcribeConfig.per_language };
-    delete next[language];
-    await updateTranscribeConfig({ ...transcribeConfig, per_language: next });
-  }
-
-  // Provider API keys moved out of this hook entirely: ProviderKeyCard
-  // (src/components/provider/) is self-contained against the keychain
-  // commands, so nothing here loads or mutates key state anymore.
 
   return {
     s,
     update,
     transcribeConfig,
     updateTranscribeConfig,
-    setDefaultConfig,
-    setLanguageOverride,
     removeLanguageOverride,
+    chooseTranscriber,
+    addLanguage,
+    setWhisperQuality,
+    setCustomEndpoint,
+    pending,
     local,
     downloadModel,
+    cancelDownload,
     deleteModel,
     diarize,
+    pendingEngine,
+    chooseEngine,
     downloadDiarize,
     deleteDiarize,
   };

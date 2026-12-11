@@ -5,7 +5,7 @@ import { Row, Section } from "../components/Section";
 import { Select } from "../../../components/ui/Select";
 import { Toggle } from "../components/Toggle";
 import { OllamaConnect } from "../../../components/provider/OllamaConnect";
-import { ProviderKeyCard } from "../../../components/provider/ProviderKeyCard";
+import { ApiKeyRow } from "../../../components/provider/ApiKeyRow";
 import { CommandSnippet } from "../../../components/CommandSnippet";
 import { RECOMMENDED_OLLAMA_MODEL, RECOMMENDED_OLLAMA_MODEL_16GB } from "../../../lib/localModels";
 import { useCloudModels } from "../../../components/provider/useCloudModels";
@@ -100,7 +100,7 @@ export function SummaryTab({
                 />
               }
             />
-            <ProviderKeyCard provider="openai" />
+            <ApiKeyRow provider="openai" />
           </>
         )}
 
@@ -116,7 +116,7 @@ export function SummaryTab({
                 />
               }
             />
-            <ProviderKeyCard provider="anthropic" />
+            <ApiKeyRow provider="anthropic" />
           </>
         )}
 

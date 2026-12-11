@@ -45,12 +45,11 @@ import { ChatTab } from "./pages/settings/tabs/Chat";
 import { SummaryTab } from "./pages/settings/tabs/Summary";
 import { RecordingSection } from "./pages/settings/tabs/Recording";
 import { TranscriptionTab } from "./pages/settings/tabs/Transcription";
-import { DiarizeModelManager } from "./pages/settings/components/DiarizeModelManager";
 import { useNemotronOffer, type NemotronOfferState } from "./lib/nemotronOffer";
 import { useSettings } from "./pages/settings/useSettings";
 import { NewWorkspaceModal } from "./components/NewWorkspaceModal";
 import { DISCONNECTED, useCloudStore, type CloudStatus, type CloudWorkspace } from "./lib/cloud";
-import { DEFAULTS, EMPTY_DIARIZE_STATE, type EditableKey } from "./pages/settings/types";
+import { DEFAULTS, type EditableKey } from "./pages/settings/types";
 import { SummaryStep } from "./pages/onboarding/steps/Summary";
 import { PermissionsStep } from "./pages/onboarding/steps/Permissions";
 import { MeetingsStep } from "./pages/onboarding/steps/Meetings";
@@ -828,7 +827,7 @@ function customCase(surface: "summary" | "chat" | "transcription"): Scenario {
   return {
     wrap: settingsWrap,
     render: () =>
-      surface === "transcription" ? <TranscriptionKeysHarness /> : <CustomHarness surface={surface} />,
+      surface === "transcription" ? <TranscriptionHarness downloading={false} /> : <CustomHarness surface={surface} />,
     ipc: {
       provider_key_get: (args) => ((args as { provider: string }).provider === "custom" ? "stored" : null),
       provider_key_set: () => undefined,
@@ -1067,81 +1066,110 @@ function RetentionHarness({
   );
 }
 
-// ---- #192 axis: the key cards Settings → Transcription derives from the
-// provider registry. The default's own card sits under the picker; the other
-// Keychain providers are listed under Advanced.
-function transcriptionKeysCase(def: ProviderConfig): Scenario {
+// ---- Settings → Transcription: who transcribes each language, the models on
+// this Mac and the expert knobs. `downloading` puts a model's download in
+// progress for the rows waiting on it; `managed` brings an organisation's
+// local_only rule for every workspace.
+const PARAKEET_LANGUAGES = ["bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt", "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk"];
+
+function mockLocalModels(downloaded: string[]) {
+  const model = (
+    id: string,
+    label: string,
+    size: number,
+    languages: string[],
+    engine: "whisper" | "parakeet",
+    detectsLanguage = languages.length !== 2,
+  ) => ({
+    id,
+    label,
+    sizeBytesHint: size,
+    kind: languages.length ? "language_specific" : "multilingual",
+    languages,
+    languageCount: languages.length || 99,
+    detectsLanguage,
+    engine,
+    downloaded: downloaded.includes(id),
+    sizeBytes: downloaded.includes(id) ? size : null,
+    path: downloaded.includes(id) ? "/x" : null,
+  });
+  return [
+    model("large-v3-turbo-q5", "Large v3 Turbo (quantized)", 574_000_000, [], "whisper"),
+    model("large-v3-q5", "Large v3 (quantized)", 1_080_000_000, [], "whisper"),
+    model("medium-q5", "Medium (quantized)", 539_000_000, [], "whisper"),
+    model("nb-whisper-large-q5", "NB Whisper Large", 1_159_237_632, ["no", "nn"], "whisper"),
+    model("pianissimo-no", "Pianissimo", 649_000_000, ["no", "nn"], "parakeet"),
+    model("parakeet-v3", "Parakeet TDT v3", 485_000_000, PARAKEET_LANGUAGES, "parakeet", true),
+  ];
+}
+
+function transcriptionCase({ managed = false, downloading = false } = {}): Scenario {
+  const reason = "Barnevern data stays on this Mac.";
+  const policy = {
+    org_name: managed ? "Northwind" : null,
+    reason: managed ? reason : null,
+    local_only: managed,
+    retention_days: 0,
+    telemetry_off: false,
+    audio_forbidden: false,
+    rules: managed ? [{ kind: "local_only", source: "Northwind", reason }] : [],
+  };
   return {
     wrap: settingsWrap,
-    render: () => <TranscriptionKeysHarness />,
+    render: () => <TranscriptionHarness downloading={downloading} />,
     ipc: {
-      get_transcribe_config: () => ({ default: def, per_language: {} }),
-      provider_key_get: (args) =>
-        (args as { provider: string }).provider === def.provider ? "stored" : null,
+      get_transcribe_config: () => ({
+        default: managed
+          ? { provider: "local", model_id: "large-v3-turbo-q5", preset: "quality", use_gpu: true }
+          : { provider: "deepgram", model: "nova-3" },
+        per_language: {
+          no: { provider: "local", model_id: "pianissimo-no", preset: "quality", use_gpu: true },
+          en: { provider: "local", model_id: "large-v3-turbo-q5", preset: "quality", use_gpu: true },
+          ...(managed ? {} : { sv: { provider: "custom", model: "" } }),
+        },
+      }),
+      provider_key_get: (args) => ((args as { provider: string }).provider === "openai" ? "stored" : null),
       provider_key_test: () => ({ ok: true, status: 200, error: null }),
-      local_models: () => [],
-      diarize_status: () => ({ downloaded: false, needsWarmUp: false, warmUpError: null, sizeBytes: 0, path: "" }),
-    },
-  };
-}
-
-function TranscriptionKeysHarness() {
-  const h = useSettings();
-  return <TranscriptionTab {...h} />;
-}
-
-// ---- #193 axis: the speaker-label engines in Settings, and Home's offer to
-// switch an upgraded install to Nemotron 3.
-const ENGINE_SIZE: Record<DiarizeEngine, number> = { nemotron3: 193_000_000, community1: 21_776_918 };
-
-// `warmUpError`: Nemotron 3's files are on disk awaiting a warm-up, which failed
-// under this macOS when it is a string.
-function speakerEnginesCase(
-  stored: DiarizeEngine | null,
-  downloaded: DiarizeEngine[],
-  warmUpError?: string | null,
-): Scenario {
-  return {
-    wrap: settingsWrap,
-    render: () => <TranscriptionKeysHarness />,
-    ipc: {
-      get_transcribe_config: () => ({ default: { provider: "openai", model: "whisper-1" }, per_language: {} }),
-      provider_key_get: () => "stored",
-      local_models: () => [],
-      settings_get: (args) => ((args as { key: string }).key === "diarize_model" ? stored : null),
+      local_models: () => mockLocalModels(["large-v3-turbo-q5", "pianissimo-no"]),
+      settings_get: (args) => ({ language: "no", summary_provider: "anthropic" } as Record<string, string>)[(args as { key: string }).key] ?? null,
       diarize_status: (args) => {
-        const engine = (args as { engine: DiarizeEngine }).engine;
-        const on = downloaded.includes(engine);
-        const warming = engine === "nemotron3" && warmUpError !== undefined;
-        const present = on || warming;
-        return {
-          downloaded: on,
-          needsWarmUp: warming,
-          warmUpError: warming ? warmUpError : null,
-          sizeBytes: present ? ENGINE_SIZE[engine] : null,
-          path: present ? `~/Library/Application Support/FluidAudio/Models/${engine}` : null,
-        };
+        const on = (args as { engine: DiarizeEngine }).engine === "nemotron3";
+        return { downloaded: on, needsWarmUp: false, warmUpError: null, sizeBytes: on ? ENGINE_SIZE.nemotron3 : null, path: on ? "/x" : null };
       },
+      org_status: () => ({
+        policy,
+        device: policy,
+        managed: { ...policy, org_name: null, reason: null, local_only: false, rules: [] },
+        orgs: managed ? [{ id: "o1", name: "Northwind", reason, vocabulary: [], workspaces: ["ws1"] }] : [],
+        org_policies: [],
+        governed: {},
+        retention: {},
+      }),
     },
   };
 }
 
-// The warm-up only arises from a click and a progress event, which a component
-// scenario has no event bus for, so the manager is rendered in that state.
-function diarizeWarmingCase(): Scenario {
-  return {
-    wrap: settingsWrap,
-    render: () => (
-      <DiarizeModelManager
-        state={{ ...EMPTY_DIARIZE_STATE, downloading: true, phase: "warming" }}
-        cost=""
-        onDownload={() => {}}
-        onDelete={() => {}}
-      />
-    ),
-    ipc: {},
-  };
+function TranscriptionHarness({ downloading }: { downloading: boolean }) {
+  const h = useSettings();
+  if (!downloading) return <TranscriptionTab {...h} />;
+  return (
+    <TranscriptionTab
+      {...h}
+      local={{ ...h.local, downloading: { "parakeet-v3": { received: 194_000_000, total: 485_000_000 } } }}
+      pending={{ sv: { modelId: "parakeet-v3", failed: false }, da: { modelId: "large-v3-q5", failed: true } }}
+      transcribeConfig={{
+        ...h.transcribeConfig,
+        per_language: {
+          ...h.transcribeConfig.per_language,
+          sv: { provider: "local", model_id: "large-v3-turbo-q5", preset: "quality", use_gpu: true },
+          da: { provider: "local", model_id: "large-v3-turbo-q5", preset: "quality", use_gpu: true },
+        },
+      }}
+    />
+  );
 }
+
+const ENGINE_SIZE: Record<DiarizeEngine, number> = { nemotron3: 193_000_000, community1: 21_776_918 };
 
 function nemotronOfferCase(offer?: NemotronOfferState): Scenario {
   return {
@@ -1705,21 +1733,9 @@ const CASES: Record<string, Scenario> = {
   "retention-on": retentionCase(true, false),
   "retention-manual": retentionCase(true, true),
 
-  // --- #192: the key cards derive from the provider registry.
-  "keys-openai": transcriptionKeysCase({ provider: "openai", model: "whisper-1" }),
-  "keys-deepgram": transcriptionKeysCase({ provider: "deepgram", model: "nova-3" }),
-
-  // --- #193: Nemotron 3 as the default diarizer.
-  "engines-fresh": speakerEnginesCase(null, ["community1"]),
-  "engines-upgraded": speakerEnginesCase("community1", ["community1"]),
-  "engines-both": speakerEnginesCase("nemotron3", ["nemotron3", "community1"]),
-  "engines-rewarm": speakerEnginesCase("nemotron3", ["community1"], null),
-  "engines-rewarm-failed": speakerEnginesCase(
-    "nemotron3",
-    ["community1"],
-    "Failed to build the model execution plan using a model architecture file",
-  ),
-  "engines-warming": diarizeWarmingCase(),
+  // --- Settings → Transcription.
+  transcription: transcriptionCase(),
+  "transcription-managed-downloading": transcriptionCase({ managed: true, downloading: true }),
   "system-audio-onboarding": systemAudioCase("onboarding", "not_determined"),
   "system-audio-onboarding-denied": systemAudioCase("onboarding", "denied"),
   "system-audio-onboarding-old-macos": systemAudioCase("onboarding", "unsupported"),

@@ -1,9 +1,36 @@
 import { useEffect, useState } from "react";
+import { create } from "zustand";
 import { useLingui } from "@lingui/react/macro";
 import { ipc } from "../../lib/ipc";
 import type { KeyProvider } from "../../lib/providers";
 
 export type { KeyProvider };
+
+// Whether each provider has a key stored, as last read or written here, so
+// every surface naming a provider agrees the moment one of them saves a key.
+const useStoredKeys = create<{ has: Partial<Record<KeyProvider, boolean>> }>(() => ({ has: {} }));
+
+function setStored(provider: KeyProvider, has: boolean) {
+  useStoredKeys.setState((s) => ({ has: { ...s.has, [provider]: has } }));
+}
+
+/** Forgets what was read, for tests whose backends differ. */
+export function resetStoredKeys() {
+  useStoredKeys.setState({ has: {} });
+}
+
+/** Whether `provider` has a key stored; undefined until read, or while disabled. */
+export function useKeyStored(provider: KeyProvider, { enabled = true }: { enabled?: boolean } = {}) {
+  const has = useStoredKeys((s) => s.has[provider]);
+  useEffect(() => {
+    if (!enabled) return;
+    ipc
+      .getProviderKey(provider)
+      .then((v) => setStored(provider, v !== null))
+      .catch(() => {});
+  }, [provider, enabled]);
+  return enabled ? has : undefined;
+}
 
 // Shared per-provider API-key mechanics: stored-sentinel load, save, test.
 // Presentation and commit semantics stay with the consumer — settings'
@@ -15,32 +42,18 @@ export function useProviderKey(
   { enabled = true }: { enabled?: boolean } = {},
 ) {
   const { t } = useLingui();
-  const [hasKey, setHasKey] = useState(false);
+  const hasKey = useKeyStored(provider, { enabled }) ?? false;
   const [draft, setDraft] = useState("");
   const [testing, setTesting] = useState(false);
   const [result, setResult] = useState<
     null | { ok: true } | { ok: false; message: string }
   >(null);
 
-  // Provider change = a different Keychain slot: reset the surface and
-  // re-read the sentinel.
-  // Disabled means the caller isn't showing this provider: don't open its
-  // Keychain slot at all, since a read is a prompt on a fresh machine.
+  // A different Keychain slot: the draft and verdict were for the old one.
+  // Disabled, no slot is read at all, since a read is a prompt on a fresh machine.
   useEffect(() => {
-    let cancelled = false;
     setDraft("");
     setResult(null);
-    setHasKey(false);
-    if (!enabled) return;
-    ipc
-      .getProviderKey(provider)
-      .then((v) => {
-        if (!cancelled) setHasKey(v !== null);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
   }, [provider, enabled]);
 
   // Resolves with whether a key was stored.
@@ -50,7 +63,7 @@ export function useProviderKey(
     try {
       await ipc.setProviderKey(provider, key);
       setDraft("");
-      setHasKey(true);
+      setStored(provider, true);
       setResult(null);
       return true;
     } catch (e) {
@@ -64,7 +77,7 @@ export function useProviderKey(
     try {
       await ipc.setProviderKey(provider, "");
       setDraft("");
-      setHasKey(false);
+      setStored(provider, false);
       setResult(null);
     } catch (e) {
       setResult({ ok: false, message: String(e) });

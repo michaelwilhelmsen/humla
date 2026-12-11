@@ -326,7 +326,7 @@ export type LocalModelStatus = {
   languages: string[];
   languageCount: number;
   detectsLanguage: boolean;
-  /** Whisper takes the quality and Metal settings; Parakeet runs on the Neural Engine and takes neither. */
+  /** Whisper takes the quality setting; Parakeet runs on the Neural Engine and takes none. */
   engine: "whisper" | "parakeet";
   downloaded: boolean;
   sizeBytes: number | null;
@@ -342,6 +342,8 @@ export type LocalModelProgress = {
 export type LocalModelDownloadError = {
   modelId: string;
   message: string;
+  /** The user stopped it (`localModelCancel`); nothing went wrong. */
+  cancelled: boolean;
 };
 
 export type DiarizeModelStatus = {
@@ -739,6 +741,9 @@ export const ipc = {
     invoke<void>("local_model_download", { modelId }),
   localModelDelete: (modelId: string) =>
     invoke<void>("local_model_delete", { modelId }),
+  /** False when no download of it is in flight. */
+  localModelCancel: (modelId: string) =>
+    invoke<boolean>("local_model_cancel", { modelId }),
 
   diarizeStatus: (engine?: DiarizeEngine) =>
     invoke<DiarizeModelStatus>("diarize_status", { engine }),
@@ -1281,7 +1286,7 @@ export function onRecordingDiagnostic(cb: (e: RecordingDiagnostic) => void): Pro
 export function onLocalModelProgress(cb: (e: LocalModelProgress) => void): Promise<UnlistenFn> {
   return listen<LocalModelProgress>("local_model_progress", (e) => cb(e.payload));
 }
-// Fired when a model download fails on the backend. Progress events alone
+// Fired when a model download fails or is cancelled on the backend. Progress events alone
 // can't express failure, and the invoke promise that started the download may
 // belong to a component that has since unmounted — this event is how any
 // still-mounted UI learns the download is dead instead of showing a

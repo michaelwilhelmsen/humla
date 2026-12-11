@@ -42,11 +42,14 @@ export function ProviderKeyCard({
   label = DEFAULT_COPY[provider].label,
   description,
   placeholder,
+  compact = false,
 }: {
   provider: KeyProvider;
   label?: string;
   description?: string;
   placeholder?: string;
+  /** Inside a popover: no description, no row padding. */
+  compact?: boolean;
 }) {
   const { t, i18n } = useLingui();
   const key = useProviderKey(provider);
@@ -56,11 +59,13 @@ export function ProviderKeyCard({
     placeholder ?? (typeof copy.placeholder === "string" ? copy.placeholder : i18n._(copy.placeholder));
 
   return (
-    <div className="py-3.5">
-      <div className="text-sm">{label}</div>
-      <p className="text-xs text-[var(--color-text-muted)] mt-0.5 mb-2">
-        {shownDescription}
-      </p>
+    <div className={compact ? "" : "py-3.5"}>
+      <div className={compact ? "text-sm font-medium mb-2" : "text-sm"}>{label}</div>
+      {!compact && (
+        <p className="text-xs text-[var(--color-text-muted)] mt-0.5 mb-2">
+          {shownDescription}
+        </p>
+      )}
       <div className="flex gap-2">
         <input
           type="password"
@@ -68,6 +73,7 @@ export function ProviderKeyCard({
           onChange={(e) => key.setDraft(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && key.save()}
           placeholder={key.hasKey ? t`•••••••• stored` : shownPlaceholder}
+          autoFocus={compact}
           aria-label={t`${label} API key`}
           className="flex-1 min-w-0 text-sm px-3 py-2 rounded-md border border-[var(--color-line-visible)] bg-[var(--color-surface)] focus:border-[var(--color-text-muted)] transition-colors"
         />

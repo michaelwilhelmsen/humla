@@ -57,7 +57,7 @@ describe("useSettings after an organisation policy rewrites settings", () => {
     await waitFor(() => expect(result.current.transcribeConfig.default.provider).toBe("local"));
 
     await act(() =>
-      result.current.setLanguageOverride("sv", {
+      result.current.chooseTranscriber("sv", {
         provider: "local",
         model_id: "large-v3-turbo-q5",
         preset: "balanced",
@@ -83,5 +83,81 @@ describe("useSettings after an organisation policy rewrites settings", () => {
     await new Promise((r) => setTimeout(r, 50));
     expect(result.current.s.summary_provider).toBe("local");
     expect(result.current.transcribeConfig.default.provider).toBe("deepgram");
+  });
+});
+
+describe("useSettings choosing a model that isn't downloaded", () => {
+  const turbo = {
+    id: "large-v3-turbo-q5",
+    label: "Large v3 Turbo",
+    sizeBytesHint: 574_000_000,
+    kind: "multilingual",
+    languages: [],
+    languageCount: 99,
+    detectsLanguage: true,
+    engine: "whisper",
+    sizeBytes: null,
+    path: null,
+  };
+
+  function setup() {
+    const config = { current: { default: { provider: "openai", model: "whisper-1" }, per_language: {} } as TranscribeConfig };
+    const disk = { downloaded: false };
+    const downloads: string[] = [];
+    const { configWrites } = backend({}, config);
+    mockTauri(
+      {
+        get_transcribe_config: () => config.current,
+        set_transcribe_config: (args) => {
+          config.current = (args as { config: TranscribeConfig }).config;
+          configWrites.push(config.current);
+          return null;
+        },
+        local_models: () => [{ ...turbo, downloaded: disk.downloaded }],
+        local_model_download: (args) => {
+          downloads.push((args as { modelId: string }).modelId);
+          return null;
+        },
+      },
+      { events: true },
+    );
+    return { config, disk, downloads, configWrites };
+  }
+
+  const pick = { provider: "local", model_id: "large-v3-turbo-q5", preset: "quality", use_gpu: true } as const;
+
+  it("keeps the row's model while it downloads, then switches to it", async () => {
+    const { disk, downloads, configWrites } = setup();
+    const { result } = renderHook(() => useSettings());
+    await waitFor(() => expect(result.current.local.models).toHaveLength(1));
+    await act(() => result.current.chooseTranscriber("", pick));
+    expect(downloads).toEqual(["large-v3-turbo-q5"]);
+    expect(result.current.transcribeConfig.default.provider).toBe("openai");
+    expect(result.current.pending[""]).toEqual({ modelId: "large-v3-turbo-q5", failed: false });
+
+    disk.downloaded = true;
+    await act(() => emit("local_model_progress", { modelId: "large-v3-turbo-q5", received: 10, total: 10 }));
+    await waitFor(() => expect(result.current.transcribeConfig.default).toEqual(pick));
+    expect(configWrites.at(-1)?.default).toEqual(pick);
+    expect(result.current.pending).toEqual({});
+  });
+
+  it("drops the choice when the download is cancelled, and marks it when it fails", async () => {
+    setup();
+    const { result } = renderHook(() => useSettings());
+    await waitFor(() => expect(result.current.local.models).toHaveLength(1));
+    await act(() => result.current.chooseTranscriber("sv", pick));
+    await act(() =>
+      emit("local_model_download_error", { modelId: "large-v3-turbo-q5", message: "network: reset", cancelled: false }),
+    );
+    expect(result.current.pending.sv).toEqual({ modelId: "large-v3-turbo-q5", failed: true });
+
+    await act(() => result.current.chooseTranscriber("sv", pick));
+    expect(result.current.pending.sv).toEqual({ modelId: "large-v3-turbo-q5", failed: false });
+    await act(() =>
+      emit("local_model_download_error", { modelId: "large-v3-turbo-q5", message: "download cancelled", cancelled: true }),
+    );
+    expect(result.current.pending).toEqual({});
+    expect(result.current.transcribeConfig.per_language).toEqual({});
   });
 });

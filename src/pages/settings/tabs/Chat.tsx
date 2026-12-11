@@ -4,7 +4,7 @@ import { open as openExternal } from "@tauri-apps/plugin-shell";
 import { Row, Section } from "../components/Section";
 import { Select } from "../../../components/ui/Select";
 import { OllamaConnect } from "../../../components/provider/OllamaConnect";
-import { ProviderKeyCard } from "../../../components/provider/ProviderKeyCard";
+import { ApiKeyRow } from "../../../components/provider/ApiKeyRow";
 import { CommandSnippet } from "../../../components/CommandSnippet";
 import { useOllamaProbe } from "../../../components/provider/useOllamaProbe";
 import {
@@ -161,7 +161,7 @@ export function ChatTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
               />
             }
           />
-          <ProviderKeyCard provider="anthropic" />
+          <ApiKeyRow provider="anthropic" />
           {/* Anthropic serves no embeddings endpoint, so retrieval here is the
               keyword half only. */}
           <p className="text-xs text-[var(--color-text-muted)] py-3">
@@ -214,10 +214,7 @@ export function ChatTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
               />
             }
           />
-          <ProviderKeyCard
-            provider="openai"
-            description={t`Shared with transcription and summaries.`}
-          />
+          <ApiKeyRow provider="openai" description={t`Shared with transcription and summaries.`} />
         </>
       )}
 

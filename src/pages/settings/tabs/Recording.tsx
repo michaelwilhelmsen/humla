@@ -8,6 +8,8 @@ import { HotkeyField } from "../components/HotkeyField";
 import { LaunchAtLoginField } from "../components/LaunchAtLoginField";
 import { Row, Section } from "../components/Section";
 import { Toggle } from "../components/Toggle";
+import { Disclosure } from "../components/Disclosure";
+import { ThresholdRow } from "../components/ThresholdRow";
 import type { SettingsHook } from "../useSettings";
 import { retainsAudio } from "../../../lib/audioGate";
 import { detectsMeetings } from "../../../lib/meetingDetection";
@@ -150,6 +152,18 @@ export function RecordingSection({
           control={<HotkeyField />}
         />
       </Section>
+
+      <Disclosure label={t`Advanced`} className="pb-6" contentClassName="mt-4">
+        <Section title={t`Audio`}>
+          <ThresholdRow
+            label={t`Silence RMS threshold`}
+            description={t`Quieter audio is skipped. Too high cuts quiet speech. Default 0.008.`}
+            value={s.silence_rms_threshold}
+            placeholder="0.008"
+            onChange={(v) => update("silence_rms_threshold", v)}
+          />
+        </Section>
+      </Disclosure>
     </>
   );
 }

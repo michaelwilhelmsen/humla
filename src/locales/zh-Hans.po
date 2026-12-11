@@ -16,10 +16,6 @@ msgstr "- 项目"
 msgid "— pick a model —"
 msgstr "— 选择模型 —"
 
-#: src/components/provider/ModelDownloadCard.tsx
-msgid "· active"
-msgstr "· 使用中"
-
 #: src/components/ChatPanel.tsx
 msgid "· may omit part of this note"
 msgstr "· 可能遗漏这条笔记的部分内容"
@@ -87,8 +83,8 @@ msgstr "{0, plural, other {# 段}}"
 msgid "{0, plural, one {# invitation} other {# invitations}}"
 msgstr "{0, plural, other {# 个邀请}}"
 
-#. placeholder {0}: line.count
-#: src/components/provider/ModelLanguages.tsx
+#. placeholder {0}: model.languageCount
+#: src/components/ui/Flag.tsx
 msgid "{0, plural, one {# language} other {# languages}}"
 msgstr "{0, plural, other {# 种语言}}"
 
@@ -183,14 +179,6 @@ msgstr "{done, plural, other {已在 # 条笔记中重命名}}"
 msgid "{embedModel} didn't answer at {embedUrl} — chat searches by keyword only."
 msgstr "{embedModel} 在 {embedUrl} 没有响应，聊天仅按关键词搜索。"
 
-#: src/pages/settings/useSettings.ts
-msgid "{engineLabel} model deleted"
-msgstr "{engineLabel} 模型已删除"
-
-#: src/pages/settings/useSettings.ts
-msgid "{engineLabel} model downloaded"
-msgstr "{engineLabel} 模型已下载"
-
 #: src/lib/noteAccess.ts
 msgid "{first}, {second}"
 msgstr "{first}、{second}"
@@ -223,17 +211,14 @@ msgstr "{h} 小时 {m} 分钟"
 msgid "{holderName} is recording this note"
 msgstr "{holderName} 正在为这条笔记录音"
 
+#: src/components/provider/ApiKeyRow.tsx
 #: src/components/provider/ProviderKeyCard.tsx
 msgid "{label} API key"
 msgstr "{label} API 密钥"
 
-#: src/pages/settings/useSettings.ts
-msgid "{label} downloaded"
-msgstr "{label} 已下载"
-
-#: src/pages/settings/useSettings.ts
-msgid "{label} downloaded."
-msgstr "{label} 已下载。"
+#: src/components/provider/ApiKeyRow.tsx
+msgid "{label} key stored"
+msgstr "已保存 {label} 密钥"
 
 #. A step that is running, e.g. Transcribing…
 #: src/lib/recordingSteps.ts
@@ -243,10 +228,6 @@ msgstr "{label}…"
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "{left, plural, one {# left. Each works once.} other {# left. Each works once.}}"
 msgstr "{left, plural, other {剩余 # 个。每个仅可使用一次。}}"
-
-#: src/pages/settings/components/ProviderConfigForm.tsx
-msgid "{localModelId} (not downloaded)"
-msgstr "{localModelId}（未下载）"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "{lockedName} requires two-factor authentication before you can open it. Turn it on under Two-factor authentication, above."
@@ -386,10 +367,6 @@ msgstr "{without, plural, other {只有开启双重验证的成员才能打开�
 msgid "•••••••• stored"
 msgstr "•••••••• 已存储"
 
-#: src/pages/settings/components/PerLanguageOverrides.tsx
-msgid "+ Add language override"
-msgstr "+ 添加语言覆盖设置"
-
 #: src/pages/Note.tsx
 msgid "<0>{holderName}</0> is recording this note. Only one person can record a shared note at a time — the transcript will sync here when they stop."
 msgstr "<0>{holderName}</0> 正在为这条笔记录音。共享笔记同一时间只能由一人录音，对方停止后，转录会同步到这里。"
@@ -416,14 +393,6 @@ msgstr "1. 项目"
 #: src/pages/settings/tabs/Account.tsx
 msgid "14-day free trial · cancel anytime"
 msgstr "14 天免费试用 · 可随时取消"
-
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "193 MB. Setup takes about 2 minutes, once."
-msgstr "193 MB。只需配置一次，约 2 分钟。"
-
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "22 MB. Setup takes 20–30 s."
-msgstr "22 MB。配置需要 20–30 秒。"
 
 #: src/lib/localModelDescriptions.ts
 msgid "25 European languages, by NVIDIA. Runs on the Neural Engine, many times faster than Whisper. No custom vocabulary."
@@ -489,10 +458,13 @@ msgstr "已生效"
 msgid "Active"
 msgstr "已生效"
 
-#: src/pages/settings/components/PerLanguageOverrides.tsx
 #: src/pages/settings/tabs/Vocabulary.tsx
 msgid "Add"
 msgstr "添加"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Add a language"
+msgstr "添加语言"
 
 #: src/pages/settings/tabs/Vocabulary.tsx
 msgid "Add a term"
@@ -502,13 +474,13 @@ msgstr "添加术语"
 msgid "Add a term for {orgName}"
 msgstr "为 {orgName} 添加术语"
 
-#: src/pages/settings/components/LocalModelManager.tsx
-msgid "Add as {overrideLanguage} override"
-msgstr "添加为{overrideLanguage}覆盖设置"
-
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "Add header"
 msgstr "添加标头"
+
+#: src/components/provider/ApiKeyRow.tsx
+msgid "Add key"
+msgstr "添加密钥"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Add member by email"
@@ -569,13 +541,10 @@ msgstr "在每条笔记的 ⋯ 菜单中添加“发送到 Webhook…”。笔�
 msgid "Admin"
 msgstr "管理员"
 
+#: src/pages/settings/tabs/Recording.tsx
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Advanced"
 msgstr "高级"
-
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "After a recording, a model from your summary provider writes a clean read of the transcript: filler words, stutters and false starts gone, broken grammar mended. The Transcript tab shows it as Clean; Verbatim keeps every word as it was said."
-msgstr "录音结束后，来自你的摘要服务提供商的模型会写出一份整理过的转录：去掉填充词、口吃和说错重来的部分，并修正不通顺的语法。“转录”标签页将其显示为“整理版”；“逐字稿”保留说出的每一个字。"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "AI Chat"
@@ -706,13 +675,13 @@ msgstr "其他"
 msgid "API key"
 msgstr "API 密钥"
 
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "API keys"
+msgstr "API 密钥"
+
 #: src/pages/settings/tabs/General.tsx
 msgid "Appearance"
 msgstr "外观"
-
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "Applies from the next recording or re-diarize."
-msgstr "从下一次录音或重新识别说话人时生效。"
 
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Ask {ownerName} to re-enter it."
@@ -762,6 +731,7 @@ msgstr "至少 8 个字符"
 
 #. File type filter in the import dialog
 #: src/components/Sidebar.tsx
+#: src/pages/settings/tabs/Recording.tsx
 msgid "Audio"
 msgstr "音频"
 
@@ -825,9 +795,10 @@ msgstr "返回 Humla"
 msgid "Back up <0>notes.sqlite</0> to move your library to another Mac."
 msgstr "备份 <0>notes.sqlite</0> 即可将你的资料库移到另一台 Mac。"
 
+#. Whisper quality preset
 #: src/pages/settings/types.ts
-msgid "Balanced — good speed and accuracy"
-msgstr "均衡：速度和准确度兼顾"
+msgid "Balanced"
+msgstr "均衡"
 
 #: src/components/provider/CustomEndpoint.tsx
 msgid "Base URL"
@@ -908,7 +879,6 @@ msgstr "无法扫描？改为输入此密钥："
 #: src/pages/Note.tsx
 #: src/pages/SaveAudioModal.tsx
 #: src/pages/SendToWebhookModal.tsx
-#: src/pages/settings/components/PerLanguageOverrides.tsx
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 #: src/pages/settings/tabs/Organization.tsx
 #: src/pages/settings/tabs/Recording.tsx
@@ -920,10 +890,22 @@ msgstr "取消"
 msgid "Cancel anytime"
 msgstr "可随时取消"
 
+#: src/components/ui/InlineProgress.tsx
+msgid "Cancel download"
+msgstr "取消下载"
+
 #. A workspace's plan status
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Canceled"
 msgstr "已取消"
+
+#: src/components/provider/ApiKeyRow.tsx
+msgid "Change"
+msgstr "更改"
+
+#: src/components/provider/ApiKeyRow.tsx
+msgid "Change {label} key"
+msgstr "更改 {label} 密钥"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Change server"
@@ -1162,6 +1144,7 @@ msgstr "关闭窗口即退出 Humla。"
 
 #. Where a summary runs: a cloud provider
 #: src/pages/Note.tsx
+#: src/pages/settings/components/TranscriberPicker.tsx
 msgid "Cloud"
 msgstr "云端"
 
@@ -1188,10 +1171,6 @@ msgstr "云端转录（whisper-1、gpt-4o-transcribe）和云端摘要。"
 #: src/components/Sidebar.tsx
 msgid "Collapse sidebar"
 msgstr "收起边栏"
-
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "Community-1 (clustering)"
-msgstr "Community-1（聚类）"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Community-1 clustering threshold"
@@ -1335,14 +1314,6 @@ msgstr "拷贝 Codex 配置"
 msgid "Copy Transcript"
 msgstr "拷贝转录"
 
-#: src/pages/settings/components/DiarizeModelManager.tsx
-msgid "Couldn’t be prepared for this version of macOS: {failed}"
-msgstr "无法针对此 macOS 版本完成准备：{failed}"
-
-#: src/pages/settings/components/DiarizeModelManager.tsx
-msgid "Couldn’t be prepared for this version of macOS."
-msgstr "无法针对此 macOS 版本完成准备。"
-
 #: src/pages/Note.tsx
 msgid "Couldn't change the date: {error}"
 msgstr "无法更改日期：{error}"
@@ -1479,10 +1450,6 @@ msgstr "正在创建…"
 msgid "Custom"
 msgstr "自定义"
 
-#: src/pages/settings/components/PerLanguageOverrides.tsx
-msgid "Custom · {model}"
-msgstr "自定义 · {model}"
-
 #: src/pages/Note.tsx
 msgid "Custom (legacy)"
 msgstr "自定义（旧版）"
@@ -1491,6 +1458,8 @@ msgstr "自定义（旧版）"
 msgid "Custom (OpenAI-compatible API)"
 msgstr "自定义（OpenAI 兼容 API）"
 
+#: src/components/provider/CustomEndpoint.tsx
+#: src/pages/settings/components/TranscriberPicker.tsx
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Custom endpoint"
 msgstr "自定义端点"
@@ -1548,10 +1517,6 @@ msgstr "默认（{managedName}）"
 msgid "Default (cheapest)"
 msgstr "默认（最便宜）"
 
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "Default for new notes."
-msgstr "新笔记的默认设置。"
-
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Default template"
 msgstr "默认模板"
@@ -1560,7 +1525,6 @@ msgstr "默认模板"
 #: src/components/ChatConversations.tsx
 #: src/components/ChatHistoryControls.tsx
 #: src/components/NoteSelection.tsx
-#: src/components/provider/ModelDownloadCard.tsx
 #: src/components/SelectablePopover.tsx
 #: src/components/Sidebar.tsx
 #: src/pages/Chat.tsx
@@ -1596,6 +1560,7 @@ msgstr "要为所有人删除“{wsName}”吗？"
 msgid "Delete {0}"
 msgstr "删除 {0}"
 
+#: src/pages/settings/components/ModelRow.tsx
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Delete {name}"
 msgstr "删除 {name}"
@@ -1613,10 +1578,6 @@ msgstr "删除对话"
 #: src/components/Sidebar.tsx
 msgid "Delete folder"
 msgstr "删除文件夹"
-
-#: src/pages/settings/components/DiarizeModelManager.tsx
-msgid "Delete model"
-msgstr "删除模型"
 
 #: src/pages/Note.tsx
 msgid "Delete note"
@@ -1646,15 +1607,6 @@ msgstr "删除这段发言"
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Delete workspace"
 msgstr "删除工作区"
-
-#. placeholder {0}: before.label
-#: src/pages/settings/useSettings.ts
-msgid "Deleted {0}"
-msgstr "已删除 {0}"
-
-#: src/pages/settings/useSettings.ts
-msgid "Deleted {beforePath}"
-msgstr "已删除 {beforePath}"
 
 #: src/lib/orgPolicy.ts
 msgid "Deleted after {days, plural, one {# day} other {# days}}"
@@ -1744,9 +1696,9 @@ msgstr "不再显示"
 msgid "Done"
 msgstr "完成"
 
-#: src/components/provider/ModelDownloadCard.tsx
-msgid "Download"
-msgstr "下载"
+#: src/pages/settings/components/ModelRow.tsx
+msgid "Download {name}"
+msgstr "下载 {name}"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "Download Copilot CLI"
@@ -1755,10 +1707,6 @@ msgstr "下载 Copilot CLI"
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Download failed: {myError}"
 msgstr "下载失败：{myError}"
-
-#: src/pages/settings/components/DiarizeModelManager.tsx
-msgid "Download model"
-msgstr "下载模型"
 
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Download Ollama"
@@ -1772,29 +1720,17 @@ msgstr "请在上方下载 Copilot CLI 以使用 GitHub Copilot。"
 msgid "Download the Copilot CLI in Settings → Chat to use GitHub Copilot."
 msgstr "请在“设置”→“聊天”中下载 Copilot CLI 以使用 GitHub Copilot。"
 
-#: src/pages/settings/components/DiarizeModelManager.tsx
-msgid "Downloaded"
-msgstr "已下载"
-
-#: src/components/provider/ModelDownloadCard.tsx
-msgid "Downloaded · {size}"
-msgstr "已下载 · {size}"
-
-#: src/pages/settings/components/DiarizeModelManager.tsx
-msgid "Downloaded ({size})"
-msgstr "已下载（{size}）"
-
-#: src/pages/settings/components/ProviderConfigForm.tsx
-msgid "Downloaded models only."
-msgstr "仅限已下载的模型。"
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Downloading"
+msgstr "正在下载"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "Downloading — {pct}%"
 msgstr "正在下载：{pct}%"
 
-#: src/components/provider/ModelDownloadCard.tsx
-msgid "Downloading — {progress}"
-msgstr "正在下载：{progress}"
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Downloading {name}"
+msgstr "正在下载 {name}"
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Downloading {received} / {total}… you can continue while it finishes."
@@ -1818,7 +1754,6 @@ msgid "Downloading update…"
 msgstr "正在下载更新…"
 
 #: src/components/provider/CopilotCard.tsx
-#: src/components/provider/ModelDownloadCard.tsx
 msgid "Downloading…"
 msgstr "正在下载…"
 
@@ -1963,9 +1898,9 @@ msgstr "启用 MCP 服务器"
 msgid "Enable thinking mode"
 msgstr "启用思考模式"
 
-#: src/pages/settings/components/ProviderConfigForm.tsx
-msgid "Enter exactly as the endpoint names it, e.g. elevenlabs/scribe-v2."
-msgstr "按端点的命名准确输入，例如 elevenlabs/scribe-v2。"
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Engine"
+msgstr "引擎"
 
 #: src/components/TwoFactorCodeForm.tsx
 msgid "Enter one of the recovery codes you saved when you set up two-factor authentication."
@@ -2040,9 +1975,10 @@ msgstr "导出是为了分享吗？团队工作区会自动将笔记同步给队
 msgid "Exporting…"
 msgstr "正在导出…"
 
+#. Whisper quality preset
 #: src/pages/settings/types.ts
-msgid "Fast — lower latency, may drop borderline words"
-msgstr "快速：延迟更低，可能漏掉边缘词语"
+msgid "Fast"
+msgstr "快速"
 
 #: src/components/provider/ProviderKeyCard.tsx
 msgid "Fast cloud Whisper (whisper-large-v3-turbo)."
@@ -2115,14 +2051,6 @@ msgstr "文件夹：{folderName}"
 #: src/components/Sidebar.tsx
 msgid "Folders"
 msgstr "文件夹"
-
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "For a per-language override."
-msgstr "用于单个语言的覆盖设置。"
-
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "For per-language overrides."
-msgstr "用于按语言覆盖设置。"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "For playback and speaker re-detection. About 2 MB per minute per source."
@@ -2338,6 +2266,10 @@ msgstr "正在导入…"
 msgid "In this release"
 msgstr "本次发布"
 
+#: src/pages/settings/components/ModelRow.tsx
+msgid "In use"
+msgstr "使用中"
+
 #: src/pages/ExportModal.tsx
 msgid "Include"
 msgstr "包含"
@@ -2507,13 +2439,16 @@ msgstr "仅关键词搜索。"
 #: src/pages/Note.tsx
 #: src/pages/onboarding/steps/Done.tsx
 #: src/pages/settings/tabs/General.tsx
-#: src/pages/settings/tabs/Transcription.tsx
 msgid "Language"
 msgstr "语言"
 
-#: src/pages/settings/components/LocalModelManager.tsx
-msgid "Language-specific models are used through per-language overrides."
-msgstr "特定语言的模型通过按语言覆盖设置使用。"
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Language for new notes"
+msgstr "新笔记的语言"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Languages"
+msgstr "语言"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/components/Updater.tsx
@@ -2556,10 +2491,6 @@ msgstr "浅色"
 msgid "Lighter on your Mac while recording."
 msgstr "录音时减轻 Mac 的负担。"
 
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "Limit: {NEMOTRON_MAX_SPEAKERS} speakers."
-msgstr "上限：{NEMOTRON_MAX_SPEAKERS} 位说话人。"
-
 #: src/pages/settings/tabs/Vocabulary.tsx
 msgid "Limit: {VOCABULARY_LIMIT}"
 msgstr "上限：{VOCABULARY_LIMIT}"
@@ -2588,18 +2519,6 @@ msgstr "正在载入…"
 msgid "Local"
 msgstr "本地"
 
-#: src/pages/settings/components/PerLanguageOverrides.tsx
-msgid "Local · {label}"
-msgstr "本地 · {label}"
-
-#: src/pages/settings/components/PerLanguageOverrides.tsx
-msgid "Local · {modelId} · {preset} preset · GPU off"
-msgstr "本地 · {modelId} · {preset} 预设 · GPU 关"
-
-#: src/pages/settings/components/PerLanguageOverrides.tsx
-msgid "Local · {modelId} · {preset} preset · GPU on"
-msgstr "本地 · {modelId} · {preset} 预设 · GPU 开"
-
 #: src/pages/settings/types.ts
 msgid "Local (any OpenAI-compatible server)"
 msgstr "本地（任何 OpenAI 兼容服务器）"
@@ -2607,10 +2526,6 @@ msgstr "本地（任何 OpenAI 兼容服务器）"
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Local (Ollama)"
 msgstr "本地（Ollama）"
-
-#: src/pages/settings/types.ts
-msgid "Local (on-device)"
-msgstr "本地（在此 Mac 上）"
 
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Local keeps the transcript on your Mac. The others send it to the provider."
@@ -2623,10 +2538,6 @@ msgstr "“本地”会将你的笔记保留在你的 Mac 上。其他选项会�
 #: src/components/provider/OllamaConnect.tsx
 msgid "Local LLM server URL"
 msgstr "本地 LLM 服务器 URL"
-
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "Local models"
-msgstr "本地模型"
 
 #: src/pages/onboarding/steps/Done.tsx
 msgid "Local only"
@@ -2767,7 +2678,6 @@ msgstr "缺失"
 #: src/components/provider/CustomEndpoint.tsx
 #: src/components/provider/OllamaConnect.tsx
 #: src/pages/onboarding/steps/Summary.tsx
-#: src/pages/settings/components/ProviderConfigForm.tsx
 #: src/pages/settings/tabs/Chat.tsx
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Model"
@@ -2781,6 +2691,14 @@ msgstr "Model Context Protocol 服务器"
 msgid "Model downloading — finish setup"
 msgstr "模型正在下载，请完成配置"
 
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Model for {name}"
+msgstr "{name} 的模型"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Model for other languages"
+msgstr "其他语言的模型"
+
 #: src/components/provider/CustomEndpoint.tsx
 msgid "Model list"
 msgstr "模型列表"
@@ -2788,6 +2706,14 @@ msgstr "模型列表"
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Model ready"
 msgstr "模型已就绪"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Models"
+msgstr "模型"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Models on this Mac"
+msgstr "此 Mac 上的模型"
 
 #: src/components/provider/CustomEndpoint.tsx
 msgid "Models the endpoint lists"
@@ -2799,6 +2725,10 @@ msgstr "端点列出的模型"
 #: src/pages/Note.tsx
 msgid "More"
 msgstr "更多"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "More models"
+msgstr "更多模型"
 
 #: src/components/BulkActionBar.tsx
 msgid "Move to folder"
@@ -2867,10 +2797,6 @@ msgstr "需要我关注"
 msgid "Needs stored audio"
 msgstr "需要存储的音频"
 
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "Nemotron 3 (end-to-end)"
-msgstr "Nemotron 3（端到端）"
-
 #: src/components/NemotronOffer.tsx
 msgid "Nemotron 3 is ready. New recordings get their speaker labels from it."
 msgstr "Nemotron 3 已就绪。新的录音将由它标记说话人。"
@@ -2922,10 +2848,6 @@ msgstr "新建笔记"
 #: src/pages/settings/tabs/Templates.tsx
 msgid "New organisation template"
 msgstr "新建组织模板"
-
-#: src/pages/settings/components/PerLanguageOverrides.tsx
-msgid "New override"
-msgstr "新覆盖设置"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "New recovery codes"
@@ -3003,10 +2925,6 @@ msgstr "还没有文件夹"
 msgid "No linked issues for this release."
 msgstr "本次发布没有关联的议题。"
 
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "No local model downloaded. Download one under Advanced."
-msgstr "未下载本地模型。请在“高级”中下载。"
-
 #: src/components/FindBar.tsx
 #: src/lib/slash.tsx
 msgid "No matches"
@@ -3043,10 +2961,6 @@ msgstr "还没有笔记"
 #: src/components/ChatPanel.tsx
 msgid "No notes yet. Record or import a meeting, then ask about it here."
 msgstr "还没有笔记。录制或导入一场会议后，在这里提问。"
-
-#: src/pages/settings/components/PerLanguageOverrides.tsx
-msgid "No overrides."
-msgstr "没有覆盖设置。"
 
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "No recovery codes left. Make new ones in case you lose your phone."
@@ -3104,18 +3018,6 @@ msgstr "尚未整理。"
 #: src/pages/Note.tsx
 msgid "Not cleaned: {error}"
 msgstr "未整理：{error}"
-
-#: src/components/provider/ModelDownloadCard.tsx
-msgid "Not downloaded · ~{size}"
-msgstr "未下载 · 约 {size}"
-
-#: src/pages/settings/components/DiarizeModelManager.tsx
-msgid "Not downloaded. {cost}"
-msgstr "未下载。{cost}"
-
-#: src/pages/settings/components/LocalModelManager.tsx
-msgid "Not downloaded. Recording won't start until it is."
-msgstr "未下载。下载完成前无法开始录音。"
 
 #. Permission status
 #: src/pages/onboarding/steps/Done.tsx
@@ -3250,8 +3152,13 @@ msgstr "在 16 GB 的 Mac 上请改用 <0>ollama pull {RECOMMENDED_OLLAMA_MODEL_
 msgid "On a 16 GB Mac, use <0>ollama pull {RECOMMENDED_OLLAMA_MODEL_16GB}</0> instead — {RECOMMENDED_OLLAMA_MODEL} needs ~24 GB+."
 msgstr "在 16 GB 内存的 Mac 上，请改用 <0>ollama pull {RECOMMENDED_OLLAMA_MODEL_16GB}</0>，{RECOMMENDED_OLLAMA_MODEL} 需要约 24 GB 以上内存。"
 
+#: src/pages/settings/components/TranscriberPicker.tsx
+msgid "On this Mac"
+msgstr "在此 Mac 上"
+
 #: src/lib/orgInvites.ts
 #: src/lib/orgPolicy.ts
+#: src/pages/settings/tabs/Transcription.tsx
 msgid "On this Mac only"
 msgstr "仅限这台 Mac"
 
@@ -3394,10 +3301,6 @@ msgstr "在浏览器中打开 Stripe，你可以在那里更改或取消订阅�
 msgid "Opens Stripe in your browser."
 msgstr "在浏览器中打开 Stripe。"
 
-#: src/pages/settings/components/ProviderConfigForm.tsx
-msgid "Optimize speed for Apple Silicon."
-msgstr "针对 Apple 芯片优化速度。"
-
 #: src/components/provider/CustomEndpoint.tsx
 msgid "Optional"
 msgstr "可选"
@@ -3431,8 +3334,8 @@ msgid "Organisation terms"
 msgstr "组织术语"
 
 #: src/pages/settings/tabs/Transcription.tsx
-msgid "Other API keys"
-msgstr "其他 API 密钥"
+msgid "Other languages"
+msgstr "其他语言"
 
 #: src/components/NoteAccess.tsx
 msgid "Others in the workspace can't see it"
@@ -3514,10 +3417,6 @@ msgstr "按席位"
 msgid "per seat, per month"
 msgstr "每个席位每月"
 
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "Per-language overrides"
-msgstr "按语言覆盖设置"
-
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Permissions"
 msgstr "权限"
@@ -3598,17 +3497,9 @@ msgstr "不想自己管理密钥？托管附加服务使用 Humla 的密钥运�
 msgid "Prefer not to manage a key? The managed add-on runs chat on Humla's key — set it up in Settings → Account → Workspace chat."
 msgstr "不想自己管理密钥？托管附加服务使用 Humla 的密钥运行聊天，可在“设置”→“账户”→“工作区聊天”中设置。"
 
-#: src/pages/settings/components/DiarizeModelManager.tsx
-msgid "Prepare now"
-msgstr "立即准备"
-
 #: src/lib/diarizeEngine.ts
 msgid "Preparing for the Neural Engine… This takes about two minutes, once."
 msgstr "正在为神经网络引擎做准备…只需一次，大约两分钟。"
-
-#: src/pages/settings/components/DiarizeModelManager.tsx
-msgid "Preparing for this Mac. About 2 minutes."
-msgstr "正在为这台 Mac 做准备。约需 2 分钟。"
 
 #: src/pages/AllNotes.tsx
 msgid "Press <0>⌘N</0> to start a new note"
@@ -3660,7 +3551,6 @@ msgid "Prompts"
 msgstr "提示词"
 
 #: src/pages/onboarding/steps/Transcription.tsx
-#: src/pages/settings/components/ProviderConfigForm.tsx
 #: src/pages/settings/tabs/Chat.tsx
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Provider"
@@ -3670,15 +3560,12 @@ msgstr "服务提供商"
 msgid "QR code for your authenticator app"
 msgstr "用于验证器 App 的二维码"
 
-#: src/pages/settings/components/ProviderConfigForm.tsx
+#. Whisper quality preset
+#: src/pages/settings/types.ts
 msgid "Quality"
 msgstr "质量"
 
-#: src/pages/settings/types.ts
-msgid "Quality — slowest, best for meetings"
-msgstr "高质量：最慢，最适合会议"
-
-#: src/pages/settings/tabs/Transcription.tsx
+#: src/pages/settings/tabs/Recording.tsx
 msgid "Quieter audio is skipped. Too high cuts quiet speech. Default 0.008."
 msgstr "更安静的音频会被跳过。设得太高会切掉轻声说话。默认 0.008。"
 
@@ -3858,9 +3745,9 @@ msgstr "将无法录制远程通话的音频。你可以稍后在设置中启用
 msgid "Remove"
 msgstr "移除"
 
-#: src/pages/settings/components/PerLanguageOverrides.tsx
-msgid "Remove {language} override"
-msgstr "移除{language}覆盖设置"
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Remove {name}"
+msgstr "移除 {name}"
 
 #: src/pages/settings/tabs/Vocabulary.tsx
 msgid "Remove {term}"
@@ -4156,6 +4043,10 @@ msgstr "录屏"
 msgid "Search all notes"
 msgstr "搜索所有笔记"
 
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Search languages"
+msgstr "搜索语言"
+
 #: src/components/Sidebar.tsx
 msgid "Search notes"
 msgstr "搜索笔记"
@@ -4248,6 +4139,10 @@ msgstr "服务器：{baseUrl}"
 msgid "Set by {source}"
 msgstr "由 {source} 设定"
 
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Set up"
+msgstr "设置"
+
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Set up a team workspace"
 msgstr "设置团队工作区"
@@ -4263,6 +4158,10 @@ msgstr "在“设置”→“聊天”中设置 AI 聊天服务提供商，即�
 #: src/components/ChatPanel.tsx
 msgid "Set up in Settings → Chat."
 msgstr "在“设置”→“聊天”中设置。"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Set up summaries"
+msgstr "设置摘要"
 
 #: src/components/WorkspaceSwitcher.tsx
 msgid "Set up two-factor authentication"
@@ -4386,7 +4285,7 @@ msgstr "使用双重验证登录"
 msgid "Signs you out. Your notes stay on this Mac."
 msgstr "将你退出登录。你的笔记会留在这台 Mac 上。"
 
-#: src/pages/settings/tabs/Transcription.tsx
+#: src/pages/settings/tabs/Recording.tsx
 msgid "Silence RMS threshold"
 msgstr "静音 RMS 阈值"
 
@@ -4437,6 +4336,10 @@ msgstr "空格"
 #: src/pages/Note.tsx
 msgid "Speaker"
 msgstr "说话人"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Speaker label engine"
+msgstr "说话人标注引擎"
 
 #: src/pages/settings/components/RenameYouRow.tsx
 msgid "Speaker labelled \"{YOU_LABEL}\""
@@ -5043,7 +4946,7 @@ msgstr "试用已开始"
 
 #: src/components/ErrorBoundary.tsx
 #: src/components/provider/CopilotCard.tsx
-#: src/pages/settings/components/DiarizeModelManager.tsx
+#: src/pages/settings/tabs/Transcription.tsx
 msgid "Try again"
 msgstr "重试"
 
@@ -5129,10 +5032,6 @@ msgstr "未知"
 msgid "Unresolved, blocked, or waiting on you"
 msgstr "未解决、受阻或等你处理"
 
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "Until it’s ready, recordings are labelled with Community-1."
-msgstr "在它就绪之前，录音使用 Community-1 标注说话人。"
-
 #: src/components/NoteCard.tsx
 #: src/components/NoteSelection.tsx
 #: src/pages/Note.tsx
@@ -5177,14 +5076,6 @@ msgstr "上传录音音频"
 msgid "Use {defaultShortcut}"
 msgstr "使用 {defaultShortcut}"
 
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "Use {label} for new recordings"
-msgstr "新录音使用 {label}"
-
-#: src/components/provider/ModelDownloadCard.tsx
-msgid "Use {modelLabel}"
-msgstr "使用 {modelLabel}"
-
 #: src/components/TwoFactorCodeForm.tsx
 msgid "Use a recovery code instead"
 msgstr "改用恢复代码"
@@ -5197,14 +5088,6 @@ msgstr "改用自托管服务器"
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Use Humla Cloud"
 msgstr "使用 Humla Cloud"
-
-#: src/pages/settings/components/ProviderConfigForm.tsx
-msgid "Use Metal (Apple GPU)"
-msgstr "使用 Metal（Apple GPU）"
-
-#: src/pages/settings/components/ProviderConfigForm.tsx
-msgid "Use Metal (Apple GPU) for Whisper inference"
-msgstr "使用 Metal（Apple GPU）进行 Whisper 推理"
 
 #: src/components/ChatKeyEntry.tsx
 msgid "Use the OpenAI key from Settings"
@@ -5233,10 +5116,6 @@ msgstr "使用了工具"
 #: src/components/provider/CustomEndpoint.tsx
 msgid "Used exactly as typed: Humla adds <0>/chat/completions</0>, <1>/models</1> or <2>/audio/transcriptions</2> to it. Shared by summaries, chat and transcription."
 msgstr "按输入内容原样使用：Humla 会在其后添加 <0>/chat/completions</0>、<1>/models</1> 或 <2>/audio/transcriptions</2>。摘要、聊天和转录共用此设置。"
-
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "Uses the note’s speaker count. On Auto it can merge a meeting one person dominates into one speaker. Keep it downloaded: it labels notes set above {NEMOTRON_MAX_SPEAKERS} speakers."
-msgstr "使用笔记的说话人数量。设为“自动”时，可能会把一个人主导的会议合并为一位说话人。请保持下载：说话人数量设为超过 {NEMOTRON_MAX_SPEAKERS} 的笔记由它标注。"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Uses your key, a few cents at most. Notes aren't changed."
@@ -5418,21 +5297,13 @@ msgstr "我最近见过的每位客户，最新情况如何？"
 msgid "Whatever the server lists. Load another one there and it appears here."
 msgstr "服务器列出的所有模型。在服务器上加载其他模型后，它会显示在这里。"
 
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "Where a change of speaker cuts a sentence, a model from your summary provider moves the words to whoever said them."
-msgstr "当说话人切换打断了一句话时，来自你的摘要服务提供商的模型会把这些词移给实际说话的人。"
-
-#: src/pages/settings/components/ProviderConfigForm.tsx
-msgid "Where audio is transcribed — on this Mac or a cloud API."
-msgstr "音频在哪里转录：在这台 Mac 上，或通过云端 API。"
-
 #: src/pages/Note.tsx
 msgid "Where this note's summary runs"
 msgstr "此笔记的摘要在哪里生成"
 
-#: src/pages/settings/useSettings.ts
-msgid "Whisper model deleted"
-msgstr "Whisper 模型已删除"
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Whisper quality"
+msgstr "Whisper 质量"
 
 #: src/lib/chatPrompts.ts
 msgid "Who agreed to do what"
@@ -5441,6 +5312,10 @@ msgstr "谁同意做什么"
 #: src/components/NoteAccess.tsx
 msgid "Who can read this note"
 msgstr "谁可以阅读这条笔记"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Who transcribes"
+msgstr "由谁转录"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Withdraw"
@@ -5587,6 +5462,11 @@ msgstr "你自己的服务器，Humla 不收取任何费用。"
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Your role"
 msgstr "你的角色"
+
+#: src/pages/settings/components/TranscriberPicker.tsx
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Your server"
+msgstr "你的服务器"
 
 #: src/components/WorkspaceSwitcher.tsx
 #: src/pages/settings/tabs/Account.tsx

@@ -7,7 +7,6 @@
 
 import { msg } from "@lingui/core/macro";
 import { i18n as globalI18n, type MessageDescriptor } from "@lingui/core";
-import type { OptionLabel } from "../../lib/locale";
 import type { DiarizeDownloadProgress, DiarizeModelStatus, LocalModelStatus, SettingsKey } from "../../lib/ipc";
 import { DEFAULT_DIARIZE_ENGINE } from "../../lib/diarizeEngine";
 import { SUMMARY_PRESETS, presetPromptForLang } from "../../lib/presets";
@@ -85,17 +84,6 @@ export const DEFAULTS: Record<EditableKey, string> = {
   webhook_enabled: "false",
 };
 
-export const PROVIDERS_BASE: { value: string; label: OptionLabel }[] = [
-  { value: "openai", label: "OpenAI" },
-  { value: "deepgram", label: "Deepgram" },
-  { value: "groq", label: "Groq (Whisper Large v3 Turbo)" },
-  { value: "custom", label: msg`Custom (OpenAI-compatible API)` },
-];
-export const LOCAL_PROVIDER: { value: string; label: OptionLabel } = {
-  value: "local",
-  label: msg`Local (on-device)`,
-};
-
 // How each capable provider is named in the two pickers. Which providers
 // appear is derived from the registry's capability flags; only the wording is
 // stated here.
@@ -121,9 +109,9 @@ export const CHAT_PROVIDERS: { value: string; label: string }[] = CHAT_CAPABLE.m
 }));
 
 export const WHISPER_PRESETS: { value: string; label: MessageDescriptor }[] = [
-  { value: "fast", label: msg`Fast — lower latency, may drop borderline words` },
-  { value: "balanced", label: msg`Balanced — good speed and accuracy` },
-  { value: "quality", label: msg`Quality — slowest, best for meetings` },
+  { value: "fast", label: msg({ message: "Fast", comment: "Whisper quality preset" }) },
+  { value: "balanced", label: msg({ message: "Balanced", comment: "Whisper quality preset" }) },
+  { value: "quality", label: msg({ message: "Quality", comment: "Whisper quality preset" }) },
 ];
 
 export const THEMES: { value: Theme; label: MessageDescriptor }[] = [
@@ -180,35 +168,16 @@ export const ANTHROPIC_MODELS = [
 export const inputClass =
   "w-full px-3 py-2 rounded-md text-sm bg-[var(--color-input-bg)] border border-[var(--color-line)] focus:border-[var(--color-text-muted)]";
 
-/// Flash message shape. `info` is a plain text toast; `suggest_language_override`
-/// renders a one-click "Add as <language> override?" affordance after a
-/// language-specific model is downloaded.
-export type LocalFlash =
-  | { kind: "info"; message: string }
-  | {
-      kind: "suggest_language_override";
-      message: string;
-      language: string;
-      modelId: string;
-    };
-
 export type LocalState = {
-  // List of all known models with their per-id download status. Sourced
-  // from the backend registry; the UI filters by language and surfaces
-  // download / delete / select per row.
+  // Every model in the registry, with whether it is on disk.
   models: LocalModelStatus[];
-  // Per-model download progress while a download is in flight. Keyed by
-  // model id so two simultaneous downloads (rare) wouldn't fight.
+  // Per-model download progress while a download is in flight.
   downloading: Record<string, { received: number; total: number | null }>;
-  error: string | null;
-  flash: LocalFlash | null;
 };
 
 export const EMPTY_LOCAL_STATE: LocalState = {
   models: [],
   downloading: {},
-  error: null,
-  flash: null,
 };
 
 export type DiarizeState = {
@@ -217,7 +186,6 @@ export type DiarizeState = {
   fraction: number;
   phase: DiarizeDownloadProgress["phase"] | null;
   error: string | null;
-  flash: string | null;
 };
 
 export const EMPTY_DIARIZE_STATE: DiarizeState = {
@@ -226,7 +194,6 @@ export const EMPTY_DIARIZE_STATE: DiarizeState = {
   fraction: 0,
   phase: null,
   error: null,
-  flash: null,
 };
 
 
