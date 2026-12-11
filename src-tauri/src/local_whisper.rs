@@ -131,7 +131,7 @@ pub fn language_fallback(
 const MODELS: &[ModelInfo] = &[
     ModelInfo {
         id: "large-v3-turbo-q5",
-        label: "Large v3 Turbo (quantized)",
+        label: "Large v3 Turbo",
         size_bytes_hint: 601_620_480,
         kind: ModelKind::Multilingual,
         engine: Engine::Whisper {
@@ -141,7 +141,7 @@ const MODELS: &[ModelInfo] = &[
     },
     ModelInfo {
         id: "large-v3-q5",
-        label: "Large v3 (quantized)",
+        label: "Large v3",
         size_bytes_hint: 1_159_868_416,
         kind: ModelKind::Multilingual,
         engine: Engine::Whisper {
@@ -151,7 +151,7 @@ const MODELS: &[ModelInfo] = &[
     },
     ModelInfo {
         id: "large-v2-q5",
-        label: "Large v2 (quantized)",
+        label: "Large v2",
         size_bytes_hint: 1_159_868_416,
         kind: ModelKind::Multilingual,
         engine: Engine::Whisper {
@@ -161,7 +161,7 @@ const MODELS: &[ModelInfo] = &[
     },
     ModelInfo {
         id: "medium-q5",
-        label: "Medium (quantized)",
+        label: "Medium",
         size_bytes_hint: 565_182_464,
         kind: ModelKind::Multilingual,
         engine: Engine::Whisper {

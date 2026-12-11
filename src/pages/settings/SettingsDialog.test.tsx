@@ -519,7 +519,7 @@ describe("settings dialog", () => {
       local_models: () => [
         {
           id: "large-v3-turbo-q5",
-          label: "Large v3 Turbo (quantized)",
+          label: "Large v3 Turbo",
           sizeBytesHint: 1,
           kind: "multilingual",
           languages: [],

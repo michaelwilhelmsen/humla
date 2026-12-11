@@ -146,7 +146,7 @@ function resumeCase(
       local_models: () => [
         {
           id: "large-v3-turbo-q5",
-          label: "Large v3 Turbo (quantized)",
+          label: "Large v3 Turbo",
           sizeBytesHint: 574_000_000,
           kind: "multilingual",
           languages: [],
@@ -1094,9 +1094,9 @@ function mockLocalModels(downloaded: string[]) {
     path: downloaded.includes(id) ? "/x" : null,
   });
   return [
-    model("large-v3-turbo-q5", "Large v3 Turbo (quantized)", 574_000_000, [], "whisper"),
-    model("large-v3-q5", "Large v3 (quantized)", 1_080_000_000, [], "whisper"),
-    model("medium-q5", "Medium (quantized)", 539_000_000, [], "whisper"),
+    model("large-v3-turbo-q5", "Large v3 Turbo", 574_000_000, [], "whisper"),
+    model("large-v3-q5", "Large v3", 1_080_000_000, [], "whisper"),
+    model("medium-q5", "Medium", 539_000_000, [], "whisper"),
     model("nb-whisper-large-q5", "NB Whisper Large", 1_159_237_632, ["no", "nn"], "whisper"),
     model("pianissimo-no", "Pianissimo", 649_000_000, ["no", "nn"], "parakeet"),
     model("parakeet-v3", "Parakeet TDT v3", 485_000_000, PARAKEET_LANGUAGES, "parakeet", true),
@@ -2838,7 +2838,7 @@ function localOnlyIpc({ inDepartment = true }: { inDepartment?: boolean } = {}):
     local_models: () => [
       {
         id: "large-v3-turbo-q5",
-        label: "Large v3 Turbo (quantized)",
+        label: "Large v3 Turbo",
         sizeBytesHint: 574_000_000,
         kind: "multilingual",
         languages: [],
