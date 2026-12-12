@@ -96,6 +96,35 @@ describe("theme registry ↔ theme files", () => {
 describe.each(PALETTE_REGISTRY.map((p) => p.id))("theme: %s", (id) => {
   const css = read(id);
 
+  function luminance(tokens: Map<string, string>, name: string): number {
+    const value = tokens.get("--color-" + name)!;
+    const ref = /^var\(--color-([a-z-]+)\)$/.exec(value);
+    if (ref) return luminance(tokens, ref[1]);
+    expect(value).toMatch(/^#[a-f0-9]{6}$/i);
+    const [r, g, b] = [1, 3, 5].map(index => {
+      const channel = parseInt(value.slice(index, index + 2), 16) / 255;
+      return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+
+  it("keeps metadata, status labels and switch thumbs readable in both modes", () => {
+    for (const tokens of [baseBlock(css, id), ...darkBlocks(css, id).map(block => block.decls)]) {
+      const check = (fg: string, bg: string, min: number) => {
+        const a = luminance(tokens, fg);
+        const b = luminance(tokens, bg);
+        const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        expect(ratio, `${fg} on ${bg}`).toBeGreaterThanOrEqual(min);
+      };
+      for (const fg of ["text-muted", "success-text", "warning-text", "interactive", "accent-text"]) {
+        check(fg, "surface", 4.5);
+      }
+      check("text-muted", "sidebar-bg", 4.5);
+      check("text-muted", "canvas", 4.5);
+      check("on-accent", "switch-on", 3);
+    }
+  });
+
   it("declares every shape token in its base block", () => {
     const declared = baseBlock(css, id);
     const missing = SHAPE_TOKENS.filter((t) => !declared.has(t));

@@ -258,7 +258,7 @@ describe("settings dialog", () => {
     const dialog = await screen.findByRole("dialog", { name: /settings/i });
 
     const group = await within(dialog).findByRole("radiogroup", {
-      name: /theme/i,
+      name: /light or dark/i,
     });
     const dark = within(group).getByRole("radio", { name: /dark/i });
     expect(dark).not.toBeChecked();
@@ -266,6 +266,23 @@ describe("settings dialog", () => {
     await userEvent.click(dark);
 
     expect(dark).toBeChecked();
+  });
+
+  it("keeps keyboard navigation in settings and selects adjacent options", async () => {
+    renderApp("/settings?tab=general");
+    const dialog = await screen.findByRole("dialog", { name: "Settings" });
+    const close = within(dialog).getByRole("button", { name: "Close settings" });
+    close.focus();
+    await userEvent.tab({ shift: true });
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    await userEvent.tab();
+    expect(close).toHaveFocus();
+    fireEvent.keyDown(close, { key: "k", metaKey: true });
+    expect(close).toHaveFocus();
+    const style = within(dialog).getByRole("radiogroup", { name: "Style" });
+    within(style).getByRole("radio", { checked: true }).focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(within(style).getByRole("radio", { name: "Graphite" })).toHaveFocus();
   });
 
   it("Escape in an open select closes the select, not the dialog", async () => {

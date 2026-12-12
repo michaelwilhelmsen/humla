@@ -22,6 +22,29 @@ function openNote(id: string) {
 const toggle = () => screen.findByRole("button", { name: "Toggle context panel" });
 
 describe("the note's context panel", () => {
+  it("keeps a closed panel out of the focus order and returns focus to its toggle", async () => {
+    openNote("n1");
+    await userEvent.click(await screen.findByRole("button", { name: "Close panel" }));
+    expect(await toggle()).toHaveFocus();
+    expect(document.querySelector("main aside")).toHaveAttribute("inert");
+  });
+
+  it("offers recording without empty summary actions on a blank note", async () => {
+    openNote("n1");
+    await screen.findByRole("button", { name: "Record" });
+    expect(screen.queryByRole("button", { name: /summarize|regenerate summary/i })).toBeNull();
+  });
+
+  it("keeps every view available through the narrow panel menu", async () => {
+    localStorage.setItem("humla.panelWidth", "260");
+    openNote("n1");
+    await userEvent.click(await screen.findByRole("button", { name: "Summary" }));
+    await userEvent.click(await screen.findByRole("menuitemradio", { name: "Transcript" }));
+    expect(await screen.findByText("No transcript yet.")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Transcript" }));
+    expect(screen.getByRole("menuitemradio", { name: "Chat" })).toBeEnabled();
+  });
+
   it("opens by default", async () => {
     openNote("n1");
     expect(await toggle()).toHaveAttribute("aria-pressed", "true");
@@ -58,7 +81,6 @@ describe("the note's context panel", () => {
 
 describe("the context panel's window cap", () => {
   it("gives way to the body column on a narrow window, keeping the saved width", async () => {
-    // 900px of columns leaves the panel 900 - BODY_MIN (420) = 480px.
     const clientWidth = Object.getOwnPropertyDescriptor(Element.prototype, "clientWidth");
     Object.defineProperty(Element.prototype, "clientWidth", { configurable: true, get: () => 900 });
     try {
@@ -66,7 +88,7 @@ describe("the context panel's window cap", () => {
       openNote("n1");
       await toggle();
       const panel = document.querySelector<HTMLElement>("[aria-hidden='false'][style*='width']");
-      expect(panel?.style.width).toBe("480px");
+      expect(panel?.style.width).toBe("474px");
       expect(localStorage.getItem("humla.panelWidth")).toBe("600");
     } finally {
       if (clientWidth) Object.defineProperty(Element.prototype, "clientWidth", clientWidth);

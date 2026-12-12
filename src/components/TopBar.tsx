@@ -10,11 +10,6 @@ function resolveEffectiveTheme(theme: "system" | "light" | "dark"): "light" | "d
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-// Floating action strip in the top-right of the main column. Sits above
-// the Layout drag strip so its buttons are clickable, but only renders on
-// list pages without their own top chrome (All notes, Folder). Home has its
-// own centred New note CTA, and Note/Settings have their own toolbars — all
-// would conflict, so we skip them.
 export function TopBar() {
   const { t } = useLingui();
   const location = useLocation();
@@ -23,7 +18,7 @@ export function TopBar() {
   const setTheme = useThemeStore((s) => s.setTheme);
 
   const path = location.pathname;
-  const visible = path === "/all-notes" || path.startsWith("/folder/");
+  const visible = path === "/all-notes" || /^\/folder\/[^/]+$/.test(path);
   if (!visible) return null;
 
   const effective = resolveEffectiveTheme(theme);

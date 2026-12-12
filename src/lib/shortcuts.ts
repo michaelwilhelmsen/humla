@@ -39,6 +39,10 @@ export function useGlobalShortcuts() {
     async function onKey(e: KeyboardEvent) {
       const meta = e.metaKey || e.ctrlKey;
       if (!meta) return;
+      if ((e.key === "f" || e.key === "k") && document.querySelector("[aria-modal=true]")) {
+        e.preventDefault();
+        return;
+      }
 
       if (e.key === "n" && !e.shiftKey) {
         e.preventDefault();

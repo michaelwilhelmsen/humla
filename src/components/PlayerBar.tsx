@@ -7,6 +7,16 @@ import { PlaybackVolume } from "./PlaybackVolume";
 import { Select } from "./ui/Select";
 
 const SKIP_SECONDS = 15;
+
+function SkipIcon({ forward = false }: { forward?: boolean }) {
+  const Icon = forward ? RotateCw : RotateCcw;
+  return (
+    <span className="relative grid place-items-center" aria-hidden>
+      <Icon size={22} strokeWidth={1.6} />
+      <span className="absolute text-[9px] font-semibold tabular-nums">{SKIP_SECONDS}</span>
+    </span>
+  );
+}
 const ARROW_SECONDS = 5;
 export const PLAYBACK_RATES = [1, 1.25, 1.5, 2, 0.75];
 
@@ -121,7 +131,7 @@ export function PlayerBar({
             title={t`Back ${SKIP_SECONDS} seconds`}
             className={iconButton}
           >
-            <RotateCcw size={17} strokeWidth={1.6} />
+            <SkipIcon />
           </button>
           <button
             type="button"
@@ -142,7 +152,7 @@ export function PlayerBar({
             title={t`Forward ${SKIP_SECONDS} seconds`}
             className={iconButton}
           >
-            <RotateCw size={17} strokeWidth={1.6} />
+            <SkipIcon forward />
           </button>
         </div>
         <div className="flex items-center justify-end gap-0.5">

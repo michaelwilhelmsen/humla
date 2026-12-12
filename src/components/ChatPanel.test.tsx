@@ -161,14 +161,14 @@ beforeEach(() => {
 describe("ChatPanel readiness", () => {
   it("shows the setup prompt when OpenAI has no key", async () => {
     renderPanel();
-    await waitFor(() => expect(screen.getByText(/Add your OpenAI key/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/Chat requires your OpenAI API key/)).toBeInTheDocument());
     expect(screen.queryByPlaceholderText(/Ask about your notes/)).toBeNull();
   });
 
-  it("doesn't repeat where to set up when the hint already says it", async () => {
+  it("offers the chat settings directly beside the setup prompt", async () => {
     renderPanel();
-    await screen.findByText(/Add your OpenAI key in Settings → Chat/);
-    expect(screen.queryByText("Set up in Settings → Chat.")).toBeNull();
+    await screen.findByText(/Chat requires your OpenAI API key/);
+    expect(screen.getByRole("button", { name: "Open chat settings" })).toBeEnabled();
   });
 
   it("shows the input + empty state once a key is present", async () => {
@@ -1601,8 +1601,7 @@ describe("ChatPanel workspace activation (#76)", () => {
     signInBillingWorkspace("member");
     renderPanel();
     expect(await screen.findByText(/ask Ada/)).toBeInTheDocument();
-    // NOT the personal "Add your OpenAI key" setup prompt.
-    expect(screen.queryByText(/Add your OpenAI key/)).toBeNull();
+    expect(screen.queryByText(/Chat requires your OpenAI API key/)).toBeNull();
   });
 });
 
@@ -1644,7 +1643,7 @@ describe("ChatPanel setup prompt for a local provider (#179)", () => {
   it("says where to set up when the hint doesn't", async () => {
     renderUnready("http://localhost:11434/v1");
     await screen.findByText(/Start or install Ollama/);
-    expect(screen.getByText("Set up in Settings → Chat.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open chat settings" })).toBeEnabled();
   });
 
   it("offers neither on a server that isn't Ollama", async () => {

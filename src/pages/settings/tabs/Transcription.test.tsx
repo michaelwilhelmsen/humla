@@ -50,8 +50,8 @@ describe("Settings → Transcription's rows", () => {
   it("adds a language picked from the search", async () => {
     const props = transcriptionProps(onTurbo, { local, perLanguage: { sv: onTurbo } });
     render(<TranscriptionTab {...props} />);
-    await userEvent.click(screen.getByRole("button", { name: "Add a language" }));
-    await userEvent.type(screen.getByRole("combobox", { name: "Add a language" }), "Dan");
+    await userEvent.click(screen.getByRole("button", { name: "Choose a model for a language" }));
+    await userEvent.type(screen.getByRole("combobox", { name: "Choose a model for a language" }), "Dan");
     expect(screen.queryByRole("option", { name: "Swedish" })).toBeNull();
     await userEvent.click(screen.getByRole("option", { name: "Danish" }));
     expect(props.addLanguage).toHaveBeenCalledWith("da");
@@ -68,7 +68,7 @@ describe("Settings → Transcription's rows", () => {
 
   it("offers every model on this Mac for other languages", async () => {
     render(<TranscriptionTab {...transcriptionProps(onTurbo, { local })} />);
-    await userEvent.click(screen.getByRole("combobox", { name: "Model for other languages" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Default model for all languages" }));
     expect(screen.getAllByRole("option").some((o) => o.textContent?.startsWith("Pianissimo"))).toBe(true);
   });
 
@@ -124,7 +124,7 @@ describe("Settings → Transcription's rows", () => {
 
   it("asks to set up a custom endpoint with no URL", () => {
     render(<TranscriptionTab {...transcriptionProps({ provider: "custom", model: "" }, { local })} />);
-    expect(within(rowOf("Other languages")).getByRole("button", { name: "Set up" })).toBeInTheDocument();
+    expect(within(rowOf("Default for all languages")).getByRole("button", { name: "Set up" })).toBeInTheDocument();
   });
 });
 
@@ -196,7 +196,7 @@ describe("Settings → Transcription's model passes (#217)", () => {
   it("offers to set up summaries when their provider has no key", async () => {
     keys = {};
     render(<TranscriptionTab {...transcriptionProps(onTurbo, { settings: { summary_provider: "openai" } })} />);
-    expect(await screen.findAllByRole("button", { name: "Set up summaries" })).toHaveLength(2);
+    expect(await screen.findByRole("button", { name: "Set up summaries" })).toBeEnabled();
   });
 
   it("picks the clean model among the summary provider's, under Advanced", async () => {

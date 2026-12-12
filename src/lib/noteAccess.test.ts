@@ -26,9 +26,9 @@ describe("accessLabel", () => {
     expect(accessLabel({ private: true, shared_with: [] }, "me", "me", members, "S")).toBe("Only you");
   });
 
-  it("names up to two people, the author included", () => {
+  it("names the person the author shared with", () => {
     expect(accessLabel({ private: true, shared_with: ["stian"] }, "me", "me", members, "S")).toBe(
-      "Michael, Stian",
+      "Shared with Stian",
     );
   });
 

@@ -39,7 +39,7 @@ export function Toggle({
             ? "translateX(calc(var(--switch-w) - 2px - var(--switch-thumb) - var(--switch-inset, 2px)))"
             : "translateX(var(--switch-inset, 2px))",
         }}
-        className="inline-block h-[var(--switch-thumb)] w-[var(--switch-thumb)] rounded-full bg-white shadow-sm transition-transform"
+        className={`inline-block h-[var(--switch-thumb)] w-[var(--switch-thumb)] rounded-full shadow-sm transition-transform ${checked ? "bg-[var(--color-on-accent)]" : "bg-[var(--color-text-muted)]"}`}
       />
     </button>
   );

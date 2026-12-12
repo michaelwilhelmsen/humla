@@ -36,7 +36,7 @@ export function noteActivity(noteId: string, s: ActivitySlices): NoteActivity | 
       case "recording":
         return { label: t`Recording`, color: RECORD, animated: true, timed: true };
       case "paused":
-        return { label: t`Paused`, color: RECORD, animated: false, timed: true };
+        return { label: t`Paused`, color: "var(--color-text-muted)", animated: false, timed: true };
       case "stopping":
         return { label: t`Finishing transcript…`, color: INTERACTIVE, animated: true, timed: true };
       case "diarizing":

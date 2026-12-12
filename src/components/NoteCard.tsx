@@ -1,7 +1,7 @@
 import { Fragment, type MouseEvent, type KeyboardEvent, useRef } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { Link, useLocation } from "react-router-dom";
-import { Building2, Check, Folder as FolderIcon, Lock, Users } from "lucide-react";
+import { Building2, Check, Folder as FolderIcon, Lock, Pause, Users } from "lucide-react";
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type Client, type Folder, type Note } from "../lib/ipc";
@@ -24,9 +24,9 @@ export type SelectIntent = { shiftKey: boolean };
 const STATE_COLOR: Record<NoteState, string> = {
   summarized: "var(--color-accent-text)",
   transcribed: "var(--color-interactive)",
-  recorded: "var(--color-warning)",
+  recorded: "var(--color-warning-text)",
   notes: "var(--color-text-muted)",
-  empty: "var(--color-text-disabled)",
+  empty: "var(--color-text-muted)",
 };
 
 // One note in a grid view (All notes, Folder). Nothing above the grid says
@@ -133,7 +133,7 @@ export function NoteCard({
         data-selected={selected ? "true" : undefined}
         className="flex-1 flex flex-col min-w-0 focus:outline-none"
       >
-        <div className="text-[11.5px] text-[var(--color-text-disabled)] tabular-nums">
+        <div className="text-xs text-[var(--color-text-muted)] tabular-nums">
           {formatNoteDate(note.created_at)}
         </div>
         {/* Room for the checkbox in the corner, so a long title can't run under it. */}
@@ -154,19 +154,20 @@ export function NoteCard({
             )}
           </p>
         )}
-        <div className="mt-auto pt-4 flex items-center gap-x-2.5 gap-y-1.5 flex-wrap text-[11.5px]">
+        <div className="mt-auto pt-4 flex items-center gap-x-2.5 gap-y-1.5 flex-wrap text-xs">
           <span
             className="inline-flex items-center gap-1.5 whitespace-nowrap"
             style={{ color: shown.color }}
           >
-            <span
-              aria-hidden
-              className={cn(
-                "w-[6px] h-[6px] rounded-full shrink-0",
-                activity?.animated && "rec-dot",
-              )}
-              style={{ background: shown.color }}
-            />
+            {activity?.timed && !activity.animated ? (
+              <Pause size={11} fill="currentColor" aria-hidden />
+            ) : (
+              <span
+                aria-hidden
+                className={cn("w-[6px] h-[6px] rounded-full shrink-0", activity?.animated && "rec-dot")}
+                style={{ background: shown.color }}
+              />
+            )}
             {shown.label}
             {activity?.timed && <LiveElapsed />}
           </span>

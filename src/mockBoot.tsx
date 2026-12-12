@@ -673,8 +673,6 @@ function noteRetentionCase(move = false): Scenario {
 // the row cannot absorb the squeeze; it degrades by container query instead.
 // One scenario per width, because the whole question is where each step lands.
 //
-// `width` is the column, not the viewport: the `@container` is the toolbar's own
-// inline size, which is what the real one queries too.
 function toolbarCase(
   width: number,
   pending: boolean,
@@ -707,10 +705,13 @@ function toolbarCase(
         recordBlock={null}
         panelOpen
         onTogglePanel={() => {}}
-        onSummarizeFailed={() => {}}
+        onSummarize={() => {}}
+        onHistory={() => {}}
+        summarizing={false}
         onRegenerateTitle={() => {}}
         flushEdits={async () => {}}
         pendingTranscription={pending}
+        onTranscribe={() => {}}
         isTranscribing={false}
         sidebarCollapsed={sidebarCollapsed}
       />
@@ -1710,16 +1711,11 @@ const CASES: Record<string, Scenario> = {
   "menubar-nohotkey": menubarCase(false, ""),
   "meetings-macos13": menubarCase(false, "Command+Control+KeyR", false),
 
-  // --- #146: the toolbar at the widths the body column really gets. The
-  // `-wide` pair is the comfortable case; each step down is a documented
-  // degradation, and `toolbar-380` is the 720px-window / 320px-panel floor.
   "toolbar-wide": toolbarCase(760, true),
   "toolbar-620": toolbarCase(620, true),
   "toolbar-520": toolbarCase(520, true),
   "toolbar-430": toolbarCase(430, true),
   "toolbar-380": toolbarCase(380, true),
-  // Without a pending take there is no Transcribe button — the case that
-  // shipped before #146, for comparison.
   "toolbar-380-notranscribe": toolbarCase(380, false),
   // Collapsed sidebar: the same row minus 104px, spent on clearing the traffic
   // lights. Its thresholds are shifted up by exactly that.
@@ -1899,16 +1895,11 @@ const CASES: Record<string, Scenario> = {
   "ws-trial": workspaceCase("trial"),
   "ws-invite": workspaceCase("invite"),
 
-  // --- #177: the controls row against the column it centres in. `recbar-420`
-  // is `BODY_MIN`; `recbar-default` is the width the shipped default window
-  // actually gives the column; the `-summary` pair adds the third pill that
-  // a summary running during a recording puts in the same row; `-long` is the
-  // widest honest content (90-minute capture, paused, hour-plus timer).
   "recbar-wide": recBarCase(900),
-  "recbar-default": recBarCase(414),
+  "recbar-default": recBarCase(474),
   "recbar-420": recBarCase(420),
   "recbar-380": recBarCase(380),
-  "recbar-summary": recBarCase(414, { summarizing: true }),
+  "recbar-summary": recBarCase(474, { summarizing: true }),
   "recbar-summary-380": recBarCase(380, { summarizing: true }),
   "recbar-long": recBarCase(420, { paused: true, long: true }),
   "recbar-long-summary": recBarCase(420, { paused: true, long: true, summarizing: true }),
@@ -1916,19 +1907,19 @@ const CASES: Record<string, Scenario> = {
   // --- #182: the row after stop. The controls are gone; the frozen timer and
   // the progress pill that stands where they were have to fit the same column,
   // and a summary can still be running over both.
-  "recbar-stopping": recBarCase(414, { phase: "stopping", pending: 4, done: 1 }),
+  "recbar-stopping": recBarCase(474, { phase: "stopping", pending: 4, done: 1 }),
   "recbar-stopping-420": recBarCase(420, { phase: "stopping", long: true, pending: 12, done: 9 }),
   "recbar-stopping-380": recBarCase(380, { phase: "stopping", long: true, pending: 12, done: 9 }),
   // Zero pending: the bar is full immediately rather than starting at nothing.
-  "recbar-stopping-empty": recBarCase(414, { phase: "stopping", pending: 0, done: 0 }),
-  "recbar-stopping-summary": recBarCase(414, {
+  "recbar-stopping-empty": recBarCase(474, { phase: "stopping", pending: 0, done: 0 }),
+  "recbar-stopping-summary": recBarCase(474, {
     phase: "stopping",
     long: true,
     summarizing: true,
     pending: 12,
     done: 9,
   }),
-  "recbar-diarizing": recBarCase(414, { phase: "diarizing" }),
+  "recbar-diarizing": recBarCase(474, { phase: "diarizing" }),
   "recbar-diarizing-380": recBarCase(380, { phase: "diarizing", summarizing: true }),
 
   // --- #146: the replay of a deferred capture, which is the app's longest
@@ -1937,7 +1928,7 @@ const CASES: Record<string, Scenario> = {
   // hasn't been reported yet — full, never a zero-width track. `-deferred` is
   // the row that must draw NOTHING: that stop lands on idle in a few hundred
   // milliseconds.
-  "recbar-replay": recBarCase(414, { phase: "idle", replay: { done: 62_000, total: 180_000 } }),
+  "recbar-replay": recBarCase(474, { phase: "idle", replay: { done: 62_000, total: 180_000 } }),
   "recbar-replay-takes": recBarCase(420, {
     phase: "idle",
     replay: { done: 62_000, total: 180_000, take: 2, takes: 3 },
@@ -1946,11 +1937,11 @@ const CASES: Record<string, Scenario> = {
     phase: "idle",
     replay: { done: 62_000, total: 180_000, take: 2, takes: 3 },
   }),
-  "recbar-replay-unknown": recBarCase(414, { phase: "idle", replay: { done: 0, total: 0 } }),
+  "recbar-replay-unknown": recBarCase(474, { phase: "idle", replay: { done: 0, total: 0 } }),
   // The second half of a take. Full and indeterminate — the diarize sidecar
   // emits no progress — with the take named the way the transcribing label
   // names it, which makes this the widest label in the row.
-  "recbar-diarize-replay": recBarCase(414, {
+  "recbar-diarize-replay": recBarCase(474, {
     phase: "idle",
     replay: { done: 180_000, total: 180_000, step: "diarizing" },
   }),
@@ -1972,14 +1963,14 @@ const CASES: Record<string, Scenario> = {
     summarizing: true,
     replay: { done: 62_000, total: 180_000, take: 2, takes: 3 },
   }),
-  "recbar-deferred": recBarCase(414, { phase: "stopping", deferred: true }),
+  "recbar-deferred": recBarCase(474, { phase: "stopping", deferred: true }),
 
   // --- Every step of the stop chain, named. All of them shimmer: a counted
   // step puts its count in the label and leaves the track indeterminate. The
   // `-summary` variants are the tight three-pill arrangement, where any new
   // label binds first — "Identifying speakers 2/2" is the widest of these, and
   // the replay's take clause is wider still.
-  "recbar-saving": recBarCase(414, {
+  "recbar-saving": recBarCase(474, {
     phase: "diarizing",
     step: "saving_audio",
     index: 1,
@@ -1991,13 +1982,13 @@ const CASES: Record<string, Scenario> = {
     index: 1,
     count: 2,
   }),
-  "recbar-echo": recBarCase(414, { phase: "diarizing", step: "removing_echo" }),
+  "recbar-echo": recBarCase(474, { phase: "diarizing", step: "removing_echo" }),
   "recbar-echo-summary": recBarCase(380, {
     phase: "diarizing",
     step: "removing_echo",
     summarizing: true,
   }),
-  "recbar-diarizing-2of2": recBarCase(414, {
+  "recbar-diarizing-2of2": recBarCase(474, {
     phase: "diarizing",
     step: "diarizing",
     index: 2,
@@ -2010,13 +2001,13 @@ const CASES: Record<string, Scenario> = {
     count: 2,
     summarizing: true,
   }),
-  "recbar-playback": recBarCase(414, { phase: "diarizing", step: "writing_playback" }),
+  "recbar-playback": recBarCase(474, { phase: "diarizing", step: "writing_playback" }),
   "recbar-playback-summary": recBarCase(380, {
     phase: "diarizing",
     step: "writing_playback",
     summarizing: true,
   }),
-  "recbar-unify": recBarCase(414, {
+  "recbar-unify": recBarCase(474, {
     phase: "diarizing",
     step: "matching_speakers",
     index: 1,
@@ -2053,7 +2044,7 @@ const CASES: Record<string, Scenario> = {
   }),
   // A single-take replay has no take clause, so its steps show the stream
   // counter instead — the one place a replay draws one.
-  "recbar-replay-streams": recBarCase(414, {
+  "recbar-replay-streams": recBarCase(474, {
     phase: "idle",
     replay: { done: 180_000, total: 180_000, step: "diarizing", index: 1, count: 2 },
   }),

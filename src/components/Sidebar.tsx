@@ -254,7 +254,7 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
             <X size={14} strokeWidth={1.7} />
           </button>
         ) : (
-          <kbd className="shrink-0 px-1.5 py-0.5 text-[10px] text-[var(--color-text-disabled)] border border-[var(--color-line-visible)] rounded tabular-nums">
+          <kbd className="shrink-0 px-1.5 py-0.5 text-[10px] text-[var(--color-text-muted)] border border-[var(--color-line-visible)] rounded tabular-nums">
             ⌘K
           </kbd>
         )}
@@ -430,7 +430,7 @@ function NavItem({
       <Icon size={16} strokeWidth={1.6} className="shrink-0 opacity-85" />
       <span className="flex-1 truncate">{label}</span>
       {count !== undefined && count > 0 && (
-        <span className="text-[11px] text-[var(--color-text-disabled)] tabular-nums">{count}</span>
+        <span className="text-xs text-[var(--color-text-muted)] tabular-nums">{count}</span>
       )}
     </Link>
   );
@@ -582,7 +582,7 @@ function FolderRow({
         <FolderIcon size={16} strokeWidth={1.6} className="shrink-0 opacity-85" />
         <span className="flex-1 truncate">{folder.name}</span>
         {count > 0 && (
-          <span className="text-[11px] text-[var(--color-text-disabled)] tabular-nums">
+          <span className="text-xs text-[var(--color-text-muted)] tabular-nums">
             {count}
           </span>
         )}
@@ -668,7 +668,7 @@ function AccountRow() {
       <span className="flex-1 min-w-0 flex flex-col leading-tight">
         <span className="truncate text-[13px] text-[var(--color-text)]">{u.name || u.email}</span>
         {u.name && (
-          <span className="truncate text-[11px] text-[var(--color-text-disabled)]">{u.email}</span>
+          <span className="truncate text-xs text-[var(--color-text-muted)]">{u.email}</span>
         )}
       </span>
     </Link>

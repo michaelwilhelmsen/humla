@@ -8,7 +8,7 @@
 export const PANEL_MIN = 320;
 export const PANEL_FLOOR = 260;
 export const PANEL_MAX = 720;
-export const PANEL_DEFAULT_WIDTH = 440;
+export const PANEL_DEFAULT_WIDTH = 374;
 
 const OPEN_KEY = "humla.panelOpen";
 const WIDTH_KEY = "humla.panelWidth";

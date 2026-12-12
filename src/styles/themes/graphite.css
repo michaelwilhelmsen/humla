@@ -84,8 +84,8 @@
   --color-surface-raised: #eaeaea;
   --color-sidebar-active: var(--color-surface);
   --color-text-display: #292929;      /* recipe: strong */
-  --color-text: #5d5d5d;              /* recipe: body */
-  --color-text-muted: #7f7f7f;        /* recipe: muted */
+  --color-text: #474747;
+  --color-text-muted: #707070;
   --color-text-disabled: #a5a5a5;     /* derived: the recipe's three greys are spoken for */
   --color-line: #ececec;
   --color-line-visible: #dedede;
@@ -107,6 +107,7 @@
 
   --color-interactive: #3b6fa8;       /* speaker/link hues stay chromatic — they carry meaning */
   --color-success: #3f7d3a;
+  --color-success-text: #356b31;
   --color-warning: #9b7a1e;
   --color-warning-text: #7d6118;
   --color-speaker-4: #b0453e;
@@ -159,6 +160,7 @@
 
     --color-interactive: #7aaae2;
     --color-success: #7fc36f;
+    --color-success-text: #7fc36f;
     --color-warning: #d9b45b;
     --color-warning-text: #d9b45b;
     --color-speaker-4: #e08078;
@@ -211,6 +213,7 @@
 
   --color-interactive: #7aaae2;
   --color-success: #7fc36f;
+  --color-success-text: #7fc36f;
   --color-warning: #d9b45b;
   --color-warning-text: #d9b45b;
   --color-speaker-4: #e08078;

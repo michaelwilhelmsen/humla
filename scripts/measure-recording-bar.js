@@ -57,11 +57,14 @@
   // 348 is `BODY_MIN` (420) minus the padding, less the 40px of slack the
   // clamp can spend on a minimum-size window — below that there is nothing
   // left for the ladder to hide.
-  for (let w = 348 + PADDING; w <= 900; w += 1) {
+  for (let w = 348 + PADDING; w <= 1000; w += 1) {
     column.style.width = `${w}px`;
     void bar.offsetWidth; // force layout so the container query re-evaluates
     widest();
-    const rowW = row.getBoundingClientRect().width;
+    const visiblePills = [...row.children].filter(pill => pill.getBoundingClientRect().width > 0);
+    const widths = visiblePills.map(pill => pill.getBoundingClientRect().width);
+    const rowW = widths.reduce((sum, width) => sum + width, 0)
+      + (widths.length - 1) * parseFloat(getComputedStyle(row).columnGap);
     const content = bar.clientWidth - PADDING;
     const slack = Math.round(content - rowW);
     if (slack < 0) overflows.push(`${w}px:${slack}`);

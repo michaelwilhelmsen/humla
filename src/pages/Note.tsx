@@ -7,11 +7,13 @@ import { msg, plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import {
+  AlignLeft,
+  Sparkles,
+  History,
   Building2,
   Calendar,
   CircleCheck,
   Eye,
-  History,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -29,7 +31,6 @@ import {
   PanelRight,
   Pencil,
   RefreshCw,
-  Sparkles,
   Users,
   X,
 } from "lucide-react";
@@ -50,6 +51,7 @@ import {
   startsRun,
   type TranscriptView,
 } from "../lib/cleanView";
+import { Modal } from "./settings/components/Modal";
 import { Segmented } from "./settings/components/Segmented";
 import { useDownloadStore, useNotesStore, useRecordingStore } from "../lib/store";
 import { failure } from "../lib/commandError";
@@ -186,14 +188,8 @@ async function runTranscribe(noteId: string, scope: "pending" | "all") {
   // future surface) silently skipping it.
 }
 
-/** The body column's floor beside the context panel.
- *
- * `BODY_MIN` is measured, not chosen: the note toolbar's irreducible width is
- * the traffic-light gutter a collapsed sidebar spends (116px) plus a chevron,
- * three icon-only action buttons and two icon buttons — 391px in the warm
- * theme once every label has dropped (see `NoteToolbar`'s degradation steps,
- * and `scripts/measure-toolbar.js` for how to re-measure). 420 clears that with
- * ~30px spare for a future theme's wider controls. */
+// Measured with scripts/measure-toolbar.js including the traffic-light gutter.
+const PANEL_GAP = 6;
 const BODY_MIN = 420;
 
 /** How long the body has to sit still before #90's typed-note titler fires.
@@ -356,7 +352,7 @@ function transcriptLockCopy(state: {
 export function Note() {
   const { t } = useLingui();
   const { id } = useParams<{ id: string }>();
-  const { sidebarCollapsed } = useOutletContext<LayoutOutletContext>();
+  const { sidebarCollapsed, setNotePanelOpen } = useOutletContext<LayoutOutletContext>();
   const upsert = useNotesStore((s) => s.upsertLocal);
   const refreshNotes = useNotesStore((s) => s.refresh);
   const removeNote = useNotesStore((s) => s.removeLocal);
@@ -438,7 +434,9 @@ export function Note() {
   useEffect(() => {
     setPanelOpen(readPanelOpen());
   }, [id]);
-  const [activeTab, setActiveTab] = useState<"summary" | "transcript" | "chat">("summary");
+  useLayoutEffect(() => setNotePanelOpen(panelOpen), [panelOpen, setNotePanelOpen]);
+  const [chosenTab, setActiveTab] = useState<PanelTab | null>(null);
+  const panelToggle = useRef<HTMLButtonElement>(null);
   const location = useLocation();
   const showFindRoot = useCallback((field: SnippetField) => {
     if (field === "notes") return;
@@ -461,31 +459,19 @@ export function Note() {
   );
   const chatTargetKey = chatTarget ? targetKey(chatTarget) : null;
   const [panelWidth, setPanelWidth] = useState<number>(readPanelWidth);
-  // The width the two columns share, watched rather than derived: it is the
-  // window minus the nav card, and the nav card collapses. Drives the clamp
-  // that keeps the panel from squeezing the body column past what its toolbar
-  // can survive — see PANEL_MIN / BODY_MIN. A state ref, because the columns
-  // only mount once the note has loaded; measured before paint, or the panel
-  // draws uncapped and then animates down to the cap.
   const [columnsEl, setColumnsEl] = useState<HTMLDivElement | null>(null);
   const [columnsWidth, setColumnsWidth] = useState(0);
   useLayoutEffect(() => {
     if (!columnsEl) return;
     setColumnsWidth(columnsEl.clientWidth);
-    const ro = new ResizeObserver(([entry]) => setColumnsWidth(entry.contentRect.width));
+    const ro = new ResizeObserver(() => setColumnsWidth(columnsEl.clientWidth));
     ro.observe(columnsEl);
     return () => ro.disconnect();
   }, [columnsEl]);
-  // How wide the panel may actually be right now. Before #146 the drag handler
-  // clamped to a flat 320–720 with no regard for the window, so on a
-  // minimum-size window the panel could be dragged over the whole view and
-  // leave the body column at zero — taking its toolbar with it. The floor is
-  // `PANEL_FLOOR`, not `PANEL_MIN`: on a window too narrow for both, a panel
-  // slightly under its nominal minimum is a better answer than a body column
-  // that can't hold its own toolbar.
+  // `PANEL_FLOOR` wins over `BODY_MIN` on a window too narrow for both.
   const maxPanelWidth =
     columnsWidth > 0
-      ? Math.max(PANEL_FLOOR, Math.min(PANEL_MAX, columnsWidth - BODY_MIN))
+      ? Math.max(PANEL_FLOOR, Math.min(PANEL_MAX, columnsWidth - BODY_MIN - PANEL_GAP))
       : PANEL_MAX;
   const effectivePanelWidth = Math.min(panelWidth, maxPanelWidth);
   const [resizing, setResizing] = useState<boolean>(false);
@@ -674,6 +660,7 @@ export function Note() {
   // can only fail.
   const pendingTakes = sessions.filter((sess) => sess.canTranscribe).length;
   const pendingTranscription = pendingTakes > 0;
+  const activeTab = chosenTab ?? (pendingTranscription && !draft?.transcript.trim() ? "transcript" : "summary");
   // Any take whose raw streams are still on disk can be re-run — for a
   // recording that came back off the wrong language or the wrong model. Same
   // backend answer as `canTranscribe`, one condition looser.
@@ -717,7 +704,7 @@ export function Note() {
   const resizeStartRef = useRef<{ x: number; w: number } | null>(null);
   const beginResize = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
-    resizeStartRef.current = { x: e.clientX, w: panelWidthRef.current };
+    resizeStartRef.current = { x: e.clientX, w: Math.min(panelWidthRef.current, maxPanelWidthRef.current) };
     setResizing(true);
   }, []);
   useEffect(() => {
@@ -1337,6 +1324,25 @@ export function Note() {
         ? draft.summary
         : contentStream;
   const hasTranscript = draft.transcript.trim().length > 0;
+  const canSummarize = hasTranscript || htmlToText(draft.body).trim().length > 0;
+  const bodyWidth = columnsWidth - (panelOpen ? effectivePanelWidth + PANEL_GAP : 0);
+  const showTranscriptAction = pendingTranscription && !(panelOpen && activeTab === "transcript");
+  const transcribePending = () => {
+    setActiveTab("transcript");
+    setPanelOpen(true);
+    void runTranscribe(draft.id, "pending");
+  };
+  const summarize = async () => {
+    try {
+      await flushSave();
+    } catch (error) {
+      warnSaveFailed(error);
+      return;
+    }
+    setActiveTab("summary");
+    setPanelOpen(true);
+    await runSummarize(draft.id, clearSummaryStream);
+  };
   // Live-feed alignment: while a recording is in flight, pin the
   // collapsed transcript card to its bottom so newly transcribed
   // chunks stay visible. After stop / on a saved note the user is
@@ -1409,10 +1415,7 @@ export function Note() {
 
   return (
     <FindRowContext value={find.row}>
-    <div ref={setColumnsEl} className="h-full flex min-h-0">
-      {/* Body column — toolbar + scrollable writing area. The context
-          panel is a sibling card to the right; closing it widens the body
-          into a focus-writing mode. */}
+    <div ref={setColumnsEl} className="relative h-full flex min-h-0">
       <div className="flex-1 min-w-0 flex flex-col relative">
         <NoteToolbar
           noteId={draft.id}
@@ -1423,10 +1426,17 @@ export function Note() {
           recordBlock={recordBlock}
           panelOpen={panelOpen}
           onTogglePanel={() => choosePanelOpen(!panelOpen)}
-          onSummarizeFailed={clearSummaryStream}
+          toggleRef={panelToggle}
+          onSummarize={canSummarize && !(panelOpen && activeTab === "summary") ? summarize : undefined}
+          summarizing={isSummarizing}
+          onHistory={async () => {
+            setRevisions(await ipc.noteRevisions(draft.id).catch(() => []));
+            setHistoryOpen(true);
+          }}
           onRegenerateTitle={regenerateTitle}
           flushEdits={flushSave}
-          pendingTranscription={pendingTranscription}
+          pendingTranscription={showTranscriptAction}
+          onTranscribe={transcribePending}
           isTranscribing={isTranscribing}
           sidebarCollapsed={sidebarCollapsed}
         />
@@ -1449,7 +1459,8 @@ export function Note() {
         <div className="flex-1 overflow-y-auto">
           <div
             className={cn(
-              "mx-auto w-full px-12 pt-3 pb-32 transition-[max-width] duration-300",
+              "mx-auto flex min-h-full flex-col w-full pt-3",
+              bodyWidth < 600 ? "px-7" : "px-12",
               panelOpen ? "max-w-[640px]" : "max-w-[760px]",
             )}
           >
@@ -1660,7 +1671,7 @@ export function Note() {
                 : t`Recording`}
             </span>
           ) : draft.workspace_id ? (
-            <span className="nd-meta" style={{ color: "var(--color-success)" }}>
+            <span className="nd-meta" style={{ color: "var(--color-success-text)" }}>
               <CircleCheck size={14} strokeWidth={1.7} style={{ opacity: 1 }} />
               {notePending ? t`Syncing…` : t`Synced`}
             </span>
@@ -1668,7 +1679,7 @@ export function Note() {
           </div>
         </div>
 
-        <div data-find-root="notes">
+        <div data-find-root="notes" className="nd-sheet flex-1 flex flex-col">
           <NoteEditor
             key={draft.id}
             initialHTML={initialBody}
@@ -1677,79 +1688,66 @@ export function Note() {
           />
         </div>
 
-        <div className="mt-6 border-t border-[var(--color-line)] pt-3">
-          <button
-            onClick={async () => {
-              const next = !historyOpen;
-              setHistoryOpen(next);
-              if (next) setRevisions(await ipc.noteRevisions(draft.id).catch(() => []));
-            }}
-            className="flex items-center gap-1.5 text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
-          >
-            <History size={13} strokeWidth={1.5} />
-            <span>
-              <Trans>Version history</Trans>
-              {revisions.length ? ` · ${revisions.length}` : ""}
-            </span>
-          </button>
-          {historyOpen && (
-            <div className="mt-3 flex flex-col gap-0.5">
-              {revisions.length === 0 ? (
-                <div className="text-xs text-[var(--color-text-muted)]">
-                  <Trans>No earlier versions yet.</Trans>
+        <Modal open={historyOpen} title={t`Version history`} onClose={() => setHistoryOpen(false)}>
+          <div className="flex flex-col gap-0.5">
+            {revisions.length === 0 ? (
+              <div className="text-xs text-[var(--color-text-muted)]">
+                <Trans>No earlier versions yet.</Trans>
+              </div>
+            ) : (
+              revisions.map((rev) => (
+                <div
+                  key={rev.id}
+                  className="flex items-center gap-3 text-xs px-2 py-1.5 rounded hover:bg-[var(--color-pill-hover)]"
+                >
+                  <span className="text-[var(--color-text-muted)] tabular-nums min-w-32 shrink-0">
+                    {new Date(rev.created_at).toLocaleString(intlLocale(), {
+                      month: "short",
+                      day: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      hour12: false,
+                    })}
+                  </span>
+                  <span className="flex-1 truncate text-[var(--color-text)]">
+                    {rev.title.trim() || t`Untitled`}
+                  </span>
+                  {!readOnly && (
+                    <button
+                      onClick={async () => {
+                        const updated = await ipc.restoreNoteRevision(draft.id, rev.id);
+                        setDraft(updated);
+                        upsert(updated);
+                        setRestoreNonce((n) => n + 1);
+                        setHistoryOpen(false);
+                      }}
+                      className="shrink-0 text-[var(--color-interactive)] hover:underline"
+                    >
+                      <Trans>Restore</Trans>
+                    </button>
+                  )}
                 </div>
-              ) : (
-                revisions.map((rev) => (
-                  <div
-                    key={rev.id}
-                    className="flex items-center gap-3 text-xs px-2 py-1.5 rounded hover:bg-[var(--color-pill-hover)]"
-                  >
-                    <span className="text-[var(--color-text-muted)] tabular-nums min-w-32 shrink-0">
-                      {new Date(rev.created_at).toLocaleString(intlLocale(), {
-                        month: "short",
-                        day: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                        hour12: false,
-                      })}
-                    </span>
-                    <span className="flex-1 truncate text-[var(--color-text)]">
-                      {rev.title.trim() || t`Untitled`}
-                    </span>
-                    {!readOnly && (
-                      <button
-                        onClick={async () => {
-                          const updated = await ipc.restoreNoteRevision(draft.id, rev.id);
-                          setDraft(updated);
-                          upsert(updated);
-                          setRestoreNonce((n) => n + 1);
-                          setRevisions(await ipc.noteRevisions(draft.id).catch(() => []));
-                        }}
-                        className="shrink-0 text-[var(--color-interactive)] hover:underline"
-                      >
-                        <Trans>Restore</Trans>
-                      </button>
-                    )}
-                  </div>
-                ))
-              )}
-            </div>
-          )}
-        </div>
-
+              ))
+            )}
+          </div>
+          <div className="mt-4 flex justify-end">
+            <button type="button" className="nd-btn" onClick={() => setHistoryOpen(false)}>
+              <Trans>Close</Trans>
+            </button>
+          </div>
+        </Modal>
           </div>
         </div>
-        {!readOnly && (
-          <RecordingBar noteId={draft.id} />
-        )}
+        {!readOnly && <RecordingBar noteId={draft.id} />}
       </div>
 
       <aside
+        inert={!panelOpen}
         style={{ width: panelOpen ? effectivePanelWidth : 0 }}
         className={cn(
           "shrink-0 flex flex-col overflow-hidden rounded-[var(--radius-card)] bg-[var(--color-surface)] shadow-[var(--shadow-card)] relative z-30",
-          !resizing && "transition-[width,opacity] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]",
-          panelOpen ? "opacity-100 ml-1.5" : "opacity-0 pointer-events-none",
+          !resizing && "motion-safe:transition-[width,opacity] duration-200",
+          panelOpen ? "ml-1.5" : "opacity-0 pointer-events-none",
         )}
         aria-hidden={!panelOpen}
       >
@@ -1759,65 +1757,19 @@ export function Note() {
               title={t`Drag to resize`}
               className="group absolute left-0 top-0 bottom-0 z-40 w-2 cursor-col-resize"
             >
-              <div className="absolute left-0 top-0 bottom-0 w-px bg-[var(--color-line-visible)] opacity-0 group-hover:opacity-100 transition-opacity" />
+              <div className="absolute left-0 top-0 bottom-0 w-px bg-[var(--color-line-visible)] opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity" />
             </div>
           )}
-          {/* Tabs + close */}
-          <div className="h-12 shrink-0 flex items-center gap-1 pl-2 pr-1.5 border-b border-[var(--color-line)]">
-            <div className="flex-1 flex gap-1">
-              <button
-                type="button"
-                onClick={() => setActiveTab("summary")}
-                className={cn(
-                  "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[var(--radius)] text-[13px] font-medium transition-colors",
-                  activeTab === "summary"
-                    ? "bg-[var(--color-accent-soft)] text-[var(--color-accent-text)]"
-                    : "text-[var(--color-text-muted)] hover:text-[var(--color-text)]",
-                )}
-              >
-                <FileText size={14} strokeWidth={1.6} />
-                <Trans>Summary</Trans>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab("transcript")}
-                className={cn(
-                  "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[var(--radius)] text-[13px] font-medium transition-colors",
-                  activeTab === "transcript"
-                    ? "bg-[var(--color-accent-soft)] text-[var(--color-accent-text)]"
-                    : "text-[var(--color-text-muted)] hover:text-[var(--color-text)]",
-                )}
-              >
-                <MessageSquare size={14} strokeWidth={1.6} />
-                <Trans>Transcript</Trans>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab("chat")}
-                className={cn(
-                  "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[var(--radius)] text-[13px] font-medium transition-colors",
-                  activeTab === "chat"
-                    ? "bg-[var(--color-accent-soft)] text-[var(--color-accent-text)]"
-                    : "text-[var(--color-text-muted)] hover:text-[var(--color-text)]",
-                )}
-              >
-                <MessageCircle size={14} strokeWidth={1.6} />
-                <Trans>Chat</Trans>
-              </button>
-            </div>
-            {activeTab === "chat" && chatControls?.targetKey === chatTargetKey && (
-              <ChatHistoryControls controls={chatControls} />
-            )}
-            <button
-              type="button"
-              onClick={() => choosePanelOpen(false)}
-              title={t`Close panel`}
-              aria-label={t`Close panel`}
-              className="nd-btn-icon"
-            >
-              <X size={16} strokeWidth={1.6} />
-            </button>
-          </div>
+          <PanelHeader
+            width={effectivePanelWidth}
+            value={activeTab}
+            onChange={setActiveTab}
+            chat={activeTab === "chat" && chatControls?.targetKey === chatTargetKey ? chatControls : null}
+            onClose={() => {
+              choosePanelOpen(false);
+              panelToggle.current?.focus();
+            }}
+          />
 
           <div className="flex-1 min-h-0 flex flex-col">
             {activeTab === "summary" ? (
@@ -1837,10 +1789,11 @@ export function Note() {
                     {hasSummary && (
                       <CopyButton what="summary" getText={() => draft.summary} onCopied={() => reportCopied(audit, draft)} />
                     )}
-                    {!readOnly && (
+                    {!readOnly && hasSummary && (
                       <button
                         type="button"
-                        onClick={() => void runSummarize(draft.id, clearSummaryStream)}
+                        disabled={isSummarizing || recActive || isTranscribing || !canSummarize}
+                        onClick={() => void summarize()}
                         title={t`Regenerate summary`}
                         aria-label={t`Regenerate summary`}
                         className="nd-btn-icon nd-btn-icon-sm"
@@ -1884,7 +1837,12 @@ export function Note() {
                   <SkeletonLines lines={5} />
                 ) : (
                   <PanelEmpty
-                    icon={<Sparkles size={22} strokeWidth={1.5} />}
+                    icon={<FileText size={22} strokeWidth={1.5} />}
+                    action={canSummarize && !recActive && !readOnly && (
+                      <button className="nd-btn nd-btn-primary" disabled={isTranscribing} onClick={() => void summarize()}>
+                        <Trans>Summarize</Trans>
+                      </button>
+                    )}
                     text={
                       recActive
                         ? t`The summary is generated after you stop the recording.`
@@ -2012,7 +1970,7 @@ export function Note() {
                           })}{" "}
                           <button
                             type="button"
-                            onClick={() => void runTranscribe(draft.id, "pending")}
+                            onClick={transcribePending}
                             disabled={isTranscribing || recActive}
                             title={t`Transcribe the take that hasn't been transcribed yet, leaving the rest of this transcript alone.`}
                             className="nd-bare underline underline-offset-2 text-[var(--color-accent-text)] hover:text-[var(--color-text)] disabled:opacity-50"
@@ -2118,21 +2076,11 @@ export function Note() {
                         : t`No transcript yet.`
                     }
                     action={
-                      // The same action the toolbar carries, on the surface
-                      // that reports the gap — a user who opens the Transcript
-                      // tab to find out why it's empty shouldn't have to be
-                      // sent back to the toolbar. Same accessible name on both,
-                      // deliberately: it is one action, not two.
-                      //
-                      // No busy state: this empty state gives way to the
-                      // in-flight indicator, so `isTranscribing` is never true
-                      // while the button is on screen. `recActive` can't be
-                      // either, for the same reason.
                       pendingTranscription && !readOnly ? (
                         <button
                           type="button"
-                          onClick={() => void runTranscribe(draft.id, "pending")}
-                          className="nd-btn"
+                          onClick={transcribePending}
+                          className="nd-btn nd-btn-primary"
                           // Same vocabulary as re-transcribe's tooltip: the
                           // pickers above are what this run reads, and language
                           // is the setting most worth a second look before a
@@ -2203,7 +2151,7 @@ function ListeningHeader({ noteId }: { noteId: string }) {
           {diagReadout(diag)}
         </span>
       )}
-      <span className="ml-auto shrink-0 text-[11px] text-[var(--color-text-disabled)] tabular-nums">{formatElapsed(elapsed)}</span>
+      <span className="ml-auto shrink-0 text-xs text-[var(--color-text-muted)] tabular-nums">{formatElapsed(elapsed)}</span>
     </div>
   );
 }
@@ -2226,10 +2174,80 @@ function formatElapsed(s: number) {
   return `${m}:${r.toString().padStart(2, "0")}`;
 }
 
-// Note toolbar — back link, primary actions (Record / Summarize), the
-// context-panel toggle, and an overflow menu. Replaces the old cryptic
-// copy/refresh/more icon row. Record + Summarize appear only when idle
-// (not readOnly); during a recording the floating bar takes over.
+type PanelTab = "summary" | "transcript" | "chat";
+
+function PanelHeader({ width, value, onChange, onClose, chat }: {
+  width: number;
+  value: PanelTab;
+  onChange: (value: PanelTab) => void;
+  onClose: () => void;
+  chat: ChatSessionControls | null;
+}) {
+  const { t } = useLingui();
+  const tabs = [
+    { id: "summary", label: t`Summary`, icon: FileText },
+    { id: "transcript", label: t`Transcript`, icon: MessageSquare },
+    { id: "chat", label: t`Chat`, icon: MessageCircle },
+  ] as const;
+  const available = width - (chat ? (chat.canBrowseHistory ? 76 : 40) : 0);
+  const compact = available < 380;
+  const usePicker = available < 300;
+  return (
+    <div className="h-12 shrink-0 flex items-center gap-1 pl-2 pr-1.5 border-b border-[var(--color-line)]">
+      {usePicker ? (
+        <div className="flex-1 min-w-0">
+          <Menu>
+            <MenuTrigger className="nd-meta is-interactive is-filled max-w-full">
+              <span className="truncate">{tabs.find(tab => tab.id === value)?.label}</span>
+              <ChevronDown size={14} aria-hidden />
+            </MenuTrigger>
+            <MenuContent>
+              <MenuRadioGroup value={value} onValueChange={id => onChange(id as PanelTab)}>
+                {tabs.map(tab => (
+                  <MenuRadioItem key={tab.id} value={tab.id}>{tab.label}</MenuRadioItem>
+                ))}
+              </MenuRadioGroup>
+            </MenuContent>
+          </Menu>
+        </div>
+      ) : (
+        <div className="flex-1 flex gap-1">
+          {tabs.map(({id, label, icon: Icon}, index) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={value === id}
+              onClick={() => onChange(id)}
+              onKeyDown={event => {
+                const step = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
+                if (!step) return;
+                event.preventDefault();
+                const next = (index + step + tabs.length) % tabs.length;
+                (event.currentTarget.parentElement?.children[next] as HTMLElement)?.focus();
+                onChange(tabs[next].id);
+              }}
+              className={cn(
+                "inline-flex items-center gap-1.5 py-1.5 rounded-[var(--radius)] text-[13px] font-medium transition-colors",
+                compact ? "px-2" : "px-2.5",
+                value === id
+                  ? "bg-[var(--color-accent-soft)] text-[var(--color-accent-text)]"
+                  : "text-[var(--color-text-muted)] hover:text-[var(--color-text)]",
+              )}
+            >
+              {!compact && <Icon size={14} strokeWidth={1.6} aria-hidden />}
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      {chat && <ChatHistoryControls controls={chat} />}
+      <button type="button" onClick={onClose} title={t`Close panel`} aria-label={t`Close panel`} className="nd-btn-icon">
+        <X size={16} strokeWidth={1.6} />
+      </button>
+    </div>
+  );
+}
+
 export function NoteToolbar({
   noteId,
   backTo,
@@ -2239,10 +2257,14 @@ export function NoteToolbar({
   recordBlock,
   panelOpen,
   onTogglePanel,
-  onSummarizeFailed,
+  toggleRef,
+  onHistory,
+  onSummarize,
+  summarizing,
   onRegenerateTitle,
   flushEdits,
   pendingTranscription,
+  onTranscribe,
   isTranscribing,
   sidebarCollapsed,
 }: {
@@ -2254,16 +2276,13 @@ export function NoteToolbar({
   recordBlock: string | null;
   panelOpen: boolean;
   onTogglePanel: () => void;
-  // This note has a take captured with "Transcribe manually" on whose audio is
-  // still on disk (#146). The action's presence is the only signal in v1 —
-  // there is no per-take badge on the carousel.
   pendingTranscription: boolean;
+  onTranscribe: () => void;
   isTranscribing: boolean;
-  // Summarize streams into the Summary panel, whose state lives in `Note` —
-  // so a failure here has to reach up there to drop the partial response.
-  onSummarizeFailed: () => void;
-  // Regenerate title (#90). Owned by `Note` rather than run here: the busy
-  // state belongs on the title box, not in a menu Radix closes on select.
+  toggleRef?: React.Ref<HTMLButtonElement>;
+  onHistory: () => void;
+  onSummarize?: () => void;
+  summarizing: boolean;
   onRegenerateTitle: () => void;
   // Sends the note's queued edits and resolves once they're saved. Awaited by
   // every action here that reads the note back from the backend, so it never
@@ -2301,10 +2320,7 @@ export function NoteToolbar({
   // a reason. Disabled while a capture or a replay may still be writing a take.
   const [audioOpen, setAudioOpen] = useState(false);
   const keepAudio = useLiveSetting("keep_audio") === "true";
-  // The export sheet's team hint opens this. Deliberately NOT the same instance
-  // as the read-only banner's in `Note` above: that one rescues the workspace a
-  // note already belongs to and only exists when there is one, while the hint
-  // only ever shows on Personal, where there is nothing to rescue.
+  // Separate from the read-only banner's sheet, which rescues an existing workspace.
   const [teamHintOpen, setTeamHintOpen] = useState(false);
 
   async function record() {
@@ -2353,42 +2369,23 @@ export function NoteToolbar({
     setMenuPos({ x: rect.right - 160, y: rect.bottom + 4 });
   }
 
-  // How the row degrades when the body column gets narrow.
-  //
-  // `@container`, not a viewport breakpoint: this row's width is the BODY
-  // COLUMN's, which shrinks as the user drags the context panel wider — so at a
-  // fixed window size the same toolbar has to survive anywhere from ~320px to
-  // full width. `.nd-btn` is `flex-shrink: 0; white-space: nowrap`
-  // (globals.css) and rightly so — a label compressed into two clipped lines
-  // would be worse than one that's hidden — so the row cannot absorb the
-  // squeeze by shrinking. It gives way in three steps instead: the back label's
-  // cap tightens, then the action labels drop and the buttons stand as their
-  // icons, then the back label goes entirely. `title` / `aria-label` carry
-  // every name a label stops showing.
-  //
-  // The thresholds are against the row's CONTENT box — `container-type:
-  // inline-size` excludes padding — which is what makes one set of numbers
-  // cover both sidebar states. A collapsed sidebar spends 104px of this row on
-  // clearing the macOS traffic lights (`pl-[116px]` below), and because that is
-  // padding it is already outside what the query compares. Getting this
-  // backwards buys a set of thresholds that fire ~100px too early.
-  //
-  // Measured, not guessed: `?case=toolbar-*` in the mock harness sweeps
-  // 300–900px in both themes and both sidebar states, and every band clears its
-  // content by ≥6px. The floor is 275px of content, which `BODY_MIN` keeps out
-  // of reach.
-  const BACK_LABEL = "truncate max-w-[180px] @max-[630px]:max-w-[90px] @max-[380px]:hidden";
-  const ACTION_LABEL = "@max-[570px]:hidden";
+  // `@container` thresholds compare the row's content box, so one set covers both
+  // sidebar states. Measured with scripts/measure-toolbar.js.
+  const BACK_LABEL = "truncate max-w-[180px] @max-[570px]:max-w-[80px] @max-[470px]:hidden";
+  const ACTION_LABEL = "@max-[380px]:hidden";
 
   return (
-    <div data-tauri-drag-region className={cn("@container relative z-30 h-12 shrink-0 flex items-center gap-2 pr-3", sidebarCollapsed ? "pl-[116px]" : "pl-3")}>
+    <div
+      data-tauri-drag-region
+      className={cn("@container relative z-30 h-12 shrink-0 flex items-center gap-1.5 pr-3", sidebarCollapsed ? "pl-[116px]" : "pl-3")}
+    >
       <Link
         to={backTo}
+        aria-label={backLabel}
+        title={backLabel}
         className="no-drag inline-flex items-center gap-1.5 pl-1.5 pr-2.5 py-1.5 rounded-[var(--radius)] text-[13px] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-pill-hover)] transition-colors"
       >
         <ChevronLeft size={15} strokeWidth={1.6} />
-        {/* First to give: a long folder name is the least load-bearing text in
-            the row, and the chevron alone still reads as "back". */}
         <span className={BACK_LABEL}>{backLabel}</span>
       </Link>
       <div className="flex-1" />
@@ -2402,41 +2399,39 @@ export function NoteToolbar({
             aria-label={t`Record`}
           >
             <Circle size={10} fill="currentColor" strokeWidth={0} className="text-[var(--color-record)]" />
-            <span className={ACTION_LABEL}>
+            <span className="@max-[262px]:hidden">
               <Trans>Record</Trans>
             </span>
           </button>
-          {(pendingTranscription || isTranscribing) && (
+          {pendingTranscription || isTranscribing ? (
             <button
-              onClick={() => void runTranscribe(noteId, "pending")}
+              onClick={onTranscribe}
               disabled={isTranscribing}
               className="no-drag nd-btn"
               title={t`Transcribe the recorded audio`}
-              // The label is hidden below ACTION_LABEL's threshold, so the
-              // accessible name has to come from here — and has to track the
-              // state, or a run in flight reads as an idle button.
               aria-label={isTranscribing ? t`Transcribing…` : t`Transcribe`}
             >
               <FileText size={15} strokeWidth={1.6} />
+              <span className={ACTION_LABEL}>{isTranscribing ? t`Transcribing…` : t`Transcribe`}</span>
+            </button>
+          ) : onSummarize ? (
+            <button
+              onClick={onSummarize}
+              disabled={summarizing}
+              className="no-drag nd-btn"
+              title={t`Summarize`}
+              aria-label={t`Summarize`}
+            >
+              <AlignLeft size={15} strokeWidth={1.6} />
               <span className={ACTION_LABEL}>
-                {isTranscribing ? t`Transcribing…` : t`Transcribe`}
+                <Trans>Summarize</Trans>
               </span>
             </button>
-          )}
-          <button
-            onClick={() => void runSummarize(noteId, onSummarizeFailed)}
-            className="no-drag nd-btn nd-btn-primary"
-            title={t`Summarize`}
-            aria-label={t`Summarize`}
-          >
-            <Sparkles size={15} strokeWidth={1.6} />
-            <span className={ACTION_LABEL}>
-              <Trans>Summarize</Trans>
-            </span>
-          </button>
+          ) : null}
         </>
       )}
       <button
+        ref={toggleRef}
         onClick={onTogglePanel}
         className={cn("no-drag nd-btn-icon", panelOpen && "is-active")}
         title={t`Toggle context panel`}
@@ -2445,7 +2440,11 @@ export function NoteToolbar({
       >
         <PanelRight size={16} strokeWidth={1.7} />
       </button>
-      {!readOnly && (
+      {readOnly ? (
+        <button className="no-drag nd-btn-icon" title={t`Version history`} aria-label={t`Version history`} onClick={onHistory}>
+          <History size={16} />
+        </button>
+      ) : (
         <button
           onClick={openMenu}
           className="no-drag nd-btn-icon"
@@ -2457,6 +2456,12 @@ export function NoteToolbar({
       )}
       {menuPos && (
         <ContextMenu x={menuPos.x} y={menuPos.y} onClose={() => setMenuPos(null)}>
+          <ContextMenuItem onClick={() => {
+            setMenuPos(null);
+            onHistory();
+          }}>
+            <Trans>Version history</Trans>
+          </ContextMenuItem>
           {note && (
             <ContextMenuItem
               onClick={() => {
@@ -2528,8 +2533,6 @@ export function NoteToolbar({
           flushEdits={flushEdits}
         />
       )}
-      {/* Outside the ExportModal above on purpose: the hint closes that modal on
-          its way here, which would take a sheet rendered inside it along. */}
       <NewWorkspaceModal
         open={teamHintOpen}
         onClose={() => setTeamHintOpen(false)}
@@ -3417,7 +3420,7 @@ function TurnTitle({
         {name}
       </span>
       {meta && (
-        <span data-find-skip className="text-[11px] text-[var(--color-text-disabled)] tabular-nums shrink-0">
+        <span data-find-skip className="text-xs text-[var(--color-text-muted)] tabular-nums shrink-0">
           {meta}
         </span>
       )}
@@ -4338,7 +4341,7 @@ export const TranscriptPlayer = memo(function TranscriptPlayer({
                     }}
                     title={t`Edit this turn`}
                     aria-label={t`Edit this turn`}
-                    className="nd-bare shrink-0 self-start opacity-0 group-hover:opacity-100 transition-opacity p-0.5 rounded text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-pill-hover)]"
+                    className="nd-bare shrink-0 self-start opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity p-0.5 rounded text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-pill-hover)]"
                   >
                     <Pencil size={14} strokeWidth={1.5} />
                   </button>
@@ -4352,7 +4355,7 @@ export const TranscriptPlayer = memo(function TranscriptPlayer({
                     }}
                     title={g.indices.length === 1 ? t`Delete this line` : t`Delete this turn`}
                     aria-label={g.indices.length === 1 ? t`Delete this line` : t`Delete this turn`}
-                    className="nd-bare shrink-0 self-start opacity-0 group-hover:opacity-100 transition-opacity p-0.5 rounded text-[var(--color-text-muted)] hover:text-[var(--color-danger)] hover:bg-[var(--color-pill-hover)]"
+                    className="nd-bare shrink-0 self-start opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity p-0.5 rounded text-[var(--color-text-muted)] hover:text-[var(--color-danger)] hover:bg-[var(--color-pill-hover)]"
                   >
                     <X size={14} strokeWidth={1.5} />
                   </button>

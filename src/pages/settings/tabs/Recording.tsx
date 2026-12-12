@@ -92,7 +92,6 @@ export function RecordingSection({
       <Section title={t`Power`}>
         <Row
           label={t`Keep Mac awake while recording`}
-          description={t`Stops your Mac from going to sleep during a recording.`}
           control={
             <Toggle
               label={t`Keep Mac awake while recording`}

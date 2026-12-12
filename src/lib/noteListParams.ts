@@ -94,6 +94,7 @@ export function backLink(
   folders: Pick<Folder, "id" | "name">[],
   folderId: string | null,
 ): { to: string; label: string } {
+  if ((state as Partial<FromList> | null)?.list === "/") return { to: "/", label: t`Home` };
   const list = listFrom(state);
   if (list) {
     const { pathname } = splitList(list);

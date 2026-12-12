@@ -126,16 +126,10 @@ export function TranscriptionTab(props: Props) {
     const d = LOCAL_MODEL_DESCRIPTIONS[id];
     return d ? i18n._(d) : undefined;
   };
-  const setUpSummaries = summaryReady === false && (
-    <StatusChip onClick={onOpenSummaries}>
-      <Trans>Set up summaries</Trans>
-    </StatusChip>
-  );
-
   return (
     <>
       <Section title={t`Transcription`} scope={workspaceScope}>
-        <div className="flex items-center justify-between gap-5 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 py-2.5">
           <div className="text-sm">
             <Trans>Language for new notes</Trans>
           </div>
@@ -245,8 +239,18 @@ export function TranscriptionTab(props: Props) {
         )}
       </Section>
 
+      {summaryReady === false && (
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <p className="flex-[1_1_220px] text-[13px] text-[var(--color-text-muted)]">
+            <Trans>Fixing speaker changes and cleaning transcripts require a summary provider.</Trans>
+          </p>
+          <button className="nd-btn" type="button" onClick={onOpenSummaries}>
+            <Trans>Set up summaries</Trans>
+          </button>
+        </div>
+      )}
       <Section title={t`Speaker labels`}>
-        <div className="flex items-center justify-between gap-5 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 py-2.5">
           <div className="text-sm">
             <Trans>Engine</Trans>
           </div>
@@ -266,7 +270,6 @@ export function TranscriptionTab(props: Props) {
           label={t`Fix speaker changes`}
           checked={s.speaker_check !== "false"}
           onChange={(on) => update("speaker_check", on ? "true" : "false")}
-          chip={setUpSummaries}
         />
         <RenameYouRow />
       </Section>
@@ -276,14 +279,13 @@ export function TranscriptionTab(props: Props) {
           label={t`Clean transcripts`}
           checked={s.clean_transcripts !== "false"}
           onChange={(on) => update("clean_transcripts", on ? "true" : "false")}
-          chip={setUpSummaries}
         />
       </Section>
 
       <Disclosure label={t`Advanced`} className="pb-6" contentClassName="mt-4">
         <Section title={t`Models`}>
           {quality !== null && (
-            <div className="flex items-center justify-between gap-5 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 py-2.5">
               <div className="text-sm">
                 <Trans>Whisper quality</Trans>
               </div>
@@ -322,7 +324,7 @@ export function TranscriptionTab(props: Props) {
           </Section>
         )}
         <Section title={t`Custom endpoint`}>
-          <div className="flex items-center justify-between gap-5 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 py-2.5">
             <div className="min-w-0 truncate text-sm">
               <Trans>Your server</Trans>
               {s.custom_base_url && (
@@ -362,20 +364,15 @@ function ToggleRow({
   label,
   checked,
   onChange,
-  chip,
 }: {
   label: string;
   checked: boolean;
   onChange: (on: boolean) => void;
-  chip?: React.ReactNode;
 }) {
   return (
-    <div className="flex items-center justify-between gap-5 py-2.5">
+    <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 py-2.5">
       <div className="text-sm">{label}</div>
-      <div className="flex items-center gap-3">
-        {chip}
-        <Toggle label={label} checked={checked} onChange={onChange} />
-      </div>
+      <Toggle label={label} checked={checked} onChange={onChange} />
     </div>
   );
 }
@@ -395,15 +392,16 @@ function TranscriberRowView({
 }) {
   const { t } = useLingui();
   const other = row.key === OTHER_LANGUAGES;
-  const name = other ? t`Other languages` : languageName(row.key);
+  const onlyDefault = other && Object.keys(props.transcribeConfig.per_language).length === 0;
+  const name = onlyDefault ? t`Default for all languages` : other ? t`Other languages` : languageName(row.key);
   return (
-    <div className="flex items-center gap-3 py-[7px]">
+    <div className="flex flex-wrap items-center gap-2 py-2.5">
       {other ? (
         <Globe size={18} strokeWidth={1.6} className="shrink-0 text-[var(--color-text-muted)]" aria-hidden />
       ) : (
         <Flag language={row.key} />
       )}
-      <div className="min-w-0 flex-1 truncate text-sm">{name}</div>
+      <div className="min-w-24 flex-1 text-sm">{name}</div>
       <RowStatusSlot row={row} props={props} customModel={customModel} />
       <TranscriberPicker
         row={row}
@@ -412,11 +410,11 @@ function TranscriberRowView({
         cloud={cloud}
         preset={preset}
         customModel={customModel}
-        ariaLabel={other ? t`Model for other languages` : t`Model for ${name}`}
+        ariaLabel={onlyDefault ? t`Default model for all languages` : other ? t`Model for other languages` : t`Model for ${name}`}
         onChoose={(cfg) => void props.chooseTranscriber(row.key, cfg)}
       />
-      {other ? (
-        <span className="nd-btn-icon nd-btn-icon-sm invisible" aria-hidden />
+      {onlyDefault ? null : other ? (
+        <span className="nd-btn-icon nd-btn-icon-sm invisible max-[920px]:hidden" aria-hidden />
       ) : (
         <button
           type="button"
@@ -475,7 +473,7 @@ function AddLanguage({ existing, onAdd }: { existing: string[]; onAdd: (language
       <div className="py-2.5">
         <button type="button" onClick={() => setQuery("")} className="nd-btn">
           <Plus size={14} strokeWidth={1.8} aria-hidden />
-          <Trans>Add a language</Trans>
+          <Trans>Choose a model for a language</Trans>
         </button>
       </div>
     );
@@ -511,7 +509,7 @@ function AddLanguage({ existing, onAdd }: { existing: string[]; onAdd: (language
         onCommit={commit}
         onCancel={() => setQuery(null)}
         placeholder={t`Search languages`}
-        aria-label={t`Add a language`}
+        aria-label={t`Choose a model for a language`}
         listLabel={t`Languages`}
         spellCheck={false}
         className="w-64 text-sm px-3 py-1.5 rounded-md border border-[var(--color-line-visible)] bg-[var(--color-surface)] focus:border-[var(--color-text-muted)] [--flag-ring:var(--color-canvas)]"

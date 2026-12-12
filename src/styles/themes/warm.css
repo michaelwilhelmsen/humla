@@ -112,7 +112,8 @@
   --color-danger: #c4362e;            /* red — destructive actions */
 
   --color-interactive: #2f6fb0;       /* speaker blue + links */
-  --color-success: #5b8a45;           /* speaker green + synced */
+  --color-success: #5b8a45;
+  --color-success-text: #436e32;
   --color-warning: #bd962f;           /* speaker gold + override */
   --color-warning-text: #8a6a1a;      /* readable gold for warning-as-text (light) */
   --color-speaker-4: #c0463f;         /* speaker red (4th, cycling) */
@@ -169,6 +170,7 @@
 
     --color-interactive: #6aa3e0;
     --color-success: #8cc06f;
+    --color-success-text: #8cc06f;
     --color-warning: #ddb255;
     --color-warning-text: #ddb255;
     --color-speaker-4: #e07a72;
@@ -224,6 +226,7 @@
 
   --color-interactive: #6aa3e0;
   --color-success: #8cc06f;
+  --color-success-text: #8cc06f;
   --color-warning: #ddb255;
   --color-warning-text: #ddb255;
   --color-speaker-4: #e07a72;

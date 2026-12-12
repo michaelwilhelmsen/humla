@@ -100,7 +100,7 @@ export function TranscriberPicker({
       options={options}
       placeholder={row.label}
       ariaLabel={ariaLabel}
-      className="w-[230px] max-w-[230px] shrink-0"
+      className="w-[230px] max-w-full shrink-0 max-[920px]:order-last max-[920px]:w-full"
       contentClassName="max-w-[340px] min-w-[300px]"
       triggerIcon={row.onDevice ? <Laptop {...ICON} /> : <Cloud {...ICON} />}
     />

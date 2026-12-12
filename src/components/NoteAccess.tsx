@@ -53,13 +53,13 @@ export function NoteAccessPicker({
   return (
     <Popover onOpenChange={(open) => !open && setQuery("")}>
       <PopoverTrigger
-        className="nd-meta is-interactive"
+        className="nd-meta is-interactive max-w-full"
         disabled={disabled}
         aria-label={t`Who can read this note`}
         title={t`Who can read this note`}
       >
         <Icon size={14} strokeWidth={1.7} />
-        <span>{label}</span>
+        <span className="truncate" title={label}>{label}</span>
       </PopoverTrigger>
       <PopoverContent aria-label={t`Who can read this note`} className="w-[300px] p-3" maxHeight={460}>
         {editable && (

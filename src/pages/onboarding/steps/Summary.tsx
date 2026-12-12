@@ -307,7 +307,7 @@ export function SummaryStep({ ctx }: { ctx: StepContext }) {
                   )}
                 </div>
                 <p className="mt-1 text-xs leading-relaxed text-[var(--color-text-muted)]">
-                  <Trans>Better summaries. Sends the transcript to OpenAI.</Trans>
+                  <Trans>When you summarize, Humla sends your notes and transcript to OpenAI.</Trans>
                 </p>
               </div>
             </div>
@@ -404,7 +404,7 @@ export function SummaryStep({ ctx }: { ctx: StepContext }) {
                   )}
                 </div>
                 <p className="mt-1 text-xs leading-relaxed text-[var(--color-text-muted)]">
-                  <Trans>Private — keeps the transcript on your Mac. Needs Ollama + ~6 GB RAM.</Trans>
+                  <Trans>Ollama creates summaries on your Mac. Requires about 6 GB of memory.</Trans>
                 </p>
               </div>
             </div>

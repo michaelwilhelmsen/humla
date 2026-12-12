@@ -81,7 +81,7 @@ describe("onboarding permissions: system audio", () => {
     expect(asked).toEqual([{ kind: "systemAudio" }]);
     expect(await screen.findAllByText("Granted")).toHaveLength(3);
     expect(screen.queryByText("Restart required")).toBeNull();
-    expect(screen.queryByText(/Skip — I only record/)).toBeNull();
+    expect(screen.queryByText(/Continue without system audio/)).toBeNull();
     expect(screen.queryByText(/Screen Recording/)).toBeNull();
   });
 
@@ -98,7 +98,7 @@ describe("onboarding permissions: system audio", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: "Open System Settings" }));
     expect(opened).toEqual([{ kind: "systemAudio" }]);
-    expect(screen.getByText(/Skip — I only record/)).toBeTruthy();
+    expect(screen.getByText(/Continue without system audio/)).toBeTruthy();
   });
 
   it("keeps Screen Recording before macOS 14.2", async () => {

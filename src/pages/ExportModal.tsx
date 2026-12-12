@@ -13,7 +13,6 @@ import { useCloudStore } from "../lib/cloud";
 import { Modal } from "./settings/components/Modal";
 import { Segmented } from "./settings/components/Segmented";
 import { Toggle } from "./settings/components/Toggle";
-import { Btn } from "./settings/components/Btn";
 
 // Export a note's summary / transcript / typed notes as ONE combined
 // Markdown, plain-text or PDF file (issue #18). The kit modal supplies only the
@@ -80,18 +79,7 @@ function Check({
   );
 }
 
-// Contextual team hint. Manually exporting a note to hand it to someone is the
-// one moment where a team workspace is the literal answer to what the user is
-// already doing, which is why this is the only place the pitch appears outside
-// Settings. Shown only on Personal — someone already in a workspace does not
-// need telling — and gone for good on the first dismiss. It sits BELOW the
-// action row so it can never compete with Export, and says nothing about price:
-// the trial copy stays next to the button that starts one.
-//
-// The CTA hands straight to the create sheet rather than pointing at Settings.
-// A hint that answers "here is a thing that exists" with "now go find it
-// yourself" spends the one moment of intent it had; the sheet leads with the
-// same pitch Settings would have shown and carries on to a working workspace.
+// Shown only on Personal, below the action row, until dismissed once.
 const HINT_KEY = "humla.teamHint.exportDismissed";
 
 function TeamHint({ onLeave, onCreateTeam }: { onLeave: () => void; onCreateTeam: () => void }) {
@@ -103,16 +91,13 @@ function TeamHint({ onLeave, onCreateTeam }: { onLeave: () => void; onCreateTeam
 
   return (
     <div className="flex items-start gap-2 pt-3 border-t border-[var(--color-line)]">
-      {/* Not `nd-meta`: that class is a nowrap meta-bar pill, and this is a
-          sentence that has to wrap once the window is narrow. */}
       <p className="flex-1 text-xs leading-relaxed text-[var(--color-text-muted)]">
         <Trans>
           Exporting to share it? A team workspace syncs notes to teammates automatically.
         </Trans>{" "}
         <button
           onClick={() => {
-            // Closing first, and the sheet belongs to the PARENT: this modal is
-            // about to unmount, and a sheet rendered in here would go with it.
+            // The sheet lives in the parent: this modal unmounts on close.
             onLeave();
             onCreateTeam();
           }}
@@ -149,9 +134,6 @@ export function ExportModal({
   /** Saves the note's queued edits. `export_note` reads the note from the
    *  database, so it waits for this before writing the file. */
   flushEdits: () => Promise<void>;
-  /** The team hint's CTA. Required rather than optional: the alternative is a
-   *  hint that renders a link doing nothing, which is worse than no hint. The
-   *  sheet has to live in the parent — see TeamHint. */
   onCreateTeam: () => void;
 }) {
   const { t, i18n } = useLingui();
@@ -211,7 +193,7 @@ export function ExportModal({
         includeTranscript: includeTranscript && hasTranscript,
         includeNotes: includeNotes && hasNotes,
         includeSpeakerLabels,
-        cleanTranscript: transcriptVersion === "clean",
+        cleanTranscript: includeTranscript && hasTranscript && transcriptVersion === "clean",
       });
       onClose();
     } catch (e) {
@@ -222,7 +204,7 @@ export function ExportModal({
   }
 
   return (
-    <Modal open={open} onClose={onClose} title={t`Export note`}>
+    <Modal open={open} onClose={onClose} title={t`Export note`} size="sm">
       <div className="flex flex-col gap-5">
         <div className="flex flex-col gap-1">
           <div className="nd-label">
@@ -251,10 +233,10 @@ export function ExportModal({
           />
         </div>
 
-        {hasClean && (
-          <div className="flex items-center justify-between gap-4">
+        {includeTranscript && hasTranscript && hasClean && (
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-sm">
-              <Trans>Transcript</Trans>
+              <Trans>Transcript version</Trans>
             </span>
             <Segmented<TranscriptView>
               label={t`Transcript version`}
@@ -268,19 +250,18 @@ export function ExportModal({
           </div>
         )}
 
-        <div className="flex items-center justify-between gap-4">
-          <span className="text-sm">
-            <Trans>Speaker labels in transcript</Trans>
-          </span>
-          <Toggle
-            checked={includeSpeakerLabels}
-            onChange={setIncludeSpeakerLabels}
-            disabled={!(includeTranscript && hasTranscript)}
-            label={t`Include speaker labels in transcript`}
-          />
-        </div>
+        {includeTranscript && hasTranscript && (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="text-sm"><Trans>Speaker labels in transcript</Trans></span>
+            <Toggle
+              checked={includeSpeakerLabels}
+              onChange={setIncludeSpeakerLabels}
+              label={t`Include speaker labels in transcript`}
+            />
+          </div>
+        )}
 
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-sm">
             <Trans>Format</Trans>
           </span>
@@ -296,12 +277,12 @@ export function ExportModal({
         </div>
 
         <div className="flex justify-end gap-2 pt-1">
-          <Btn onClick={onClose}>
+          <button type="button" className="nd-btn" onClick={onClose}>
             <Trans>Cancel</Trans>
-          </Btn>
-          <Btn onClick={onExport} disabled={nothingSelected || busy}>
+          </button>
+          <button type="button" className="nd-btn nd-btn-primary" onClick={onExport} disabled={nothingSelected || busy}>
             {busy ? t`Exporting…` : t`Export…`}
-          </Btn>
+          </button>
         </div>
 
         <TeamHint onLeave={onClose} onCreateTeam={onCreateTeam} />

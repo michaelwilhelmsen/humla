@@ -98,6 +98,7 @@ export const COLOUR_TOKENS = [
   // semantic / speaker hues
   "--color-interactive",
   "--color-success",
+  "--color-success-text",
   "--color-warning",
   "--color-warning-text",
   "--color-speaker-4",

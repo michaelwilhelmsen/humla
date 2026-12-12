@@ -121,7 +121,7 @@ input::placeholder, textarea::placeholder {
   font-family: var(--font-sans);
   font-size: var(--text-label-size);
   font-weight: 600;
-  color: var(--color-text-disabled);
+  color: var(--color-text-muted);
   line-height: 1.2;
 }
 
@@ -434,7 +434,7 @@ button.nd-speaker-dot:enabled:hover {
     left: 0;
     right: 0;
     top: 100%;
-    height: 22px;
+    height: 8px;
     background: linear-gradient(var(--well), transparent);
     pointer-events: none;
   }
@@ -451,11 +451,10 @@ button.nd-speaker-dot:enabled:hover {
     gap: 14px;
   }
 
-  /* One note. Borderless: depth comes from tone and shadow. */
   .nd-notecard {
     display: flex;
     flex-direction: column;
-    padding: 20px;
+    padding: 18px;
     border-radius: var(--radius-card);
     background: var(--color-surface);
     box-shadow: var(--shadow-card);
@@ -664,6 +663,15 @@ button.nd-speaker-dot:enabled:hover {
 /* Prose styles for the Tiptap note editor + read-only blocks         */
 /* ------------------------------------------------------------------ */
 
+.nd-sheet > div:has(> .prose-note) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.nd-sheet .prose-note {
+  flex: 1;
+  padding-bottom: 8rem;
+}
 .prose-note {
   font-size: var(--text-body-size);
   line-height: var(--text-body-line);
@@ -1117,4 +1125,22 @@ kbd {
     outline-offset: 2px;
     border-radius: 4px;
   }
+}
+
+
+:where(button, a, input, textarea, select, [tabindex="0"]):focus-visible:not(:disabled) {
+  outline: 2px solid var(--color-accent-text);
+  outline-offset: 2px;
+}
+
+.nd-notecard a:focus-visible { outline: none; }
+.nd-sheet .prose-note:focus-visible { outline: none; }
+
+@media (prefers-contrast: more) {
+  .nd-navrow.is-active, .nd-btn-icon.is-active, [aria-pressed="true"],
+  [role="radio"][aria-checked="true"], [role="switch"], .nd-bar,
+  input:not([type="checkbox"], [type="radio"]), textarea, [role="combobox"] {
+    box-shadow: inset 0 0 0 1px var(--color-text-muted);
+  }
+  :focus-visible { outline-width: 3px; }
 }

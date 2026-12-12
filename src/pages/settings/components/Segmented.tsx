@@ -23,7 +23,7 @@ export function Segmented<T extends string>({
         (size === "sm" ? "gap-0.5 p-0.5" : "gap-1 p-1")
       }
     >
-      {options.map((opt) => {
+      {options.map((opt, index) => {
         const selected = opt.value === value;
         return (
           <button
@@ -31,6 +31,16 @@ export function Segmented<T extends string>({
             type="button"
             role="radio"
             aria-checked={selected}
+            tabIndex={selected ? 0 : -1}
+            onKeyDown={(event) => {
+              const step = ["ArrowLeft", "ArrowUp"].includes(event.key) ? -1
+                : ["ArrowRight", "ArrowDown"].includes(event.key) ? 1 : 0;
+              if (!step) return;
+              event.preventDefault();
+              const next = (index + step + options.length) % options.length;
+              (event.currentTarget.parentElement?.children[next] as HTMLElement)?.focus();
+              onChange(options[next].value);
+            }}
             onClick={() => onChange(opt.value)}
             className={
               (size === "sm" ? "h-[26px] px-2 text-[13px] " : "px-3 py-1 text-sm ") +

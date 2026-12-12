@@ -412,12 +412,9 @@ export function PermissionsStep({ ctx }: { ctx: StepContext }) {
             onClick={ctx.goNext}
             className="text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors text-center max-w-sm leading-relaxed"
           >
-            <Trans>Skip — I only record in-person meetings.</Trans>
+            <Trans>Continue without system audio</Trans>
             <span className="block text-[var(--color-text-muted)]">
-              <Trans>
-                Remote call audio won't be captured. You can enable it later in
-                Settings.
-              </Trans>
+              <Trans>Only your microphone will be recorded. You can enable system audio later in Settings.</Trans>
             </span>
           </button>
         )}

@@ -88,7 +88,7 @@ describe("Folder filters", () => {
     });
     renderFolder();
 
-    expect(screen.queryByRole("button", { name: /No folder/ })).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: "Only notes without a folder" })).toBeNull();
   });
 
   it("says the filter emptied the view, not that the folder is empty", async () => {
@@ -199,7 +199,7 @@ describe("Folder search", () => {
     expect(screen.getByText("No notes in this folder match “acme”.")).toBeTruthy();
     expect(screen.queryByText("No notes in this folder yet.")).toBeNull();
     const offers = screen.getAllByRole("button", { name: /Search all notes/ });
-    expect(offers).toHaveLength(2);
+    expect(offers).toHaveLength(1);
 
     fireEvent.click(screen.getByRole("button", { name: "Clear search “acme”" }));
     await waitFor(() => expect(where()).toBe("/folder/f3|null"));

@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ipc, type PermissionKind, type PermissionStatus, type PermissionsStatus } from "../lib/ipc";
 import { systemAudioKind } from "../lib/systemAudio";
@@ -101,57 +102,48 @@ export function Permissions() {
         const showRequest =
           status[kind] === "not_determined" ||
           (kind === "screen" && status[kind] !== "granted");
-        const showOpen = status[kind] !== "granted";
+        if (status[kind] === "granted") {
+          return (
+            <div key={kind} className="flex items-center justify-between gap-3 min-h-[46px]">
+              <span className="text-sm font-medium">{i18n._(LABEL[kind])}</span>
+              <span className="inline-flex items-center gap-1.5 text-[13px] text-[var(--color-success-text)]">
+                <Check size={15} strokeWidth={2} aria-hidden />
+                {i18n._(s.text)}
+              </span>
+            </div>
+          );
+        }
         const asking = kind === "notifications" ? askingNotifications : busy === kind;
         const blocked = kind === "notifications" ? askingNotifications : busy !== null;
         return (
           <div
             key={kind}
-            className="flex items-start justify-between gap-4 py-3.5"
+            className="flex flex-wrap items-center justify-between gap-3 py-3"
           >
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-[1_1_200px]">
+              <div className="flex items-center flex-wrap gap-2">
                 <span className="text-sm font-medium">{i18n._(LABEL[kind])}</span>
                 <span
-                  className="nd-chip"
-                  style={{
-                    color:
-                      s.tone === "ok"
-                        ? "var(--color-success)"
-                        : s.tone === "bad"
-                        ? "var(--color-danger)"
-                        : "var(--color-text-muted)",
-                    borderColor:
-                      s.tone === "ok"
-                        ? "var(--color-success)"
-                        : s.tone === "bad"
-                        ? "var(--color-danger)"
-                        : "var(--color-line-visible)",
-                  }}
+                  className={s.tone === "bad" ? "text-xs text-[var(--color-danger)]" : "text-xs text-[var(--color-text-muted)]"}
                 >
                   {i18n._(s.text)}
                 </span>
               </div>
               <p className="text-xs text-[var(--color-text-muted)] mt-1">{i18n._(HELP[kind])}</p>
             </div>
-            <div className="flex gap-2 shrink-0">
+            <div className="flex gap-2 flex-wrap">
               {showRequest && (
                 <button
                   onClick={() => request(kind)}
                   disabled={blocked}
-                  className="px-3 py-1.5 rounded-md text-sm border border-[var(--color-line-visible)] bg-[var(--color-surface)] hover:border-[var(--color-text)] disabled:opacity-50 transition-colors"
+                  className="nd-btn"
                 >
                   {asking ? t`Requesting…` : t({ message: "Request", comment: "Button: asks macOS for a permission" })}
                 </button>
               )}
-              {showOpen && (
-                <button
-                  onClick={() => open(kind)}
-                  className="px-3 py-1.5 rounded-md text-sm border border-[var(--color-line-visible)] bg-[var(--color-surface)] hover:border-[var(--color-text)] transition-colors"
-                >
-                  <Trans>Open System Settings</Trans>
-                </button>
-              )}
+              <button onClick={() => open(kind)} className="nd-btn">
+                <Trans>Open System Settings</Trans>
+              </button>
             </div>
           </div>
         );

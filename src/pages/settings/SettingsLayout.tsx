@@ -28,9 +28,7 @@ export function SettingsLayout({ sections }: { sections: SettingsSection[] }) {
 
   return (
     <div className="h-full flex">
-      <aside className="w-56 shrink-0 bg-[var(--color-sidebar-bg)] p-6 overflow-y-auto">
-        {/* No search field until the cross-section filter actually works —
-            a dead search box promises more than the dialog delivers. */}
+      <aside className="w-56 max-[800px]:w-48 shrink-0 bg-[var(--color-sidebar-bg)] px-4 py-6 overflow-y-auto">
         <h1 className="text-2xl font-light tracking-[-0.02em] mb-4 px-3">
           <Trans>Settings</Trans>
         </h1>
@@ -55,6 +53,16 @@ export function SettingsLayout({ sections }: { sections: SettingsSection[] }) {
                       type="button"
                       role="tab"
                       aria-selected={isActive}
+                      tabIndex={isActive ? 0 : -1}
+                      onKeyDown={event => {
+                        const step = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
+                        if (!step) return;
+                        event.preventDefault();
+                        const tabs = Array.from(event.currentTarget.closest("nav")!.querySelectorAll("button"));
+                        const next = tabs[(tabs.indexOf(event.currentTarget) + step + tabs.length) % tabs.length];
+                        next.focus();
+                        next.click();
+                      }}
                       onClick={() => setParams({ tab: section.id }, { replace: true })}
                       className={"nd-navrow text-left" + (isActive ? " is-active font-medium" : "")}
                     >
@@ -68,10 +76,8 @@ export function SettingsLayout({ sections }: { sections: SettingsSection[] }) {
           ))}
         </nav>
       </aside>
-      <div className="flex-1 h-full overflow-y-auto">
-        {/* Claude-Desktop-ish density: ~32px gutters, not the page-scale 48px
-            the old full-screen settings used. */}
-        <div className="max-w-2xl mx-auto px-8 py-7" role="tabpanel">
+      <div className="flex-1 min-h-0 min-w-0 overflow-y-auto">
+        <div className="max-w-2xl mx-auto px-8 max-[800px]:px-5 py-7" role="tabpanel">
           {active?.content}
         </div>
       </div>

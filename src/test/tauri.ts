@@ -64,6 +64,8 @@ export function mockTauri(
         return "";
       case "permissions_status":
         return { microphone: "granted", screen: "granted", systemAudio: "granted", notifications: "granted" };
+      case "cloud_sign_in_methods":
+        return { microsoft: false };
       case "cloud_status":
         return {
           configured: false,

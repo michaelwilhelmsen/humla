@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { formatTime, useCaptureElapsed } from "../lib/captureClock";
-import { MicOff, Pause, Play, Square } from "lucide-react";
+import { Mic, MicOff, Pause, Play, Square, Volume2 } from "lucide-react";
 import { plural, t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { ipc, type RecordingPhase, type RecordingStatus, type Step } from "../lib/ipc";
@@ -48,48 +48,12 @@ export function noAudioWarning(device?: string | null): string {
   return t`No audio from ${shown} — check your input device in System Settings`;
 }
 
-/**
- * How the controls row gives way when the body column gets narrow.
- *
- * Every pill in the row is `shrink-0 whitespace-nowrap` — each is a fixed-height
- * pill that would overflow rather than grow if its text wrapped — so the row's
- * width is a constant and the column's is not. It therefore degrades in steps,
- * the way `NoteToolbar` already does in the same view, ordered by how little
- * each costs:
- *
- *   1. `detail` — the diagnostics pill's seconds and chunk count. The meters
- *      stay, and the numbers stay reachable in the pill's `title`.
- *   2. `pausedWord` — the word PAUSED. A pause glyph beside a frozen timer
- *      already says it.
- *   3. `pill` — the diagnostics pill entirely.
- *   4. `busyLabel` — "Summarizing…" down to its spinner. The pill keeps its
- *      name (`role="status"` + `aria-label`).
- *   5. `stopTimer` — the frozen elapsed reading, but only once stop has taken
- *      the controls off that pill.
- *   6. `counter` — the progress pill's unit counter: a replay's " in take 2 of
- *      3", or a step's " 1/2". The pill has no step beyond this one — what it
- *      is doing is the point of it.
- *
- * Two arrangements, because the thresholds depend on what else is in the row:
- * `roomy` is diagnostics or controls or the stop's own pills, `tight` adds the
- * busy pill a summary puts there. Every step fires earlier in `tight`, pinned
- * as an ordering test since that direction is the only one that can be a bug.
- *
- * Cost order is what each step is worth, not a promise about the numbers: a
- * step fires where the row needs the width it frees, so `tight` reaches for the
- * diagnostics pill before the word PAUSED, which at that width closes nothing.
- *
- * The thresholds are the CONTAINER'S CONTENT BOX — the body column minus this
- * bar's `px-4` — measured in graphite (the wider theme) against the widest
- * honest content by `scripts/measure-recording-bar.js` over the harness's
- * `?case=recbar-*`. jsdom pins every box to 0, so no unit test can ask this;
- * re-derive them with that script after any change to the row's contents or to
- * a theme's control metrics.
- */
+// The thresholds use the column's inner width, measured with scripts/measure-recording-bar.js.
 export const ROW_STEPS = {
   // Diagnostics or controls, or the stop's own pills.
   roomy: {
-    detail: "@max-[600px]:hidden",
+    detail: "@max-[760px]:hidden",
+    labels: "@max-[560px]:sr-only",
     pausedWord: "@max-[420px]:hidden",
     pill: "@max-[370px]:hidden",
     busyLabel: "",
@@ -99,7 +63,8 @@ export const ROW_STEPS = {
   },
   // The same, with the busy pill a running summary adds.
   tight: {
-    detail: "@max-[760px]:hidden",
+    detail: "@max-[920px]:hidden",
+    labels: "@max-[740px]:sr-only",
     pausedWord: "@max-[430px]:hidden",
     pill: "@max-[575px]:hidden",
     // `sr-only`, not `hidden`: the pill is a `role="status"` live region and
@@ -431,6 +396,7 @@ export function CaptureIndicator({
           ) : (
             <span className="rec-dot inline-block w-[8px] h-[8px] rounded-full bg-[var(--color-record)]" />
           )}
+          <span className="hidden min-[900px]:inline">{t`Open the recording`}</span>
           <span className="tabular-nums text-[var(--color-text)]">{formatTime(elapsed)}</span>
         </>
       ) : progress ? (
@@ -568,8 +534,8 @@ export function RecordingBar({ noteId }: { noteId: string }) {
   const micSeconds = diag ? (diag.micFrames / 16000).toFixed(0) : "";
   const sysSeconds = diag ? (diag.sysFrames / 16000).toFixed(0) : "";
   const chunkCount = diag ? plural(diag.chunks, { one: "# chunk", other: "# chunks" }) : "";
-  const micWord = t({ message: "mic", comment: "Short for microphone, beside its level meter" });
-  const sysWord = t({ message: "sys", comment: "Short for system audio, beside its level meter" });
+  const micWord = t`Microphone`;
+  const sysWord = t`System audio`;
   const readout = diag ? t`${micWord} ${micSeconds}s · ${sysWord} ${sysSeconds}s · ${chunkCount}` : "";
   // The control pill's inner dividers + button hovers tint red while live,
   // neutral while paused — keeps the red reserved for the active state.
@@ -612,7 +578,7 @@ export function RecordingBar({ noteId }: { noteId: string }) {
         </div>
       )}
 
-      <div className="flex items-center gap-2.5 pointer-events-auto">
+      <div className="flex max-w-full flex-wrap items-center justify-center gap-2.5 pointer-events-auto">
       {showDiag && (
         <div
           className={cn(
@@ -621,25 +587,21 @@ export function RecordingBar({ noteId }: { noteId: string }) {
           )}
           title={readout}
         >
-          {/* One text run per meter, not three flex items: the seconds hide
-              inside the label's own span (leading space included, so the
-              compact step reads "mic" and not "mic ") rather than becoming a
-              sibling the flex gap would then space differently. */}
-          <span className="inline-flex items-center gap-[8px]">
+          <span className="inline-flex items-center gap-1.5">
+            <Mic size={14} aria-hidden />
             <Meter level={micMeter} active={micActive} />
-            <span>
-              {micWord}
-              <span className={steps.detail}> {micSeconds}s</span>
+            <span className={steps.labels}>
+              {micWord}<span className={steps.detail}> {micSeconds}s</span>
             </span>
           </span>
-          <span className="inline-flex items-center gap-[8px]">
+          <span className="inline-flex items-center gap-1.5">
+            <Volume2 size={14} aria-hidden />
             <Meter level={sysMeter} active={sysActive} />
-            <span>
-              {sysWord}
-              <span className={steps.detail}> {sysSeconds}s</span>
+            <span className={steps.labels}>
+              {sysWord}<span className={steps.detail}> {sysSeconds}s</span>
             </span>
           </span>
-          <span className={cn("text-[var(--color-text-disabled)]", steps.detail)}>
+          <span className={cn("text-[var(--color-text-muted)]", steps.detail)}>
             · {chunkCount}
           </span>
         </div>

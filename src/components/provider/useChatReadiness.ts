@@ -87,12 +87,11 @@ export function cloudChatHint({
   requireModel?: boolean;
 }): ChatHint {
   const above = where === "above";
-  if (!hasKey)
-    return located(
-      above
-        ? t`Add your ${providerLabel} key above to use chat.`
-        : t`Add your ${providerLabel} key in Settings → Chat to use chat.`,
-    );
+  if (!hasKey) {
+    return above
+      ? located(t`Add your ${providerLabel} key above to use chat.`)
+      : plain(t`Chat requires your ${providerLabel} API key.`);
+  }
   if (requireModel && !model)
     return located(above ? t`Choose a chat model above.` : t`Choose a chat model in Settings → Chat.`);
   return NO_HINT;

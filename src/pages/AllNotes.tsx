@@ -1,7 +1,4 @@
-import { useNavigate } from "react-router-dom";
-import { Plus } from "lucide-react";
 import { Trans } from "@lingui/react/macro";
-import { ipc } from "../lib/ipc";
 import { useNotesStore } from "../lib/store";
 import { NoteBulkActions } from "../components/NoteSelection";
 import {
@@ -12,17 +9,9 @@ import {
 } from "../components/NoteGrid";
 
 export function AllNotes() {
-  const navigate = useNavigate();
   const notes = useNotesStore((s) => s.notes);
   const folders = useNotesStore((s) => s.folders);
-  const upsert = useNotesStore((s) => s.upsertLocal);
   const grid = useNoteGrid(notes);
-
-  async function newNote() {
-    const note = await ipc.createNote();
-    upsert(note);
-    navigate(`/note/${note.id}`);
-  }
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
@@ -35,7 +24,7 @@ export function AllNotes() {
       >
         <div className="nd-well-bar shrink-0">
           <div className="max-w-[1180px] mx-auto w-full px-8 pt-14 pb-3">
-            <div className="flex items-center gap-3 px-1">
+            <div className="flex items-center gap-3">
               <h1 className="nd-heading truncate">
                 <Trans>All notes</Trans>
               </h1>
@@ -59,10 +48,6 @@ export function AllNotes() {
                 to start a new note
               </Trans>
             </div>
-            <button onClick={newNote} className="nd-btn nd-btn-primary no-drag">
-              <Plus size={15} strokeWidth={1.8} />
-              <Trans>New note</Trans>
-            </button>
           </div>
         ) : (
           <NoteGridResults grid={grid} scope="all" />

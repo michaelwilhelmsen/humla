@@ -82,7 +82,7 @@ export function NoteGridFilters({
   const clients = useNotesStore((s) => s.clients);
   const setSort = useNoteSortStore((s) => s.setSort);
   return (
-    <div className="px-1 pt-2">
+    <div className="pt-2">
       <NoteFilters
         value={grid.filter}
         onChange={grid.setFilter}
@@ -90,7 +90,7 @@ export function NoteGridFilters({
         showUnfiled={showUnfiled}
         query={grid.query}
         onClearQuery={grid.clearQuery}
-        onSearchAll={onSearchAll}
+        onSearchAll={grid.hits.length || filterActive(grid.filter) ? onSearchAll : undefined}
         sort={grid.sort}
         onSort={setSort}
       />
@@ -132,7 +132,7 @@ export function NoteGridResults({
 
   return (
     // The grid clears the title bar's fade before the first row.
-    <div className="max-w-[1180px] mx-auto w-full px-8 pt-6 pb-24">
+    <div className="max-w-[1180px] mx-auto w-full px-8 pt-2 pb-24">
       <ul className="nd-notegrid" data-search-results={query ? "" : undefined}>
         {hits.map(({ note: n, snippet }) => (
           <NoteCard

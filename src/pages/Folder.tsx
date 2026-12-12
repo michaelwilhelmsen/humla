@@ -46,7 +46,7 @@ export function Folder() {
       <div ref={grid.well.ref} onScroll={grid.well.onScroll} className="flex-1 overflow-y-auto nd-well">
         <div className="nd-well-bar">
           <div className="max-w-[1180px] mx-auto w-full px-8 pt-14 pb-3">
-            <div className="flex items-center gap-3 px-1">
+            <div className="flex items-center gap-3">
               <span className="shrink-0 grid place-items-center w-8 h-8 rounded-[9px] bg-[var(--color-surface-raised)] border border-[var(--color-line-visible)] text-[var(--color-text-muted)]">
                 <FolderIcon size={16} strokeWidth={1.7} />
               </span>

@@ -8,11 +8,6 @@ import { mockLayoutBox } from "../test/layout";
 import { useRecordingStore } from "../lib/store";
 import type { Note, NoteSession } from "../lib/ipc";
 
-// #146. A take captured with "Transcribe manually" on holds its audio and no
-// text. The action's *presence* is the only signal in v1 — there is no badge on
-// the take carousel — so what it keys off, and what it does while running, is
-// the whole contract of the feature at this layer.
-
 beforeAll(() => mockLayoutBox());
 beforeEach(() => {
   // Module-singleton stores: a note left mid-transcription by one test would
@@ -78,7 +73,7 @@ function transcribeButton() {
 describe("the note's Transcribe action", () => {
   it("stays hidden for a note whose takes are all transcribed", async () => {
     open([session({})]);
-    await screen.findByRole("button", { name: /summarize/i });
+    await screen.findByRole("button", { name: /^record$/i });
     expect(transcribeButton()).not.toBeInTheDocument();
   });
 
@@ -93,7 +88,7 @@ describe("the note's Transcribe action", () => {
   // that fails forever.
   it("stays hidden for an untranscribed take whose audio is gone", async () => {
     open([session({ canTranscribe: false })]);
-    await screen.findByRole("button", { name: /summarize/i });
+    await screen.findByRole("button", { name: /^record$/i });
     expect(transcribeButton()).not.toBeInTheDocument();
   });
 
@@ -215,18 +210,13 @@ describe("the transcript panel's re-transcribe control", () => {
     expect(retranscribeButton()).not.toBeInTheDocument();
   });
 
-  // It REPLACES a transcript, so on a note whose take was never transcribed it
-  // would duplicate the toolbar's Transcribe under a tooltip that isn't true.
-  // The toolbar owns that case; this control appears once there is text.
   it("stays hidden on a note that has never been transcribed", async () => {
     await openTranscriptPanel([session({ canTranscribe: true, canRetranscribe: true })]);
     // The panel's own pending copy proves it rendered and is in the state
     // under test — the control is absent by rule, not because nothing mounted.
     await screen.findByText(/hasn't been transcribed yet/i);
     expect(retranscribeButton()).not.toBeInTheDocument();
-    // Transcribe is the affordance for it, and it is offered on both surfaces
-    // — the toolbar's and the panel's own.
-    expect(screen.getAllByRole("button", { name: /^transcribe$/i })).toHaveLength(2);
+    expect(screen.getByRole("button", { name: /^transcribe$/i })).toBeEnabled();
   });
 
   it("is disabled while a run is in flight on this note", async () => {
@@ -244,15 +234,7 @@ describe("the transcript panel's re-transcribe control", () => {
   });
 });
 
-// The same action, offered where the user goes looking for the transcript.
-// A deferred capture leaves this panel saying "not transcribed yet" while the
-// only control that would fix that sat in the toolbar — which the copy had to
-// point at, and which reads as a different feature from the pane reporting the
-// problem.
 describe("the transcript panel's Transcribe action", () => {
-  /** The empty state's own box, so the toolbar's Transcribe can't answer for
-      the panel's — they share an accessible name, deliberately: it is one
-      action on two surfaces. */
   function emptyState() {
     return screen.getByText(/hasn't been transcribed yet/i).closest("div")!;
   }

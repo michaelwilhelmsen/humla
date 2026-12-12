@@ -101,7 +101,7 @@ describe("the recording bar's degradation ladder", () => {
     // toolbar's `title` carries every label it drops.
     seed();
     render(<RecordingBar noteId="n1" />);
-    expect(screen.getByTitle("mic 14s · sys 21s · 3 chunks")).toBeInTheDocument();
+    expect(screen.getByTitle("Microphone 14s · System audio 21s · 3 chunks")).toBeInTheDocument();
   });
 
   it("names the busy pill so it still says what it is as a bare spinner", () => {

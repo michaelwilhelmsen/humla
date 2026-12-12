@@ -83,7 +83,7 @@ describe("who can read a note inside a workspace", () => {
     await userEvent.click(within(list).getByRole("option", { name: "Stian Berg" }));
 
     expect(setAccess).toHaveBeenCalledWith({ id: "n1", private: true, sharedWith: ["u-stian"] });
-    expect(await chip()).toHaveTextContent("Michael, Stian");
+    expect(await chip()).toHaveTextContent("Shared with Stian");
   });
 
   it("adds a member from the keyboard", async () => {
@@ -128,7 +128,7 @@ describe("who can read a note inside a workspace", () => {
       "ws1",
     );
 
-    expect(await chip()).toHaveTextContent("Stian, Michael");
+    expect(await chip()).toHaveTextContent("Shared by Stian");
     await userEvent.click(await chip());
     const people = await screen.findByRole("list", { name: "People with access" });
     expect(within(people).getByText(/Stian Berg/)).toBeInTheDocument();

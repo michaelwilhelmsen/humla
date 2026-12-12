@@ -11,7 +11,6 @@ import { formatDurationWords, sessionTitle } from "../lib/sessions";
 import { slug } from "./ExportModal";
 import { Modal } from "./settings/components/Modal";
 import { Segmented } from "./settings/components/Segmented";
-import { Btn } from "./settings/components/Btn";
 
 // ⋯ → Save audio… (#224). A note's audio lives under
 // `recordings/<note id>/<take id>/playback.m4a`, which nobody can be expected to
@@ -166,11 +165,11 @@ export function SaveAudioModal({
           )}
 
           <div className="flex justify-end gap-2 pt-1">
-            <Btn onClick={onClose}>{hasAudio ? t`Cancel` : t`Close`}</Btn>
+            <button type="button" className="nd-btn" onClick={onClose}>{hasAudio ? t`Cancel` : t`Close`}</button>
             {hasAudio && (
-              <Btn onClick={onSave} disabled={busy}>
+              <button type="button" className="nd-btn nd-btn-primary" onClick={onSave} disabled={busy}>
                 {busy ? t`Saving…` : t`Save…`}
-              </Btn>
+              </button>
             )}
           </div>
         </div>

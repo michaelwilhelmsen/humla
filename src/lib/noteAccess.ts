@@ -15,11 +15,6 @@ export function firstName(member: Pick<CloudMember, "name" | "email"> | undefine
   return member.email.split("@")[0] || t`Someone`;
 }
 
-/**
- * What the meta-bar chip reads: the workspace's name when everyone can read the
- * note, "Only you" when its author alone can, and otherwise the people who can —
- * the author included — by first name up to two, then as a count.
- */
 export function accessLabel(
   access: NoteAccess,
   owner: string,
@@ -31,9 +26,8 @@ export function accessLabel(
   const people = [owner, ...access.shared_with.filter((id) => id !== owner)].filter(Boolean);
   if (people.length <= 1) return !owner || owner === me ? t`Only you` : firstName(members[owner]);
   if (people.length === 2) {
-    const first = firstName(members[people[0]]);
-    const second = firstName(members[people[1]]);
-    return t`${first}, ${second}`;
+    const name = firstName(members[owner === me ? people[1] : people[0]]);
+    return owner === me ? t`Shared with ${name}` : t`Shared by ${name}`;
   }
   return plural(people.length, { one: "# person", other: "# people" });
 }

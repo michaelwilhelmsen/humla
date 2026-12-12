@@ -534,7 +534,7 @@ describe("AllNotes filters", () => {
     );
     renderAll();
 
-    await userEvent.click(screen.getByRole("button", { name: /No folder/ }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Only notes without a folder" }));
     expect(cardTexts().join(" ")).toContain("Beta");
     expect(cardTexts().join(" ")).not.toContain("Alpha");
   });

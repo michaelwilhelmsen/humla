@@ -1,6 +1,6 @@
-import { Trans, useLingui } from "@lingui/react/macro";
+import { useLingui } from "@lingui/react/macro";
 import { useThemeStore } from "../../../lib/theme";
-import { PALETTE_REGISTRY, usePaletteStore } from "../../../lib/palette";
+import { usePaletteStore } from "../../../lib/palette";
 import {
   INTERFACE_LANGUAGE_NAMES,
   INTERFACE_LOCALES,
@@ -25,10 +25,6 @@ export function GeneralTab() {
   const managed = useLocaleStore((s) => s.managed);
   const managedName = managed && INTERFACE_LANGUAGE_NAMES[managed];
 
-  // The description is the selected design's own, so the row explains what is
-  // actually on screen instead of describing the picker.
-  const design = PALETTE_REGISTRY.find((p) => p.id === palette);
-
   return (
     <>
       <Section title={t`Language`}>
@@ -50,24 +46,21 @@ export function GeneralTab() {
       </Section>
       <Section title={t`Appearance`}>
         <Row
-          label={t`Design`}
-          description={
-            design ? i18n._(design.description) : <Trans>Typeface, type scale and colours.</Trans>
-          }
+          label={t`Style`}
           control={
             <Segmented
-              label={t`Design`}
+              label={t`Style`}
               value={palette}
               onChange={setPalettePref}
-              options={PALETTES.map((p) => ({ ...p, description: i18n._(p.description) }))}
+              options={PALETTES}
             />
           }
         />
         <Row
-          label={t`Theme`}
+          label={t`Light or dark`}
           control={
             <Segmented
-              label={t`Theme`}
+              label={t`Light or dark`}
               value={theme}
               onChange={setThemePref}
               options={THEMES.map((o) => ({ value: o.value, label: i18n._(o.label) }))}

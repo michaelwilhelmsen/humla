@@ -18,7 +18,7 @@
  * `clientBox: false` leaves clientWidth/clientHeight at jsdom's 0, for a file
  * whose assertions depend on a container reading as unmeasured.
  */
-export function mockLayoutBox({ width = 400, height = 600, clientBox = true } = {}): void {
+export function mockLayoutBox({ width = 900, height = 600, clientBox = true } = {}): void {
   const props: [string, number][] = [
     ["offsetHeight", height],
     ["offsetWidth", width],

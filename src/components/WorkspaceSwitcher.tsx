@@ -52,18 +52,7 @@ function RolePill({ role }: { role: CloudRole }) {
   return <span className={PILL_CLS}>{roleLabel(role)}</span>;
 }
 
-// The only ambient hint that team workspaces exist. Someone who never opened
-// Settings and never clicked this switcher had no way to learn about them.
-//
-// It occupies the trigger row's pill slot, which is dead space on Personal —
-// and it disappears for good once there IS a workspace, because the slot
-// becomes the RolePill. So there is no dismiss state to persist and nothing to
-// nag: having a team is what removes the hint.
-//
-// Deliberately silent about price and the trial (that copy belongs next to the
-// button that starts one, not floating in the chrome), and it avoids "upgrade"
-// — Personal is a deliberate choice, not a lesser tier, and calling it lesser
-// cuts against the local-first pitch.
+// Fills the empty pill slot on Personal; a workspace's RolePill replaces it.
 function AddTeamPill({ onActivate }: { onActivate: () => void }) {
   const { t } = useLingui();
   return <TriggerPill label={t`Add team`} title={t`Sync notes across your team`} onActivate={onActivate} />;
@@ -79,9 +68,7 @@ function TriggerPill({
   title: string;
   onActivate: () => void;
 }) {
-  // This sits INSIDE the menu trigger, which opens the dropdown on
-  // pointerdown — so swallowing the click alone would still leave the menu
-  // hanging open behind the sheet.
+  // Inside the menu trigger, which opens on pointerdown, so that is stopped too.
   const activate = (e: React.SyntheticEvent) => {
     e.stopPropagation();
     e.preventDefault();
@@ -105,11 +92,6 @@ function TriggerPill({
   );
 }
 
-// Workspace / organization switcher. Sits at the top of the sidebar. Shows the
-// active workspace (or "Personal" for local-only), and a dropdown to switch or
-// create. Signed out it still offers both rows — "Create team workspace" opens
-// the create sheet, which asks for an account as its first stage — so the chrome
-// is identical across cloud states and no state is a dead end.
 export function WorkspaceSwitcher() {
   const { t } = useLingui();
   const status = useCloudStore((s) => s.status);
@@ -119,8 +101,7 @@ export function WorkspaceSwitcher() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [creatingOpen, setCreatingOpen] = useState(false);
-  // Both entrances open the same sheet; only the attribution differs, and that
-  // difference is the entire point of an ambient hint — whether it converts.
+  // Both entrances open the same sheet; checkout attributes the trial to the one used.
   const [creatingSource, setCreatingSource] = useState<CheckoutSource>("new_workspace");
   const [reviewing, setReviewing] = useState<string | null>(null);
 

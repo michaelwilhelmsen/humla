@@ -47,7 +47,7 @@ describe("noteActivity", () => {
     const phase = (p: RecordingStatus["phase"]) =>
       noteActivity("n1", slices({ status: { noteId: "n1", phase: p } }));
     expect(phase("recording")?.color).toBe("var(--color-record)");
-    expect(phase("paused")?.color).toBe("var(--color-record)");
+    expect(phase("paused")?.color).toBe("var(--color-text-muted)");
     expect(phase("stopping")?.color).toBe("var(--color-interactive)");
     expect(phase("importing")?.color).toBe("var(--color-interactive)");
   });

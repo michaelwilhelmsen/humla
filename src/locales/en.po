@@ -179,10 +179,6 @@ msgstr "{done, plural, one {Renamed in # note} other {Renamed in # notes}}"
 msgid "{embedModel} didn't answer at {embedUrl} — chat searches by keyword only."
 msgstr "{embedModel} didn't answer at {embedUrl} — chat searches by keyword only."
 
-#: src/lib/noteAccess.ts
-msgid "{first}, {second}"
-msgstr "{first}, {second}"
-
 #: src/lib/store.ts
 msgid "{from} doesn't detect languages, so {to} transcribes this note."
 msgstr "{from} doesn't detect languages, so {to} transcribes this note."
@@ -462,10 +458,6 @@ msgstr "Active"
 msgid "Add"
 msgstr "Add"
 
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "Add a language"
-msgstr "Add a language"
-
 #: src/pages/settings/tabs/Vocabulary.tsx
 msgid "Add a term"
 msgstr "Add a term"
@@ -513,10 +505,6 @@ msgstr "Add this to <0>~/.codex/config.toml</0>."
 #: src/components/provider/useChatReadiness.ts
 msgid "Add your {providerLabel} key above to use chat."
 msgstr "Add your {providerLabel} key above to use chat."
-
-#: src/components/provider/useChatReadiness.ts
-msgid "Add your {providerLabel} key in Settings → Chat to use chat."
-msgstr "Add your {providerLabel} key in Settings → Chat to use chat."
 
 #. Beside an email: they are now in the workspace
 #: src/components/NewWorkspaceModal.tsx
@@ -804,10 +792,6 @@ msgstr "Balanced"
 msgid "Base URL"
 msgstr "Base URL"
 
-#: src/pages/onboarding/steps/Summary.tsx
-msgid "Better summaries. Sends the transcript to OpenAI."
-msgstr "Better summaries. Sends the transcript to OpenAI."
-
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Billing"
 msgstr "Billing"
@@ -947,6 +931,10 @@ msgstr "Chat messages"
 msgid "Chat over this workspace's shared meeting history."
 msgstr "Chat over this workspace's shared meeting history."
 
+#: src/components/provider/useChatReadiness.ts
+msgid "Chat requires your {providerLabel} API key."
+msgstr "Chat requires your {providerLabel} API key."
+
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Chat runs on {setByName}'s workspace key."
 msgstr "Chat runs on {setByName}'s workspace key."
@@ -1017,6 +1005,10 @@ msgstr "Choose a chat model in Settings → Chat."
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Choose a member…"
 msgstr "Choose a member…"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Choose a model for a language"
+msgstr "Choose a model for a language"
 
 #: src/components/provider/OllamaConnect.tsx
 #: src/pages/settings/tabs/Chat.tsx
@@ -1109,6 +1101,7 @@ msgid "Client status"
 msgstr "Client status"
 
 #: src/components/NemotronOffer.tsx
+#: src/pages/Note.tsx
 #: src/pages/SaveAudioModal.tsx
 msgid "Close"
 msgstr "Close"
@@ -1241,6 +1234,10 @@ msgstr "Continue in your browser…"
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Continue without restarting"
 msgstr "Continue without restarting"
+
+#: src/pages/onboarding/steps/Permissions.tsx
+msgid "Continue without system audio"
+msgstr "Continue without system audio"
 
 #: src/components/ChatConversations.tsx
 msgid "Conversation name"
@@ -1517,6 +1514,14 @@ msgstr "Default ({managedName})"
 msgid "Default (cheapest)"
 msgstr "Default (cheapest)"
 
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Default for all languages"
+msgstr "Default for all languages"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Default model for all languages"
+msgstr "Default model for all languages"
+
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Default template"
 msgstr "Default template"
@@ -1627,10 +1632,6 @@ msgstr "Deleting…"
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Denied"
 msgstr "Denied"
-
-#: src/pages/settings/tabs/General.tsx
-msgid "Design"
-msgstr "Design"
 
 #: src/pages/onboarding/steps/Meetings.tsx
 #: src/pages/settings/tabs/Recording.tsx
@@ -2031,6 +2032,10 @@ msgstr "Fix speaker changes"
 msgid "Fix the payment"
 msgstr "Fix the payment"
 
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Fixing speaker changes and cleaning transcripts require a summary provider."
+msgstr "Fixing speaker changes and cleaning transcripts require a summary provider."
+
 #: src/pages/Note.tsx
 msgid "Folder"
 msgstr "Folder"
@@ -2188,6 +2193,7 @@ msgid "Higher means more speakers. Default 0.5."
 msgstr "Higher means more speakers. Default 0.5."
 
 #: src/components/Sidebar.tsx
+#: src/lib/noteListParams.ts
 msgid "Home"
 msgstr "Home"
 
@@ -2487,6 +2493,10 @@ msgstr "License"
 msgid "Light"
 msgstr "Light"
 
+#: src/pages/settings/tabs/General.tsx
+msgid "Light or dark"
+msgstr "Light or dark"
+
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Lighter on your Mac while recording."
 msgstr "Lighter on your Mac while recording."
@@ -2650,8 +2660,6 @@ msgid "Merge"
 msgstr "Merge"
 
 #. Short for microphone, beside its level meter
-#. Short for microphone, beside its level meter
-#: src/components/RecordingBar.tsx
 #: src/pages/Note.tsx
 msgid "mic"
 msgstr "mic"
@@ -2661,6 +2669,7 @@ msgid "Mic + meeting audio, captured together."
 msgstr "Mic + meeting audio, captured together."
 
 #: src/components/Permissions.tsx
+#: src/components/RecordingBar.tsx
 #: src/pages/onboarding/steps/Done.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Microphone"
@@ -2839,7 +2848,6 @@ msgid "New here? Create an account"
 msgstr "New here? Create an account"
 
 #: src/components/TopBar.tsx
-#: src/pages/AllNotes.tsx
 #: src/pages/Home.tsx
 #: src/pages/Note.tsx
 msgid "New note"
@@ -2912,7 +2920,6 @@ msgid "No earlier versions yet."
 msgstr "No earlier versions yet."
 
 #: src/components/BulkActionBar.tsx
-#: src/components/NoteFilters.tsx
 #: src/pages/Note.tsx
 msgid "No folder"
 msgstr "No folder"
@@ -3120,6 +3127,10 @@ msgid "Oldest first"
 msgstr "Oldest first"
 
 #: src/pages/onboarding/steps/Summary.tsx
+msgid "Ollama creates summaries on your Mac. Requires about 6 GB of memory."
+msgstr "Ollama creates summaries on your Mac. Requires about 6 GB of memory."
+
+#: src/pages/onboarding/steps/Summary.tsx
 msgid "Ollama is running"
 msgstr "Ollama is running"
 
@@ -3199,6 +3210,10 @@ msgstr "Only members with two-factor authentication can open this workspace. Cou
 msgid "Only notes for {pinnedClientName} are searched."
 msgstr "Only notes for {pinnedClientName} are searched."
 
+#: src/components/NoteFilters.tsx
+msgid "Only notes without a folder"
+msgstr "Only notes without a folder"
+
 #: src/components/ChatPanel.tsx
 msgid "Only notes you recorded are searched. Meetings someone else recorded are excluded, even ones you attended."
 msgstr "Only notes you recorded are searched. Meetings someone else recorded are excluded, even ones you attended."
@@ -3219,6 +3234,10 @@ msgstr "Only the note’s creator or a workspace admin can move it to another wo
 msgid "Only you"
 msgstr "Only you"
 
+#: src/pages/onboarding/steps/Permissions.tsx
+msgid "Only your microphone will be recorded. You can enable system audio later in Settings."
+msgstr "Only your microphone will be recorded. You can enable system audio later in Settings."
+
 #: src/components/ChatPanel.tsx
 msgid "Open “{title}” ({date})"
 msgstr "Open “{title}” ({date})"
@@ -3227,6 +3246,10 @@ msgstr "Open “{title}” ({date})"
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Open at login"
 msgstr "Open at login"
+
+#: src/components/ChatPanel.tsx
+msgid "Open chat settings"
+msgstr "Open chat settings"
 
 #: src/pages/Note.tsx
 msgid "Open diagnostics folder in Finder"
@@ -3530,10 +3553,6 @@ msgstr "Privacy"
 msgid "Private"
 msgstr "Private"
 
-#: src/pages/onboarding/steps/Summary.tsx
-msgid "Private — keeps the transcript on your Mac. Needs Ollama + ~6 GB RAM."
-msgstr "Private — keeps the transcript on your Mac. Needs Ollama + ~6 GB RAM."
-
 #: src/pages/onboarding/steps/Welcome.tsx
 msgid "Private by default — your notes and audio stay on your Mac unless you choose otherwise."
 msgstr "Private by default — your notes and audio stay on your Mac unless you choose otherwise."
@@ -3735,10 +3754,6 @@ msgstr "Regenerate title"
 #: src/components/ReleaseNotes.tsx
 msgid "Related Github issues"
 msgstr "Related Github issues"
-
-#: src/pages/onboarding/steps/Permissions.tsx
-msgid "Remote call audio won't be captured. You can enable it later in Settings."
-msgstr "Remote call audio won't be captured. You can enable it later in Settings."
 
 #: src/components/provider/CustomEndpoint.tsx
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
@@ -4155,10 +4170,6 @@ msgstr "Set up AI summaries"
 msgid "Set up an AI Chat provider in Settings → Chat to start chatting."
 msgstr "Set up an AI Chat provider in Settings → Chat to start chatting."
 
-#: src/components/ChatPanel.tsx
-msgid "Set up in Settings → Chat."
-msgstr "Set up in Settings → Chat."
-
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Set up summaries"
 msgstr "Set up summaries"
@@ -4206,9 +4217,17 @@ msgstr "Share notes across your team — synced to every device, backed up, and 
 msgid "Shared"
 msgstr "Shared"
 
+#: src/lib/noteAccess.ts
+msgid "Shared by {name}"
+msgstr "Shared by {name}"
+
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Shared in {workspaceName}"
 msgstr "Shared in {workspaceName}"
+
+#: src/lib/noteAccess.ts
+msgid "Shared with {name}"
+msgstr "Shared with {name}"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Shared with transcription and summaries."
@@ -4288,10 +4307,6 @@ msgstr "Signs you out. Your notes stay on this Mac."
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Silence RMS threshold"
 msgstr "Silence RMS threshold"
-
-#: src/pages/onboarding/steps/Permissions.tsx
-msgid "Skip — I only record in-person meetings."
-msgstr "Skip — I only record in-person meetings."
 
 #: src/pages/onboarding/steps/Summary.tsx
 #: src/pages/onboarding/steps/Transcription.tsx
@@ -4452,10 +4467,6 @@ msgstr "Stop generating"
 msgid "Stopping"
 msgstr "Stopping"
 
-#: src/pages/settings/tabs/Recording.tsx
-msgid "Stops your Mac from going to sleep during a recording."
-msgstr "Stops your Mac from going to sleep during a recording."
-
 #: src/pages/settings/tabs/About.tsx
 msgid "Storage"
 msgstr "Storage"
@@ -4468,6 +4479,10 @@ msgstr "Stored audio"
 #: src/components/ChatPanel.tsx
 msgid "Streaming — press Enter to stop"
 msgstr "Streaming — press Enter to stop"
+
+#: src/pages/settings/tabs/General.tsx
+msgid "Style"
+msgstr "Style"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/lib/billing.ts
@@ -4580,8 +4595,6 @@ msgid "Syncing…"
 msgstr "Syncing…"
 
 #. Short for system audio, beside its level meter
-#. Short for system audio, beside its level meter
-#: src/components/RecordingBar.tsx
 #: src/pages/Note.tsx
 msgid "sys"
 msgstr "sys"
@@ -4591,6 +4604,7 @@ msgid "System"
 msgstr "System"
 
 #: src/components/Permissions.tsx
+#: src/components/RecordingBar.tsx
 #: src/pages/onboarding/steps/Done.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "System audio"
@@ -4716,10 +4730,6 @@ msgstr "The URL and headers are kept in the macOS Keychain on this Mac and never
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "the workspace owner"
 msgstr "the workspace owner"
-
-#: src/pages/settings/tabs/General.tsx
-msgid "Theme"
-msgstr "Theme"
 
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Thinking mode"
@@ -5017,10 +5027,6 @@ msgstr "Type a chat model for the custom endpoint in Settings → Chat."
 msgid "Type a model…"
 msgstr "Type a model…"
 
-#: src/pages/settings/tabs/General.tsx
-msgid "Typeface, type scale and colours."
-msgstr "Typeface, type scale and colours."
-
 #. Permission status
 #. Permission status
 #: src/components/Permissions.tsx
@@ -5296,6 +5302,10 @@ msgstr "What's the latest for each client I've met recently?"
 #: src/components/provider/OllamaConnect.tsx
 msgid "Whatever the server lists. Load another one there and it appears here."
 msgstr "Whatever the server lists. Load another one there and it appears here."
+
+#: src/pages/onboarding/steps/Summary.tsx
+msgid "When you summarize, Humla sends your notes and transcript to OpenAI."
+msgstr "When you summarize, Humla sends your notes and transcript to OpenAI."
 
 #: src/pages/Note.tsx
 msgid "Where this note's summary runs"

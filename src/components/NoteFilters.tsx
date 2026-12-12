@@ -1,4 +1,4 @@
-import { ArrowDownUp, Building2, CircleDot, Files, FolderOpen, Search, User, X } from "lucide-react";
+import { ArrowDownUp, Building2, CircleDot, Files, Search, User, X } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type Client } from "../lib/ipc";
@@ -115,15 +115,15 @@ export function NoteFilters({
       {/* A toggle, not a picker: the sidebar already navigates to a folder, so
           the only reach a folder axis adds here is the notes filed nowhere. */}
       {showUnfiled && (
-      <button
-        type="button"
-        aria-pressed={unfiled}
-        className={cn("nd-meta is-interactive no-drag", unfiled && "is-selected")}
-        onClick={() => onChange({ ...value, folder: unfiled ? null : UNASSIGNED })}
-      >
-        <FolderOpen size={14} strokeWidth={1.6} />
-        <Trans>No folder</Trans>
-      </button>
+        <label className={cn("nd-meta is-interactive no-drag", unfiled && "is-selected")}>
+          <input
+            type="checkbox"
+            checked={unfiled}
+            className="accent-[var(--color-accent-text)]"
+            onChange={() => onChange({ ...value, folder: unfiled ? null : UNASSIGNED })}
+          />
+          <Trans>Only notes without a folder</Trans>
+        </label>
       )}
       {filterActive(value) && (
         <button

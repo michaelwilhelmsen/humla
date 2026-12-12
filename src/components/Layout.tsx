@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PanelLeft } from "lucide-react";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
@@ -11,25 +11,21 @@ import { CaptureIndicator, indicatorState } from "./RecordingBar";
 import { useCaptureElapsed } from "../lib/captureClock";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { bindBackendListeners, useRecordingStore } from "../lib/store";
+import { readPanelOpen } from "../lib/notePanel";
 import { onOpenSearch } from "../lib/searchFocus";
 
-// Passed down to routed pages via <Outlet context>. The Note toolbar uses it
-// to inset its top-left content clear of the floating expand button + the
-// macOS traffic lights when the sidebar is collapsed (no nav card to host them).
-export type LayoutOutletContext = { sidebarCollapsed: boolean };
-
-// Below this width (px) the sidebar + content fight for room and the
-// right-hand column starts wrapping inside its rows. Auto-collapsing at
-// this threshold keeps the UI from going claustrophobic.
-const NARROW_VIEWPORT_PX = 900;
+export type LayoutOutletContext = {
+  sidebarCollapsed: boolean;
+  setNotePanelOpen: (open: boolean) => void;
+};
 
 export function Layout() {
   const { t } = useLingui();
   const location = useLocation();
   const navigate = useNavigate();
-  // null means "no manual override — follow the auto-collapse rule".
-  // A boolean means the user clicked the toggle and we honour it until
-  // the route or viewport situation changes again.
+  const [notePanelOpen, setNotePanelOpen] = useState(readPanelOpen);
+  const sidebarButton = useRef<HTMLButtonElement>(null);
+  const sidebar = useRef<HTMLElement>(null);
   const [manualCollapsed, setManualCollapsed] = useState<boolean | null>(null);
   const [viewportWidth, setViewportWidth] = useState(
     typeof window !== "undefined" ? window.innerWidth : 1200,
@@ -47,26 +43,37 @@ export function Layout() {
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  // Auto-collapse when the window is too narrow to fit sidebar + content.
-  // (Settings no longer collapses anything — it renders as a dialog over
-  // the shell, so Layout never even sees a /settings location.)
-  const shouldAutoCollapse = viewportWidth < NARROW_VIEWPORT_PX;
+  const splitNote = location.pathname.startsWith("/note/") && notePanelOpen;
+  const narrow = viewportWidth < (splitNote ? 1050 : 900);
+  const collapsed = manualCollapsed ?? narrow;
+  const overlay = narrow && !collapsed;
 
-  // Drop any manual override when the auto trigger flips. If the viewport
-  // situation changes, we restart from the auto rule; the user can
-  // re-collapse with the toggle if they want.
   useEffect(() => {
-    setManualCollapsed(null);
-  }, [shouldAutoCollapse]);
+    if (!document.activeElement?.matches("[data-search-input]")) setManualCollapsed(null);
+  }, [narrow]);
 
-  const collapsed = manualCollapsed !== null ? manualCollapsed : shouldAutoCollapse;
+  useEffect(() => {
+    if (!overlay) return;
+    const nav = sidebar.current;
+    if (!nav?.contains(document.activeElement)) nav?.querySelector("button")?.focus();
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || !nav?.contains(event.target as Node)) return;
+      if (event.key === "Escape") closeOverlay();
+      if (event.key === "ArrowDown" && (event.target as HTMLElement).matches("[data-search-input]")) {
+        if (!document.querySelector("[data-search-results] a")) return;
+        setManualCollapsed(true);
+        requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-search-results] a")?.focus());
+      }
+    };
+    window.addEventListener("keydown", dismiss);
+    return () => window.removeEventListener("keydown", dismiss);
+  }, [overlay]);
 
-  // The capture indicator lives here rather than in the nav card because the
-  // card is REMOVED entirely below `NARROW_VIEWPORT_PX` — a sidebar home would
-  // vanish exactly when the window is small. Hidden on the note it is about,
-  // where the full bar is already saying the same thing — which is why the
-  // note comes from the indicator's own rule rather than from the recording
-  // status alone: a replay (#146) belongs to a note no capture names.
+  function closeOverlay() {
+    setManualCollapsed(true);
+    requestAnimationFrame(() => sidebarButton.current?.focus());
+  }
+
   const recStatus = useRecordingStore((s) => s.status);
   const transcribing = useRecordingStore((s) => s.transcribing);
   const elapsed = useCaptureElapsed();
@@ -76,18 +83,21 @@ export function Layout() {
 
   return (
     <div className="flex h-full p-1.5 gap-1.5 bg-[var(--color-canvas)]">
-      {/* Left nav is an inset rounded card floating on the canvas. The macOS
-          traffic lights land in its top-left corner; the Sidebar's own top
-          padding clears them. When collapsed the card is removed entirely —
-          a sliver would be narrower than the traffic-light row and they'd
-          overflow it — and a floating expand button beside the window
-          controls takes over. */}
+      {overlay && (
+        <div className="fixed inset-0 z-40 bg-black/20" aria-hidden onClick={closeOverlay} />
+      )}
       {!collapsed && (
-        <aside className="shrink-0 w-64 overflow-hidden rounded-[var(--radius-card)] bg-[var(--color-sidebar-bg)] shadow-[var(--shadow-card)]">
-          <Sidebar onCollapse={() => setManualCollapsed(true)} />
+        <aside
+          ref={sidebar}
+          onClick={(event) => {
+            if (overlay && (event.target as Element).closest("a[href]")) setManualCollapsed(true);
+          }}
+          className={`shrink-0 w-[228px] overflow-hidden rounded-[var(--radius-card)] bg-[var(--color-sidebar-bg)] shadow-[var(--shadow-card)] ${overlay ? "fixed inset-y-1.5 left-1.5 z-50" : ""}`}
+        >
+          <Sidebar onCollapse={closeOverlay} />
         </aside>
       )}
-      <main className="flex-1 min-w-0 relative">
+      <main inert={overlay} className="flex-1 min-w-0 relative">
         {/* Drag strip on the main column too, so users can grab the
             window from anywhere along the title-bar zone, not just the
             sidebar. */}
@@ -100,6 +110,7 @@ export function Layout() {
         {collapsed && (
           <button
             type="button"
+            ref={sidebarButton}
             onClick={() => setManualCollapsed(false)}
             data-tauri-drag-region="false"
             aria-label={t`Open sidebar`}
@@ -111,7 +122,7 @@ export function Layout() {
         )}
         <TopBar />
         <ErrorBoundary key={location.pathname}>
-          <Outlet context={{ sidebarCollapsed: collapsed }} />
+          <Outlet context={{ sidebarCollapsed: collapsed || overlay, setNotePanelOpen }} />
         </ErrorBoundary>
       </main>
       <Toaster />

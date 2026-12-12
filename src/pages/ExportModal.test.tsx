@@ -220,6 +220,16 @@ describe("ExportModal", () => {
     expect(screen.getByRole("checkbox", { name: /Notes/ })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Export…" })).toBeDisabled();
   });
+  it("shows transcript options only when exporting the transcript", async () => {
+    setup({}, null, undefined, true);
+    const transcript = screen.getByRole("checkbox", { name: "Transcript" });
+    await screen.findByRole("radiogroup", { name: "Transcript version" });
+    await userEvent.click(transcript);
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: "Transcript version" })).toBeNull();
+    await userEvent.click(transcript);
+    expect(screen.getByRole("switch")).toBeChecked();
+  });
 });
 
 describe("the export modal's team hint", () => {

@@ -227,6 +227,7 @@ export function ChatPanel({
   variant?: ChatPanelVariant;
 }) {
   const { t, i18n } = useLingui();
+  const navigate = useNavigate();
   const onPage = variant === "page";
   // The page supplies its own gutter, so the panel's own padding would double it.
   const gutter = onPage ? "" : "px-4";
@@ -245,7 +246,6 @@ export function ChatPanel({
     loading: readinessLoading,
     ready,
     hint,
-    hintSaysWhere,
     provider,
     model,
     baseUrl: chatBaseUrl,
@@ -1198,7 +1198,7 @@ export function ChatPanel({
     const showOllamaSetup = provider === "ollama" && isOllamaUrl(chatBaseUrl);
     const message = hint || t`Set up an AI Chat provider in Settings → Chat to start chatting.`;
     return (
-      <div className="flex-1 min-h-0 flex flex-col items-center justify-center gap-3 px-8 text-center">
+      <div className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-center gap-3 px-5 text-center">
         <Settings2 size={22} strokeWidth={1.5} className="text-[var(--color-text-disabled)]" />
         <p className="text-sm text-[var(--color-text-muted)]">{message}</p>
         {showOllamaSetup && (
@@ -1219,11 +1219,9 @@ export function ChatPanel({
             <CommandSnippet command={`ollama pull ${model || RECOMMENDED_OLLAMA_MODEL}`} />
           </div>
         )}
-        {hint !== "" && !hintSaysWhere && (
-          <p className="text-xs text-[var(--color-text-muted)]">
-            <Trans>Set up in Settings → Chat.</Trans>
-          </p>
-        )}
+        <button type="button" className="nd-btn" onClick={() => navigate("/settings?tab=chat")}>
+          <Trans>Open chat settings</Trans>
+        </button>
       </div>
     );
   }

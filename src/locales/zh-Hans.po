@@ -179,10 +179,6 @@ msgstr "{done, plural, other {已在 # 条笔记中重命名}}"
 msgid "{embedModel} didn't answer at {embedUrl} — chat searches by keyword only."
 msgstr "{embedModel} 在 {embedUrl} 没有响应，聊天仅按关键词搜索。"
 
-#: src/lib/noteAccess.ts
-msgid "{first}, {second}"
-msgstr "{first}、{second}"
-
 #: src/lib/store.ts
 msgid "{from} doesn't detect languages, so {to} transcribes this note."
 msgstr "{from} 无法识别语言，因此由 {to} 转录此笔记。"
@@ -462,10 +458,6 @@ msgstr "已生效"
 msgid "Add"
 msgstr "添加"
 
-#: src/pages/settings/tabs/Transcription.tsx
-msgid "Add a language"
-msgstr "添加语言"
-
 #: src/pages/settings/tabs/Vocabulary.tsx
 msgid "Add a term"
 msgstr "添加术语"
@@ -513,10 +505,6 @@ msgstr "将以下内容添加到 <0>~/.codex/config.toml</0>。"
 #: src/components/provider/useChatReadiness.ts
 msgid "Add your {providerLabel} key above to use chat."
 msgstr "在上方添加你的 {providerLabel} 密钥即可使用聊天。"
-
-#: src/components/provider/useChatReadiness.ts
-msgid "Add your {providerLabel} key in Settings → Chat to use chat."
-msgstr "在“设置”→“聊天”中添加你的 {providerLabel} 密钥即可使用聊天。"
 
 #. Beside an email: they are now in the workspace
 #: src/components/NewWorkspaceModal.tsx
@@ -804,10 +792,6 @@ msgstr "均衡"
 msgid "Base URL"
 msgstr "基础 URL"
 
-#: src/pages/onboarding/steps/Summary.tsx
-msgid "Better summaries. Sends the transcript to OpenAI."
-msgstr "摘要更好。会将转录发送给 OpenAI。"
-
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Billing"
 msgstr "账单"
@@ -947,6 +931,10 @@ msgstr "聊天消息"
 msgid "Chat over this workspace's shared meeting history."
 msgstr "基于这个工作区共享的会议记录聊天。"
 
+#: src/components/provider/useChatReadiness.ts
+msgid "Chat requires your {providerLabel} API key."
+msgstr "聊天需要你的 {providerLabel} API 密钥。"
+
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "Chat runs on {setByName}'s workspace key."
 msgstr "聊天使用 {setByName} 设置的工作区密钥运行。"
@@ -1017,6 +1005,10 @@ msgstr "请在“设置”→“聊天”中选择聊天模型。"
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Choose a member…"
 msgstr "选择成员…"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Choose a model for a language"
+msgstr "为指定语言选择模型"
 
 #: src/components/provider/OllamaConnect.tsx
 #: src/pages/settings/tabs/Chat.tsx
@@ -1109,6 +1101,7 @@ msgid "Client status"
 msgstr "客户状态"
 
 #: src/components/NemotronOffer.tsx
+#: src/pages/Note.tsx
 #: src/pages/SaveAudioModal.tsx
 msgid "Close"
 msgstr "关闭"
@@ -1241,6 +1234,10 @@ msgstr "在浏览器中继续…"
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Continue without restarting"
 msgstr "继续，不重新启动"
+
+#: src/pages/onboarding/steps/Permissions.tsx
+msgid "Continue without system audio"
+msgstr "不录制系统音频，继续"
 
 #: src/components/ChatConversations.tsx
 msgid "Conversation name"
@@ -1517,6 +1514,14 @@ msgstr "默认（{managedName}）"
 msgid "Default (cheapest)"
 msgstr "默认（最便宜）"
 
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Default for all languages"
+msgstr "所有语言的默认设置"
+
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Default model for all languages"
+msgstr "所有语言的默认模型"
+
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Default template"
 msgstr "默认模板"
@@ -1627,10 +1632,6 @@ msgstr "正在删除…"
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Denied"
 msgstr "已拒绝"
-
-#: src/pages/settings/tabs/General.tsx
-msgid "Design"
-msgstr "设计"
 
 #: src/pages/onboarding/steps/Meetings.tsx
 #: src/pages/settings/tabs/Recording.tsx
@@ -2031,6 +2032,10 @@ msgstr "修正说话人切换"
 msgid "Fix the payment"
 msgstr "处理付款问题"
 
+#: src/pages/settings/tabs/Transcription.tsx
+msgid "Fixing speaker changes and cleaning transcripts require a summary provider."
+msgstr "要纠正说话人切换并整理转录文本，请先设置摘要服务提供商。"
+
 #: src/pages/Note.tsx
 msgid "Folder"
 msgstr "文件夹"
@@ -2188,6 +2193,7 @@ msgid "Higher means more speakers. Default 0.5."
 msgstr "值越高，说话人越多。默认 0.5。"
 
 #: src/components/Sidebar.tsx
+#: src/lib/noteListParams.ts
 msgid "Home"
 msgstr "主页"
 
@@ -2487,6 +2493,10 @@ msgstr "许可证"
 msgid "Light"
 msgstr "浅色"
 
+#: src/pages/settings/tabs/General.tsx
+msgid "Light or dark"
+msgstr "浅色或深色"
+
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Lighter on your Mac while recording."
 msgstr "录音时减轻 Mac 的负担。"
@@ -2650,8 +2660,6 @@ msgid "Merge"
 msgstr "合并"
 
 #. Short for microphone, beside its level meter
-#. Short for microphone, beside its level meter
-#: src/components/RecordingBar.tsx
 #: src/pages/Note.tsx
 msgid "mic"
 msgstr "话筒"
@@ -2661,6 +2669,7 @@ msgid "Mic + meeting audio, captured together."
 msgstr "麦克风 + 会议音频，同时录制。"
 
 #: src/components/Permissions.tsx
+#: src/components/RecordingBar.tsx
 #: src/pages/onboarding/steps/Done.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Microphone"
@@ -2839,7 +2848,6 @@ msgid "New here? Create an account"
 msgstr "第一次使用？创建账户"
 
 #: src/components/TopBar.tsx
-#: src/pages/AllNotes.tsx
 #: src/pages/Home.tsx
 #: src/pages/Note.tsx
 msgid "New note"
@@ -2912,7 +2920,6 @@ msgid "No earlier versions yet."
 msgstr "还没有早期版本。"
 
 #: src/components/BulkActionBar.tsx
-#: src/components/NoteFilters.tsx
 #: src/pages/Note.tsx
 msgid "No folder"
 msgstr "无文件夹"
@@ -3120,6 +3127,10 @@ msgid "Oldest first"
 msgstr "最早优先"
 
 #: src/pages/onboarding/steps/Summary.tsx
+msgid "Ollama creates summaries on your Mac. Requires about 6 GB of memory."
+msgstr "Ollama 在你的 Mac 上生成摘要。需要约 6 GB 内存。"
+
+#: src/pages/onboarding/steps/Summary.tsx
 msgid "Ollama is running"
 msgstr "Ollama 正在运行"
 
@@ -3199,6 +3210,10 @@ msgstr "只有开启双重验证的成员才能打开这个工作区。无法检
 msgid "Only notes for {pinnedClientName} are searched."
 msgstr "只搜索 {pinnedClientName} 的笔记。"
 
+#: src/components/NoteFilters.tsx
+msgid "Only notes without a folder"
+msgstr "仅显示未归入文件夹的笔记"
+
 #: src/components/ChatPanel.tsx
 msgid "Only notes you recorded are searched. Meetings someone else recorded are excluded, even ones you attended."
 msgstr "只搜索你录制的笔记。他人录制的会议不包括在内，即使你参加了。"
@@ -3219,6 +3234,10 @@ msgstr "只有笔记的创建者或工作区管理员可以将其移到其他工
 msgid "Only you"
 msgstr "仅你"
 
+#: src/pages/onboarding/steps/Permissions.tsx
+msgid "Only your microphone will be recorded. You can enable system audio later in Settings."
+msgstr "仅录制麦克风音频。你可以稍后在设置中启用系统音频。"
+
 #: src/components/ChatPanel.tsx
 msgid "Open “{title}” ({date})"
 msgstr "打开“{title}”（{date}）"
@@ -3227,6 +3246,10 @@ msgstr "打开“{title}”（{date}）"
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Open at login"
 msgstr "登录时打开"
+
+#: src/components/ChatPanel.tsx
+msgid "Open chat settings"
+msgstr "打开聊天设置"
 
 #: src/pages/Note.tsx
 msgid "Open diagnostics folder in Finder"
@@ -3530,10 +3553,6 @@ msgstr "隐私"
 msgid "Private"
 msgstr "私密"
 
-#: src/pages/onboarding/steps/Summary.tsx
-msgid "Private — keeps the transcript on your Mac. Needs Ollama + ~6 GB RAM."
-msgstr "私密：转录保留在你的 Mac 上。需要 Ollama 和约 6 GB 内存。"
-
 #: src/pages/onboarding/steps/Welcome.tsx
 msgid "Private by default — your notes and audio stay on your Mac unless you choose otherwise."
 msgstr "默认私密：除非你另行选择，你的笔记和音频都留在你的 Mac 上。"
@@ -3735,10 +3754,6 @@ msgstr "重新生成标题"
 #: src/components/ReleaseNotes.tsx
 msgid "Related Github issues"
 msgstr "相关的 GitHub 议题"
-
-#: src/pages/onboarding/steps/Permissions.tsx
-msgid "Remote call audio won't be captured. You can enable it later in Settings."
-msgstr "将无法录制远程通话的音频。你可以稍后在设置中启用。"
 
 #: src/components/provider/CustomEndpoint.tsx
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
@@ -4155,10 +4170,6 @@ msgstr "设置 AI 摘要"
 msgid "Set up an AI Chat provider in Settings → Chat to start chatting."
 msgstr "在“设置”→“聊天”中设置 AI 聊天服务提供商，即可开始聊天。"
 
-#: src/components/ChatPanel.tsx
-msgid "Set up in Settings → Chat."
-msgstr "在“设置”→“聊天”中设置。"
-
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Set up summaries"
 msgstr "设置摘要"
@@ -4206,9 +4217,17 @@ msgstr "在团队中共享笔记：同步到每台设备、自动备份，随时
 msgid "Shared"
 msgstr "共享"
 
+#: src/lib/noteAccess.ts
+msgid "Shared by {name}"
+msgstr "由 {name} 分享"
+
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Shared in {workspaceName}"
 msgstr "已在 {workspaceName} 中共享"
+
+#: src/lib/noteAccess.ts
+msgid "Shared with {name}"
+msgstr "已与 {name} 分享"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Shared with transcription and summaries."
@@ -4288,10 +4307,6 @@ msgstr "将你退出登录。你的笔记会留在这台 Mac 上。"
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Silence RMS threshold"
 msgstr "静音 RMS 阈值"
-
-#: src/pages/onboarding/steps/Permissions.tsx
-msgid "Skip — I only record in-person meetings."
-msgstr "跳过：我只录制面对面会议。"
 
 #: src/pages/onboarding/steps/Summary.tsx
 #: src/pages/onboarding/steps/Transcription.tsx
@@ -4452,10 +4467,6 @@ msgstr "停止生成"
 msgid "Stopping"
 msgstr "正在停止"
 
-#: src/pages/settings/tabs/Recording.tsx
-msgid "Stops your Mac from going to sleep during a recording."
-msgstr "录音期间防止 Mac 进入睡眠。"
-
 #: src/pages/settings/tabs/About.tsx
 msgid "Storage"
 msgstr "存储"
@@ -4468,6 +4479,10 @@ msgstr "已存储的音频"
 #: src/components/ChatPanel.tsx
 msgid "Streaming — press Enter to stop"
 msgstr "正在输出，按 Enter 键停止"
+
+#: src/pages/settings/tabs/General.tsx
+msgid "Style"
+msgstr "样式"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/lib/billing.ts
@@ -4580,8 +4595,6 @@ msgid "Syncing…"
 msgstr "正在同步…"
 
 #. Short for system audio, beside its level meter
-#. Short for system audio, beside its level meter
-#: src/components/RecordingBar.tsx
 #: src/pages/Note.tsx
 msgid "sys"
 msgstr "系统"
@@ -4591,6 +4604,7 @@ msgid "System"
 msgstr "系统"
 
 #: src/components/Permissions.tsx
+#: src/components/RecordingBar.tsx
 #: src/pages/onboarding/steps/Done.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "System audio"
@@ -4716,10 +4730,6 @@ msgstr "URL 和标头保存在这台 Mac 的 macOS 钥匙串中，从不同步�
 #: src/pages/settings/tabs/ChatKeyPanel.tsx
 msgid "the workspace owner"
 msgstr "工作区所有者"
-
-#: src/pages/settings/tabs/General.tsx
-msgid "Theme"
-msgstr "主题"
 
 #: src/pages/settings/tabs/Summary.tsx
 msgid "Thinking mode"
@@ -5017,10 +5027,6 @@ msgstr "请在“设置”→“聊天”中为自定义端点输入聊天模型
 msgid "Type a model…"
 msgstr "输入模型…"
 
-#: src/pages/settings/tabs/General.tsx
-msgid "Typeface, type scale and colours."
-msgstr "字体、字号和颜色。"
-
 #. Permission status
 #. Permission status
 #: src/components/Permissions.tsx
@@ -5296,6 +5302,10 @@ msgstr "我最近见过的每位客户，最新情况如何？"
 #: src/components/provider/OllamaConnect.tsx
 msgid "Whatever the server lists. Load another one there and it appears here."
 msgstr "服务器列出的所有模型。在服务器上加载其他模型后，它会显示在这里。"
+
+#: src/pages/onboarding/steps/Summary.tsx
+msgid "When you summarize, Humla sends your notes and transcript to OpenAI."
+msgstr "生成摘要时，Humla 会将你的笔记和转录文本发送给 OpenAI。"
 
 #: src/pages/Note.tsx
 msgid "Where this note's summary runs"
