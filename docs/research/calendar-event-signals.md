@@ -19,7 +19,7 @@ Research for the calendar map, #89. Written 2026-12-21 in a Linux cloud session 
 | `participantStatus` | `accepted`, `declined`, `tentative`, `pending`, `delegated`, `completed`, `inProcess`, `unknown` |
 | `participantRole` | `required`, `optional`, `chair`, `nonParticipant`, `unknown` |
 | `isCurrentUser` | "whether this participant represents the owner of this account". The user's own answer is the status of the participant with this set. When the user organised the event, `organizer.isCurrentUser` is the signal. |
-| `name`, `url` | Display name and, usually, a `mailto:` URL. Personal data about third parties (see #291 and ADR-0002). |
+| `name`, `url` | Display name and, usually, a `mailto:` URL. Personal data about third parties (see #290 and ADR-0002). |
 
 - "Other people" = participants of type `person` (or `unknown`) that aren't the current user. Rooms and resources don't count as people. Whether a CalDAV Google calendar marks rooms as `room` or as `resource` is not documented. [Mac]
 - A solo block (focus time, out of office, a reminder to self) has no other people, so a "someone else is invited" filter removes it without knowing Google's event types, which EventKit doesn't expose.
@@ -48,7 +48,7 @@ Research for the calendar map, #89. Written 2026-12-21 in a Linux cloud session 
   - Duplicates in one store: an ICS imported into several calendars; "an event was created in a calendar shared with the user and the user was also invited"; the user is a delegate of a calendar holding the event; a subscribed calendar added to several accounts. "Choose between calendar items based on other factors, such as the calendar or source."
   - "For Exchange servers, the identifier is different between iOS and macOS."
 - `calendarItemIdentifier` is local: "A full sync with the calendar will lose this identifier." It is not a key to store. [Apple]
-- So: **occurrence = (external identifier, occurrence date); series = external identifier.** That is the key for "don't ask again for this one / this series" (#292) and for a note that remembers its event (#291). Teammates invited to the same Google meeting share the external identifier, which is useful later and a leak if it syncs carelessly (#291).
+- So: **occurrence = (external identifier, occurrence date); series = external identifier.** That is the key for "don't ask again for this one / this series" (#290) and for a note that remembers its event (#290). Teammates invited to the same Google meeting share the external identifier, which is useful later and a leak if it syncs carelessly (#290).
 
 ## 6. Coverage: what EventKit sees, and how fresh
 
@@ -61,7 +61,7 @@ Research for the calendar map, #89. Written 2026-12-21 in a Linux cloud session 
 - **Microsoft:** "October 2026: EWS starts to be disabled globally for all organizations." "April 2027: EWS is fully disabled." Admins can keep EWS on for approved apps until then. [Microsoft Learn, *Deprecation of Exchange Web Services in Exchange Online*, updated 2026-12-10]
 - **Apple:** Calendar on the Mac uses Exchange Web Services; iPhone and iPad use Exchange ActiveSync and are unaffected. Apple is "working with Microsoft" to move Mail, Calendar, Contacts, Notes and Reminders on the Mac to the Graph API "in macOS 27". [Apple Platform Deployment, *Integrate Apple devices with Microsoft Exchange*, 2026-11-03]
 - **Reporting:** Graph support was missing from macOS 27.0.1 and 27.1, and the 27.2 beta release notes don't mention it. Calendar is named as affected, not only Mail. On-premises Exchange is unaffected. [secondary: heise 2026-09-30; MacRumors 2026-10-02] One consultant reports that sync "simply stops without an error message". [secondary, single source: guycolle.com 2026-11-09]
-- **What it means for #89:** for a Microsoft 365 user whose admin didn't keep EWS on, EventKit can hold a work calendar frozen at the day sync stopped, and present it as current. A prompt rule fed by it prompts for meetings that moved or were cancelled since: wrong prompts by construction. That doesn't kill EventKit. Google, iCloud and on-premises Exchange are fine, and Apple's Graph support is coming. But the PRD can't claim Exchange "for free" in 2026–27, and #292 has to decide whether Humla says anything when it sees an Exchange source. OAuth to Graph stays out of scope (#89); this gap is not a reason to reopen it.
+- **What it means for #89:** for a Microsoft 365 user whose admin didn't keep EWS on, EventKit can hold a work calendar frozen at the day sync stopped, and present it as current. A prompt rule fed by it prompts for meetings that moved or were cancelled since: wrong prompts by construction. That doesn't kill EventKit. Google, iCloud and on-premises Exchange are fine, and Apple's Graph support is coming. But the PRD can't claim Exchange "for free" in 2026–27, and #290 has to decide whether Humla says anything when it sees an Exchange source. OAuth to Graph stays out of scope (#89); this gap is not a reason to reopen it.
 
 ## 7. Reading "in person" off an event
 

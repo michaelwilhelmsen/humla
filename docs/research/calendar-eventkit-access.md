@@ -1,6 +1,6 @@
 # Calendar access through EventKit on macOS 14+ (#286)
 
-Research for the calendar map, #89. Written 2026-12-21 in a Linux cloud session, so nothing here was run on a Mac. Each claim is tagged: **[Apple]** for Apple's own documentation, **[vendor]** for another vendor's documentation, **[secondary]** for third-party write-ups and forums, **[Mac]** for something only the signed-build prototype (#295) can confirm.
+Research for the calendar map, #89. Written 2026-12-21 in a Linux cloud session, so nothing here was run on a Mac. Each claim is tagged: **[Apple]** for Apple's own documentation, **[vendor]** for another vendor's documentation, **[secondary]** for third-party write-ups and forums, **[Mac]** for something only the signed-build prototype (#289) can confirm.
 
 ## Summary
 
@@ -58,7 +58,7 @@ Research for the calendar map, #89. Written 2026-12-21 in a Linux cloud session,
 
 **Recommendation: in-process.** Retained objc2 objects aren't `Send`, so the store would live on one thread, the way `center()` is used today, and be reached by message. Settle that in the PRD, not here.
 
-## 7. What only a Mac can settle (#295)
+## 7. What only a Mac can settle (#289)
 
 - The prompt's wording in English, Norwegian and Chinese, and that it names Humla.
 - What a hardened-runtime build without the entitlement does, and what a missing usage key does on macOS.

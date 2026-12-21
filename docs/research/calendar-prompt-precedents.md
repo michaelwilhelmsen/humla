@@ -38,15 +38,15 @@ From Granola's help centre (undated pages, read 2026-12-21):
 ## Others, briefly
 
 - **MeetingBar** reads Apple Calendar through EventKit (or Google over OAuth) and finds meeting links in events. It is a launcher, not a recorder: the useful precedent is its link detection and event filters, not a prompt. [secondary]
-- **anarlog** (Fastrepl's local-first notetaker, formerly Hyprnote, then Char) is a Tauri app whose listings name an Apple Calendar integration on macOS that surfaces upcoming meetings. Its implementation wasn't read for this note: it would be the closest precedent for EventKit inside a Tauri app, worth a look when #295 starts. [secondary]
+- **anarlog** (Fastrepl's local-first notetaker, formerly Hyprnote, then Char) is a Tauri app whose listings name an Apple Calendar integration on macOS that surfaces upcoming meetings. Its implementation wasn't read for this note: it would be the closest precedent for EventKit inside a Tauri app, worth a look when #289 starts. [secondary]
 
 ## What this means for #290
 
 1. **The market leader prompts on scheduled meetings with people in them, in person or not, and records on the click.** That is the strongest available evidence that a calendar prompt is acceptable to users at scale. Granola has the prompt on by default, keeps it on a switch separate from detected calls, and its only documented precision control is "two or more attendees".
 2. **Granola and Humla start from opposite ends.** Granola's calendar prompt is its main path and microphone detection covers ad-hoc calls. Humla shipped detection first (#83), which already covers every remote call with high precision. The calendar's *marginal* job in Humla is the meetings detection can't see: in person, and hybrid where the user never joins the call. That argues for a narrower rule than Granola's, e.g. "only when #83 stays silent" (`docs/research/calendar-event-signals.md` §3).
-3. **One meeting, one note** has a precedent: Granola's 15-minute association between a scheduled meeting and a detected call (#293).
+3. **One meeting, one note** has a precedent: Granola's 15-minute association between a scheduled meeting and a detected call (#290).
 4. **The pull alternative is real.** Notion puts the calendar's offer on the event rather than on the screen. If #290 decides a push prompt costs too much, an "Up next" row with one click is the shape with a precedent.
-5. **None of the three stores attendees as people.** Granola pulls them into the enhanced note's text; nobody documents speaker suggestions from invitees. #291 decides this against ADR-0002, without a template to copy.
+5. **None of the three stores attendees as people.** Granola pulls them into the enhanced note's text; nobody documents speaker suggestions from invitees. #290 decides this against ADR-0002, without a template to copy.
 
 ## Sources
 
