@@ -31,7 +31,7 @@ The probe's output appears when the app exits. It is also appended to `~/calenda
 ## The rules
 
 - **G** (Granola's rule): someone else is on the event; you haven't declined it; it isn't all-day or cancelled. A group address counts as someone else, and so does an organizer who isn't you, even when they have no attendee entry of their own. Rooms and resources don't.
-- **P** (the PRD's rule, #298): G, and the calendar names you, as the organizer or as an attendee marked `isCurrentUser`. Not on a calendar you manage for someone else: there, `isCurrentUser` means them.
+- **P** (the PRD's rule, #298): G on your own calendars. On a calendar you can't edit, only when the event names you (`isCurrentUser`). On one you manage for someone else, never: there, `isCurrentUser` means them.
 - **L**: G, with no call link recognised in the URL, location or notes.
 - **S**: L, with a room booked or a location set.
 - **H** (report only): G, where you didn't join a call on this Mac, so #83's prompt stayed silent.
@@ -71,10 +71,10 @@ Run these from `docs/research/calendar-probe/`.
    It prints the summary and writes `events.csv`, `not-on-invitation.csv`, `calendars.json` and `summary.txt`. Check that:
    - the query takes well under a second;
    - each account's newest change is recent. One that is days or weeks old, on an account where meetings did move, has stopped syncing, as Exchange Web Services accounts do;
-   - "Does the calendar name you?" shows events naming you on every account type. P depends on it;
+   - "Does the calendar name you?" shows how often macOS recognises you on your own meetings. Reports say it can't on a second Google account, through an alias, or through a group address. P depends on it only for calendars you can't edit;
    - call links are found where you expect them.
 
-   Open `not-on-invitation.csv`. It lists the events G prompts for and P doesn't. Look for meetings you were invited to through a group address: P would drop those. The `groups` column counts group addresses among the attendees.
+   Open `not-on-invitation.csv`. It lists the events with other people that don't name you, and `P` says whether the PRD's rule still prompts for them. It should be `y` for meetings you were invited to and `n` for a colleague's. Note any it gets wrong. The `groups` column counts group addresses among the attendees.
 
    The summary's organizer, series key and occurrence key sections are measurements for #298. Paste them as they are.
 
@@ -104,8 +104,8 @@ Run these from `docs/research/calendar-probe/`.
    Every build gets a new build number, so a new signature, as an update would. Expect `fullAccess` still, with no prompt. An ad-hoc build loses it.
 
 9. **The two failures.** Each variant is a separate app with its own bundle id, so the main app's grant can't hide the result.
-   - `./run.sh build --no-entitlement`, then `VARIANT=no-entitlement ./run.sh request`. Expect no prompt. TCC's log should name the missing `com.apple.security.personal-information.calendars`.
-   - `./run.sh build --no-usage-key`, then `VARIANT=no-usage-key ./run.sh request`. Expect no prompt. Note whether it's a fast `false`, an error or a crash; the app's stderr is printed.
+   - `./run.sh build --no-entitlement`, then `VARIANT=no-entitlement ./run.sh request`. Expect no prompt and a status that stays `notDetermined`, as if it had never asked. TCC's log should name the missing `com.apple.security.personal-information.calendars`.
+   - `./run.sh build --no-usage-key`, then `VARIANT=no-usage-key ./run.sh request`. Expect no prompt and a fast `false`. Note it if it's an error, a crash or no answer at all instead; the app's stderr is printed.
 
 10. **Settings and reset.**
     - `./run.sh settings` should open System Settings at Privacy & Security → Calendars, with the probe listed. Switch it off, run `./run.sh status`, and expect `denied`.

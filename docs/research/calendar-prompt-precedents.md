@@ -40,6 +40,14 @@ From Granola's help centre (undated pages, read 2026-12-21):
 - **MeetingBar** reads Apple Calendar through EventKit (or Google over OAuth) and finds meeting links in events. It is a launcher, not a recorder: the useful precedent is its link detection and event filters, not a prompt. [secondary]
 - **anarlog** (Fastrepl's local-first notetaker, formerly Hyprnote, then Char) is a Tauri app whose listings name an Apple Calendar integration on macOS that surfaces upcoming meetings. Its implementation wasn't read for this note: it would be the closest precedent for EventKit inside a Tauri app, worth a look when #289 starts. [secondary]
 
+## What macOS does with a prompt
+
+Added after the PRD's review (#298).
+
+- **A banner is brief.** Banner-style notifications leave the screen after a few seconds (one report says about five) and stay in Notification Center. [secondary]
+- **Anything capturing the screen hides it, by default.** "Allow notifications when mirroring or sharing the display" is off unless the user turns it on, and developers report that any ScreenCaptureKit stream counts as sharing, as do DisplayLink docks. Humla's own ScreenCaptureKit fallback for system audio is such a stream, so a banner posted while it records is hidden too. [secondary; `audio-capture/Sources/audio-capture/main.swift`]
+- **Waking isn't unlocking.** `NSWorkspace.didWakeNotification` can fire while the Mac is still on the lock screen. macOS documents no unlock notification; `com.apple.screenIsUnlocked` is widely used. [secondary]
+
 ## What this means for #290
 
 1. **The market leader prompts on scheduled meetings with people in them, in person or not, and records on the click.** That is the strongest available evidence that a calendar prompt is acceptable to users at scale. Granola has the prompt on by default, keeps it on a switch separate from detected calls, and its only documented precision control is "two or more attendees".
@@ -50,6 +58,9 @@ From Granola's help centre (undated pages, read 2026-12-21):
 
 ## Sources
 
+- Der Flounder, *Allowing Notification Center notifications to appear during screen recordings* (2025-02-24) — https://derflounder.wordpress.com/2025/02/24/allowing-notification-center-notifications-to-appear-during-screen-recordings-on-macos-sequoia/
+- iMore, on the setting being off by default (2024-06) — https://www.imore.com/apps/mac-apps/i-didnt-get-slack-notifications-on-my-mac-for-over-a-year-because-of-one-hidden-setting
+- Apple Support, *Notifications settings on Mac* — https://support.apple.com/guide/mac-help/notifications-settings-mh40583/27/mac/27
 - Granola, *Notifications* — https://docs.granola.ai/help-center/taking-notes/notifications
 - Granola, *Syncing your calendars* — https://docs.granola.ai/help-center/getting-started/syncing-your-calendars
 - Professional's Toolkit, *How to Use Granola: Zoom, Teams, Meet, In-Person and Headphones* (up to date as of Dec 2026) — https://professionalstoolkit.com/articles/how-to-use-granola

@@ -99,19 +99,25 @@ pub fn render(scan: &Scan) -> Result<Vec<u8>, String> {
     out.into_inner().map_err(|e| e.to_string())
 }
 
-pub const NOT_ON_INVITATION_HEADER: [&str; 6] = [
+pub const NOT_ON_INVITATION_HEADER: [&str; 7] = [
     "start",
     "calendar",
     "account_type",
     "title",
     "attendees",
     "groups",
+    "P",
 ];
 
-/// The G events that don't name the user: what P drops. To check whether
-/// they include meetings the user was invited to through a group address.
+/// The G events that don't name the user, and whether the PRD's rule prompts
+/// for them. To check that P keeps the ones the user was invited to (an alias,
+/// a second account, a group address) and drops a colleague's.
 pub fn render_not_on_invitation(scan: &Scan) -> Result<Vec<u8>, String> {
-    let mut events: Vec<_> = scan.events.iter().filter(|e| e.g() && !e.p()).collect();
+    let mut events: Vec<_> = scan
+        .events
+        .iter()
+        .filter(|e| e.g() && !e.names_me())
+        .collect();
     events.sort_by_key(|e| e.start);
     let mut out = csv::Writer::from_writer(Vec::new());
     out.write_record(NOT_ON_INVITATION_HEADER)
@@ -124,6 +130,7 @@ pub fn render_not_on_invitation(scan: &Scan) -> Result<Vec<u8>, String> {
             event.title.clone(),
             event.attendees.to_string(),
             event.groups.to_string(),
+            yn(event.p()).to_string(),
         ])
         .map_err(|e| e.to_string())?;
     }
@@ -218,11 +225,11 @@ mod tests {
         let text = String::from_utf8(render_not_on_invitation(&fixture::scan()).unwrap()).unwrap();
         let mut reader = csv::Reader::from_reader(text.as_bytes());
         let rows: Vec<csv::StringRecord> = reader.records().map(Result::unwrap).collect();
-        // Only the moved occurrence on a calendar without the user on it.
+        // Only the moved occurrence on a colleague's calendar, which P drops.
         assert_eq!(rows.len(), 1, "{text}");
-        assert_eq!(&rows[0][1], "calendar 1: kari@example.com");
+        assert_eq!(&rows[0][1], "calendar 4: Ola Nordmann");
         assert_eq!(&rows[0][2], "caldav · google");
-        assert_eq!((&rows[0][4], &rows[0][5]), ("2", "0"));
+        assert_eq!((&rows[0][4], &rows[0][5], &rows[0][6]), ("2", "0", "n"));
     }
 
     #[test]

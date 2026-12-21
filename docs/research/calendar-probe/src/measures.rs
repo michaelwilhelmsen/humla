@@ -229,7 +229,9 @@ mod tests {
 
     #[test]
     fn the_series_key() {
-        let scan = fixture::scan();
+        // The moved occurrence, back on the calendar its series is on.
+        let mut scan = fixture::scan();
+        scan.events[3].calendar = Some(0);
         let series = series(&scan);
         assert_eq!(
             series[GOOGLE],
@@ -246,6 +248,7 @@ mod tests {
 
         // Two ordinary occurrences that disagree: the smaller id is usual.
         let mut scan = fixture::scan();
+        scan.events[3].calendar = Some(0);
         scan.events[5].external_id = Some("series-0@google.com".to_string());
         scan.events[3].external_id = None;
         let series = super::series(&scan);

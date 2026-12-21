@@ -226,7 +226,7 @@ pub fn render(rows: &[Row], weeks: Option<f64>, off_calendar: u32) -> String {
     );
     let rules: [Rule; 5] = [
         ("G  Granola's", |r| r.g),
-        ("P  you're invited", |r| r.p),
+        ("P  the PRD's rule", |r| r.p),
         ("L  no call", |r| r.l),
         ("S  room or place", |r| r.s),
         ("H  #83 stayed silent", Row::h),
@@ -446,7 +446,7 @@ mod tests {
             "{g_line}"
         );
         let p_line = out.lines().find(|l| l.starts_with("P  ")).unwrap();
-        let numbers: Vec<&str> = p_line.split_whitespace().skip(3).collect();
+        let numbers: Vec<&str> = p_line.split_whitespace().skip(4).collect();
         // Misses: c and e wanted it, plus the two never on the calendar.
         assert_eq!(
             numbers,

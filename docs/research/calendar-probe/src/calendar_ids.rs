@@ -244,7 +244,7 @@ mod tests {
             again,
             IdCheck::Compared(Drift {
                 previous_at: Some(fixture::NOW),
-                unchanged: 3,
+                unchanged: 4,
                 ..Drift::default()
             })
         );

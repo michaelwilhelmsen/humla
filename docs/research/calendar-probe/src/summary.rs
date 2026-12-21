@@ -226,7 +226,7 @@ pub fn render(scan: &Scan) -> String {
     let plural = |n: usize, one: &'static str, many: &'static str| if n == 1 { one } else { many };
     let _ = writeln!(
         s,
-        "\nDoes the calendar name you? Events with other people, by account type (P needs isCurrentUser)"
+        "\nDoes the calendar name you? Events with other people, by account type (isCurrentUser). The ones that don't are listed in not-on-invitation.csv, which stays on this Mac"
     );
     let naming = measures::naming(scan);
     if naming.is_empty() {
@@ -296,7 +296,7 @@ pub fn render(scan: &Scan) -> String {
     let _ = writeln!(s, "\nRules before labelling (prompts; per week)");
     for (name, n) in [
         ("G  Granola's: someone else on it", count(&|e| e.g())),
-        ("P  G, and you're on the invitation", count(&|e| e.p())),
+        ("P  the PRD's rule (#298)", count(&|e| e.p())),
         ("L  G with no call", count(&|e| e.l())),
         ("S  L with a room or a location", count(&|e| e.s())),
     ] {
@@ -306,7 +306,7 @@ pub fn render(scan: &Scan) -> String {
     let dropped = measures::dropped(scan);
     let _ = writeln!(
         s,
-        "  G but not P, by account type: {} (listed in not-on-invitation.csv, which stays on this Mac)",
+        "  G but not P, by account type: {} (calendars you can't edit that don't name you, or that you manage for someone else)",
         joined(dropped.iter().map(|(kind, d)| format!("{kind} {} of {}", d.not_p, d.g))),
     );
     let _ = writeln!(
@@ -336,7 +336,8 @@ mod tests {
             "AAMk",
             "series-1",
             "@google.com",
-            "RID=2025",
+            "RID=787",
+            "Ola",
         ] {
             assert!(!text.contains(secret), "{secret} leaked:\n{text}");
         }
@@ -376,8 +377,8 @@ mod tests {
                 .collect()
         };
         assert_eq!(tail("G  Granola"), ["5", "1.2"]);
-        // P: G without the event on a calendar that doesn't name the user.
-        assert_eq!(tail("P  G, and"), ["4", "1.0"]);
+        // P: G without the colleague's event the user can only read.
+        assert_eq!(tail("P  the PRD"), ["4", "1.0"]);
         assert_eq!(tail("L  G with"), ["3", "0.8"]);
         assert_eq!(tail("S  L with"), ["2", "0.5"]);
         assert!(
@@ -394,7 +395,8 @@ mod tests {
             "exchange · exchange: 1 names you (1 as an attendee, 0 only as the organizer) · 1 doesn't",
             "caldav · google: 2 of 6 events with an organizer (1 of them yours)",
             "exchange · exchange: 0 of 2 events with an organizer (0 of them yours)",
-            "caldav · google: 1 series, 3 occurrences (1 detached). Id with /RID=: 0 ordinary, 1 detached. Id unlike the series' usual one: 0 ordinary, 1 detached. No id: 0",
+            // The moved occurrence is on another calendar here, so a series of its own.
+            "caldav · google: 2 series, 3 occurrences (1 detached). Id with /RID=: 0 ordinary, 1 detached. Id unlike the series' usual one: 0 ordinary, 0 detached. No id: 0",
             "caldav · google: nil 1 · same as startDate 2 · other 1",
             "exchange · exchange: nil 0 · same as startDate 2 · other 0",
             "G but not P, by account type: caldav · google 1 of 4 · exchange · exchange 0 of 1",

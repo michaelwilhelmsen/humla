@@ -235,6 +235,9 @@ pub struct Event {
     /// On an account the user only manages for someone else, where
     /// `isCurrentUser` means that account's owner.
     pub delegate: bool,
+    /// On a calendar the user can edit, so one of theirs rather than one
+    /// they were only given sight of.
+    pub editable: bool,
     /// Attendee entries of any type, the user's own included.
     pub attendees: u32,
     /// An attendee entry has `isCurrentUser`.
@@ -275,16 +278,18 @@ impl Event {
         self.l() && (self.rooms >= 1 || self.location)
     }
 
-    /// The event names the user, as its organizer or as an attendee: what P
-    /// relies on `isCurrentUser` for.
+    /// The event names the user (`isCurrentUser`), as its organizer or as an
+    /// attendee. EventKit can't always tell: a second Google account, an
+    /// alias or a group invitation may leave them unnamed.
     pub fn names_me(&self) -> bool {
         self.me_attendee || self.me_organizer
     }
 
-    /// **P**, the PRD's rule (#298): G, and the user is on the invitation, not
-    /// the owner of an account they manage.
+    /// **P**, the PRD's rule (#298): G on the user's own calendars. On one they
+    /// can't edit, only when the event names them; on one they manage for
+    /// someone else, never.
     pub fn p(&self) -> bool {
-        self.g() && self.names_me() && !self.delegate
+        self.g() && !self.delegate && (self.editable || self.names_me())
     }
 }
 
@@ -429,6 +434,7 @@ pub mod fixture {
             copies: 1,
             repeat: false,
             delegate: false,
+            editable: true,
             // The user and one other person; the organizer is among them.
             attendees: 2,
             me_attendee: true,
@@ -460,15 +466,17 @@ pub mod fixture {
         room.me_attendee = false;
         room.me_organizer = true;
         room.organizer = OrganizerSeen::Missing;
-        // A moved occurrence of the series, on a calendar the user can see,
-        // without the user on it.
+        // A moved occurrence of the series, on a colleague's calendar the
+        // user can only read, without the user on it.
         let mut place = event(6);
+        place.calendar = Some(3);
+        place.editable = false;
         place.location = true;
         place.others = 2;
         place.answer = Answer::NotInvited;
         place.me_attendee = false;
         place.detached = true;
-        place.external_id = Some("series-1@google.com/RID=20251215T090000Z".to_string());
+        place.external_id = Some("series-1@google.com/RID=787222800".to_string());
         let mut hold = event(7);
         hold.others = 0;
         hold.answer = Answer::NoAttendees;
@@ -490,6 +498,7 @@ pub mod fixture {
         // The same meeting on a shared calendar that doesn't name the user.
         let mut teams_copy = teams.clone();
         teams_copy.calendar = Some(2);
+        teams_copy.editable = false;
         teams_copy.answer = Answer::NotInvited;
         teams_copy.me_attendee = false;
         let mut events = vec![
@@ -511,7 +520,7 @@ pub mod fixture {
                     provider: "google",
                     label: "caldav 1".to_string(),
                     delegate: false,
-                    calendars: 1,
+                    calendars: 2,
                     events_around: 40,
                     newest_change: Some(NOW - 3_600),
                     newest_created: Some(NOW - 7_200),
@@ -552,6 +561,14 @@ pub mod fixture {
                     read_only: true,
                     subscribed: false,
                 },
+                Calendar {
+                    identifier: "4B8E-CALDAV-2".to_string(),
+                    title: "Ola Nordmann".to_string(),
+                    account: Some(0),
+                    kind: "caldav",
+                    read_only: true,
+                    subscribed: false,
+                },
             ],
             events,
         }
@@ -572,10 +589,17 @@ mod tests {
         };
         // A meeting with someone, nothing else known: G and L, not S.
         assert!((plain.g(), plain.l(), plain.s()) == (true, true, false));
-        // P is G with the user on the invitation, as attendee or organizer.
-        assert!(plain.p() && call.p() && teams.p());
-        assert!(room.p() && room.names_me() && !room.me_attendee);
-        assert!(place.g() && !place.p() && !place.names_me());
+        // P is G on the user's own calendars, named or not: EventKit may not
+        // recognise them.
+        assert!(plain.p() && call.p() && teams.p() && room.p());
+        let mut unnamed = plain.clone();
+        unnamed.me_attendee = false;
+        assert!(!unnamed.names_me() && unnamed.p());
+        // On a calendar they can only read, it has to name them.
+        assert!(place.g() && !place.names_me() && !place.p());
+        let mut invited = place.clone();
+        invited.me_attendee = true;
+        assert!(invited.p());
         // A recognised call is G only.
         assert!((call.g(), call.l(), call.s()) == (true, false, false));
         assert!((teams.g(), teams.l(), teams.s()) == (true, false, false));

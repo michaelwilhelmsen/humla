@@ -574,11 +574,12 @@ fn read_event(event: &EKEvent, catalog: &Catalog) -> Event {
         let organizer = event.organizer().map(|o| person(&o));
         let counted = model::people(&attendees, organizer.as_ref());
         let calendar = calendar_of(event, catalog);
-        let delegate = calendar
-            .and_then(|c| catalog.calendars.get(c))
+        let known = calendar.and_then(|c| catalog.calendars.get(c));
+        let delegate = known
             .and_then(|c| c.account)
             .and_then(|a| catalog.accounts.get(a))
             .is_some_and(|a| a.delegate);
+        let editable = known.is_some_and(|c| !c.read_only && !c.subscribed);
 
         let location = ns_to_string(event.location());
         let notes = ns_to_string(event.notes());
@@ -613,6 +614,7 @@ fn read_event(event: &EKEvent, catalog: &Catalog) -> Event {
             copies: 1,
             repeat: false,
             delegate,
+            editable,
             attendees: counted.attendees,
             me_attendee: counted.me_attendee,
             me_organizer: counted.me_organizer,
