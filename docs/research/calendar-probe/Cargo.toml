@@ -1,0 +1,42 @@
+[package]
+name = "calendar-probe"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Throwaway probe for #289: calendar access in a signed app, and a backtest of the prompt rules"
+
+# Detached from the src-tauri workspace: a throwaway research probe.
+[workspace]
+
+[dependencies]
+chrono = "0.4"
+csv = "1"
+serde_json = "1"
+
+# EventKit through objc2, the in-process route #286 recommends. Only `report`
+# builds elsewhere, so the tests run on Linux.
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
+objc2 = "0.6"
+objc2-foundation = "0.3"
+objc2-event-kit = { version = "0.3", default-features = false, features = [
+    "std",
+    "bitflags",
+    "block2",
+    "EKCalendar",
+    "EKCalendarItem",
+    "EKEvent",
+    "EKEventStore",
+    "EKObject",
+    "EKParticipant",
+    "EKSource",
+    "EKStructuredLocation",
+    "EKTypes",
+    "objc2-core-location",
+] }
+objc2-app-kit = { version = "0.3", default-features = false, features = [
+    "std",
+    "NSApplication",
+    "NSResponder",
+    "NSRunningApplication",
+] }
