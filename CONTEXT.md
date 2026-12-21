@@ -29,8 +29,12 @@ One recording instance within a Note — the thing the user made by pressing Rec
 _Avoid_: Run, pass, segment, clip
 
 **Meeting**:
-A call in a meeting app — Zoom, Teams, a browser tab — that Humla notices by the app taking the microphone. What happened, not what is kept: accepting Humla's prompt records a Meeting into a Note, and one Note can hold more than one Meeting's Takes.
+People talking together: on a call in a meeting app — Zoom, Teams, a browser tab — which Humla notices by the app taking the microphone, or in a room, which Humla can only expect from an Event. What happened, not what is kept: accepting Humla's prompt records a Meeting into a Note, and one Note can hold more than one Meeting's Takes.
 _Avoid_: Call, conference
+
+**Event**:
+An entry in the user's calendar, read through EventKit: a plan, not an observation. An Event with other people in it is a likely Meeting, never a certain one — it may be a hold, a meeting the user skips, or one that moved. A Note can belong to one occurrence of an Event; the Event's details stay in the calendar and are read from there. The people on an Event are its invitees, never Speakers: an invitation is not attendance.
+_Avoid_: Appointment, invite, calendar meeting
 
 **Timeline**:
 A Session's turns in order, each carrying its text, its Speaker label, its bounds and (where available) per-word times. **Canonical for a Note's content**: the Transcript is derived from the merged Timelines of every Session, so words enter a Note by being written to a Timeline, never by being written to the Transcript directly. Also what playback highlights against — but that is a use, not its definition. See `docs/adr/0004-the-timeline-is-canonical-for-a-notes-content.md`.
