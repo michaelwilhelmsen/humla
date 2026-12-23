@@ -51,6 +51,7 @@ const VISUAL_CAPTION: Record<NonNullable<Release["visual"]>, string> = {
   search: "Search the grid, find in the note.",
   tables: "Paste a table, keep the table.",
   languages: "Humla in your language.",
+  calendar: "Take notes for the meetings on your calendar.",
 };
 
 export function ReleaseVisual({ kind }: { kind: NonNullable<Release["visual"]> }) {
@@ -125,6 +126,17 @@ export function ReleaseVisual({ kind }: { kind: NonNullable<Release["visual"]> }
             <li className="is-total"><span>Other languages</span><span>Parakeet TDT v3</span></li>
           </ul>
           <div className="release-preview-sent"><Languages size={14} strokeWidth={1.8} />English, Norsk bokmål, 简体中文</div>
+        </>}
+        {kind === "calendar" && <>
+          <div className="release-demo-heading"><span>Up next</span><small>Today</small></div>
+          <ul className="release-preview-takes">
+            <li><span>Weekly planning</span><span>09:30–10:00</span></li>
+            <li><span>Site visit</span><span>13:00–14:30</span></li>
+          </ul>
+          <div className="release-preview-notices">
+            <div className="release-preview-notice"><Calendar size={16} strokeWidth={1.7} /><span><strong>Take notes for Weekly planning?</strong></span><em>Take notes</em></div>
+          </div>
+          <div className="release-preview-sent"><CircleCheck size={14} strokeWidth={1.8} />Recording into Weekly planning</div>
         </>}
         {kind === "search" && <>
           <div className="release-demo-heading"><span>All notes</span><small>1 of 8 notes</small></div>

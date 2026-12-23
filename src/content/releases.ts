@@ -3,13 +3,39 @@ export type Release = {
   date: string;
   title: string;
   summary: string;
-  visual?: "filters" | "privacy" | "activity" | "updates" | "speakers" | "webhook" | "export" | "two-factor" | "date" | "audio" | "copilot" | "custom" | "share" | "system-audio" | "clean" | "meetings" | "search" | "tables" | "languages";
+  visual?: "filters" | "privacy" | "activity" | "updates" | "speakers" | "webhook" | "export" | "two-factor" | "date" | "audio" | "copilot" | "custom" | "share" | "system-audio" | "clean" | "meetings" | "search" | "tables" | "languages" | "calendar";
   paragraphs: string[];
   highlights: string[];
   issues: { title: string; reference: string; status: "Open" | "Closed"; url: string }[];
 };
 
 export const releases: Release[] = [
+  {
+    version: "0.89.0",
+    date: "2026-12-23",
+    title: "Notes for the meetings on your calendar",
+    summary: "Connect your calendar and Home shows your next meetings, each with a note of its own. Humla offers to take notes as a meeting starts, in person included. It never changes your calendar and never records without a click.",
+    visual: "calendar",
+    paragraphs: [
+      "Up next on Home lists the meeting that is on, and the next three within a week. Open note gives a meeting a note named like the event, so the agenda you write beforehand and the recording end up together. Connect your calendar from the card on Home or in Settings → Calendar. Humla reads the calendars in the Calendar app on your Mac, so every account that syncs there works. It needs macOS 14 or later.",
+      "A minute before a meeting, Humla asks: Take notes for Weekly planning? Click Take notes and it records into that meeting's note. Until now Humla could only notice calls, so this is also how it offers to take notes when you meet in a room. If your Mac is locked or asleep as the meeting starts, the offer waits until you are back. Not for this series turns it off for a meeting that repeats.",
+      "Meeting detection and the calendar give a meeting one offer between them. If a call begins around the time of a meeting, Humla records it into that meeting's note and pauses when the call ends. A meeting without a call has nothing to tell Humla that it is over, so there it offers to stop when the meeting was due to end.",
+      "A meeting's note has Meeting details beside its date: the time, the link to the call, the people invited and the agenda. Humla reads them from your calendar while you look and stores them nowhere. When you name a speaker in the transcript, it suggests the people who were invited.",
+      "Settings → Calendar has a switch for each calendar and account and one for the offer, and it tells you when an Exchange account may have stopped syncing. In a team workspace, a note made for a meeting is private until you share it. Also in this release: while Humla is the app in front, its notifications show in its own window, since macOS often leaves those out.",
+    ],
+    highlights: [
+      "Up next on Home, with your meetings from Calendar.",
+      "An offer to take notes as a meeting starts, in person included.",
+      "A note for each meeting, named like the event.",
+      "An offer to stop when a meeting without a call was due to end.",
+      "Meeting details on the note: time, link, people and agenda.",
+      "The people invited, suggested when you name a speaker.",
+      "Choose which calendars to use in Settings → Calendar.",
+    ],
+    issues: [
+      { title: "PRD: Calendar meetings via EventKit, in person included", reference: "#298", status: "Closed", url: "https://github.com/michaelwilhelmsen/humla/issues/298" },
+    ],
+  },
   {
     version: "0.88.0",
     date: "2026-12-11",
