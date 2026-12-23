@@ -57,7 +57,7 @@ import { Permissions } from "./components/Permissions";
 import { Section } from "./pages/settings/components/Section";
 import { TranscriptionStep } from "./pages/onboarding/steps/Transcription";
 import { STEP_ORDER, type StepContext, type StepId } from "./pages/onboarding/types";
-import type { CalendarAccount, CleanItem, CleanView, DiarizeEngine, Note, PermissionStatus, ProviderConfig, RecordingStatus, Step, TimelineEntry, UpNext, WindowNotification } from "./lib/ipc";
+import type { CalendarAccount, CalendarMeeting, CleanItem, CleanView, DiarizeEngine, Note, NoteMeeting, PermissionStatus, ProviderConfig, RecordingStatus, Step, TimelineEntry, UpNext, WindowNotification } from "./lib/ipc";
 import { DEMO_CLIENTS, DEMO_FOLDERS, demoNotes } from "./test/noteLibrary";
 
 import { DEMO_RECOVERY_CODES, DEMO_TWO_FACTOR_SETUP } from "./test/twoFactorFixtures";
@@ -586,6 +586,90 @@ function noteShareCase(owner: string, isPrivate: boolean, sharedWith: string[]):
       ],
     },
   };
+}
+
+// #298: a meeting's note, with its details from the calendar, and the invitees
+// offered as names for its speakers.
+function noteMeetingCase(answer: () => NoteMeeting | Promise<NoteMeeting>): Scenario {
+  const note = makeNote({
+    id: "n1",
+    title: "Oppstart ny nettside",
+    body: "<p>Hege viser utkastet til forsiden.</p>",
+    transcript:
+      "Speaker 1: Skal vi ta gjennomgangen nå?\nSpeaker 2: Ja, jeg har notatene klare.\nSpeaker 3: Fint, da starter vi.",
+    language: "no",
+    created_at: Date.now(),
+  });
+  return {
+    route: "/note/n1",
+    render: () => null, // unused — `route` renders the app
+    ipc: {
+      notes_list: () => [note],
+      notes_get: () => note,
+      note_timeline: () => [],
+      note_sessions: () => [],
+      calendar_has_meeting: () => true,
+      calendar_note_meeting: answer,
+      speaker_label_stats: () => [
+        { label: "Hege", note_count: 12, last_used_at: 1_767_000_000 },
+        { label: "Michael", note_count: 31, last_used_at: 1_767_000_000 },
+      ],
+    },
+  };
+}
+
+function demoMeeting(change: Partial<CalendarMeeting> = {}): NoteMeeting {
+  const startsAt = new Date().setHours(9, 0, 0, 0);
+  const invitee = (name: string, more: { organizer?: boolean; declined?: boolean } = {}) => ({
+    name,
+    address: `${name.split(" ")[0].toLowerCase()}@example.no`,
+    organizer: false,
+    declined: false,
+    ...more,
+  });
+  return {
+    state: "found",
+    meeting: {
+      title: "Oppstart ny nettside",
+      startsAt,
+      endsAt: startsAt + 45 * 60_000,
+      cancelled: false,
+      link: "https://meet.google.com/abc-defg-hij",
+      people: [
+        invitee("Michael Wilhelmsen"),
+        invitee("Hege Tronshaugen", { organizer: true }),
+        invitee("Petter Hansen", { declined: true }),
+        { name: "", address: "post@kunden.example.no", organizer: false, declined: false },
+        invitee("Anne Kristiansen"),
+      ],
+      agenda:
+        "Vi går gjennom:\n\n1. Mål for den nye siden\n2. Innhold og struktur\n3. Fremdrift fram til lansering\n\nTa gjerne med eksempler på sider dere liker.",
+      ...change,
+    },
+  };
+}
+
+function demoLargeMeeting(): NoteMeeting {
+  const names = [
+    "Kari Nordmann-Hansen", "Ola Nordmann", "Stian Berg", "Anne Kristiansen", "Kari Lie", "Petter Hansen",
+    "Maximilian Alexander Vestergaard-Kristoffersen", "Ingrid Solberg", "Jonas Dahl", "Sofie Lund", "Åse Bakke",
+    "Øyvind Moen", "Hanne Vik",
+  ];
+  const startsAt = new Date(new Date().getFullYear() + 1, 0, 4, 13).getTime();
+  return demoMeeting({
+    title: "Halvårsgjennomgang med alle avdelingene og kunden om hva som står igjen før lanseringen",
+    startsAt,
+    endsAt: startsAt + 90 * 60_000,
+    cancelled: true,
+    link: "https://teams.microsoft.com/l/meetup-join/19%3ameeting_ZjQ4YzQ3NzMtYjg0OS00%40thread.v2/0?context=%7b%22Tid%22%3a%22abc%22%7d",
+    people: names.map((name, i) => ({
+      name,
+      address: `person${i}@example.no`,
+      organizer: i === 6,
+      declined: i === 1 || i === 9,
+    })),
+    agenda: Array.from({ length: 14 }, (_, i) => `${i + 1}. Status fra avdeling ${i + 1}, med tall og plan videre`).join("\n"),
+  });
 }
 
 // #272: tables in a note's body, a narrow one and one wider than the column.
@@ -2078,6 +2162,16 @@ const CASES: Record<string, Scenario> = {
   "note-retention": noteRetentionCase(),
   "note-retention-move": noteRetentionCase(true),
   "note-player": notePlayerCase(),
+  "note-meeting": noteMeetingCase(demoMeeting),
+  "note-meeting-large": noteMeetingCase(demoLargeMeeting),
+  "note-meeting-bare": noteMeetingCase(() => demoMeeting({ title: "", link: null, people: [], agenda: "" })),
+  "note-meeting-missing": noteMeetingCase(() => ({ state: "missing" })),
+  "note-meeting-blocked": noteMeetingCase(() => ({ state: "blocked", access: "denied" })),
+  "note-meeting-failed": noteMeetingCase(() => Promise.reject("The calendar isn't answering")),
+  "note-meeting-slow": noteMeetingCase(async () => {
+    await new Promise((done) => setTimeout(done, 1500));
+    return demoMeeting();
+  }),
   "note-table": noteTableCase(),
   "note-clean": noteCleanCase("clean"),
   "note-clean-verbatim": noteCleanCase("verbatim"),

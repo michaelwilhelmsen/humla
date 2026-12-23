@@ -93,10 +93,23 @@ impl Event {
             || self.guests.iter().any(|g| g.me && g.answer == Answer::Accepted)
     }
 
+    /// Sorts the copies of an occurrence, the fullest first: it is the one
+    /// shown, and it says whether the meeting is off. The key makes it the same
+    /// one on every read.
+    pub(crate) fn rank(&self) -> (bool, bool, bool, bool, String) {
+        let own = self.rights == Rights::Own;
+        (!self.has_company(), !own, self.is_off(), !self.names_me(), self.key.clone())
+    }
+
     fn declined(&self) -> bool {
         let mut mine = self.guests.iter().filter(|g| g.me).peekable();
         mine.peek().is_some() && mine.all(|g| g.answer == Answer::Declined)
     }
+}
+
+/// A title or a name the way it is shown.
+pub(crate) fn one_line(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 /// Seconds from 1970 to 2001, where `/RID=` counts from.

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SpeakerLabels } from "./SpeakerLabels";
 import { renameSpeakerInTranscript } from "../lib/speakers";
@@ -427,6 +427,78 @@ describe("SpeakerLabels cross-note rename", () => {
     render(<SpeakerLabels transcript={NAMED} onRename={onRename} />);
     await renameTo(user, "Hege Tronshaugen");
     expect(onRename).toHaveBeenCalledWith("Hege", "Hege Tronshaugen");
+  });
+});
+
+describe("SpeakerLabels in a meeting's note", () => {
+  const names = () => screen.queryAllByRole("option").map((o) => o.getAttribute("aria-label"));
+
+  it("offers who was invited as soon as a name is opened, and reads it each time", async () => {
+    const user = userEvent.setup();
+    const onRename = vi.fn();
+    const readInvited = vi.fn(async () => ["Kari Hansen", "Ola Nordmann"]);
+    render(
+      <SpeakerLabels transcript={TWO_SPEAKERS} onRename={onRename} readInvited={readInvited} />,
+    );
+    expect(readInvited).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: /^Speaker 1$/ }));
+    await waitFor(() => expect(names()).toEqual(["Kari Hansen", "Ola Nordmann", "Speaker 2"]));
+    await user.keyboard("{Escape}");
+    expect(readInvited).toHaveBeenCalledTimes(1);
+
+    readInvited.mockResolvedValue(["Åse Berg"]);
+    await user.click(screen.getByRole("button", { name: /^Speaker 1$/ }));
+    await user.click(await screen.findByRole("option", { name: "Åse Berg" }));
+    expect(onRename).toHaveBeenCalledWith("Speaker 1", "Åse Berg");
+    expect(readInvited).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows whose first name it offers", async () => {
+    const user = userEvent.setup();
+    const onRename = vi.fn();
+    render(
+      <SpeakerLabels
+        transcript={TWO_SPEAKERS}
+        onRename={onRename}
+        suggestions={{ stats: [{ label: "Hege", note_count: 12, last_used_at: 1 }], roster: [] }}
+        readInvited={async () => ["Hege Tronshaugen"]}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: /^Speaker 1$/ }));
+    await user.click(await screen.findByRole("option", { name: "Hege, Hege Tronshaugen" }));
+    expect(onRename).toHaveBeenCalledWith("Speaker 1", "Hege");
+  });
+
+  it("never moves the list once it is up", async () => {
+    const user = userEvent.setup();
+    let answer: (names: string[]) => void = () => {};
+    render(
+      <SpeakerLabels
+        transcript={TWO_SPEAKERS}
+        onRename={vi.fn()}
+        readInvited={() => new Promise((resolve) => (answer = resolve))}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: /^Speaker 1$/ }));
+    expect(names()).toEqual([]);
+    // A calendar that takes its time doesn't hold back the rest.
+    await waitFor(() => expect(names()).toEqual(["Speaker 2"]));
+    await act(async () => answer(["Kari Hansen"]));
+    expect(names()).toEqual(["Speaker 2"]);
+  });
+
+  it("does without when the invitation can't be read", async () => {
+    const user = userEvent.setup();
+    render(
+      <SpeakerLabels
+        transcript={TWO_SPEAKERS}
+        onRename={vi.fn()}
+        readInvited={() => Promise.reject(new Error("The calendar isn't answering"))}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: /^Speaker 1$/ }));
+    await waitFor(() => expect(names()).toEqual(["Speaker 2"]));
   });
 });
 

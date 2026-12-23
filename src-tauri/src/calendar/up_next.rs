@@ -2,7 +2,7 @@
 
 use serde::Serialize;
 
-use super::event::{Event, Rights};
+use super::event::{one_line, Event};
 
 /// How many meetings are listed after those on now.
 const AHEAD: usize = 3;
@@ -47,8 +47,7 @@ impl Meeting {
         let calendars = each(|e| Some(&e.calendar));
         let mine = copies.iter().any(Event::is_mine);
         let Event { title, starts_at, ends_at, .. } = copies.swap_remove(0);
-        let title = title.split_whitespace().collect::<Vec<_>>().join(" ");
-        Meeting { keys, title, starts_at, ends_at, series, calendars, mine }
+        Meeting { keys, title: one_line(&title), starts_at, ends_at, series, calendars, mine }
     }
 
     /// The same occurrence, whatever time either has.
@@ -73,12 +72,7 @@ pub(crate) fn list(mut meetings: Vec<Meeting>, now: i64) -> Vec<Meeting> {
 /// others together.
 pub(crate) fn meetings(mut events: Vec<Event>, now: i64) -> Vec<Meeting> {
     events.retain(|e| e.is_meeting() && e.ends_at > now);
-    // The fullest version comes first: it is the one shown, and it says whether
-    // the meeting is off. The key makes it the same one on every read.
-    events.sort_by_cached_key(|e| {
-        let own = e.rights == Rights::Own;
-        (!e.has_company(), !own, e.is_off(), !e.names_me(), e.key.clone())
-    });
+    events.sort_by_cached_key(Event::rank);
     let mut found: Vec<Vec<Event>> = Vec::new();
     for event in events {
         // Another calendar can still have the time it was moved from.
@@ -110,7 +104,7 @@ fn is_same(a: &Event, b: &Event) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::super::event::{fixture::*, Answer, Guest};
+    use super::super::event::{fixture::*, Answer, Guest, Rights};
     use super::*;
 
     const HOUR: i64 = 3_600_000;

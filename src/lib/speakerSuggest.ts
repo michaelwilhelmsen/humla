@@ -11,6 +11,8 @@
 // Pure functions over data the caller has already fetched: suggestions are
 // filtered and ranked per keystroke in TS, never per-keystroke IPC.
 
+import { canBeLabel } from "./speakers";
+
 /** One distinct label in the active workspace, with its usage counters. */
 export type SpeakerLabelStat = {
   label: string;
@@ -22,10 +24,13 @@ export type SpeakerLabelStat = {
 
 export type SpeakerSuggestion = {
   label: string;
-  /** `used` = a label somewhere in the library; `member` = a workspace member never labelled. */
-  kind: "used" | "member";
+  /** `used` = a label somewhere in the library; `member` = a workspace member
+   *  never labelled; `invited` = someone on the meeting's invitation. */
+  kind: "used" | "member" | "invited";
   /** Already a label on this note, so picking it merges rather than renames. */
   inNote: boolean;
+  /** Their name on the invitation, where `label` is a shorter one in use. */
+  fullName?: string;
 };
 
 /**
@@ -95,14 +100,19 @@ function matchRank(label: string, foldedQuery: string): number {
  * The ranked suggestions for what the user has typed so far.
  *
  * Order: match position (an exact fold-equal label first, then a whole-label
- * match, then a later-word one), then note count, then recency. Recency
- * deliberately does NOT lead — on an empty query the list would reorder every
- * session and the muscle memory the picker exists to build would never form.
+ * match, then a later-word one), then who was invited, then note count, then
+ * recency. Recency deliberately does NOT lead — on an empty query the list would
+ * reorder every session and the muscle memory the picker exists to build would
+ * never form.
+ *
+ * While the query is still the label being renamed, nothing has been typed:
+ * everyone invited is offered, but for those the note already names.
  */
 export function suggestSpeakerLabels({
   query,
   stats,
   roster = [],
+  invited = [],
   inNoteLabels = [],
   renaming,
 }: {
@@ -111,6 +121,9 @@ export function suggestSpeakerLabels({
   stats: SpeakerLabelStat[];
   /** Workspace member display names — suggestable before you've ever typed them. */
   roster?: string[];
+  /** Names on the invitation to the note's meeting. A note's picker only: an
+   *  invitation isn't speech. */
+  invited?: string[];
   /** Labels on the note being edited; picking one is a merge. */
   inNoteLabels?: string[];
   /** The label being renamed. Offering it back is a no-op. */
@@ -119,15 +132,14 @@ export function suggestSpeakerLabels({
   const foldedQuery = foldLabel(query);
   const inNote = new Set(inNoteLabels.map(foldLabel));
   const skip = new Set(renaming ? [foldLabel(renaming)] : []);
+  const untouched = query === renaming;
 
-  type Candidate = SpeakerSuggestion & { rank: number; count: number; recency: number };
+  type Candidate = SpeakerSuggestion & { count: number; recency: number };
   const byKey = new Map<string, Candidate>();
 
   const add = (label: string, kind: "used" | "member", count: number, recency: number) => {
     const key = foldLabel(label);
     if (!key || skip.has(key) || isPlaceholderLabel(label)) return;
-    const rank = matchRank(label, foldedQuery);
-    if (rank === NO_MATCH) return;
     const existing = byKey.get(key);
     // A member you HAVE labelled is a used label, not a stranger — whichever
     // source saw it first, `used` wins and the counters survive.
@@ -140,16 +152,52 @@ export function suggestSpeakerLabels({
       }
       return;
     }
-    byKey.set(key, { label, kind, inNote: inNote.has(key), rank, count, recency });
+    byKey.set(key, { label, kind, inNote: inNote.has(key), count, recency });
   };
 
   for (const s of stats) add(s.label, "used", s.note_count, s.last_used_at);
   for (const name of roster) add(name, "member", 0, 0);
 
+  // Someone invited goes by the label already in use for them: their name, or
+  // their first name when nobody else invited has it. Typing past the first name
+  // asks for the whole one.
+  const inUse = new Map(
+    [...stats.map((s) => s.label), ...inNoteLabels]
+      .filter((label) => !isPlaceholderLabel(label))
+      .map((label) => [foldLabel(label), label]),
+  );
+  const guests = new Map(invited.filter(canBeLabel).map((name) => [foldLabel(name), name]));
+  const firsts = [...guests.keys()].map(firstWord);
+  for (const [key, name] of guests) {
+    const first = firstWord(key);
+    const short =
+      !inUse.has(key) && !skip.has(first) && firsts.indexOf(first) === firsts.lastIndexOf(first)
+        ? inUse.get(first)
+        : undefined;
+    const goesByShort =
+      short !== undefined && (untouched || matchRank(short, foldedQuery) !== NO_MATCH);
+    const label = goesByShort ? short : (inUse.get(key) ?? name);
+    const at = goesByShort ? first : key;
+    if (skip.has(at) || isPlaceholderLabel(label)) continue;
+    byKey.set(at, {
+      label,
+      kind: "invited",
+      inNote: inNote.has(at),
+      count: byKey.get(at)?.count ?? 0,
+      recency: byKey.get(at)?.recency ?? 0,
+      ...(goesByShort && { fullName: name }),
+    });
+  }
+
+  const offered = (c: Candidate) => c.kind === "invited" && untouched;
   return [...byKey.values()]
+    .filter((c) => !(offered(c) && c.inNote))
+    .map((c) => ({ ...c, rank: offered(c) ? -1 : matchRank(c.label, foldedQuery) }))
+    .filter((c) => c.rank !== NO_MATCH)
     .sort(
       (a, b) =>
         a.rank - b.rank ||
+        Number(b.kind === "invited") - Number(a.kind === "invited") ||
         // Ties break on note count, then recency. This also puts every label
         // you've used ahead of every member you haven't, for free: a used label
         // has at least one note and a bare roster entry has none.
@@ -158,8 +206,15 @@ export function suggestSpeakerLabels({
         a.label.localeCompare(b.label),
     )
     .slice(0, MAX_SUGGESTIONS)
-    .map(({ label, kind, inNote }) => ({ label, kind, inNote }));
+    .map(({ label, kind, inNote, fullName }) => ({
+      label,
+      kind,
+      inNote,
+      ...(fullName && { fullName }),
+    }));
 }
+
+const firstWord = (folded: string) => folded.split(/\s/, 1)[0];
 
 /**
  * The one label that should be preselected, or `null` for the normal case where

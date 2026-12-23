@@ -554,6 +554,10 @@ msgstr "Administrator"
 msgid "Advanced"
 msgstr "Avansert"
 
+#: src/components/MeetingDetails.tsx
+msgid "Agenda"
+msgstr "Agenda"
+
 #: src/pages/settings/tabs/Chat.tsx
 msgid "AI Chat"
 msgstr "AI-chat"
@@ -857,6 +861,10 @@ msgstr "Kalender kan ha sluttet å synkronisere denne kontoen. En Microsoft 365-
 msgid "Calendar needs macOS 14 or later"
 msgstr "Kalender krever macOS 14 eller nyere"
 
+#: src/components/MeetingDetails.tsx
+msgid "Call link copied"
+msgstr "Møtelenken er kopiert"
+
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Can create and edit notes."
 msgstr "Kan opprette og redigere notater."
@@ -919,6 +927,11 @@ msgstr "Avbryt nedlasting"
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Canceled"
 msgstr "Avsluttet"
+
+#: src/components/MeetingDetails.tsx
+msgctxt "meeting"
+msgid "Cancelled"
+msgstr "Avlyst"
 
 #: src/components/provider/ApiKeyRow.tsx
 msgid "Change"
@@ -1320,6 +1333,10 @@ msgstr "Nedlasting av Copilot CLI"
 msgid "Copy"
 msgstr "Kopier"
 
+#: src/components/MeetingDetails.tsx
+msgid "Copy call link"
+msgstr "Kopier møtelenken"
+
 #: src/components/provider/CopilotCard.tsx
 msgid "Copy code"
 msgstr "Kopier kode"
@@ -1395,6 +1412,7 @@ msgstr "Fikk ikke kontakt med den lokale serveren på {baseUrl} – start den, e
 msgid "Couldn't reach the local server at {baseUrl} — start it, or check the URL in Settings → Chat."
 msgstr "Fikk ikke kontakt med den lokale serveren på {baseUrl} – start den, eller sjekk URL-en i Innstillinger → Chat."
 
+#: src/components/MeetingDetails.tsx
 #: src/pages/settings/tabs/Calendar.tsx
 msgid "Couldn't read your calendars"
 msgstr "Kunne ikke lese kalenderne dine"
@@ -1547,6 +1565,11 @@ msgstr "Beslutningslogg"
 #: src/components/OrgInviteCard.tsx
 msgid "Decline"
 msgstr "Avslå"
+
+#: src/components/MeetingDetails.tsx
+msgctxt "invitation"
+msgid "Declined"
+msgstr "Takket nei"
 
 #: src/components/provider/ProviderKeyCard.tsx
 #: src/pages/onboarding/steps/Transcription.tsx
@@ -2266,6 +2289,11 @@ msgstr "Humla {0} er klar til å installeres."
 msgid "Humla can notice your meetings"
 msgstr "Humla kan legge merke til møtene dine"
 
+#: src/components/MeetingDetails.tsx
+msgid "Humla can't find this meeting in Calendar."
+msgstr "Humla finner ikke dette møtet i Kalender."
+
+#: src/components/MeetingDetails.tsx
 #: src/components/UpNext.tsx
 #: src/pages/settings/tabs/Calendar.tsx
 msgid "Humla can't read your calendar"
@@ -2436,6 +2464,10 @@ msgstr "Invitert av {inviter} som administrator"
 #: src/components/NewWorkspaceModal.tsx
 msgid "invited by email"
 msgstr "invitert på e-post"
+
+#: src/components/MeetingDetails.tsx
+msgid "Invitees"
+msgstr "Inviterte"
 
 #: src/components/MeetingNotice.tsx
 msgid "It offers to take notes when you start a meeting, and never records on its own."
@@ -2699,6 +2731,10 @@ msgstr "Meg"
 #: src/lib/presets.ts
 msgid "Meeting"
 msgstr "Møte"
+
+#: src/components/MeetingDetails.tsx
+msgid "Meeting details"
+msgstr "Møtedetaljer"
 
 #: src/pages/onboarding/steps/Language.tsx
 msgid "Meeting language"
@@ -3462,6 +3498,10 @@ msgstr "Organisasjon"
 msgid "Organisation terms"
 msgstr "Organisasjonens ord"
 
+#: src/components/MeetingDetails.tsx
+msgid "Organizer"
+msgstr "Arrangør"
+
 #: src/pages/settings/tabs/Calendar.tsx
 msgid "Other calendars"
 msgstr "Andre kalendere"
@@ -3749,6 +3789,10 @@ msgstr "Skrivebeskyttet til abonnementet for dette arbeidsområdet er aktivt –
 #: src/components/ChatPanel.tsx
 msgid "Reading a note…"
 msgstr "Leser et notat…"
+
+#: src/components/MeetingDetails.tsx
+msgid "Reading your calendar…"
+msgstr "Leser kalenderen din…"
 
 #. Beside a workspace's name
 #: src/components/NewWorkspaceModal.tsx
@@ -4362,6 +4406,10 @@ msgstr "Delt med transkripsjon og sammendrag."
 #: src/components/ChatKeyEntry.tsx
 msgid "Shares your own OpenAI key with this workspace. Everyone's chat then runs on your OpenAI account."
 msgstr "Deler din egen OpenAI-nøkkel med dette arbeidsområdet. Da går alles chat via OpenAI-kontoen din."
+
+#: src/components/MeetingDetails.tsx
+msgid "Show all {count}"
+msgstr "Vis alle {count}"
 
 #: src/pages/settings/tabs/Calendar.tsx
 msgid "Show meetings from"
@@ -5107,6 +5155,7 @@ msgid "trial started"
 msgstr "prøveperiode startet"
 
 #: src/components/ErrorBoundary.tsx
+#: src/components/MeetingDetails.tsx
 #: src/components/provider/CopilotCard.tsx
 #: src/pages/settings/tabs/Calendar.tsx
 #: src/pages/settings/tabs/Transcription.tsx

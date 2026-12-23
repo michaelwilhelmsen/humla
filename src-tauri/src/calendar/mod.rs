@@ -7,6 +7,7 @@
 #![cfg_attr(not(target_os = "macos"), allow(dead_code))]
 
 mod banner;
+mod details;
 mod event;
 mod links;
 mod overview;
@@ -33,6 +34,7 @@ use tauri::{AppHandle, Emitter};
 pub(crate) use banner::{
     look_again, meeting_of_call, meeting_of_note, pressed, recorded, shut_out, withdraw_banners,
 };
+use details::Details;
 use overview::Account;
 pub(crate) use planner::{Call, Slot};
 pub(crate) use silence::{silence, undo, Silenced};
@@ -83,6 +85,17 @@ pub(crate) enum UpNext {
     /// Humla has read the calendar before and can't now.
     Blocked { access: &'static str },
     Meetings { meetings: Vec<Meeting> },
+}
+
+/// What the calendar has on the meeting a note is for.
+#[derive(Serialize)]
+#[serde(tag = "state", rename_all = "snake_case")]
+#[cfg_attr(test, derive(Debug, PartialEq))]
+pub(crate) enum NoteMeeting {
+    Found { meeting: Details },
+    /// Which doesn't mean it is deleted: a calendar can drop out and come back.
+    Missing,
+    Blocked { access: &'static str },
 }
 
 /// What Settings → Calendar shows.
@@ -195,6 +208,20 @@ pub(crate) async fn up_next(app: &AppHandle, calendars: &[Calendar], stored: &[S
     })
 }
 
+/// The occurrence that goes by `keys`, on those of `calendars` that are on.
+pub(crate) async fn note_meeting(
+    calendars: &[Calendar],
+    stored: &[SwitchedOff],
+    keys: Vec<String>,
+    starts_at: i64,
+) -> Option<NoteMeeting> {
+    let copies = store::invitations(switches::on(calendars, stored), keys, starts_at).await?;
+    Some(match details::details(copies) {
+        Some(meeting) => NoteMeeting::Found { meeting },
+        None => NoteMeeting::Missing,
+    })
+}
+
 pub(crate) async fn settings(
     calendars: &[Calendar],
     stored: &[SwitchedOff],
@@ -207,13 +234,15 @@ pub(crate) async fn settings(
 
 #[cfg(test)]
 mod tests {
+    use super::details::{fixture::invitation, Invitation};
     use super::event::fixture::{hold, meeting};
     use super::event::{Event, Rights};
     use super::switches::fixture::{calendar, exchange};
     use super::*;
 
-    /// What the window reads, pinned with `UpNext.test.tsx` and
-    /// `Calendar.test.tsx` by `src/lib/calendarVectors.json`.
+    /// What the window reads, pinned with `UpNext.test.tsx`,
+    /// `Calendar.test.tsx` and `MeetingDetails.test.tsx` by
+    /// `src/lib/calendarVectors.json`.
     #[test]
     fn answers_keep_the_shape_the_window_reads() {
         let vectors: serde_json::Value =
@@ -231,6 +260,18 @@ mod tests {
             UpNext::Meetings { meetings: up_next::list(up_next::meetings(events, NOON), NOON) },
         ];
         assert_eq!(serde_json::to_value(states).unwrap(), vectors["upNext"]);
+
+        let copy = Invitation {
+            location: Some("https://meet.google.com/abc-defg-hij".to_owned()),
+            notes: Some("1. Budget\n2. Hiring".to_owned()),
+            ..invitation("invitation", NOON)
+        };
+        let states = [
+            NoteMeeting::Found { meeting: details::details(vec![copy]).unwrap() },
+            NoteMeeting::Missing,
+            NoteMeeting::Blocked { access: Access::Denied.label() },
+        ];
+        assert_eq!(serde_json::to_value(states).unwrap(), vectors["noteMeeting"]);
 
         let calendars = [
             calendar("1", "Work"),

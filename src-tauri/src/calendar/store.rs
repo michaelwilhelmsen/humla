@@ -11,17 +11,18 @@ use objc2::msg_send;
 use objc2::rc::{autoreleasepool, Retained};
 use objc2::runtime::Bool;
 use objc2_event_kit::{
-    EKAuthorizationStatus, EKCalendar, EKCalendarType, EKEntityType, EKEvent, EKEventStatus,
-    EKEventStore, EKEventStoreChangedNotification, EKParticipant, EKParticipantStatus,
-    EKParticipantType,
+    EKAuthorizationStatus, EKCalendar, EKCalendarItem, EKCalendarType, EKEntityType, EKEvent,
+    EKEventStatus, EKEventStore, EKEventStoreChangedNotification, EKParticipant,
+    EKParticipantStatus, EKParticipantType,
 };
 use objc2_foundation::{
     NSArray, NSDate, NSError, NSNotification, NSNotificationCenter, NSString, NSURL,
 };
 
+use super::details::{Contact, Invitation};
 use super::event::{occurrence_key, series, Answer, Event, Guest, Rights};
 use super::switches::Kind;
-use super::{links, Access, Calendar};
+use super::{links, Access, Calendar, DAY};
 use crate::reply::{reply, within};
 
 /// How long a request waits for the user to answer macOS's prompt.
@@ -136,27 +137,64 @@ pub(super) async fn calendars() -> Option<Result<Vec<Calendar>, Access>> {
 /// milliseconds.
 pub(super) async fn events(calendars: Vec<Calendar>, from: i64, to: i64) -> Option<Vec<Event>> {
     on_store(move |store| {
-        let wanted: Vec<Retained<EKCalendar>> = calendars
-            .iter()
-            // SAFETY: looks a calendar up by a string.
-            .filter_map(|c| unsafe { store.calendarWithIdentifier(&NSString::from_str(&c.id)) })
-            .collect();
-        // EventKit takes an empty list as every calendar.
-        if wanted.is_empty() {
-            return Vec::new();
-        }
-        // SAFETY: the predicate is this store's own. The search can answer nil.
-        let found: Option<Retained<NSArray<EKEvent>>> = unsafe {
-            let predicate = store.predicateForEventsWithStartDate_endDate_calendars(
-                &date(from),
-                &date(to),
-                Some(&NSArray::from_retained_slice(&wanted)),
-            );
-            msg_send![store, eventsMatchingPredicate: &*predicate]
-        };
-        found.iter().flat_map(|f| f.iter()).filter_map(|e| event(&e, &calendars)).collect()
+        search(store, &calendars, from, to).iter().filter_map(|e| event(e, &calendars)).collect()
     })
     .await
+}
+
+/// The copies on `calendars` of the occurrence that goes by `keys`, last known
+/// to start at `starts_at`. The same one can be there twice.
+pub(super) async fn invitations(
+    calendars: Vec<Calendar>,
+    keys: Vec<String>,
+    starts_at: i64,
+) -> Option<Vec<Invitation>> {
+    on_store(move |store| {
+        let around = |days| search(store, &calendars, starts_at - days * DAY, starts_at + days * DAY);
+        let copies = |found: Vec<Retained<EKEvent>>| -> Vec<Invitation> {
+            let copy = |e: &Retained<EKEvent>| {
+                Some(invitation(e, event(e, &calendars).filter(|e| keys.contains(&e.key))?))
+            };
+            found.iter().filter_map(copy).collect()
+        };
+        let mut found = around(1);
+        found.extend(keys.iter().flat_map(|key| with_identifier(store, key)));
+        let near = copies(found);
+        // A moved occurrence may not carry the identifier it is looked up by.
+        if near.is_empty() { copies(around(31)) } else { near }
+    })
+    .await
+}
+
+fn search(store: &EKEventStore, calendars: &[Calendar], from: i64, to: i64) -> Vec<Retained<EKEvent>> {
+    let wanted: Vec<Retained<EKCalendar>> = calendars
+        .iter()
+        // SAFETY: looks a calendar up by a string.
+        .filter_map(|c| unsafe { store.calendarWithIdentifier(&NSString::from_str(&c.id)) })
+        .collect();
+    // EventKit takes an empty list as every calendar.
+    if wanted.is_empty() {
+        return Vec::new();
+    }
+    // SAFETY: the predicate is this store's own. The search can answer nil.
+    let found: Option<Retained<NSArray<EKEvent>>> = unsafe {
+        let predicate = store.predicateForEventsWithStartDate_endDate_calendars(
+            &date(from),
+            &date(to),
+            Some(&NSArray::from_retained_slice(&wanted)),
+        );
+        msg_send![store, eventsMatchingPredicate: &*predicate]
+    };
+    found.iter().flat_map(|f| f.iter()).collect()
+}
+
+/// One-off events and edited occurrences are found by their identifier. For a
+/// series it finds the first occurrence.
+fn with_identifier(store: &EKEventStore, id: &str) -> Vec<Retained<EKEvent>> {
+    // SAFETY: looks events up by a string. The answer can be nil.
+    let found: Option<Retained<NSArray<EKCalendarItem>>> =
+        unsafe { msg_send![store, calendarItemsWithExternalIdentifier: &*NSString::from_str(id)] };
+    found.iter().flat_map(|f| f.iter()).filter_map(|item| item.downcast().ok()).collect()
 }
 
 fn date(ms: i64) -> Retained<NSDate> {
@@ -245,6 +283,30 @@ fn event(event: &EKEvent, calendars: &[Calendar]) -> Option<Event> {
                 .map(|d| epoch_ms(d))
                 .max(),
         })
+    }
+}
+
+/// Who is on `found`, read as `event`, and what is written in it.
+fn invitation(found: &EKEvent, event: Event) -> Invitation {
+    // SAFETY: plain getters on a live event.
+    unsafe {
+        Invitation {
+            event,
+            guests: found.attendees().iter().flat_map(|a| a.iter()).map(|p| contact(&p)).collect(),
+            organizer: found.organizer().map(|p| contact(&p)),
+            url: text(found.URL().and_then(|u| u.absoluteString())),
+            location: text(found.location()),
+            notes: text(found.notes()),
+        }
+    }
+}
+
+fn contact(participant: &EKParticipant) -> Contact {
+    // SAFETY: plain getters on a live participant, the link named with the type
+    // it returns.
+    unsafe {
+        let url: Option<Retained<NSURL>> = msg_send![participant, URL];
+        Contact { name: text(participant.name()), url: text(url.and_then(|u| u.absoluteString())) }
     }
 }
 

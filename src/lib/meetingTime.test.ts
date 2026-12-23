@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { activateLocale } from "./locale";
-import { byDay, dayDate, dayName, meetingHours } from "./meetingTime";
+import { byDay, dayDate, dayName, meetingHours, meetingWhen } from "./meetingTime";
 
 const at = (day: number, hours: number, minutes = 0) => new Date(2027, 6, day, hours, minutes).getTime();
 
@@ -46,5 +46,18 @@ describe("when a meeting is", () => {
     expect(dayName(at(13, 0), at(12, 10))).toBe("I morgen");
     expect(dayName(at(15, 0), at(12, 10))).toBe("torsdag");
     expect(dayDate(at(15, 0))).toBe("15. juli");
+  });
+
+  it("is given in full, with the year or a second day only where it takes one", () => {
+    const when = (startsAt: number, endsAt: number, now = startsAt) =>
+      meetingWhen(startsAt, endsAt, now).replace(/\s/g, " ");
+    activateLocale("nb");
+    expect(when(at(12, 9), at(12, 9, 30))).toBe("mandag 12. juli · 09:00–09:30");
+    expect(when(at(12, 22), at(13, 0))).toBe("mandag 12. juli · 22:00–00:00");
+    expect(when(at(12, 22), at(13, 2))).toBe("mandag 12. juli 22:00 – tirsdag 13. juli 02:00");
+    const nextYear = new Date(2028, 0, 3).getTime();
+    expect(when(at(12, 9), at(12, 9, 30), nextYear)).toBe("mandag 12. juli 2027 · 09:00–09:30");
+    activateLocale("zh-Hans");
+    expect(when(at(12, 9), at(12, 9, 30))).toBe("7月12日星期一 · 09:00–09:30");
   });
 });

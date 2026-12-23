@@ -554,6 +554,10 @@ msgstr "Admin"
 msgid "Advanced"
 msgstr "Advanced"
 
+#: src/components/MeetingDetails.tsx
+msgid "Agenda"
+msgstr "Agenda"
+
 #: src/pages/settings/tabs/Chat.tsx
 msgid "AI Chat"
 msgstr "AI Chat"
@@ -857,6 +861,10 @@ msgstr "Calendar may have stopped syncing this account. A Microsoft 365 administ
 msgid "Calendar needs macOS 14 or later"
 msgstr "Calendar needs macOS 14 or later"
 
+#: src/components/MeetingDetails.tsx
+msgid "Call link copied"
+msgstr "Call link copied"
+
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Can create and edit notes."
 msgstr "Can create and edit notes."
@@ -919,6 +927,11 @@ msgstr "Cancel download"
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Canceled"
 msgstr "Canceled"
+
+#: src/components/MeetingDetails.tsx
+msgctxt "meeting"
+msgid "Cancelled"
+msgstr "Cancelled"
 
 #: src/components/provider/ApiKeyRow.tsx
 msgid "Change"
@@ -1320,6 +1333,10 @@ msgstr "Copilot CLI download"
 msgid "Copy"
 msgstr "Copy"
 
+#: src/components/MeetingDetails.tsx
+msgid "Copy call link"
+msgstr "Copy call link"
+
 #: src/components/provider/CopilotCard.tsx
 msgid "Copy code"
 msgstr "Copy code"
@@ -1395,6 +1412,7 @@ msgstr "Couldn't reach the local server at {baseUrl} — start it, or check the 
 msgid "Couldn't reach the local server at {baseUrl} — start it, or check the URL in Settings → Chat."
 msgstr "Couldn't reach the local server at {baseUrl} — start it, or check the URL in Settings → Chat."
 
+#: src/components/MeetingDetails.tsx
 #: src/pages/settings/tabs/Calendar.tsx
 msgid "Couldn't read your calendars"
 msgstr "Couldn't read your calendars"
@@ -1547,6 +1565,11 @@ msgstr "Decisions log"
 #: src/components/OrgInviteCard.tsx
 msgid "Decline"
 msgstr "Decline"
+
+#: src/components/MeetingDetails.tsx
+msgctxt "invitation"
+msgid "Declined"
+msgstr "Declined"
 
 #: src/components/provider/ProviderKeyCard.tsx
 #: src/pages/onboarding/steps/Transcription.tsx
@@ -2266,6 +2289,11 @@ msgstr "Humla {0} is ready to install."
 msgid "Humla can notice your meetings"
 msgstr "Humla can notice your meetings"
 
+#: src/components/MeetingDetails.tsx
+msgid "Humla can't find this meeting in Calendar."
+msgstr "Humla can't find this meeting in Calendar."
+
+#: src/components/MeetingDetails.tsx
 #: src/components/UpNext.tsx
 #: src/pages/settings/tabs/Calendar.tsx
 msgid "Humla can't read your calendar"
@@ -2436,6 +2464,10 @@ msgstr "Invited by {inviter} as admin"
 #: src/components/NewWorkspaceModal.tsx
 msgid "invited by email"
 msgstr "invited by email"
+
+#: src/components/MeetingDetails.tsx
+msgid "Invitees"
+msgstr "Invitees"
 
 #: src/components/MeetingNotice.tsx
 msgid "It offers to take notes when you start a meeting, and never records on its own."
@@ -2699,6 +2731,10 @@ msgstr "Me"
 #: src/lib/presets.ts
 msgid "Meeting"
 msgstr "Meeting"
+
+#: src/components/MeetingDetails.tsx
+msgid "Meeting details"
+msgstr "Meeting details"
 
 #: src/pages/onboarding/steps/Language.tsx
 msgid "Meeting language"
@@ -3462,6 +3498,10 @@ msgstr "Organisation"
 msgid "Organisation terms"
 msgstr "Organisation terms"
 
+#: src/components/MeetingDetails.tsx
+msgid "Organizer"
+msgstr "Organizer"
+
 #: src/pages/settings/tabs/Calendar.tsx
 msgid "Other calendars"
 msgstr "Other calendars"
@@ -3749,6 +3789,10 @@ msgstr "Read-only until this workspace’s plan is live — nothing syncs and no
 #: src/components/ChatPanel.tsx
 msgid "Reading a note…"
 msgstr "Reading a note…"
+
+#: src/components/MeetingDetails.tsx
+msgid "Reading your calendar…"
+msgstr "Reading your calendar…"
 
 #. Beside a workspace's name
 #: src/components/NewWorkspaceModal.tsx
@@ -4362,6 +4406,10 @@ msgstr "Shared with transcription and summaries."
 #: src/components/ChatKeyEntry.tsx
 msgid "Shares your own OpenAI key with this workspace. Everyone's chat then runs on your OpenAI account."
 msgstr "Shares your own OpenAI key with this workspace. Everyone's chat then runs on your OpenAI account."
+
+#: src/components/MeetingDetails.tsx
+msgid "Show all {count}"
+msgstr "Show all {count}"
 
 #: src/pages/settings/tabs/Calendar.tsx
 msgid "Show meetings from"
@@ -5107,6 +5155,7 @@ msgid "trial started"
 msgstr "trial started"
 
 #: src/components/ErrorBoundary.tsx
+#: src/components/MeetingDetails.tsx
 #: src/components/provider/CopilotCard.tsx
 #: src/pages/settings/tabs/Calendar.tsx
 #: src/pages/settings/tabs/Transcription.tsx

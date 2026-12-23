@@ -1,6 +1,6 @@
 # The calendar (#298)
 
-Humla reads the calendars in macOS's Calendar app through EventKit and never changes them. Home's **Up next** lists the coming meetings and opens a note for each. A banner offers to take notes as a meeting starts, and one more offers to stop the recording when a meeting without a call was due to end. Settings → Calendar connects the calendar, and has a switch per calendar and per account and one for the banner. It needs macOS 14, where full access, the only level that can read, was introduced. Humla still runs on macOS 13, where no EventKit call is made (`calendar::supported`).
+Humla reads the calendars in macOS's Calendar app through EventKit and never changes them. Home's **Up next** lists the coming meetings and opens a note for each. A banner offers to take notes as a meeting starts, and one more offers to stop the recording when a meeting without a call was due to end. A meeting's note shows what the calendar has on it, and its speaker picker offers the people invited. Settings → Calendar connects the calendar, and has a switch per calendar and per account and one for the banner. It needs macOS 14, where full access, the only level that can read, was introduced. Humla still runs on macOS 13, where no EventKit call is made (`calendar::supported`).
 
 `src-tauri/src/calendar/` holds the rules, which are pure and tested on any platform, `store.rs`, which makes every EventKit call, and `banner.rs`, the task behind the banner. What a recording does when its meeting ends is in `auto_detect.rs`, with meeting detection.
 
@@ -95,6 +95,37 @@ With a call, its app says when: see [when the meeting ends](../architecture/audi
 - In a shared workspace it is private before the title is written, whatever the workspace's sticky default says, and the default stays as it was.
 - `note_events` ties it to every key the occurrence goes by, with its start. The table is local, never syncs, and is emptied by `db::purge_note_rows`. A note in the Trash isn't the occurrence's note. One in another workspace is, when the active workspace has none.
 
+## The details panel
+
+A note in `note_events` has **Meeting details** beside its date (`MeetingDetails`), which opens a panel with the time, the call's link, the people invited and the agenda. It is read from the calendar while the panel is open and stored nowhere, and the summary doesn't read it.
+
+| Command | Answers | Asked |
+|---|---|---|
+| `calendar_has_meeting` | whether the note is a meeting's, from the database alone | when the note opens, and on `notes_changed` until it is (`useHasMeeting`) |
+| `calendar_note_meeting` | `found` with the details, `missing`, or `blocked` with the access | while the panel is open (`useCalendar`), and once when a speaker's name is opened |
+
+EventKit has no documented way to fetch one occurrence. `store::invitations` searches a day to each side of the start in `note_events`, and looks each key up as an identifier, which finds a one-off event wherever it has moved. If neither turns up the note's occurrence it searches 31 days to each side, for one that was moved and isn't found by its identifier. Only calendars that are on are read.
+
+`missing` reads "Humla can't find this meeting in Calendar", not that it was deleted: a calendar can be gone for a while and come back. Nothing about the note changes because of it.
+
+`details::details` makes one answer of the copies found:
+
+- The fullest copy (`Event::rank`) says when the meeting is, whether it is cancelled and who is invited. The link and the agenda come from the first copy that has one.
+- The event's title is there only when the note is called something else.
+- `links::link` takes the call's link out of a mail filter's. It can be copied, and Humla never opens it.
+- Rooms and resources are left out. The organizer comes first, also where the account leaves them out of the guests, and those who declined come last. Someone the invitation names by their address has no `name`.
+- The agenda is the event's text without what Google Meet and Teams put in it. Their text comes after a line of their own (`is_rule`), links to the call (`is_from_service`) and goes on to the next line like the first, since Teams has a shorter one in the middle. What stands before the first line is the organizer's, whatever it links to.
+
+### The people invited, in the speaker picker
+
+Opening a speaker's name in the transcript reads the invitation (`readInvited`) and offers the people on it, except those who declined and those with only an address. `suggestSpeakerLabels` ranks them:
+
+- Until something is typed they come first, without those the note already names. After that they come before the other names that match as well.
+- A label in use wins over the invitation's spelling, since the rename is what joins a person's notes ([ADR-0002](../adr/0002-no-person-entity-speakers-are-derived.md)). Hege Tronshaugen is offered as "Hege", with the full name beside it, when that is a label in the library or on the note and nobody else invited is called Hege. Typing on past "Hege" offers the full name.
+- A name that can't be a label is left out (`canBeLabel`).
+
+The list waits for the calendar for at most 300 ms, and a later answer is dropped, so it never moves under the pointer. Chat scopes to a speaker with the same function and passes no one invited, since an invitation isn't speech. For the same reason they aren't vocabulary for the transcription.
+
 ## Settings → Calendar
 
 Without a list to show, the page is one message with one button: connect, open System Settings or try again. With one, it starts with the banner's switch (`calendar_prompts`), which says when notifications are off or were never asked for, and under it the series the banner is off for, each with **Turn on** (`calendar_unsilence`).
@@ -135,7 +166,7 @@ An install that was there before the calendar gets a card on Home, once (`Calend
 
 ## Privacy
 
-An event's title, people, place, text and links are never logged, and `Event` has no `Debug` outside tests. What is stored of one is its title, as the title of its note, and its keys and start in `note_events`; of a silenced series, its title and identifiers, until it is turned on again. All of it but the note stays on this Mac. A banner's title shows on screen, where macOS's own setting for previews applies. Chat, MCP, webhooks and export read the note and nothing else.
+An event's title, people, place, text and links are never logged, and neither `Event` nor what the details panel is made of has `Debug` outside tests. What is stored of one is its title, as the title of its note, and its keys and start in `note_events`; of a silenced series, its title and identifiers, until it is turned on again. All of it but the note stays on this Mac. A banner's title shows on screen, where macOS's own setting for previews applies. Chat, MCP, webhooks and export read the note and nothing else.
 
 ## Trying it
 
@@ -143,4 +174,4 @@ macOS gives the permission to the app responsible for the process, so `pnpm taur
 
 The banner needs a signed `.app` too: UserNotifications raises without one. A lock and an unlock have to be real. `com.apple.screenIsUnlocked` can be posted by hand, but every app on the Mac hears it.
 
-The mock harness has `up-next` with `-later`, `-empty`, `-blocked` and `-reconnect`, `calendar-settings` with `-empty`, `-unasked`, `-denied`, `-write-only`, `-old-macos`, `-notifications` and `-notifications-denied`, `calendar-notice` with `-notifications`, `-notifications-denied` and `-menu-bar`, `meetings-onboarding-connected`, `window-notification` with `-note`, `-stack`, `-settings` and `-onboarding`, and `recbar-due` with `-untitled`, `-wide` and `-long`. `src/lib/calendarVectors.json` pins what the two commands answer, on both sides.
+The mock harness has `up-next` with `-later`, `-empty`, `-blocked` and `-reconnect`, `calendar-settings` with `-empty`, `-unasked`, `-denied`, `-write-only`, `-old-macos`, `-notifications` and `-notifications-denied`, `calendar-notice` with `-notifications`, `-notifications-denied` and `-menu-bar`, `meetings-onboarding-connected`, `window-notification` with `-note`, `-stack`, `-settings` and `-onboarding`, `note-meeting` with `-large`, `-bare`, `-missing`, `-blocked`, `-failed` and `-slow`, and `recbar-due` with `-untitled`, `-wide` and `-long`. `src/lib/calendarVectors.json` pins what the three commands that read the calendar answer, on both sides.

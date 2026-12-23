@@ -29,12 +29,32 @@ export function dayDate(day: number): string {
   return new Date(day).toLocaleDateString(intlLocale(), { day: "numeric", month: "short" });
 }
 
-export function meetingHours(startsAt: number, endsAt: number): string {
-  const time = (at: number) =>
-    new Date(at).toLocaleTimeString(intlLocale(), {
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
+/** When a meeting is, in full: with the year when it isn't this one, and both
+ *  days when it ends on another. */
+export function meetingWhen(startsAt: number, endsAt: number, now: number): string {
+  const thisYear = new Date(startsAt).getFullYear() === new Date(now).getFullYear();
+  const day = (at: number) =>
+    new Date(at).toLocaleDateString(intlLocale(), {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: thisYear ? undefined : "numeric",
     });
-  return `${time(startsAt)}–${time(endsAt)}`;
+  // Until midnight is still the same day.
+  if (midnight(endsAt - 1) <= midnight(startsAt)) {
+    return `${day(startsAt)} · ${meetingHours(startsAt, endsAt)}`;
+  }
+  return `${day(startsAt)} ${clock(startsAt)} – ${day(endsAt)} ${clock(endsAt)}`;
+}
+
+export function meetingHours(startsAt: number, endsAt: number): string {
+  return `${clock(startsAt)}–${clock(endsAt)}`;
+}
+
+function clock(at: number): string {
+  return new Date(at).toLocaleTimeString(intlLocale(), {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
 }

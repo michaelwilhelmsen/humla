@@ -71,6 +71,10 @@ export function mockTauri(
         return "not_determined";
       case "calendar_up_next":
         return { state: "off" };
+      case "calendar_has_meeting":
+        return false;
+      case "calendar_note_meeting":
+        return { state: "missing" };
       case "calendar_settings":
         return { access: "not_determined", accounts: [], silenced: [] };
       case "cloud_status":

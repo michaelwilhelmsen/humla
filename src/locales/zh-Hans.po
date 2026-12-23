@@ -554,6 +554,10 @@ msgstr "管理员"
 msgid "Advanced"
 msgstr "高级"
 
+#: src/components/MeetingDetails.tsx
+msgid "Agenda"
+msgstr "议程"
+
 #: src/pages/settings/tabs/Chat.tsx
 msgid "AI Chat"
 msgstr "AI 聊天"
@@ -857,6 +861,10 @@ msgstr "“日历”可能已停止同步此账户。Microsoft 365 管理员可�
 msgid "Calendar needs macOS 14 or later"
 msgstr "日历需要 macOS 14 或更高版本"
 
+#: src/components/MeetingDetails.tsx
+msgid "Call link copied"
+msgstr "已拷贝会议链接"
+
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Can create and edit notes."
 msgstr "可以创建和编辑笔记。"
@@ -918,6 +926,11 @@ msgstr "取消下载"
 #. A workspace's plan status
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Canceled"
+msgstr "已取消"
+
+#: src/components/MeetingDetails.tsx
+msgctxt "meeting"
+msgid "Cancelled"
 msgstr "已取消"
 
 #: src/components/provider/ApiKeyRow.tsx
@@ -1320,6 +1333,10 @@ msgstr "Copilot CLI 下载"
 msgid "Copy"
 msgstr "拷贝"
 
+#: src/components/MeetingDetails.tsx
+msgid "Copy call link"
+msgstr "拷贝会议链接"
+
 #: src/components/provider/CopilotCard.tsx
 msgid "Copy code"
 msgstr "拷贝代码"
@@ -1395,6 +1412,7 @@ msgstr "无法连接 {baseUrl} 上的本地服务器。请启动它，或检查�
 msgid "Couldn't reach the local server at {baseUrl} — start it, or check the URL in Settings → Chat."
 msgstr "无法连接 {baseUrl} 上的本地服务器。请启动它，或检查“设置”→“聊天”中的 URL。"
 
+#: src/components/MeetingDetails.tsx
 #: src/pages/settings/tabs/Calendar.tsx
 msgid "Couldn't read your calendars"
 msgstr "无法读取你的日历"
@@ -1547,6 +1565,11 @@ msgstr "决策记录"
 #: src/components/OrgInviteCard.tsx
 msgid "Decline"
 msgstr "拒绝"
+
+#: src/components/MeetingDetails.tsx
+msgctxt "invitation"
+msgid "Declined"
+msgstr "已拒绝"
 
 #: src/components/provider/ProviderKeyCard.tsx
 #: src/pages/onboarding/steps/Transcription.tsx
@@ -2266,6 +2289,11 @@ msgstr "Humla {0} 已可安装。"
 msgid "Humla can notice your meetings"
 msgstr "Humla 可以察觉你的会议"
 
+#: src/components/MeetingDetails.tsx
+msgid "Humla can't find this meeting in Calendar."
+msgstr "Humla 在“日历”中找不到此会议。"
+
+#: src/components/MeetingDetails.tsx
 #: src/components/UpNext.tsx
 #: src/pages/settings/tabs/Calendar.tsx
 msgid "Humla can't read your calendar"
@@ -2436,6 +2464,10 @@ msgstr "由 {inviter} 邀请成为管理员"
 #: src/components/NewWorkspaceModal.tsx
 msgid "invited by email"
 msgstr "已通过电子邮件邀请"
+
+#: src/components/MeetingDetails.tsx
+msgid "Invitees"
+msgstr "被邀请人"
 
 #: src/components/MeetingNotice.tsx
 msgid "It offers to take notes when you start a meeting, and never records on its own."
@@ -2699,6 +2731,10 @@ msgstr "我"
 #: src/lib/presets.ts
 msgid "Meeting"
 msgstr "会议"
+
+#: src/components/MeetingDetails.tsx
+msgid "Meeting details"
+msgstr "会议详情"
 
 #: src/pages/onboarding/steps/Language.tsx
 msgid "Meeting language"
@@ -3462,6 +3498,10 @@ msgstr "组织"
 msgid "Organisation terms"
 msgstr "组织术语"
 
+#: src/components/MeetingDetails.tsx
+msgid "Organizer"
+msgstr "组织者"
+
 #: src/pages/settings/tabs/Calendar.tsx
 msgid "Other calendars"
 msgstr "其他日历"
@@ -3749,6 +3789,10 @@ msgstr "在此工作区的方案生效前为只读：不会同步，也无人可
 #: src/components/ChatPanel.tsx
 msgid "Reading a note…"
 msgstr "正在阅读笔记…"
+
+#: src/components/MeetingDetails.tsx
+msgid "Reading your calendar…"
+msgstr "正在读取你的日历…"
 
 #. Beside a workspace's name
 #: src/components/NewWorkspaceModal.tsx
@@ -4362,6 +4406,10 @@ msgstr "与转录和摘要共用。"
 #: src/components/ChatKeyEntry.tsx
 msgid "Shares your own OpenAI key with this workspace. Everyone's chat then runs on your OpenAI account."
 msgstr "将你自己的 OpenAI 密钥共享给这个工作区。之后所有人的聊天都使用你的 OpenAI 账户。"
+
+#: src/components/MeetingDetails.tsx
+msgid "Show all {count}"
+msgstr "显示全部（{count}）"
 
 #: src/pages/settings/tabs/Calendar.tsx
 msgid "Show meetings from"
@@ -5107,6 +5155,7 @@ msgid "trial started"
 msgstr "试用已开始"
 
 #: src/components/ErrorBoundary.tsx
+#: src/components/MeetingDetails.tsx
 #: src/components/provider/CopilotCard.tsx
 #: src/pages/settings/tabs/Calendar.tsx
 #: src/pages/settings/tabs/Transcription.tsx

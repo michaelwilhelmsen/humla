@@ -1,12 +1,15 @@
-//! The calendar's commands (#298): Home's Up next, Settings → Calendar, and
-//! the note an event opens. What its banner keeps in the database is here too.
+//! The calendar's commands (#298): Home's Up next, Settings → Calendar, the
+//! note an event opens and what that note shows of it. What its banner keeps in
+//! the database is here too.
 
 use chrono::{Local, TimeZone};
 use rusqlite::Connection;
 use serde::{de::DeserializeOwned, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
 
-use crate::calendar::{self, Access, Calendar, Meeting, Settings, Silenced, SwitchedOff, UpNext};
+use crate::calendar::{
+    self, Access, Calendar, Meeting, NoteMeeting, Settings, Silenced, SwitchedOff, UpNext,
+};
 use crate::interface_language::{self, errors::ErrorText};
 use crate::{db, AppState};
 
@@ -262,6 +265,32 @@ pub fn calendar_open_note(
     title: String,
 ) -> Result<db::Note, String> {
     occurrence_note(&state, &keys, starts_at, &title, None)
+}
+
+/// Whether `note_id` is a meeting's note. Reads the database only.
+#[tauri::command]
+pub fn calendar_has_meeting(state: State<AppState>, note_id: String) -> Result<bool, String> {
+    let conn = state.db.lock();
+    let start = db::event_start(&conn, &note_id).map_err(super::conn_command_err(&conn))?;
+    Ok(start.is_some())
+}
+
+/// What the calendar has now on the meeting `note_id` is the note of.
+#[tauri::command]
+pub async fn calendar_note_meeting(app: AppHandle, note_id: String) -> Result<NoteMeeting, String> {
+    let (keys, starts_at) = {
+        let state = app.state::<AppState>();
+        let conn = state.db.lock();
+        let read = || Ok((db::event_keys(&conn, &note_id)?, db::event_start(&conn, &note_id)?));
+        read().map_err(super::conn_command_err(&conn))?
+    };
+    let Some(starts_at) = starts_at else { return Ok(NoteMeeting::Missing) };
+    match calendars(&app, calendar::refreshed).await? {
+        Ok((calendars, stored)) => {
+            answered(&app, calendar::note_meeting(&calendars, &stored, keys, starts_at).await)
+        }
+        Err(missing) => Ok(NoteMeeting::Blocked { access: missing.label() }),
+    }
 }
 
 #[cfg(test)]

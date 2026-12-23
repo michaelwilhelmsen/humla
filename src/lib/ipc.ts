@@ -980,6 +980,9 @@ export const ipc = {
   /** The meeting's note, made if it has none. */
   calendarOpenNote: ({ keys, startsAt, title }: UpNextMeeting) =>
     invoke<Note>("calendar_open_note", { keys, startsAt, title }),
+  /** Whether the note is a meeting's. Doesn't read the calendar. */
+  calendarHasMeeting: (noteId: string) => invoke<boolean>("calendar_has_meeting", { noteId }),
+  calendarNoteMeeting: (noteId: string) => invoke<NoteMeeting>("calendar_note_meeting", { noteId }),
 
   /** The policies for notes in `workspaceId` (Personal when empty), and what applies app-wide. */
   orgStatus: (workspaceId = "") => invoke<OrgStatus>("org_status", { workspaceId: workspaceId || null }),
@@ -1038,6 +1041,26 @@ export type UpNext =
   /** Humla has read the calendar before and can't now. */
   | { state: "blocked"; access: PermissionStatus }
   | { state: "meetings"; meetings: UpNextMeeting[] };
+/** What the calendar has now on the meeting a note is for. */
+export type NoteMeeting =
+  | { state: "found"; meeting: CalendarMeeting }
+  /** Which doesn't mean it is deleted: a calendar can drop out and come back. */
+  | { state: "missing" }
+  | { state: "blocked"; access: PermissionStatus };
+export type CalendarMeeting = {
+  title: string;
+  startsAt: number;
+  endsAt: number;
+  cancelled: boolean;
+  /** The call's, as it can be opened. */
+  link: string | null;
+  people: Invitee[];
+  /** Plain text; empty without one. */
+  agenda: string;
+};
+/** Someone invited, or the organizer. `name` is empty when the invitation has
+ *  only their address. */
+export type Invitee = { name: string; address: string; organizer: boolean; declined: boolean };
 export type CalendarAccount = {
   id: string;
   title: string;

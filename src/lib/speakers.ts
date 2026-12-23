@@ -24,6 +24,11 @@ export function extractSpeakerLabels(transcript: string): string[] {
   return result;
 }
 
+/** Whether the transcript can carry this name as a label. */
+export function canBeLabel(name: string): boolean {
+  return name.trim() !== "" && /^[^:\n]{1,40}$/.test(name);
+}
+
 // The transcript without its label prefixes — the words, not who said them.
 export function stripSpeakerLabels(transcript: string): string {
   return transcript.replace(/^(\s*)[^:\n]{1,40}:\s/gm, "$1");

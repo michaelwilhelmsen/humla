@@ -14,6 +14,25 @@
       ]
     }
   ],
+  "noteMeeting": [
+    {
+      "state": "found",
+      "meeting": {
+        "title": "Weekly sync",
+        "startsAt": 1815393600000,
+        "endsAt": 1815395400000,
+        "cancelled": false,
+        "link": "https://meet.google.com/abc-defg-hij",
+        "people": [
+          { "name": "Ola Nordmann", "address": "ola@example.com", "organizer": false, "declined": false },
+          { "name": "Kari Hansen", "address": "kari@example.com", "organizer": true, "declined": false }
+        ],
+        "agenda": "1. Budget\n2. Hiring"
+      }
+    },
+    { "state": "missing" },
+    { "state": "blocked", "access": "denied" }
+  ],
   "settings": {
     "access": "granted",
     "accounts": [

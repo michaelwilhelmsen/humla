@@ -10,6 +10,9 @@ Use the same word for the same thing everywhere. A term not listed here gets add
 | calendar | kalender | 日历 |
 | event (in a calendar) | hendelse | 日程 |
 | Up next (the coming meetings) | Neste møter | 接下来 |
+| meeting details | møtedetaljer | 会议详情 |
+| invitee | invitert (inviterte) | 被邀请人 |
+| organizer (of a meeting) | arrangør | 组织者 |
 | full access (to the calendar) | full tilgang | 完全访问 |
 | connect (the calendar) | koble til | 连接 |
 | Home (the start page) | Hjem | 主页 |

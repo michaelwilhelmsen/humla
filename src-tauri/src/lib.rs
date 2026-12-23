@@ -419,6 +419,8 @@ where
             commands::calendar_settings,
             commands::calendar_set_enabled,
             commands::calendar_open_note,
+            commands::calendar_has_meeting,
+            commands::calendar_note_meeting,
             commands::calendar_unsilence,
             commands::webhook_get_endpoint,
             commands::webhook_set_endpoint,

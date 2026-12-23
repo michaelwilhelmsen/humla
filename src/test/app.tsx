@@ -29,8 +29,9 @@ export async function pickFilter(control: string, option: string) {
 export function renderApp(
   initialPath = "/",
   handlers: Parameters<typeof mockTauri>[0] = {},
+  options?: Parameters<typeof mockTauri>[1],
 ) {
-  mockTauri(handlers);
+  mockTauri(handlers, options);
   return render(
     <MemoryRouter initialEntries={[initialPath]}>
       <App />

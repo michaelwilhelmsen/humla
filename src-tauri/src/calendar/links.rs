@@ -48,6 +48,32 @@ pub(crate) fn call<'a>(texts: impl IntoIterator<Item = &'a str>) -> Option<Strin
     })
 }
 
+/// The link behind [`call`], as it can be opened.
+pub(crate) fn link<'a>(texts: impl IntoIterator<Item = &'a str>) -> Option<String> {
+    texts.into_iter().find_map(|text| {
+        let text = text.replace("&amp;", "&");
+        text.split(ends_link).find(|word| call([*word]).is_some()).map(unwrapped)
+    })
+}
+
+/// The link in `word`, taken out of the mail filter's or redirect's that has
+/// it as a parameter.
+fn unwrapped(word: &str) -> String {
+    let inside = word.split(['?', '&']).filter_map(|part| part.split_once('=')).find_map(|(_, value)| {
+        let value = percent_decode_str(value).decode_utf8_lossy();
+        (value.starts_with("http") && call([&*value]).is_some()).then(|| value.into_owned())
+    });
+    let link = inside.unwrap_or_else(|| word.trim_end_matches('.').to_owned());
+    match link.to_ascii_lowercase().find("http") {
+        Some(at) => link[at..].to_owned(),
+        None => format!("https://{link}"),
+    }
+}
+
+fn ends_link(c: char) -> bool {
+    c.is_whitespace() || "\"'<>()[]{},;\\".contains(c)
+}
+
 fn first(text: &str) -> Option<String> {
     MARKS
         .iter()
@@ -59,9 +85,7 @@ fn first(text: &str) -> Option<String> {
 
 /// What names the call after its mark, if anything does.
 fn name<'a>(rest: &'a str, mark: &str) -> Option<&'a str> {
-    let ends = |c: char| {
-        c.is_whitespace() || "\"'<>()[]{},;\\".contains(c) || (mark != FACETIME && "?#&".contains(c))
-    };
+    let ends = |c: char| ends_link(c) || (mark != FACETIME && "?#&".contains(c));
     let name = rest.split(ends).next()?.trim_end_matches(['.', '/']);
     (!name.is_empty()).then_some(name)
 }
@@ -136,6 +160,44 @@ mod tests {
         ] {
             assert!(call([wrapped]).is_some());
             assert_eq!(call([wrapped]), call([plain]));
+        }
+    }
+
+    #[test]
+    fn a_link_keeps_all_it_takes_to_open_it() {
+        for (text, opens) in [
+            ("Join with Google Meet: https://meet.google.com/abc-defg-hij\nMore: https://support.google.com", "https://meet.google.com/abc-defg-hij"),
+            ("Møterom Fjorden, https://us06web.zoom.us/j/81234567890?pwd=AbC.1&from=addon", "https://us06web.zoom.us/j/81234567890?pwd=AbC.1&from=addon"),
+            ("Bli med nå<https://teams.microsoft.com/l/meetup-join/19%3ameeting_AbC%40thread.v2/0?context=%7b%22Tid%22%7d>", "https://teams.microsoft.com/l/meetup-join/19%3ameeting_AbC%40thread.v2/0?context=%7b%22Tid%22%7d"),
+            ("Vi møtes på https://Meet.google.com/xyz-abcd-efg.", "https://Meet.google.com/xyz-abcd-efg"),
+            ("Lenke:https://whereby.com/Acme", "https://whereby.com/Acme"),
+            ("meet.google.com/abc-defg-hij", "https://meet.google.com/abc-defg-hij"),
+            ("https://facetime.apple.com/join#v=1&p=AbC", "https://facetime.apple.com/join#v=1&p=AbC"),
+            ("https://acme.webex.com/acme/j.php?MTID=m123", "https://acme.webex.com/acme/j.php?MTID=m123"),
+        ] {
+            assert_eq!(link([text]).as_deref(), Some(opens));
+        }
+        assert_eq!(link(["Fjorden", "https://zoom.us/signin"]), None);
+        assert_eq!(link(["Fjorden", "https://zoom.us/j/1"]).as_deref(), Some("https://zoom.us/j/1"));
+    }
+
+    #[test]
+    fn a_link_comes_out_of_the_one_around_it() {
+        for (around, inside) in [
+            (
+                "<a href=\"https://zoom.us/j/81234567890?pwd=AbC&amp;from=addon\">Join</a>",
+                "https://zoom.us/j/81234567890?pwd=AbC&from=addon",
+            ),
+            (
+                "https://www.google.com/url?q=https://zoom.us/j/81234567890&amp;sa=D",
+                "https://zoom.us/j/81234567890",
+            ),
+            (
+                "https://eur01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fteams.microsoft.com%2Fl%2Fmeetup-join%2F19%253ameeting_AbC%2540thread.v2%2F0%3Fcontext%3D%257b%257d&data=05%7C02&reserved=0",
+                "https://teams.microsoft.com/l/meetup-join/19%3ameeting_AbC%40thread.v2/0?context=%7b%7d",
+            ),
+        ] {
+            assert_eq!(link([around]).as_deref(), Some(inside));
         }
     }
 

@@ -104,6 +104,8 @@ import { templateOptions, useOrgContentVersion, useOrgs } from "../lib/orgConten
 import { LANGUAGES, languageOptionLabel, useLanguagesByName } from "../lib/languages";
 import { useDeveloperMode } from "../lib/useDeveloperMode";
 import { useSpeakerSuggestions } from "../lib/useSpeakerSuggestions";
+import { readInvited, useHasMeeting } from "../lib/noteMeeting";
+import { MeetingDetails } from "../components/MeetingDetails";
 import {
   notesWithSpeaker,
   renameOutcomeMessage,
@@ -1125,6 +1127,12 @@ export function Note() {
   const speakerSuggestions = useSpeakerSuggestions(
     !!draft && draft.transcript.trim().length > 0 && !readOnly,
   );
+  const hasMeeting = useHasMeeting(draft?.id);
+  const meetingNoteId = hasMeeting ? draft?.id : undefined;
+  const readNames = useMemo(
+    () => (meetingNoteId ? () => readInvited(meetingNoteId) : undefined),
+    [meetingNoteId],
+  );
 
   // How many OTHER notes carry each of this note's speaker labels (#116 part 2),
   // which is what gates the "rename everywhere" choice and puts the number on
@@ -1614,6 +1622,7 @@ export function Note() {
               }
             }}
           />
+          {hasMeeting && <MeetingDetails key={draft.id} noteId={draft.id} noteTitle={draft.title} />}
           {managedBy && (
             <span className="nd-meta">
               <Trans>Managed by {managedBy}</Trans>
@@ -1957,6 +1966,7 @@ export function Note() {
                         transcript={draft.transcript}
                         readOnly={readOnly}
                         suggestions={speakerSuggestions}
+                        readInvited={readNames}
                         otherNotesWithLabel={otherNotesWithLabel}
                         onRenameEverywhere={(oldLabel, newLabel) => {
                           if (readOnlyRef.current) return;

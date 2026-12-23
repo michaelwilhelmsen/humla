@@ -1174,6 +1174,13 @@ pub fn event_keys(conn: &Connection, note_id: &str) -> Result<Vec<String>> {
     Ok(keys.collect::<rusqlite::Result<_>>()?)
 }
 
+/// When the occurrence a note is tied to started, as last known. `None` for
+/// another note.
+pub fn event_start(conn: &Connection, note_id: &str) -> Result<Option<i64>> {
+    let mut stmt = conn.prepare_cached("SELECT MAX(starts_at) FROM note_events WHERE note_id = ?1")?;
+    Ok(stmt.query_row(params![note_id], |r| r.get(0))?)
+}
+
 /// Whether a note's row exists at all — live or in the Trash.
 pub fn note_exists(conn: &Connection, id: &str) -> Result<bool> {
     Ok(conn
@@ -4823,7 +4830,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let conn = open(&dir.path().join("t.sqlite")).unwrap();
         let note = create_note(&conn, "en", "meeting", "").unwrap().id;
-        let _other = create_note(&conn, "en", "meeting", "").unwrap();
+        let other = create_note(&conn, "en", "meeting", "").unwrap();
         let found = |keys: &[&str]| note_for_event(&conn, &event_keys(keys), "").unwrap().map(|n| n.id);
         assert_eq!(found(&["invitation"]), None);
 
@@ -4836,8 +4843,11 @@ mod tests {
         assert_eq!(found(&["another"]), None);
         assert_eq!(found(&[]), None);
         // Opening it again later is not a second link.
+        assert_eq!(event_start(&conn, &note).unwrap(), Some(1_000));
         link_note_to_event(&conn, &note, &event_keys(&["invitation", "new"]), 2_000).unwrap();
-        assert_eq!(found(&["new"]), Some(note));
+        assert_eq!(found(&["new"]).as_ref(), Some(&note));
+        assert_eq!(event_start(&conn, &note).unwrap(), Some(2_000));
+        assert_eq!(event_start(&conn, &other.id).unwrap(), None);
     }
 
     #[test]
