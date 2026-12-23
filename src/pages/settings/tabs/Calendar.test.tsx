@@ -4,16 +4,22 @@ import userEvent from "@testing-library/user-event";
 import { emit } from "@tauri-apps/api/event";
 import vectors from "../../../lib/calendarVectors.json";
 import { mockTauri } from "../../../test/tauri";
+import { DEFAULTS, type EditableKey } from "../types";
 import { CalendarTab } from "./Calendar";
 
 const GRANTED = vectors.settings;
 
-function show(handlers: Parameters<typeof mockTauri>[0]) {
+/** Settings' own values are `s`, and what is changed in them comes back. */
+function show(handlers: Parameters<typeof mockTauri>[0], s: Partial<Record<EditableKey, string>> = {}) {
+  const update = vi.fn(async (_key: EditableKey, _value: string) => {});
   mockTauri(handlers, { events: true });
-  render(<CalendarTab />);
+  render(<CalendarTab s={{ ...DEFAULTS, ...s }} update={update} />);
+  return update;
 }
 
-const without = (access: string) => ({ calendar_settings: () => ({ access, accounts: [] }) });
+const without = (access: string) => ({
+  calendar_settings: () => ({ access, accounts: [], silenced: [] }),
+});
 
 const listed = () => screen.findByRole("group", { name: "Google" }, { timeout: 2_000 });
 const toggle = (name: string) => screen.getByRole("switch", { name });
@@ -165,7 +171,7 @@ describe("Settings → Calendar", () => {
     });
     show({
       permissions_request: asked,
-      calendar_settings: () => (access === "granted" ? GRANTED : { access, accounts: [] }),
+      calendar_settings: () => (access === "granted" ? GRANTED : { access, accounts: [], silenced: [] }),
     });
     expect(await screen.findByRole("heading", { name: "Connect your calendar" })).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Connect calendar" }));
@@ -209,5 +215,63 @@ describe("Settings → Calendar", () => {
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await listed()).toBeTruthy();
     expect(screen.queryByText("Couldn't read your calendars")).toBeNull();
+  });
+});
+
+describe("Settings → Calendar: the offer to take notes", () => {
+  const offer = () =>
+    screen.findByRole("switch", { name: "Offer to take notes when a meeting starts" }, { timeout: 2_000 });
+  const turnedOff = () => screen.queryByRole("group", { name: "Turned off for" });
+  const granted = { calendar_settings: () => GRANTED };
+
+  it.each([
+    ["true", "false"],
+    ["false", "true"],
+  ])("shows %s, and changes it to %s", async (was, to) => {
+    const update = show(granted, { calendar_prompts: was });
+    expect((await offer()).getAttribute("aria-checked")).toBe(was);
+    await userEvent.click(await offer());
+    expect(update.mock.calls).toEqual([["calendar_prompts", to]]);
+  });
+
+  it("lists the series it is turned off for, and turns one back on", async () => {
+    const asked = vi.fn((_: unknown) => new Promise(() => {}));
+    show({ ...granted, calendar_unsilence: asked });
+    await offer();
+    const series = () => within(turnedOff()!).getAllByRole("listitem").map((li) => li.textContent);
+    expect(series()).toEqual(["Stand-upTurn on", "Weekly syncTurn on"]);
+    await userEvent.click(screen.getByRole("button", { name: "Turn on for Stand-up" }));
+    expect(asked.mock.calls).toEqual([[{ id: "standup" }]]);
+    expect(series()).toEqual(["Weekly syncTurn on"]);
+  });
+
+  it("lists a series again and says why when it couldn't be turned on", async () => {
+    show({ ...granted, calendar_unsilence: () => Promise.reject("disk is full") });
+    await offer();
+    await userEvent.click(screen.getByRole("button", { name: "Turn on for Stand-up" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("disk is full");
+    expect(screen.getByRole("button", { name: "Turn on for Stand-up" })).toBeTruthy();
+  });
+
+  it("lists no series while it is off for all of them", async () => {
+    show(granted, { calendar_prompts: "false" });
+    await offer();
+    expect(turnedOff()).toBeNull();
+  });
+
+  it.each([
+    ["denied", "Notifications are off for Humla, so you won't see the offer.", "Open System Settings"],
+    ["not_determined", "Without notifications, you won't see the offer.", "Allow notifications"],
+  ])("says so and helps when notifications are %s", async (notifications, text, button) => {
+    show({ ...granted, notifications_status: () => notifications });
+    expect(await screen.findByRole("button", { name: button }, { timeout: 2_000 })).toBeTruthy();
+    expect(hint(text)).toBeTruthy();
+  });
+
+  it("says nothing about notifications while it is off", async () => {
+    show({ ...granted, notifications_status: () => "denied" }, { calendar_prompts: "false" });
+    await offer();
+    await act(async () => {});
+    expect(screen.queryByRole("button", { name: "Open System Settings" })).toBeNull();
   });
 });

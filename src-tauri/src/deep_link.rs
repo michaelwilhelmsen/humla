@@ -17,7 +17,7 @@ pub(crate) fn open(app: &AppHandle, urls: Vec<Url>) {
     let mut focus_window = false;
     for url in &urls {
         match parse(url) {
-            Some(link) => hold_or_follow(app, link),
+            Some(link) => once_listening(app, move |app| follow(app, link)),
             None => focus_window = true,
         }
     }
@@ -26,10 +26,12 @@ pub(crate) fn open(app: &AppHandle, urls: Vec<Url>) {
     }
 }
 
-/// Recording links held until the frontend listens for `recording_status`: a
-/// link that cold-launches Humla would otherwise start a recording the window
-/// that opens never hears about. `None` once it listens.
-pub(crate) struct Held(Mutex<Option<Vec<RecordLink>>>);
+/// Recordings held until the frontend listens for `recording_status`: a link or
+/// a banner that cold-launches Humla would otherwise start a recording the
+/// window that opens never hears about. `None` once it listens.
+pub(crate) struct Held(Mutex<Option<Vec<Start>>>);
+
+type Start = Box<dyn FnOnce(&AppHandle) + Send>;
 
 impl Default for Held {
     fn default() -> Self {
@@ -37,25 +39,26 @@ impl Default for Held {
     }
 }
 
-/// How long a held link waits for the frontend before it is followed anyway.
+/// How long a held recording waits for the frontend before it starts anyway.
 const HOLD_LIMIT: Duration = Duration::from_secs(10);
 
-fn hold_or_follow(app: &AppHandle, link: RecordLink) {
+/// Runs `start` once the frontend listens: now, unless Humla is launching.
+pub(crate) fn once_listening(app: &AppHandle, start: impl FnOnce(&AppHandle) + Send + 'static) {
     if let Some(held) = app.try_state::<Held>() {
         if let Some(queue) = held.0.lock().as_mut() {
-            queue.push(link);
+            queue.push(Box::new(start));
             return;
         }
     }
-    follow(app, link);
+    start(app);
 }
 
-/// Follow the held links, and every later one as it arrives.
+/// Runs what is held, and everything later as it arrives.
 pub(crate) fn release(app: &AppHandle) {
     let Some(held) = app.try_state::<Held>() else { return };
-    let links = held.0.lock().take();
-    for link in links.into_iter().flatten() {
-        follow(app, link);
+    let starts = held.0.lock().take();
+    for start in starts.into_iter().flatten() {
+        start(app);
     }
 }
 

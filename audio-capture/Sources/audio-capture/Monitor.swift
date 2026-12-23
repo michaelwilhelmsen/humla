@@ -111,8 +111,8 @@ private final class MicWatcher {
 
 private func event(for use: MicUse) -> [String: Any] {
     switch use {
-    case .start(let app, let pid):
-        return appEvent("start", app, pid)
+    case .start(let app, let pid, let already):
+        return appEvent("start", app, pid).merging(["already": already]) { _, new in new }
     case .stop(let app, let pid):
         return appEvent("stop", app, pid)
     case .unknown(let id, let name):

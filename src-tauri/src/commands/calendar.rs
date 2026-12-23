@@ -1,11 +1,12 @@
 //! The calendar's commands (#298): Home's Up next, Settings → Calendar, and
-//! the note an event opens.
+//! the note an event opens. What its banner keeps in the database is here too.
 
 use chrono::{Local, TimeZone};
 use rusqlite::Connection;
-use tauri::{AppHandle, Manager, State};
+use serde::{de::DeserializeOwned, Serialize};
+use tauri::{AppHandle, Emitter, Manager, State};
 
-use crate::calendar::{self, Access, Calendar, Settings, SwitchedOff, UpNext};
+use crate::calendar::{self, Access, Calendar, Meeting, Settings, Silenced, SwitchedOff, UpNext};
 use crate::interface_language::{self, errors::ErrorText};
 use crate::{db, AppState};
 
@@ -14,46 +15,64 @@ const SWITCHED_OFF: &str = "calendars_off";
 /// "true" once Humla has read the calendar, so that Home says when access is
 /// lost. Hiding that sets it back.
 const CONNECTED: &str = "calendar_connected";
+/// "false" when the user wants no calendar banner.
+pub(crate) const PROMPTS: &str = "calendar_prompts";
+/// The series the user wants no calendar banner for.
+const SILENCED: &str = "calendar_silenced";
 
-/// Stores what `change` makes of the switched-off calendars, and returns it.
-fn update_switched_off(
+/// The list stored under `key`.
+fn stored_list<T: DeserializeOwned>(conn: &Connection, key: &str) -> anyhow::Result<Vec<T>> {
+    match db::get_setting(conn, key)? {
+        Some(json) => Ok(serde_json::from_str(&json)?),
+        None => Ok(Vec::new()),
+    }
+}
+
+/// Stores what `change` makes of the list under `key`, and returns it.
+fn update_list<T: DeserializeOwned + Serialize + PartialEq>(
     conn: &Connection,
-    change: impl FnOnce(&[SwitchedOff]) -> Vec<SwitchedOff>,
-) -> anyhow::Result<Vec<SwitchedOff>> {
-    let stored: Vec<SwitchedOff> = match db::get_setting(conn, SWITCHED_OFF)? {
-        Some(json) => serde_json::from_str(&json)?,
-        None => Vec::new(),
-    };
+    key: &str,
+    change: impl FnOnce(&[T]) -> Vec<T>,
+) -> anyhow::Result<Vec<T>> {
+    let stored = stored_list(conn, key)?;
     let updated = change(&stored);
     if updated != stored {
-        db::set_setting(conn, SWITCHED_OFF, &serde_json::to_string(&updated)?)?;
+        db::set_setting(conn, key, &serde_json::to_string(&updated)?)?;
     }
     Ok(updated)
 }
 
-/// Whether Humla has been let into the calendar, now or before. Remembers it
-/// when it is let in now.
-fn record_access(conn: &Connection, now: bool) -> anyhow::Result<bool> {
-    let before = db::get_setting(conn, CONNECTED)?.as_deref() == Some("true");
-    if now && !before {
-        db::set_setting(conn, CONNECTED, "true")?;
-    }
-    Ok(now || before)
+/// Whether Humla has been let into the calendar, now or before.
+fn is_connected(conn: &Connection) -> bool {
+    db::get_setting(conn, CONNECTED).is_ok_and(|v| v.as_deref() == Some("true"))
 }
 
-/// The note an occurrence has, or a new one, and whether that wrote to it. In
-/// a shared workspace a new one starts private: the event's title says who is
-/// meeting about what, and nobody has chosen to share it.
+fn remember_access(conn: &Connection) -> anyhow::Result<()> {
+    if !is_connected(conn) {
+        db::set_setting(conn, CONNECTED, "true")?;
+    }
+    Ok(())
+}
+
+/// The note an occurrence has, else the note `open`, else a new one, and
+/// whether that wrote to it. `open` is left alone if it is another
+/// occurrence's. In a shared workspace a new one starts private: the event's
+/// title says who is meeting about what, and nobody has chosen to share it.
 fn note_for(
     conn: &Connection,
     keys: &[String],
     starts_at: i64,
     title: &str,
+    open: Option<&str>,
 ) -> anyhow::Result<(db::Note, bool)> {
     let title = title.split_whitespace().collect::<Vec<_>>().join(" ");
     let workspace = super::cloud::active_workspace(conn);
     let tx = conn.unchecked_transaction()?;
-    let (id, title) = match db::note_for_event(conn, keys, &workspace)? {
+    let found = match (db::note_for_event(conn, keys, &workspace)?, open) {
+        (None, Some(open)) if db::event_keys(conn, open)?.is_empty() => Some(db::get_note(conn, open)?),
+        (own, _) => own,
+    };
+    let (id, title) = match found {
         Some(note) => {
             let title = (!title.is_empty() && takes_title(&note)).then_some(title);
             (note.id, title)
@@ -102,28 +121,102 @@ async fn calendars(
 ) -> Result<Result<(Vec<Calendar>, Vec<SwitchedOff>), Access>, String> {
     let calendars = match answered(app, calendar::calendars().await)? {
         Ok(calendars) => calendars,
-        Err(missing) => return Ok(Err(missing)),
+        Err(missing) => {
+            calendar::shut_out(app);
+            return Ok(Err(missing));
+        }
     };
     let state = app.state::<AppState>();
     let conn = state.db.lock();
-    let stored = update_switched_off(&conn, |stored| change(&calendars, stored))
+    let stored = remember_access(&conn)
+        .and_then(|()| update_list(&conn, SWITCHED_OFF, |stored| change(&calendars, stored)))
         .map_err(super::conn_command_err(&conn))?;
     Ok(Ok((calendars, stored)))
 }
 
+/// Reads the day ahead for the banner. False when the calendar didn't answer.
+pub(crate) async fn read_day_ahead(app: &AppHandle) -> bool {
+    match calendars(app, calendar::refreshed).await {
+        Ok(Ok((calendars, stored))) => {
+            calendar::read(app, &calendars, &stored, calendar::DAY).await.is_some()
+        }
+        Ok(Err(_)) => true,
+        Err(_) => false,
+    }
+}
+
+pub(crate) fn calendar_connected(app: &AppHandle) -> bool {
+    is_connected(&app.state::<AppState>().db.lock())
+}
+
+/// Whether the user wants the calendar banner, and the series they don't want
+/// it for.
+pub(crate) fn banner_settings(app: &AppHandle) -> (bool, Vec<Silenced>) {
+    let state = app.state::<AppState>();
+    let conn = state.db.lock();
+    let on = db::get_setting(&conn, PROMPTS).ok().flatten().as_deref() != Some("false");
+    (on, stored_list(&conn, SILENCED).unwrap_or_default())
+}
+
+/// Turns the banner off for `meeting`'s series.
+pub(crate) fn silence_series(app: &AppHandle, meeting: &Meeting) {
+    let state = app.state::<AppState>();
+    let saved = update_list(&state.db.lock(), SILENCED, |stored| calendar::silence(stored, meeting));
+    if let Err(e) = saved {
+        eprintln!("[calendar] couldn't store the silenced series: {e}");
+    }
+}
+
+/// The note `meeting` has, if any.
+pub(crate) fn note_of_meeting(app: &AppHandle, meeting: &Meeting) -> Option<String> {
+    let state = app.state::<AppState>();
+    let conn = state.db.lock();
+    let workspace = super::cloud::active_workspace(&conn);
+    db::note_for_event(&conn, &meeting.keys, &workspace).ok().flatten().map(|note| note.id)
+}
+
+/// The keys of the occurrence `note_id` is the note of; none for another note.
+pub(crate) fn event_keys(app: &AppHandle, note_id: &str) -> Vec<String> {
+    db::event_keys(&app.state::<AppState>().db.lock(), note_id).unwrap_or_default()
+}
+
+/// The note to record `meeting` into, where `open` is one on screen that
+/// nothing is recorded into yet.
+pub(crate) fn note_to_record(app: &AppHandle, meeting: &Meeting, open: Option<&str>) -> Result<String, String> {
+    let note = occurrence_note(&app.state(), &meeting.keys, meeting.starts_at, &meeting.title, open)?;
+    let _ = app.emit("notes_changed", ());
+    Ok(note.id)
+}
+
+fn occurrence_note(
+    state: &AppState,
+    keys: &[String],
+    starts_at: i64,
+    title: &str,
+    open: Option<&str>,
+) -> Result<db::Note, String> {
+    let (note, changed) = {
+        let conn = state.db.lock();
+        note_for(&conn, keys, starts_at, title, open).map_err(super::conn_command_err(&conn))?
+    }; // drop the db guard before pinging sync (see the SyncObserver contract)
+    if changed {
+        state.sync.note_upserted(&note.id);
+    }
+    Ok(note)
+}
+
+#[tauri::command]
+pub async fn calendar_access(app: AppHandle) -> Result<&'static str, String> {
+    Ok(answered(&app, calendar::access().await)?.label())
+}
+
 #[tauri::command]
 pub async fn calendar_up_next(app: AppHandle) -> Result<UpNext, String> {
-    let read = calendars(&app, calendar::refreshed).await?;
-    let connected = {
-        let state = app.state::<AppState>();
-        let conn = state.db.lock();
-        record_access(&conn, read.is_ok()).map_err(super::conn_command_err(&conn))?
-    };
-    match read {
+    match calendars(&app, calendar::refreshed).await? {
         Ok((calendars, stored)) => {
-            answered(&app, calendar::up_next(&calendars, &stored, db::now_ms()).await)
+            answered(&app, calendar::up_next(&app, &calendars, &stored).await)
         }
-        Err(missing) if connected => Ok(UpNext::Blocked { access: missing.label() }),
+        Err(missing) if calendar_connected(&app) => Ok(UpNext::Blocked { access: missing.label() }),
         Err(_) => Ok(UpNext::Off),
     }
 }
@@ -132,10 +225,23 @@ pub async fn calendar_up_next(app: AppHandle) -> Result<UpNext, String> {
 pub async fn calendar_settings(app: AppHandle) -> Result<Settings, String> {
     match calendars(&app, calendar::refreshed).await? {
         Ok((calendars, stored)) => {
-            answered(&app, calendar::settings(&calendars, &stored, db::now_ms()).await)
+            let (_, silenced) = banner_settings(&app);
+            answered(&app, calendar::settings(&calendars, &stored, silenced, db::now_ms()).await)
         }
         Err(missing) => Ok(Settings::without_access(missing)),
     }
+}
+
+/// Turns the banner back on for the silenced series `id`.
+#[tauri::command]
+pub fn calendar_unsilence(app: AppHandle, state: State<AppState>, id: String) -> Result<(), String> {
+    {
+        let conn = state.db.lock();
+        update_list(&conn, SILENCED, |stored| calendar::undo(stored, &id))
+            .map_err(super::conn_command_err(&conn))?;
+    }
+    calendar::look_again(&app);
+    Ok(())
 }
 
 #[tauri::command]
@@ -155,14 +261,7 @@ pub fn calendar_open_note(
     starts_at: i64,
     title: String,
 ) -> Result<db::Note, String> {
-    let (note, changed) = {
-        let conn = state.db.lock();
-        note_for(&conn, &keys, starts_at, &title).map_err(super::conn_command_err(&conn))?
-    }; // drop the db guard before pinging sync (see the SyncObserver contract)
-    if changed {
-        state.sync.note_upserted(&note.id);
-    }
-    Ok(note)
+    occurrence_note(&state, &keys, starts_at, &title, None)
 }
 
 #[cfg(test)]
@@ -180,7 +279,12 @@ mod tests {
 
     fn open(conn: &Connection, keys: &[&str], title: &str) -> (db::Note, bool) {
         let keys: Vec<String> = keys.iter().map(|k| k.to_string()).collect();
-        note_for(conn, &keys, START, title).unwrap()
+        note_for(conn, &keys, START, title, None).unwrap()
+    }
+
+    /// The meeting is recorded while the note `on_screen` is open.
+    fn record(conn: &Connection, key: &str, title: &str, on_screen: &str) -> db::Note {
+        note_for(conn, &[key.to_string()], START, title, Some(on_screen)).unwrap().0
     }
 
     #[test]
@@ -253,22 +357,25 @@ mod tests {
         let first = open(&conn, &["a"], "").0;
         let keys = ["a".to_string()];
         // Moved to another time, which the stamp in the title would follow.
-        let (again, changed) = note_for(&conn, &keys, START + 3 * 60 * 60 * 1000, " ").unwrap();
+        let (again, changed) = note_for(&conn, &keys, START + 3 * 60 * 60 * 1000, " ", None).unwrap();
         assert_eq!((again.title, changed), (first.title, false));
     }
 
     #[test]
     fn switched_off_calendars_are_stored_only_when_they_change() {
         let (_dir, conn) = conn();
-        assert!(update_switched_off(&conn, |stored| stored.to_vec()).unwrap().is_empty());
+        let update = |change: fn(&[SwitchedOff]) -> Vec<SwitchedOff>| {
+            update_list(&conn, SWITCHED_OFF, change).unwrap()
+        };
+        assert!(update(|stored| stored.to_vec()).is_empty());
         assert_eq!(db::get_setting(&conn, "calendars_off").unwrap(), None);
 
         let off = r#"[{"id":"1","title":"Family","kind":"caldav","account":"Google"}]"#;
         db::set_setting(&conn, "calendars_off", off).unwrap();
-        assert_eq!(update_switched_off(&conn, |stored| stored.to_vec()).unwrap().len(), 1);
+        assert_eq!(update(|stored| stored.to_vec()).len(), 1);
         assert_eq!(db::get_setting(&conn, "calendars_off").unwrap().as_deref(), Some(off));
 
-        update_switched_off(&conn, |_| Vec::new()).unwrap();
+        update(|_| Vec::new());
         assert_eq!(db::get_setting(&conn, "calendars_off").unwrap().as_deref(), Some("[]"));
     }
 
@@ -286,6 +393,29 @@ mod tests {
     }
 
     #[test]
+    fn a_meeting_records_into_the_note_on_screen_unless_either_has_another() {
+        let (_dir, conn) = conn();
+        let mine = crate::commands::notes::create_with_defaults(&conn, None).unwrap();
+        let note = record(&conn, "a", "Weekly sync", &mine.id);
+        assert_eq!((&note.id, note.title.as_str()), (&mine.id, "Weekly sync"));
+
+        // That note is the first meeting's now, and the second gets its own.
+        let next = record(&conn, "b", "Design review", &mine.id);
+        assert_ne!(next.id, mine.id);
+        let blank = crate::commands::notes::create_with_defaults(&conn, None).unwrap();
+        assert_eq!(record(&conn, "b", "Design review", &blank.id).id, next.id);
+    }
+
+    #[test]
+    fn the_note_on_screen_keeps_a_title_the_user_chose() {
+        let (_dir, conn) = conn();
+        let mine = crate::commands::notes::create_with_defaults(&conn, None).unwrap();
+        let agenda = db::NotePatch { title: Some("Agenda".into()), ..Default::default() };
+        db::update_note(&conn, &mine.id, &agenda).unwrap();
+        assert_eq!(record(&conn, "a", "Weekly sync", &mine.id).title, "Agenda");
+    }
+
+    #[test]
     fn a_note_that_cant_be_tied_to_its_event_is_not_left_behind() {
         let (_dir, conn) = conn();
         conn.execute_batch(
@@ -293,21 +423,21 @@ mod tests {
              BEGIN SELECT RAISE(ABORT, 'refused'); END;",
         )
         .unwrap();
-        assert!(note_for(&conn, &["a".to_string()], START, "Weekly sync").is_err());
+        assert!(note_for(&conn, &["a".to_string()], START, "Weekly sync", None).is_err());
         assert!(db::list_notes(&conn, "").unwrap().is_empty());
     }
 
     #[test]
     fn losing_access_is_remembered_until_it_is_hidden() {
         let (_dir, conn) = conn();
-        let sees = |now| record_access(&conn, now).unwrap();
         // Never let in, so there is nothing to miss.
-        assert!(!sees(false));
-        assert!(sees(true));
-        assert!(sees(false));
+        assert!(!is_connected(&conn));
+        remember_access(&conn).unwrap();
+        assert!(is_connected(&conn));
         // Home's Hide button writes this.
         db::set_setting(&conn, "calendar_connected", "false").unwrap();
-        assert!(!sees(false));
-        assert!(sees(true) && sees(false));
+        assert!(!is_connected(&conn));
+        remember_access(&conn).unwrap();
+        assert!(is_connected(&conn));
     }
 }

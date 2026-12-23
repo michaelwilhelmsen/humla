@@ -909,6 +909,11 @@ pub fn ms_to_started_at(ms: i64) -> String {
         .unwrap_or_default()
 }
 
+/// [`SessionEntry::started_at`] in epoch-ms. None for a take that doesn't say.
+pub fn began(started_at: &str) -> Option<i64> {
+    chrono::DateTime::parse_from_rfc3339(started_at).ok().map(|at| at.timestamp_millis())
+}
+
 /// Reconcile pulled remote session records into a local manifest.
 ///
 ///  - Non-deleted remote records become (or overwrite) manifest entries.
@@ -1336,13 +1341,11 @@ mod tests {
         let ms = 1_719_921_600_000; // 2024-07-02T12:00:00Z
         let s = ms_to_started_at(ms);
         assert!(!s.is_empty());
-        assert_eq!(
-            chrono::DateTime::parse_from_rfc3339(&s).unwrap().timestamp_millis(),
-            ms
-        );
+        assert_eq!(began(&s), Some(ms));
         // 0 / negative (unknown start) collapses to empty, matching a legacy take.
         assert_eq!(ms_to_started_at(0), "");
         assert_eq!(ms_to_started_at(-5), "");
+        assert_eq!(began(""), None);
     }
 
     #[test]

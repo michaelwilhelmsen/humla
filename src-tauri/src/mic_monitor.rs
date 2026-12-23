@@ -173,7 +173,7 @@ async fn run_once(app: &AppHandle, config: Config, generation: u64) -> Result<Ex
     let mut exit = Exit::Ended;
     while let Ok(Some(line)) = lines.next_line().await {
         match serde_json::from_str::<Event>(&line) {
-            Ok(Event::Start(origin)) => auto_detect::started(app, origin),
+            Ok(Event::Start { origin, already }) => auto_detect::started(app, origin, already),
             Ok(Event::Stop(origin)) => auto_detect::stopped(app, &origin),
             Ok(Event::Unknown { app_id, app_name }) => {
                 let name = app_name.map(|n| format!(" ({n})")).unwrap_or_default();
@@ -201,7 +201,13 @@ async fn run_once(app: &AppHandle, config: Config, generation: u64) -> Result<Ex
 #[derive(Debug, Deserialize)]
 #[serde(tag = "event", rename_all = "lowercase")]
 enum Event {
-    Start(Origin),
+    Start {
+        #[serde(flatten)]
+        origin: Origin,
+        /// The app was on the microphone when the monitor first looked.
+        #[serde(default)]
+        already: bool,
+    },
     Stop(Origin),
     /// Off the allowlist, with `--report-unknown` only.
     Unknown { app_id: String, app_name: Option<String> },
@@ -245,6 +251,22 @@ fn os_qualifies(version: Option<&str>) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_start_says_whether_the_app_had_the_microphone_already() {
+        let read = |already: &str| {
+            let line = format!(
+                r#"{{"event":"start","app_id":"us.zoom.xos","app_name":"Zoom","pid":100,"ts":1815393600.5{already}}}"#
+            );
+            match serde_json::from_str::<Event>(&line) {
+                Ok(Event::Start { origin, already }) => (origin.pid, already),
+                other => panic!("{other:?}"),
+            }
+        };
+        assert_eq!(read(r#","already":true"#), (100, true));
+        assert_eq!(read(r#","already":false"#), (100, false));
+        assert_eq!(read(""), (100, false));
+    }
 
     #[test]
     fn the_monitor_runs_from_macos_14() {

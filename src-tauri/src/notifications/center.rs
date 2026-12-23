@@ -7,23 +7,27 @@ use std::time::Duration;
 use block2::{DynBlock, RcBlock};
 use objc2::rc::Retained;
 use objc2::runtime::{Bool, NSObject, NSObjectProtocol, ProtocolObject};
-use objc2::{define_class, msg_send, AllocAnyThread, DefinedClass};
+use objc2::{define_class, msg_send, AllocAnyThread, DefinedClass, MainThreadMarker};
+use objc2_app_kit::{NSWindow, NSWindowOcclusionState};
 use objc2_foundation::{NSArray, NSError, NSSet, NSString};
 use objc2_user_notifications::{
     UNAuthorizationOptions, UNMutableNotificationContent, UNNotification, UNNotificationAction,
     UNNotificationActionOptions, UNNotificationCategory, UNNotificationCategoryOptions,
-    UNNotificationPresentationOptions, UNNotificationRequest, UNNotificationResponse,
-    UNNotificationSettings, UNUserNotificationCenter, UNUserNotificationCenterDelegate,
+    UNNotificationContent, UNNotificationPresentationOptions, UNNotificationRequest,
+    UNNotificationResponse, UNNotificationSettings, UNNotificationSound, UNUserNotificationCenter,
+    UNUserNotificationCenterDelegate,
 };
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 
-use super::{Authorization, Category, Notification};
+use super::{chime, Authorization, Category, InFront, Notification, Shown};
 use crate::reply::{reply, within};
 
 /// How long a request waits for the user to answer macOS's prompt.
 const ANSWER_WAIT: Duration = Duration::from_secs(300);
 /// How long any other call waits for macOS to reply.
 const REPLY_WAIT: Duration = Duration::from_secs(2);
+/// The notification that is Humla's sound and nothing else.
+const CHIME: &str = "chime";
 
 /// UserNotifications, which raises for a process outside an app bundle (a
 /// `tauri dev` binary), so there is a `Center` only inside one.
@@ -101,6 +105,9 @@ impl Center {
             if let Some(category) = category {
                 content.setCategoryIdentifier(&NSString::from_str(category));
             }
+            if notification.chimes {
+                content.setSound(sound().as_deref());
+            }
             let request = UNNotificationRequest::requestWithIdentifier_content_trigger(
                 &NSString::from_str(&notification.id),
                 &content,
@@ -119,6 +126,33 @@ impl Center {
         }
     }
 
+    /// Humla's sound alone. macOS plays it without showing anything, unless
+    /// the user has the sound off or doesn't want to be disturbed.
+    fn chime(self) {
+        let Some(sound) = sound() else { return };
+        let content = UNMutableNotificationContent::new();
+        content.setSound(Some(&sound));
+        let request = UNNotificationRequest::requestWithIdentifier_content_trigger(
+            &NSString::from_str(CHIME),
+            &content,
+            None,
+        );
+        center().addNotificationRequest_withCompletionHandler(&request, None);
+    }
+
+    pub(super) async fn delivered(self) -> Vec<String> {
+        let (reply, answer) = reply();
+        {
+            let handler = RcBlock::new(move |shown: NonNull<NSArray<UNNotification>>| {
+                // SAFETY: macOS hands the handler a live array.
+                let shown = unsafe { shown.as_ref() };
+                reply.send(shown.iter().map(|n| n.request().identifier().to_string()).collect());
+            });
+            center().getDeliveredNotificationsWithCompletionHandler(&handler);
+        }
+        within(REPLY_WAIT, answer).await.unwrap_or_default()
+    }
+
     pub(super) fn remove(self, id: &str) {
         let ids = NSArray::from_retained_slice(&[NSString::from_str(id)]);
         center().removePendingNotificationRequestsWithIdentifiers(&ids);
@@ -128,6 +162,10 @@ impl Center {
 
 fn center() -> Retained<UNUserNotificationCenter> {
     UNUserNotificationCenter::currentNotificationCenter()
+}
+
+fn sound() -> Option<Retained<UNNotificationSound>> {
+    Some(UNNotificationSound::soundNamed(&NSString::from_str(chime::ready()?)))
 }
 
 fn in_app_bundle(exe: &Path) -> bool {
@@ -145,16 +183,36 @@ define_class!(
     unsafe impl NSObjectProtocol for Delegate {}
 
     unsafe impl UNUserNotificationCenterDelegate for Delegate {
-        // Without this, macOS shows nothing while Humla is the active app.
+        // macOS asks this while Humla is the app in front.
         #[unsafe(method(userNotificationCenter:willPresentNotification:withCompletionHandler:))]
         fn will_present(
             &self,
             _center: &UNUserNotificationCenter,
-            _notification: &UNNotification,
+            notification: &UNNotification,
             completion_handler: &DynBlock<dyn Fn(UNNotificationPresentationOptions)>,
         ) {
-            completion_handler.call((UNNotificationPresentationOptions::Banner
-                | UNNotificationPresentationOptions::List,));
+            let request = notification.request();
+            let (id, content) = (request.identifier().to_string(), request.content());
+            if id == CHIME {
+                completion_handler.call((UNNotificationPresentationOptions::Sound,));
+                return;
+            }
+            let options = match super::asked(self.ivars(), shown(id, &content), is_seen(self.ivars())) {
+                InFront::Window => {
+                    // With this one's own sound, macOS can show its banner too.
+                    if content.sound().is_some() {
+                        Center(()).chime();
+                    }
+                    UNNotificationPresentationOptions::List
+                }
+                InFront::Banner => {
+                    UNNotificationPresentationOptions::Banner
+                        | UNNotificationPresentationOptions::List
+                        | UNNotificationPresentationOptions::Sound
+                }
+                InFront::Nowhere => UNNotificationPresentationOptions::empty(),
+            };
+            completion_handler.call((options,));
         }
 
         #[unsafe(method(userNotificationCenter:didReceiveNotificationResponse:withCompletionHandler:))]
@@ -177,6 +235,26 @@ impl Delegate {
         // SAFETY: NSObject's designated initializer.
         unsafe { msg_send![super(this), init] }
     }
+}
+
+/// Reads each text as optional: macOS answers nil for an empty one, though it
+/// declares them as never nil, and the binding's own getters panic then.
+fn shown(id: String, content: &UNNotificationContent) -> Shown {
+    // SAFETY: plain getters, each named with the type it returns.
+    let [title, body, category]: [Option<Retained<NSString>>; 3] = unsafe {
+        [msg_send![content, title], msg_send![content, body], msg_send![content, categoryIdentifier]]
+    };
+    let text = |text: Option<Retained<NSString>>| text.map(|t| t.to_string()).unwrap_or_default();
+    Shown { id, title: text(title), body: text(body), actions: super::actions_of(&text(category)) }
+}
+
+/// Whether any of Humla's window can be seen.
+fn is_seen(app: &AppHandle) -> bool {
+    let window = app.get_webview_window("main").and_then(|w| w.ns_window().ok());
+    let (Some(window), Some(_)) = (window, MainThreadMarker::new()) else { return false };
+    // SAFETY: the window's own `NSWindow`, on the main thread.
+    let window = unsafe { &*window.cast::<NSWindow>() };
+    window.occlusionState().contains(NSWindowOcclusionState::Visible)
 }
 
 fn native(category: &Category) -> Retained<UNNotificationCategory> {
@@ -202,6 +280,13 @@ fn native(category: &Category) -> Retained<UNNotificationCategory> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_text_macos_leaves_out_is_empty() {
+        let shown = shown("n-1".into(), &UNNotificationContent::new());
+        assert_eq!((shown.title.as_str(), shown.body.as_str()), ("", ""));
+        assert!(shown.actions.is_empty());
+    }
 
     #[test]
     fn only_a_bundled_app_asks_macos() {

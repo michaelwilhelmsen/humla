@@ -1,29 +1,30 @@
 import { useEffect, useState } from "react";
 import { Video } from "lucide-react";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { markMeetingNoticeSeen, showsMeetingNotice } from "../lib/meetingDetection";
+import { markNoticeSeen, showsNotice } from "../lib/notices";
 import { writeSetting } from "../lib/settingsBus";
 import { notificationsOff, useNotificationPermission } from "../lib/useNotificationPermission";
+import { useHomeCard } from "./HomeCards";
 
 // Home's card explaining meeting detection to an install that didn't meet it
 // in the onboarding wizard.
 export function MeetingNotice() {
   const { t } = useLingui();
-  const [due, setDue] = useState(false);
-  const [closed, setClosed] = useState(false);
-  const notifications = useNotificationPermission(due);
+  const [due, setDue] = useState<boolean | null>(null);
+  const notifications = useNotificationPermission(due === true);
+  const shown = useHomeCard("meetings", due && notifications.status === null ? null : due);
 
   useEffect(() => {
     let live = true;
-    void showsMeetingNotice().then((v) => live && setDue(v));
+    void showsNotice("meeting_notice").then((v) => live && setDue(v));
     return () => {
       live = false;
     };
   }, []);
 
   function close() {
-    void markMeetingNoticeSeen();
-    setClosed(true);
+    void markNoticeSeen("meeting_notice");
+    setDue(false);
   }
 
   function turnOff() {
@@ -36,13 +37,13 @@ export function MeetingNotice() {
     const answer = await notifications.ask();
     if (answer === null) return;
     if (notificationsOff(answer)) {
-      void markMeetingNoticeSeen();
+      void markNoticeSeen("meeting_notice");
     } else {
       close();
     }
   }
 
-  if (!due || closed || notifications.status === null) return null;
+  if (!shown) return null;
 
   return (
     <section className="home-offer" aria-labelledby="meeting-notice-heading">

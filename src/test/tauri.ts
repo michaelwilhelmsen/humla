@@ -44,6 +44,7 @@ export function mockTauri(
       case "note_timeline":
       case "speaker_label_stats":
       case "cloud_speaker_roster":
+      case "window_notifications":
         return [];
       case "recording_state":
         return "idle";
@@ -64,10 +65,14 @@ export function mockTauri(
         return "";
       case "permissions_status":
         return { microphone: "granted", screen: "granted", systemAudio: "granted", notifications: "granted" };
+      case "notifications_status":
+        return "granted";
+      case "calendar_access":
+        return "not_determined";
       case "calendar_up_next":
         return { state: "off" };
       case "calendar_settings":
-        return { access: "not_determined", accounts: [] };
+        return { access: "not_determined", accounts: [], silenced: [] };
       case "cloud_status":
         return {
           configured: false,

@@ -1,6 +1,7 @@
 /// What the mic monitor reports.
 public enum MicUse: Equatable {
-    case start(MeetingApp, pid: Int32)
+    /// `already`: it was on the microphone at the first look, so since when is unknown.
+    case start(MeetingApp, pid: Int32, already: Bool)
     case stop(MeetingApp, pid: Int32)
     /// An app off the allowlist, once per run: no process and no time, so it
     /// can name a missing meeting app but never says when anything used the mic.
@@ -15,6 +16,7 @@ public struct MicUseTracker {
     private static let humla = "no.humla.app"
     private let reportUnknown: Bool
     private var active: [Int32: MeetingApp?] = [:]
+    private var hasLooked = false
     private var reported: Set<String> = []
 
     public init(reportUnknown: Bool) {
@@ -34,7 +36,7 @@ public struct MicUseTracker {
             let app = id.flatMap(MeetingApps.match)
             active[pid] = app
             if let app {
-                reports.append(.start(app, pid: pid))
+                reports.append(.start(app, pid: pid, already: !hasLooked))
             } else if reportUnknown, let id, reported.insert(id).inserted {
                 reports.append(.unknown(id: id, name: identity.name))
             }
@@ -44,6 +46,7 @@ public struct MicUseTracker {
                 reports.append(.stop(app, pid: pid))
             }
         }
+        hasLooked = true
         return reports
     }
 }

@@ -18,9 +18,17 @@ private final class Apps {
 @Test func aMeetingAppTakingAndReleasingTheMicStartsAndStops() {
     let apps = Apps([100: ("us.zoom.xos", "zoom.us")])
     var tracker = MicUseTracker(reportUnknown: false)
-    #expect(tracker.update(capturing: [100], resolve: apps.resolve) == [.start(zoom, pid: 100)])
+    #expect(tracker.update(capturing: [], resolve: apps.resolve) == [])
+    #expect(tracker.update(capturing: [100], resolve: apps.resolve) == [.start(zoom, pid: 100, already: false)])
     #expect(tracker.update(capturing: [100], resolve: apps.resolve) == [])
     #expect(tracker.update(capturing: [], resolve: apps.resolve) == [.stop(zoom, pid: 100)])
+}
+
+@Test func anAppOnTheMicAtTheFirstLookWasOnItAlready() {
+    let apps = Apps([100: ("us.zoom.xos", "zoom.us"), 101: ("us.zoom.xos", "zoom.us")])
+    var tracker = MicUseTracker(reportUnknown: false)
+    #expect(tracker.update(capturing: [100], resolve: apps.resolve) == [.start(zoom, pid: 100, already: true)])
+    #expect(tracker.update(capturing: [100, 101], resolve: apps.resolve) == [.start(zoom, pid: 101, already: false)])
 }
 
 @Test func otherAppsUsingTheMicReportNothing() {

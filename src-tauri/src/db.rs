@@ -1167,6 +1167,13 @@ pub fn note_for_event(conn: &Connection, keys: &[String], workspace: &str) -> Re
     Ok(stmt.query_row(rusqlite::params_from_iter(args), map_note).optional()?)
 }
 
+/// The keys of the occurrence a note is tied to; none for another note.
+pub fn event_keys(conn: &Connection, note_id: &str) -> Result<Vec<String>> {
+    let mut stmt = conn.prepare_cached("SELECT event_key FROM note_events WHERE note_id = ?1")?;
+    let keys = stmt.query_map(params![note_id], |r| r.get(0))?;
+    Ok(keys.collect::<rusqlite::Result<_>>()?)
+}
+
 /// Whether a note's row exists at all — live or in the Trash.
 pub fn note_exists(conn: &Connection, id: &str) -> Result<bool> {
     Ok(conn

@@ -893,7 +893,7 @@ fn capture_in_flight(app: &AppHandle) -> bool {
         .unwrap_or(false)
 }
 
-fn note_title(app: &AppHandle, note_id: &str) -> String {
+pub(crate) fn note_title(app: &AppHandle, note_id: &str) -> String {
     let title = app.try_state::<AppState>().and_then(|state| {
         let conn = state.db.lock();
         db::get_note(&conn, note_id).ok().map(|n| n.title).filter(|t| !t.trim().is_empty())

@@ -249,6 +249,10 @@ msgstr "{m} 分钟"
 msgid "{m} min {s} s"
 msgstr "{m} 分钟 {s} 秒"
 
+#: src/components/RecordingBar.tsx
+msgid "{meeting} was due to end"
+msgstr "“{meeting}”预定的结束时间已到"
+
 #: src/components/NoteAccess.tsx
 msgid "{memberCount, plural, one {# person} other {# people}}"
 msgstr "{memberCount, plural, other {# 人}}"
@@ -586,7 +590,7 @@ msgid "Allow microphone access to continue — Humla can't record without it."
 msgstr "请允许麦克风访问以继续，没有它 Humla 无法录音。"
 
 #: src/components/MeetingNotice.tsx
-#: src/pages/onboarding/steps/Meetings.tsx
+#: src/components/NotificationAccessButton.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Allow notifications"
 msgstr "允许通知"
@@ -840,6 +844,7 @@ msgstr "内置"
 msgid "Bullet list"
 msgstr "项目符号列表"
 
+#: src/pages/onboarding/steps/Meetings.tsx
 #: src/pages/settings/sections.ts
 msgid "Calendar"
 msgstr "日历"
@@ -1154,6 +1159,11 @@ msgstr "关闭设置"
 msgid "Closing the window keeps Humla in the menu bar."
 msgstr "关闭窗口后，Humla 会保留在菜单栏中。"
 
+#: src/components/CalendarNotice.tsx
+#: src/pages/onboarding/steps/Meetings.tsx
+msgid "Closing the window quits Humla, and then it can't offer to take notes."
+msgstr "关闭窗口即退出 Humla，之后它就无法提议记笔记。"
+
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Closing the window quits Humla."
 msgstr "关闭窗口即退出 Humla。"
@@ -1221,11 +1231,13 @@ msgstr "重新连接后，即可在此查看你的会议。"
 msgid "Connect to sync"
 msgstr "连接以同步"
 
+#: src/components/CalendarNotice.tsx
 #: src/pages/settings/tabs/Calendar.tsx
 msgid "Connect your calendar"
 msgstr "连接你的日历"
 
 #: src/components/provider/OllamaConnect.tsx
+#: src/pages/onboarding/steps/Meetings.tsx
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Connected"
 msgstr "已连接"
@@ -1701,8 +1713,10 @@ msgstr "断开服务器连接"
 msgid "Discussed out loud but not in your notes"
 msgstr "口头讨论过但不在你笔记里的内容"
 
+#: src/components/RecordingBar.tsx
 #: src/components/Toaster.tsx
 #: src/components/Updater.tsx
+#: src/components/WindowNotifications.tsx
 msgid "Dismiss"
 msgstr "忽略"
 
@@ -2455,6 +2469,10 @@ msgstr "只有我，在这台 Mac 上"
 msgid "just now"
 msgstr "刚刚"
 
+#: src/components/CalendarNotice.tsx
+msgid "Keep Humla running in the menu bar"
+msgstr "让 Humla 在菜单栏中保持运行"
+
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Keep Mac awake while recording"
 msgstr "录音时让 Mac 保持唤醒"
@@ -2464,6 +2482,11 @@ msgstr "录音时让 Mac 保持唤醒"
 msgid "Keep recorded audio"
 msgstr "保留录音"
 
+#: src/components/CalendarNotice.tsx
+msgid "Keep running"
+msgstr "保持运行"
+
+#: src/pages/onboarding/steps/Meetings.tsx
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Keep running in the menu bar"
 msgstr "在菜单栏中保持运行"
@@ -2543,6 +2566,10 @@ msgstr "已排除，因为这是你代他人管理的日历。"
 #: src/pages/onboarding/steps/Meetings.tsx
 msgid "Let Humla offer to take notes when you start a meeting. It never starts recording on its own."
 msgstr "让 Humla 在你开始会议时提议记笔记。它从不会自行开始录音。"
+
+#: src/components/CalendarNotice.tsx
+msgid "Let Humla tell you when a meeting starts"
+msgstr "让 Humla 在会议开始时告诉你"
 
 #: src/pages/settings/tabs/About.tsx
 msgid "License"
@@ -3101,6 +3128,7 @@ msgstr "未整理：{error}"
 msgid "Not granted"
 msgstr "未授予"
 
+#: src/components/CalendarNotice.tsx
 #: src/components/NemotronOffer.tsx
 #: src/components/NewWorkspaceModal.tsx
 #: src/components/SystemAudioOffer.tsx
@@ -3167,13 +3195,19 @@ msgstr "还没有可搜索的内容"
 #: src/components/Permissions.tsx
 #: src/pages/onboarding/steps/Meetings.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
+#: src/pages/settings/tabs/Calendar.tsx
 msgid "Notifications"
 msgstr "通知"
 
 #: src/components/MeetingNotice.tsx
 #: src/pages/onboarding/steps/Meetings.tsx
+#: src/pages/settings/tabs/Calendar.tsx
 msgid "Notifications are off for Humla, so you won't see the offer."
 msgstr "Humla 的通知已关闭，因此你不会看到提示。"
+
+#: src/components/CalendarNotice.tsx
+msgid "Notifications are off for Humla."
+msgstr "Humla 的通知已关闭。"
 
 #: src/components/provider/ProviderKeyCard.tsx
 msgid "Nova-3 and Nova-2 cloud transcription."
@@ -3192,6 +3226,10 @@ msgstr "编号列表"
 #: src/lib/orgPolicy.ts
 msgid "Off"
 msgstr "关"
+
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "Offer to take notes when a meeting starts"
+msgstr "会议开始时提议记笔记"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Offered in"
@@ -3355,8 +3393,8 @@ msgstr "开源。可自由使用、修改和分享。完整文本见仓库中的
 
 #: src/components/CalendarAccessButton.tsx
 #: src/components/MeetingNotice.tsx
+#: src/components/NotificationAccessButton.tsx
 #: src/components/Permissions.tsx
-#: src/pages/onboarding/steps/Meetings.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Open System Settings"
 msgstr "打开系统设置"
@@ -4158,9 +4196,17 @@ msgstr "正在搜索你的笔记…"
 msgid "Seats"
 msgstr "席位"
 
+#: src/components/CalendarNotice.tsx
+msgid "See your next meetings here, with an offer to take notes when they start."
+msgstr "在这里查看接下来的会议，并在会议开始时收到记笔记的提议。"
+
 #: src/pages/settings/tabs/Calendar.tsx
 msgid "See your next meetings on Home, each with its own note. Humla reads them from the Calendar app on this Mac."
 msgstr "在“主页”查看接下来的会议，每个会议都有自己的笔记。Humla 从这台 Mac 上的“日历”App 读取会议。"
+
+#: src/pages/onboarding/steps/Meetings.tsx
+msgid "See your next meetings on Home, with an offer to take notes when they start."
+msgstr "在“主页”查看接下来的会议，并在会议开始时收到记笔记的提议。"
 
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Sees when a meeting app uses the microphone, never what it hears."
@@ -4551,6 +4597,10 @@ msgstr "停止"
 msgid "Stop generating"
 msgstr "停止生成"
 
+#: src/components/RecordingBar.tsx
+msgid "Stop recording"
+msgstr "停止录音"
+
 #: src/pages/Note.tsx
 msgid "Stopping"
 msgstr "正在停止"
@@ -4771,6 +4821,10 @@ msgstr "下载失败。"
 #: src/components/ReleaseNotes.tsx
 msgid "The latest from Humla"
 msgstr "Humla 最新动态"
+
+#: src/components/RecordingBar.tsx
+msgid "The meeting was due to end"
+msgstr "会议预定的结束时间已到"
 
 #: src/pages/Note.tsx
 msgid "The model checks where speakers change and rewrites every paragraph anew."
@@ -5080,6 +5134,7 @@ msgid "Turn off…"
 msgstr "关闭…"
 
 #: src/pages/onboarding/TelemetryNotice.tsx
+#: src/pages/settings/tabs/Calendar.tsx
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Turn on"
 msgstr "开启"
@@ -5087,6 +5142,10 @@ msgstr "开启"
 #: src/components/ChatPanel.tsx
 msgid "Turn on chat for this workspace with your own OpenAI key — your team's chat runs on your OpenAI relationship, free and unmetered."
 msgstr "用你自己的 OpenAI 密钥为这个工作区启用聊天，团队的聊天将使用你的 OpenAI 账户，免费且不限量。"
+
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "Turn on for {title}"
+msgstr "为“{title}”开启"
 
 #: src/pages/SaveAudioModal.tsx
 msgid "Turn on Keep recorded audio in Settings → Recording to keep the audio of your next recording."
@@ -5103,6 +5162,10 @@ msgstr "先在上方的“双重验证”中为你自己的账户开启双重验
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Turn on…"
 msgstr "开启…"
+
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "Turned off for"
+msgstr "已对以下会议关闭"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/settings/tabs/Account.tsx
@@ -5150,6 +5213,7 @@ msgid "Untitled"
 msgstr "未命名"
 
 #: src/components/UpNext.tsx
+#: src/pages/settings/tabs/Calendar.tsx
 msgid "Untitled meeting"
 msgstr "未命名会议"
 
@@ -5320,8 +5384,8 @@ msgstr "正在等待 GitHub… <0>打开 {verificationHost}</0>"
 
 #: src/components/CalendarAccessButton.tsx
 #: src/components/MeetingNotice.tsx
+#: src/components/NotificationAccessButton.tsx
 #: src/components/SystemAudioOffer.tsx
-#: src/pages/onboarding/steps/Meetings.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Waiting for macOS…"
 msgstr "正在等待 macOS…"
@@ -5440,6 +5504,7 @@ msgid "Withdraw"
 msgstr "撤回"
 
 #: src/pages/onboarding/steps/Meetings.tsx
+#: src/pages/settings/tabs/Calendar.tsx
 msgid "Without notifications, you won't see the offer."
 msgstr "没有通知，你就看不到这个提议。"
 
@@ -5509,6 +5574,10 @@ msgstr "昨天"
 #: src/components/NewWorkspaceModal.tsx
 msgid "You can invite more people any time in Settings → Account."
 msgstr "你可以随时在“设置”→“账户”中邀请更多人。"
+
+#: src/components/CalendarNotice.tsx
+msgid "You get a notification that offers to take notes."
+msgstr "你会收到一条提议记笔记的通知。"
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "You lose access to its shared notes. Your local copies stay."

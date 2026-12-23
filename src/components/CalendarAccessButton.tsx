@@ -1,12 +1,20 @@
 import { useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { cn } from "../lib/cn";
 import { ipc, type PermissionStatus } from "../lib/ipc";
 
 /** The way to full access. macOS asks once; after that only System Settings
  *  can change the answer. */
-export function CalendarAccessButton({ access }: { access: PermissionStatus }) {
+export function CalendarAccessButton({
+  access,
+  primary = false,
+}: {
+  access: PermissionStatus;
+  primary?: boolean;
+}) {
   const { t } = useLingui();
   const [asking, setAsking] = useState(false);
+  const className = cn("nd-btn no-drag", primary && "nd-btn-primary");
 
   async function connect() {
     setAsking(true);
@@ -19,7 +27,7 @@ export function CalendarAccessButton({ access }: { access: PermissionStatus }) {
     return (
       <button
         type="button"
-        className="nd-btn nd-btn-primary no-drag"
+        className={className}
         disabled={asking}
         onClick={() => void connect()}
       >
@@ -30,7 +38,7 @@ export function CalendarAccessButton({ access }: { access: PermissionStatus }) {
   return (
     <button
       type="button"
-      className="nd-btn nd-btn-primary no-drag"
+      className={className}
       onClick={() => void ipc.permissionsOpenSettings("calendar").catch(() => {})}
     >
       <Trans>Open System Settings</Trans>

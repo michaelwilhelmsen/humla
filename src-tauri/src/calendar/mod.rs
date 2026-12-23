@@ -6,9 +6,19 @@
 // Off macOS there is no calendar to read, so the rules have no caller there.
 #![cfg_attr(not(target_os = "macos"), allow(dead_code))]
 
+mod banner;
 mod event;
 mod links;
 mod overview;
+mod planner;
+#[cfg(target_os = "macos")]
+mod presence;
+#[cfg(not(target_os = "macos"))]
+#[path = "presence_other.rs"]
+mod presence;
+mod reading;
+mod silence;
+mod stop_offer;
 #[cfg(target_os = "macos")]
 mod store;
 #[cfg(not(target_os = "macos"))]
@@ -20,11 +30,19 @@ mod up_next;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
+pub(crate) use banner::{
+    look_again, meeting_of_call, meeting_of_note, pressed, recorded, shut_out, withdraw_banners,
+};
 use overview::Account;
+pub(crate) use planner::{Call, Slot};
+pub(crate) use silence::{silence, undo, Silenced};
+pub(crate) use stop_offer::Overdue;
 pub(crate) use switches::{refreshed, switch, Calendar, SwitchedOff};
-use up_next::Meeting;
+#[cfg(test)]
+pub(crate) use up_next::fixture;
+pub(crate) use up_next::Meeting;
 
-const DAY: i64 = 24 * 60 * 60 * 1000;
+pub(crate) const DAY: i64 = 24 * 60 * 60 * 1000;
 
 /// macOS's answer to whether Humla may read the calendar.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -73,11 +91,26 @@ pub(crate) struct Settings {
     access: &'static str,
     /// Empty without access.
     accounts: Vec<Account>,
+    /// The series the banner is off for, last silenced first. Empty without
+    /// access.
+    silenced: Vec<SilencedSeries>,
+}
+
+#[derive(Serialize)]
+struct SilencedSeries {
+    id: String,
+    title: String,
 }
 
 impl Settings {
     pub(crate) fn without_access(access: Access) -> Self {
-        Settings { access: access.label(), accounts: Vec::new() }
+        Settings { access: access.label(), accounts: Vec::new(), silenced: Vec::new() }
+    }
+
+    fn new(accounts: Vec<Account>, silenced: Vec<Silenced>) -> Self {
+        let series = |s: Silenced| Some(SilencedSeries { id: s.series.into_iter().next()?, title: s.title });
+        let silenced = silenced.into_iter().rev().filter_map(series).collect();
+        Settings { access: Access::Granted.label(), accounts, silenced }
     }
 }
 
@@ -95,21 +128,36 @@ pub(crate) async fn request(app: &AppHandle) {
     }
 }
 
-/// Tells the window to read the calendar again.
+/// Has the window and the banner read the calendar again.
 pub(crate) fn changed(app: &AppHandle) {
+    tell_window(app);
+    banner::changed(app);
+}
+
+fn tell_window(app: &AppHandle) {
     let _ = app.emit("calendar_changed", ());
 }
 
 /// Runs in `setup`.
 pub(crate) fn install(app: &AppHandle) {
     if supported() {
+        banner::install(app);
         let app = app.clone();
         store::observe(move || changed(&app));
     }
 }
 
-/// The user's calendars, or the access that keeps Humla from them. `None` when
-/// the calendar doesn't answer, here and below.
+/// Whether Humla may read the calendar. `None` when the calendar doesn't
+/// answer, here and below.
+pub(crate) async fn access() -> Option<Access> {
+    if supported() {
+        store::current_access().await
+    } else {
+        Some(Access::Unsupported)
+    }
+}
+
+/// The user's calendars, or the access that keeps Humla from them.
 pub(crate) async fn calendars() -> Option<Result<Vec<Calendar>, Access>> {
     if supported() {
         store::calendars().await
@@ -118,20 +166,43 @@ pub(crate) async fn calendars() -> Option<Result<Vec<Calendar>, Access>> {
     }
 }
 
-/// The coming week's meetings on those of `calendars` that are on.
-pub(crate) async fn up_next(calendars: &[Calendar], stored: &[SwitchedOff], now: i64) -> Option<UpNext> {
+/// The meetings of the time `ahead` on those of `calendars` that are on, which
+/// the banner goes by from now on too. `None` inside when every one is off.
+pub(crate) async fn read(
+    app: &AppHandle,
+    calendars: &[Calendar],
+    stored: &[SwitchedOff],
+    ahead: i64,
+) -> Option<Option<Vec<Meeting>>> {
+    let now = crate::db::now_ms();
     let on = switches::on(calendars, stored);
     if on.is_empty() {
-        return Some(UpNext::Off);
+        banner::read_meetings(app, &[], calendars, now);
+        return Some(None);
     }
-    let events = store::events(on, now, now + 7 * DAY).await?;
-    Some(UpNext::Meetings { meetings: up_next::list(events, now) })
+    let meetings = up_next::meetings(store::events(on, now, now + ahead).await?, now);
+    banner::read_meetings(app, &meetings, calendars, now);
+    Some(Some(meetings))
 }
 
-pub(crate) async fn settings(calendars: &[Calendar], stored: &[SwitchedOff], now: i64) -> Option<Settings> {
+/// The coming week for Home.
+pub(crate) async fn up_next(app: &AppHandle, calendars: &[Calendar], stored: &[SwitchedOff]) -> Option<UpNext> {
+    let read = read(app, calendars, stored, 7 * DAY).await?;
+    look_again(app);
+    Some(match read {
+        Some(meetings) => UpNext::Meetings { meetings: up_next::list(meetings, crate::db::now_ms()) },
+        None => UpNext::Off,
+    })
+}
+
+pub(crate) async fn settings(
+    calendars: &[Calendar],
+    stored: &[SwitchedOff],
+    silenced: Vec<Silenced>,
+    now: i64,
+) -> Option<Settings> {
     let events = store::events(calendars.to_vec(), now - 28 * DAY, now + 28 * DAY).await?;
-    let accounts = overview::accounts(calendars, stored, &events, now);
-    Some(Settings { access: Access::Granted.label(), accounts })
+    Some(Settings::new(overview::accounts(calendars, stored, &events, now), silenced))
 }
 
 #[cfg(test)]
@@ -157,7 +228,7 @@ mod tests {
         let states = [
             UpNext::Off,
             UpNext::Blocked { access: Access::Denied.label() },
-            UpNext::Meetings { meetings: up_next::list(events, NOON) },
+            UpNext::Meetings { meetings: up_next::list(up_next::meetings(events, NOON), NOON) },
         ];
         assert_eq!(serde_json::to_value(states).unwrap(), vectors["upNext"]);
 
@@ -169,10 +240,8 @@ mod tests {
         ];
         let stored = switch(&calendars, &[], &["1"], false);
         let bare = [Event { calendar: "2".to_owned(), ..hold("a", NOON) }];
-        let settings = Settings {
-            access: Access::Granted.label(),
-            accounts: overview::accounts(&calendars, &stored, &bare, NOON),
-        };
+        let silenced = silence(&silence(&[], &fixture::weekly(0)), &fixture::standup(0));
+        let settings = Settings::new(overview::accounts(&calendars, &stored, &bare, NOON), silenced);
         assert_eq!(serde_json::to_value(settings).unwrap(), vectors["settings"]);
     }
 }

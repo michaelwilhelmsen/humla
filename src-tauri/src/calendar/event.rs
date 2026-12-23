@@ -20,7 +20,16 @@ pub(crate) struct Guest {
     pub me: bool,
     /// A room or a resource. A group address is people.
     pub place: bool,
-    pub declined: bool,
+    pub answer: Answer,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(test, derive(Debug))]
+pub(crate) enum Answer {
+    Accepted,
+    Declined,
+    /// Tentative, or none yet.
+    Open,
 }
 
 /// One occurrence of an event. It carries a title, so it has no `Debug` that
@@ -30,6 +39,8 @@ pub(crate) struct Guest {
 pub(crate) struct Event {
     /// See [`occurrence_key`].
     pub key: String,
+    /// The [`series`] it is an occurrence of.
+    pub series: Option<String>,
     /// The id of the calendar it is on.
     pub calendar: String,
     pub title: String,
@@ -76,9 +87,15 @@ impl Event {
         self.organized_by_me == Some(true) || self.guests.iter().any(|g| g.me)
     }
 
+    /// The user called it, or has said yes to it.
+    pub(crate) fn is_mine(&self) -> bool {
+        self.organized_by_me == Some(true)
+            || self.guests.iter().any(|g| g.me && g.answer == Answer::Accepted)
+    }
+
     fn declined(&self) -> bool {
         let mut mine = self.guests.iter().filter(|g| g.me).peekable();
-        mine.peek().is_some() && mine.all(|g| g.declined)
+        mine.peek().is_some() && mine.all(|g| g.answer == Answer::Declined)
     }
 }
 
@@ -99,6 +116,14 @@ pub(crate) fn occurrence_key(id: &str, recurring: bool, slot: i64) -> String {
     }
 }
 
+/// What every occurrence of a recurring event's identifier has in common.
+pub(crate) fn series(id: &str) -> &str {
+    match id.rsplit_once(SLOT_MARK) {
+        Some((series, _)) if names_its_slot(id) => series,
+        _ => id,
+    }
+}
+
 fn names_its_slot(id: &str) -> bool {
     id.rsplit_once(SLOT_MARK)
         .is_some_and(|(_, slot)| !slot.is_empty() && slot.bytes().all(|b| b.is_ascii_digit()))
@@ -108,14 +133,17 @@ fn names_its_slot(id: &str) -> bool {
 pub(crate) mod fixture {
     use super::*;
 
-    pub(crate) const ME: Guest = Guest { me: true, place: false, declined: false };
-    pub(crate) const KARI: Guest = Guest { me: false, place: false, declined: false };
-    pub(crate) const ROOM: Guest = Guest { me: false, place: true, declined: false };
+    pub(crate) const ME: Guest = Guest { me: true, place: false, answer: Answer::Open };
+    /// The user, who has said no.
+    pub(crate) const NOT_ME: Guest = Guest { answer: Answer::Declined, ..ME };
+    pub(crate) const KARI: Guest = Guest { me: false, ..ME };
+    pub(crate) const ROOM: Guest = Guest { place: true, ..KARI };
 
     /// Half an hour the user blocked off, on their own calendar.
     pub(crate) fn hold(key: &str, starts_at: i64) -> Event {
         Event {
             key: key.to_owned(),
+            series: None,
             calendar: "work".to_owned(),
             title: "Focus".to_owned(),
             starts_at,
@@ -172,16 +200,27 @@ mod tests {
     }
 
     #[test]
+    fn a_meeting_the_user_called_or_said_yes_to_is_theirs() {
+        assert!(!meeting("a", 0).is_mine());
+        let accepted = vec![Guest { answer: Answer::Accepted, ..ME }, KARI];
+        assert!(Event { guests: accepted, ..meeting("a", 0) }.is_mine());
+        assert!(Event { organized_by_me: Some(true), ..meeting("a", 0) }.is_mine());
+        // Kari's yes says nothing about the user.
+        let hers = vec![ME, Guest { answer: Answer::Accepted, ..KARI }];
+        assert!(!Event { guests: hers, ..meeting("a", 0) }.is_mine());
+    }
+
+    #[test]
     fn a_meeting_is_off_when_declined_or_cancelled() {
-        let declined = Event { guests: vec![Guest { declined: true, ..ME }, KARI], ..meeting("a", 0) };
+        let declined = Event { guests: vec![NOT_ME, KARI], ..meeting("a", 0) };
         assert!(declined.is_off());
         assert!(Event { cancelled: true, ..meeting("a", 0) }.is_off());
         assert!(!meeting("a", 0).is_off());
         // Kari declining doesn't take it off the user's day.
-        let without_kari = Event { guests: vec![ME, Guest { declined: true, ..KARI }], ..meeting("a", 0) };
+        let without_kari = Event { guests: vec![ME, Guest { answer: Answer::Declined, ..KARI }], ..meeting("a", 0) };
         assert!(!without_kari.is_off());
         // Invited at two addresses, and going with one of them.
-        let twice = Event { guests: vec![Guest { declined: true, ..ME }, ME, KARI], ..meeting("a", 0) };
+        let twice = Event { guests: vec![NOT_ME, ME, KARI], ..meeting("a", 0) };
         assert!(!twice.is_off());
     }
 
@@ -229,6 +268,13 @@ mod tests {
     fn only_a_trailing_number_is_a_slot() {
         for id in ["a/RID=12/b", "a/RID=", "a/RID=x1"] {
             assert_eq!(occurrence_key(id, true, SLOT), format!("{id}/RID=837050400"));
+            assert_eq!(series(id), id);
         }
+    }
+
+    #[test]
+    fn every_occurrence_names_the_same_series() {
+        assert_eq!(series("4f1@google.com"), "4f1@google.com");
+        assert_eq!(series("4f1@google.com/RID=837050400"), "4f1@google.com");
     }
 }

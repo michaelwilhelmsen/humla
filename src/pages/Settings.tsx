@@ -25,7 +25,7 @@ export function Settings() {
     templates: <TemplatesSection language={settings.s.language} />,
     vocabulary: <VocabularySection s={settings.s} update={settings.update} />,
     recording: <RecordingSection s={settings.s} update={settings.update} />,
-    calendar: <CalendarTab />,
+    calendar: <CalendarTab s={settings.s} update={settings.update} />,
     transcription: (
       <TranscriptionTab {...settings} onOpenSummaries={() => setParams({ tab: "summaries" }, { replace: true })} />
     ),

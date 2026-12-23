@@ -2,26 +2,37 @@ import { useId, useState, type ReactNode } from "react";
 import { CalendarDays, CalendarOff, Check, type LucideIcon } from "lucide-react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { CalendarAccessButton } from "../../../components/CalendarAccessButton";
+import { NotificationAccessButton } from "../../../components/NotificationAccessButton";
 import { Hint } from "../../../components/ui/Hint";
 import { failure } from "../../../lib/commandError";
 import { ipc, type CalendarAccount, type CalendarSettings } from "../../../lib/ipc";
 import { useCalendar } from "../../../lib/useCalendar";
+import { useNotificationPermission } from "../../../lib/useNotificationPermission";
 import { Section } from "../components/Section";
 import { Toggle } from "../components/Toggle";
+import type { SettingsHook } from "../useSettings";
 
-// Settings → Calendar (#298): Humla's access, and the calendars it looks at.
-export function CalendarTab() {
+// Settings → Calendar (#298): Humla's access, the offer to take notes when a
+// meeting starts, and the calendars it looks at.
+export function CalendarTab({ s, update }: Pick<SettingsHook, "s" | "update">) {
   const { t } = useLingui();
   const { answer, failed, ask, change } = useCalendar(ipc.calendarSettings);
   const [error, setError] = useState<string | null>(null);
 
-  function setEnabled(ids: string[], on: boolean) {
+  function save(edit: (was: CalendarSettings) => CalendarSettings, saved: () => Promise<void>) {
     setError(null);
-    change(
+    change(edit, saved).catch((e) => setError(failure(e).message));
+  }
+  const setEnabled = (ids: string[], on: boolean) =>
+    save(
       (was) => switched(was, ids, on),
       () => ipc.calendarSetEnabled(ids, on),
-    ).catch((e) => setError(failure(e).message));
-  }
+    );
+  const offerAgain = (id: string) =>
+    save(
+      (was) => ({ ...was, silenced: was.silenced.filter((series) => series.id !== id) }),
+      () => ipc.calendarUnsilence(id),
+    );
 
   if (!answer) {
     if (!failed) return null;
@@ -43,7 +54,7 @@ export function CalendarTab() {
         title={t`Connect your calendar`}
         text={t`See your next meetings on Home, each with its own note. Humla reads them from the Calendar app on this Mac.`}
       >
-        <CalendarAccessButton access={answer.access} />
+        <CalendarAccessButton access={answer.access} primary />
       </Lead>
     );
   }
@@ -58,7 +69,7 @@ export function CalendarTab() {
         }
         text={t`Give it full access in System Settings to see your meetings on Home.`}
       >
-        <CalendarAccessButton access={answer.access} />
+        <CalendarAccessButton access={answer.access} primary />
       </Lead>
     );
   }
@@ -73,6 +84,12 @@ export function CalendarTab() {
   }
   return (
     <>
+      <Offer
+        on={s.calendar_prompts !== "false"}
+        onChange={(on) => void update("calendar_prompts", on ? "true" : "false")}
+        silenced={answer.silenced}
+        offerAgain={offerAgain}
+      />
       <Section title={t`Show meetings from`}>
         {answer.accounts.map((account) => (
           <Account key={account.id} account={account} setEnabled={setEnabled} />
@@ -124,6 +141,75 @@ function Lead({
       )}
       {children && <div className="mt-6">{children}</div>}
     </div>
+  );
+}
+
+/** The notification when a meeting starts, and the series it is off for. */
+function Offer({
+  on,
+  onChange,
+  silenced,
+  offerAgain,
+}: {
+  on: boolean;
+  onChange: (on: boolean) => void;
+  silenced: CalendarSettings["silenced"];
+  offerAgain: (id: string) => void;
+}) {
+  const { t } = useLingui();
+  const groupId = useId();
+  const notifications = useNotificationPermission(on);
+  const unseen = on && (notifications.off || notifications.unasked);
+  const label = t`Offer to take notes when a meeting starts`;
+  return (
+    <Section title={t`Notifications`}>
+      <div className="py-1.5">
+        <div className={ROW}>
+          <div className="flex min-w-0 items-center gap-1.5 text-sm">
+            <span>{label}</span>
+            {unseen && (
+              <Hint
+                tone="warning"
+                text={
+                  notifications.off
+                    ? t`Notifications are off for Humla, so you won't see the offer.`
+                    : t`Without notifications, you won't see the offer.`
+                }
+              />
+            )}
+          </div>
+          <div className="flex shrink-0 items-center gap-3">
+            {unseen && <NotificationAccessButton notifications={notifications} />}
+            <Toggle label={label} checked={on} onChange={onChange} />
+          </div>
+        </div>
+      </div>
+      {on && silenced.length > 0 && (
+        <div role="group" aria-labelledby={groupId} className="py-3">
+          <h3 id={groupId} className="flex min-h-8 items-center text-sm font-medium">
+            <Trans>Turned off for</Trans>
+          </h3>
+          <ul>
+            {silenced.map((series) => {
+              const title = series.title || t`Untitled meeting`;
+              return (
+                <li key={series.id} className={ROW}>
+                  <span className="min-w-0 text-sm">{title}</span>
+                  <button
+                    type="button"
+                    className="nd-btn no-drag"
+                    aria-label={t`Turn on for ${title}`}
+                    onClick={() => offerAgain(series.id)}
+                  >
+                    <Trans>Turn on</Trans>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+    </Section>
   );
 }
 

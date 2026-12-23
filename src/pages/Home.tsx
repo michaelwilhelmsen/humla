@@ -5,6 +5,8 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ipc } from "../lib/ipc";
 import { useNotesStore } from "../lib/store";
+import { CalendarNotice } from "../components/CalendarNotice";
+import { HomeCards } from "../components/HomeCards";
 import { NemotronOffer } from "../components/NemotronOffer";
 import { MeetingNotice } from "../components/MeetingNotice";
 import { ReleaseNotes } from "../components/ReleaseNotes";
@@ -53,9 +55,12 @@ export function Home() {
           </button>
         </div>
         <UpNext />
-        <SystemAudioOffer />
-        <MeetingNotice />
-        <NemotronOffer />
+        <HomeCards>
+          <CalendarNotice />
+          <MeetingNotice />
+          <SystemAudioOffer />
+          <NemotronOffer />
+        </HomeCards>
         <ReleaseNotes />
       </div>
     </div>

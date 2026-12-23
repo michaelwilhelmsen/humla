@@ -19,7 +19,7 @@ use objc2_foundation::{
     NSArray, NSDate, NSError, NSNotification, NSNotificationCenter, NSString, NSURL,
 };
 
-use super::event::{occurrence_key, Event, Guest, Rights};
+use super::event::{occurrence_key, series, Answer, Event, Guest, Rights};
 use super::switches::Kind;
 use super::{links, Access, Calendar};
 use crate::reply::{reply, within};
@@ -58,8 +58,15 @@ async fn on_store<T: Send + 'static>(
     within(READ_WAIT, answer).await
 }
 
-/// Until the store is reset, EventKit repeats its first answer.
-fn access() -> Access {
+/// Without the reset, EventKit repeats its first answer, reads on after the
+/// user has switched the access off, and keeps a store made without it empty.
+fn access(store: &EKEventStore) -> Access {
+    // SAFETY: nothing fetched from the store outlives a job.
+    unsafe { store.reset() };
+    status()
+}
+
+fn status() -> Access {
     // SAFETY: a class method taking a plain value.
     match unsafe { EKEventStore::authorizationStatusForEntityType(EKEntityType::Event) } {
         EKAuthorizationStatus::NotDetermined => Access::NotDetermined,
@@ -83,6 +90,15 @@ pub(super) async fn request() {
     }
 }
 
+/// Has macOS fetch what is new from the accounts, where that is due. What it
+/// finds is reported as a change.
+pub(super) fn refresh() {
+    let _ = JOBS.send(Box::new(|store| {
+        // SAFETY: the store is used on its own thread.
+        unsafe { store.refreshSourcesIfNecessary() };
+    }));
+}
+
 /// Calls `changed` whenever the calendar or Humla's access to it changes, for
 /// the life of the process.
 pub(super) fn observe(changed: impl Fn() + Send + Sync + 'static) {
@@ -99,21 +115,19 @@ pub(super) fn observe(changed: impl Fn() + Send + Sync + 'static) {
     std::mem::forget(observer);
 }
 
-/// The calendars, or the access that keeps Humla from them. Without the reset,
-/// EventKit reads on after the user has switched the access off, and a store
-/// made without access stays empty.
+pub(super) async fn current_access() -> Option<Access> {
+    on_store(access).await
+}
+
+/// The calendars, or the access that keeps Humla from them.
 pub(super) async fn calendars() -> Option<Result<Vec<Calendar>, Access>> {
-    on_store(|store| {
-        // SAFETY: nothing fetched from the store outlives a job.
-        unsafe { store.reset() };
-        match access() {
-            Access::Granted => {
-                // SAFETY: a plain getter.
-                let found = unsafe { store.calendarsForEntityType(EKEntityType::Event) };
-                Ok(found.iter().map(|c| calendar(&c)).collect())
-            }
-            missing => Err(missing),
+    on_store(|store| match access(store) {
+        Access::Granted => {
+            // SAFETY: a plain getter.
+            let found = unsafe { store.calendarsForEntityType(EKEntityType::Event) };
+            Ok(found.iter().map(|c| calendar(&c)).collect())
         }
+        missing => Err(missing),
     })
     .await
 }
@@ -206,15 +220,15 @@ fn event(event: &EKEvent, calendars: &[Calendar]) -> Option<Event> {
             text(event.location()),
             text(event.notes()),
         ];
-        let external = text(event.calendarItemExternalIdentifier()).filter(|id| !id.is_empty());
+        let external = text(event.calendarItemExternalIdentifier())
+            .filter(|id| !id.is_empty())
+            .unwrap_or_else(|| event.calendarItemIdentifier().to_string());
+        let recurring = event.hasRecurrenceRules() || event.isDetached();
         let (start, end) = (start?, end?);
         let slot = event.occurrenceDate().unwrap_or_else(|| start.clone());
         Some(Event {
-            key: occurrence_key(
-                &external.unwrap_or_else(|| event.calendarItemIdentifier().to_string()),
-                event.hasRecurrenceRules() || event.isDetached(),
-                epoch_ms(&slot).div_euclid(1000),
-            ),
+            key: occurrence_key(&external, recurring, epoch_ms(&slot).div_euclid(1000)),
+            series: recurring.then(|| series(&external).to_owned()),
             calendar: id,
             title: text(title).unwrap_or_default(),
             starts_at: epoch_ms(&start),
@@ -241,7 +255,11 @@ fn guest(participant: &EKParticipant) -> Guest {
         Guest {
             me: participant.isCurrentUser(),
             place: kind == EKParticipantType::Room || kind == EKParticipantType::Resource,
-            declined: participant.participantStatus() == EKParticipantStatus::Declined,
+            answer: match participant.participantStatus() {
+                EKParticipantStatus::Accepted => Answer::Accepted,
+                EKParticipantStatus::Declined => Answer::Declined,
+                _ => Answer::Open,
+            },
         }
     }
 }
@@ -270,7 +288,7 @@ mod tests {
                 let kept = connection.class().instance_variable(c"_eventAuthorization")?;
                 *kept.load_ptr::<isize>(&connection) = old.0;
             }
-            Some(access())
+            Some(status())
         });
         // Without the field there is nothing to plant an old answer in.
         let Some(repeated) = repeated.await.unwrap() else { return };

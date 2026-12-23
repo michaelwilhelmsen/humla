@@ -161,7 +161,7 @@ function Blocked({ access, onHidden }: { access: PermissionStatus; onHidden: () 
         )}
       </p>
       <div className="home-offer-actions">
-        <CalendarAccessButton access={access} />
+        <CalendarAccessButton access={access} primary />
         <button type="button" className="nd-btn no-drag" onClick={() => void hide()}>
           <Trans>Hide</Trans>
         </button>

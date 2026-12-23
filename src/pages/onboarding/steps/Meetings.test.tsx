@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { emit } from "@tauri-apps/api/event";
 import { mockTauri } from "../../../test/tauri";
 import { MeetingsStep } from "./Meetings";
 import type { StepContext } from "../types";
@@ -18,9 +19,10 @@ function ctx(): StepContext {
   };
 }
 
-function setup(opts: { detect?: string | null; notifications?: string } = {}) {
+function setup(opts: { detect?: string | null; notifications?: string; calendar?: string } = {}) {
   const writes: Record<string, string> = {};
-  mockTauri({
+  const mac = { calendar: opts.calendar ?? "not_determined" };
+  const handlers: Parameters<typeof mockTauri>[0] = {
     settings_get: (args) => {
       const key = (args as { key: string }).key;
       if (key in writes) return writes[key];
@@ -32,27 +34,29 @@ function setup(opts: { detect?: string | null; notifications?: string } = {}) {
       writes[key] = value;
       return null;
     },
-    permissions_status: () => ({
-      microphone: "granted",
-      screen: "granted",
-      systemAudio: "granted",
-      notifications: opts.notifications ?? "granted",
-    }),
-  });
+    notifications_status: () => opts.notifications ?? "granted",
+    calendar_access: () => mac.calendar,
+    permissions_request: async () => {
+      mac.calendar = "granted";
+      await emit("calendar_changed");
+      return { notifications: opts.notifications ?? "granted" };
+    },
+  };
+  mockTauri(handlers, { events: true });
   return { writes };
 }
 
 const detectSwitch = () => screen.findByRole("switch", { name: "Detect meetings" });
 
 describe("onboarding meetings step", () => {
-  it("explains meeting detection, which then needs no card on Home", async () => {
+  it("explains meeting detection and the calendar, which then need no card on Home", async () => {
     const { writes } = setup();
     render(<MeetingsStep ctx={ctx()} />);
     expect(await screen.findByRole("heading", { name: "Humla can notice your meetings" })).toBeTruthy();
     expect(
       screen.getByText("Let Humla offer to take notes when you start a meeting. It never starts recording on its own."),
     ).toBeTruthy();
-    await waitFor(() => expect(writes.meeting_notice).toBe("seen"));
+    await waitFor(() => expect(writes).toEqual({ meeting_notice: "seen", calendar_notice: "seen" }));
   });
 
   it("starts with detection on and stores turning it off", async () => {
@@ -70,7 +74,7 @@ describe("onboarding meetings step", () => {
     mockTauri({
       settings_get: () => null,
       settings_set: () => null,
-      permissions_status: () => ({ notifications: "not_determined" }),
+      notifications_status: () => "not_determined",
       permissions_request: (args) => {
         asked.push(args);
         return new Promise(() => {});
@@ -90,7 +94,7 @@ describe("onboarding meetings step", () => {
     mockTauri({
       settings_get: () => null,
       settings_set: () => null,
-      permissions_status: () => ({ notifications: "not_determined" }),
+      notifications_status: () => "not_determined",
       permissions_request: () => ({ notifications: "denied" }),
       permissions_open_settings: (args) => {
         opened.push(args);
@@ -110,6 +114,31 @@ describe("onboarding meetings step", () => {
     render(<MeetingsStep ctx={ctx()} />);
     await detectSwitch();
     await waitFor(() => expect(screen.queryByText("Notifications")).toBeNull());
+    expect(screen.queryByRole("button", { name: "Allow notifications" })).toBeNull();
+  });
+
+  it("connects the calendar, then offers to keep Humla running", async () => {
+    const { writes } = setup();
+    render(<MeetingsStep ctx={ctx()} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Connect calendar" }));
+    const running = await screen.findByRole("switch", { name: "Keep running in the menu bar" }, { timeout: 3_000 });
+    expect(screen.queryByRole("button", { name: "Connect calendar" })).toBeNull();
+    expect(running.getAttribute("aria-checked")).toBe("false");
+    await userEvent.click(running);
+    expect(running.getAttribute("aria-checked")).toBe("true");
+    expect(writes.close_to_tray).toBe("true");
+  });
+
+  it("asks for notifications for the calendar's sake too", async () => {
+    setup({ detect: "false", calendar: "granted", notifications: "not_determined" });
+    render(<MeetingsStep ctx={ctx()} />);
+    expect(await screen.findByRole("button", { name: "Allow notifications" })).toBeTruthy();
+  });
+
+  it("says nothing about notifications with neither to offer", async () => {
+    setup({ detect: "false", notifications: "not_determined" });
+    render(<MeetingsStep ctx={ctx()} />);
+    await screen.findByRole("button", { name: "Connect calendar" });
     expect(screen.queryByRole("button", { name: "Allow notifications" })).toBeNull();
   });
 

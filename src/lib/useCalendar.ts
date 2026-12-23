@@ -26,9 +26,9 @@ function coalesced(work: () => Promise<void>): () => void {
 
 /** What `read` answers about the calendar, asked again when the calendar
  *  changes and when the window comes back. While the window can't be seen,
- *  nothing is read. A failed read keeps the last answer.
+ *  nothing is read, nor while not `active`. A failed read keeps the last answer.
  *  `read` has to be the same function on every render. */
-export function useCalendar<T>(read: () => Promise<T>) {
+export function useCalendar<T>(read: () => Promise<T>, active = true) {
   const [{ stored, edits, failed }, setState] = useState<{
     /** What was read last, with what has been saved since. */
     stored: T | null;
@@ -57,6 +57,7 @@ export function useCalendar<T>(read: () => Promise<T>) {
   );
 
   useEffect(() => {
+    if (!active) return;
     let live = true;
     let unlisten: (() => void) | undefined;
     const askIfSeen = () => {
@@ -75,7 +76,7 @@ export function useCalendar<T>(read: () => Promise<T>) {
       document.removeEventListener("visibilitychange", askIfSeen);
       unlisten?.();
     };
-  }, [ask]);
+  }, [ask, active]);
 
   /** Shows `edit` at once, and takes it back if `save` fails. */
   async function change(edit: (was: T) => T, save: () => Promise<void>) {

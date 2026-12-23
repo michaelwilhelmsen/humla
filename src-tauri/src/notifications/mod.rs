@@ -10,20 +10,22 @@ mod center;
 #[cfg(not(target_os = "macos"))]
 #[path = "center_other.rs"]
 mod center;
+#[cfg(target_os = "macos")]
+mod chime;
+mod in_window;
 mod permission;
 
-use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 #[cfg(target_os = "macos")]
 use objc2_user_notifications::UNNotificationDefaultActionIdentifier;
 use serde::Serialize;
-use tauri::AppHandle;
-#[cfg(target_os = "macos")]
-use tauri::Emitter;
+use tauri::{AppHandle, Emitter};
 use tauri_plugin_notification::NotificationExt;
 
 use center::Center;
+pub(crate) use in_window::Shown;
 pub(crate) use permission::Authorization;
 
 /// The event a click on a notification is emitted as, carrying a [`Response`].
@@ -54,7 +56,7 @@ impl Response {
 }
 
 /// A button on a notification.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub(crate) struct Action {
     pub id: String,
     pub title: String,
@@ -87,27 +89,56 @@ pub(crate) fn install(app: &AppHandle) {
 /// Posts notification `id` with a button per action. Asks macOS first when
 /// nothing has been answered yet, and drops it when notifications are off.
 pub(crate) fn notify(app: &AppHandle, id: &str, title: &str, body: &str, actions: &[Action]) {
-    post(app, id, title, body, actions, Asking::Allowed);
+    post(app, Notification::new(id, title, body, actions, Asking::Allowed));
 }
 
 /// [`notify`] for something the user didn't set out to be told about: left
 /// out while nothing has been answered, rather than raising macOS's prompt.
 pub(crate) fn notify_unasked(app: &AppHandle, id: &str, title: &str, body: &str, actions: &[Action]) {
-    post(app, id, title, body, actions, Asking::Never);
+    post(app, Notification::new(id, title, body, actions, Asking::Never));
 }
 
-fn post(app: &AppHandle, id: &str, title: &str, body: &str, actions: &[Action], asking: Asking) {
-    WAITING.lock().ask(id);
+/// [`notify_unasked`] with Humla's own quiet sound.
+pub(crate) fn chime_unasked(app: &AppHandle, id: &str, title: &str, body: &str, actions: &[Action]) {
+    post(app, Notification { chimes: true, ..Notification::new(id, title, body, actions, Asking::Never) });
+}
+
+fn post(app: &AppHandle, notification: Notification) {
+    WANTED.lock().ask(&notification.id);
     let app = app.clone();
-    let notification = Notification::new(id, title, body, actions, asking);
     tauri::async_runtime::spawn(async move { deliver(&app, notification).await });
 }
 
 /// Takes notification `id` off the screen and out of Notification Center.
-pub(crate) fn dismiss(id: &str) {
-    WAITING.lock().dismiss(id);
+pub(crate) fn dismiss(app: &AppHandle, id: &str) {
+    WANTED.lock().take_back(id);
+    in_window::remove(app, id);
     if let Some(center) = Center::get() {
         center.remove(id);
+    }
+}
+
+/// The notifications up in Humla's own window.
+pub(crate) fn in_window() -> Vec<Shown> {
+    in_window::all()
+}
+
+/// The user pressed a button on notification `id` in the window, or closed it.
+pub(crate) fn answered_in_window(app: &AppHandle, id: &str, action: Option<String>) {
+    let was_up = in_window::remove(app, id);
+    dismiss(app, id);
+    // Pressed twice, it is answered once.
+    if was_up && action.is_some() {
+        report(app, Response { id: id.to_owned(), action });
+    }
+}
+
+/// The ids of Humla's notifications that are in Notification Center, those of
+/// an earlier run included.
+pub(crate) async fn delivered() -> Vec<String> {
+    match Center::get() {
+        Some(center) => center.delivered().await,
+        None => Vec::new(),
     }
 }
 
@@ -118,6 +149,7 @@ struct Notification {
     body: String,
     actions: Vec<Action>,
     asking: Asking,
+    chimes: bool,
 }
 
 impl Notification {
@@ -125,7 +157,14 @@ impl Notification {
     /// meant for the UI.
     fn new(id: &str, title: &str, body: &str, actions: &[Action], asking: Asking) -> Self {
         let plain = |text: &str| crate::interface_language::errors::unmark(text).0.to_owned();
-        Notification { id: id.to_owned(), title: plain(title), body: plain(body), actions: actions.to_vec(), asking }
+        Notification {
+            id: id.to_owned(),
+            title: plain(title),
+            body: plain(body),
+            actions: actions.to_vec(),
+            asking,
+            chimes: false,
+        }
     }
 }
 
@@ -141,7 +180,7 @@ enum Asking {
 static DECIDING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 static CATEGORIES: parking_lot::Mutex<Categories> =
     parking_lot::Mutex::new(Categories(Vec::new()));
-static WAITING: parking_lot::Mutex<Waiting> = parking_lot::Mutex::new(Waiting(BTreeMap::new()));
+static WANTED: parking_lot::Mutex<Wanted> = parking_lot::Mutex::new(Wanted(BTreeSet::new()));
 static SAID_PLAIN: AtomicBool = AtomicBool::new(false);
 static SAID_OFF: AtomicBool = AtomicBool::new(false);
 
@@ -162,8 +201,8 @@ async fn deliver(app: &AppHandle, notification: Notification) {
         _ => None,
     };
     // A `dismiss` can come while this one waits on macOS.
-    let wanted = WAITING.lock().take(&notification.id);
-    if !wanted {
+    let is_wanted = WANTED.lock().has(&notification.id);
+    if !is_wanted {
         return;
     }
     match chosen {
@@ -208,10 +247,33 @@ async fn registered_category(center: Center, actions: &[Action]) -> Option<Strin
     Some(category.id)
 }
 
-/// Reports a click on notification `id` to the app.
+/// macOS asks where notification `shown` goes, since Humla is the app in front.
+#[cfg(target_os = "macos")]
+fn asked(app: &AppHandle, shown: Shown, window_is_seen: bool) -> InFront {
+    let is_wanted = WANTED.lock().has(&shown.id);
+    if is_wanted {
+        in_window::show(app, shown);
+    } else {
+        dismiss(app, &shown.id);
+    }
+    in_front(is_wanted, window_is_seen)
+}
+
+/// The buttons that go with category `id`.
+#[cfg(target_os = "macos")]
+fn actions_of(id: &str) -> Vec<Action> {
+    let known = CATEGORIES.lock();
+    known.0.iter().find(|c| c.id == id).map(|c| c.actions.clone()).unwrap_or_default()
+}
+
+/// The user clicked notification `id`, or a button on it.
 #[cfg(target_os = "macos")]
 fn clicked(app: &AppHandle, id: &str, action_identifier: &str) {
-    let response = Response::from_click(id, action_identifier);
+    in_window::remove(app, id);
+    report(app, Response::from_click(id, action_identifier));
+}
+
+fn report(app: &AppHandle, response: Response) {
     eprintln!("[notifications] clicked {} (action {:?})", response.id, response.action);
     if let Err(e) = app.emit(RESPONSE_EVENT, &response) {
         eprintln!("[notifications] couldn't report a click: {e}");
@@ -258,27 +320,41 @@ impl Categories {
     }
 }
 
-/// Notifications asked for that haven't gone out yet, by id.
+/// The ids of the notifications asked for and not taken back since. Posting
+/// one takes macOS a while, and it can be taken back meanwhile.
 #[derive(Default)]
-struct Waiting(BTreeMap<String, usize>);
+struct Wanted(BTreeSet<String>);
 
-impl Waiting {
+impl Wanted {
     fn ask(&mut self, id: &str) {
-        *self.0.entry(id.to_owned()).or_default() += 1;
+        self.0.insert(id.to_owned());
     }
 
-    /// Whether a notification asked for as `id` still goes out.
-    fn take(&mut self, id: &str) -> bool {
-        let Some(count) = self.0.get_mut(id) else { return false };
-        *count -= 1;
-        if *count == 0 {
-            self.0.remove(id);
-        }
-        true
+    fn has(&self, id: &str) -> bool {
+        self.0.contains(id)
     }
 
-    fn dismiss(&mut self, id: &str) {
+    fn take_back(&mut self, id: &str) {
         self.0.remove(id);
+    }
+}
+
+/// Where a notification goes while Humla is the app in front.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum InFront {
+    /// Into Humla's window.
+    Window,
+    /// The window can't be seen, so macOS shows its banner too.
+    Banner,
+    /// It was taken back on its way.
+    Nowhere,
+}
+
+fn in_front(is_wanted: bool, window_is_seen: bool) -> InFront {
+    match (is_wanted, window_is_seen) {
+        (true, true) => InFront::Window,
+        (true, false) => InFront::Banner,
+        (false, _) => InFront::Nowhere,
     }
 }
 
@@ -419,26 +495,30 @@ mod tests {
 
     #[test]
     fn a_notification_dismissed_before_it_goes_out_never_does() {
-        let mut waiting = Waiting::default();
-        waiting.ask("n-1");
-        waiting.dismiss("n-1");
-        assert!(!waiting.take("n-1"));
+        let mut wanted = Wanted::default();
+        wanted.ask("n-1");
+        wanted.take_back("n-1");
+        assert!(!wanted.has("n-1"));
     }
 
     #[test]
-    fn a_notification_nobody_dismissed_goes_out() {
-        let mut waiting = Waiting::default();
-        waiting.ask("n-1");
-        assert!(waiting.take("n-1"));
+    fn a_notification_asked_for_again_after_it_was_dismissed_goes_out() {
+        let mut wanted = Wanted::default();
+        wanted.ask("n-1");
+        wanted.take_back("n-1");
+        wanted.ask("n-1");
+        assert!(wanted.has("n-1") && !wanted.has("n-2"));
     }
 
     #[test]
-    fn every_notification_posted_under_one_id_goes_out() {
-        let mut waiting = Waiting::default();
-        waiting.ask("n-1");
-        waiting.ask("n-1");
-        assert!(waiting.take("n-1"));
-        assert!(waiting.take("n-1"));
-        assert!(!waiting.take("n-1"));
+    fn in_front_a_notification_goes_to_the_window_if_that_can_be_seen() {
+        assert_eq!(in_front(true, true), InFront::Window);
+        assert_eq!(in_front(true, false), InFront::Banner);
+    }
+
+    #[test]
+    fn one_dismissed_on_its_way_to_the_screen_never_gets_there() {
+        assert_eq!(in_front(false, true), InFront::Nowhere);
+        assert_eq!(in_front(false, false), InFront::Nowhere);
     }
 }

@@ -99,6 +99,8 @@ pub enum Text {
     QuitHumla,
     MeetingDetected,
     TakeNotes,
+    NotForThisSeries,
+    StopRecordingQuestion,
     RecordingPaused,
     MacWentToSleep,
     Resume,
@@ -150,6 +152,8 @@ impl Text {
             Text::QuitHumla => ["Quit Humla", "Avslutt Humla", "退出 Humla"],
             Text::MeetingDetected => ["Meeting detected", "Møte oppdaget", "检测到会议"],
             Text::TakeNotes => ["Take notes", "Ta notater", "记笔记"],
+            Text::NotForThisSeries => ["Not for this series", "Ikke for denne serien", "此系列不再提示"],
+            Text::StopRecordingQuestion => ["Stop recording?", "Stoppe opptaket?", "停止录音？"],
             Text::RecordingPaused => ["Recording paused", "Opptaket er satt på pause", "录音已暂停"],
             Text::MacWentToSleep => ["Your Mac went to sleep", "Macen gikk i dvale", "你的 Mac 已进入睡眠"],
             Text::Resume => ["Resume", "Fortsett", "继续"],
@@ -251,6 +255,40 @@ pub fn link_started(locale: Locale, title: &str) -> String {
     }
 }
 
+/// The offer to record a meeting on the calendar, which can have no title.
+pub fn take_notes_for(locale: Locale, title: &str) -> String {
+    match (locale, title) {
+        (Locale::En, "") => "Take notes for your meeting?".into(),
+        (Locale::Nb, "") => "Ta notater fra møtet ditt?".into(),
+        (Locale::ZhHans, "") => "为你的会议记笔记？".into(),
+        (Locale::En, _) => format!("Take notes for {title}?"),
+        (Locale::Nb, _) => format!("Ta notater fra {title}?"),
+        (Locale::ZhHans, _) => format!("为“{title}”记笔记？"),
+    }
+}
+
+/// What [`take_notes_for`] says about the recording under way, into the note
+/// called `title`.
+pub fn saved_first(locale: Locale, title: &str) -> String {
+    match locale {
+        Locale::En => format!("{title} is saved first."),
+        Locale::Nb => format!("{title} lagres først."),
+        Locale::ZhHans => format!("会先保存“{title}”。"),
+    }
+}
+
+/// A meeting still being recorded at its scheduled end.
+pub fn due_to_end(locale: Locale, title: &str) -> String {
+    match (locale, title) {
+        (Locale::En, "") => "The meeting was due to end".into(),
+        (Locale::Nb, "") => "Møtet skulle være ferdig nå".into(),
+        (Locale::ZhHans, "") => "会议预定的结束时间已到".into(),
+        (Locale::En, _) => format!("{title} was due to end"),
+        (Locale::Nb, _) => format!("{title} skulle være ferdig nå"),
+        (Locale::ZhHans, _) => format!("“{title}”预定的结束时间已到"),
+    }
+}
+
 /// The Mac's preferred languages, most preferred first. Tests see none, so
 /// they read English whatever the Mac running them prefers.
 #[cfg(all(target_os = "macos", not(test)))]
@@ -328,6 +366,19 @@ mod tests {
         assert_eq!(Text::CouldntStartRecording.get(Locale::En), "Couldn't start recording");
         assert_eq!(saved_to(Locale::En, "Kickoff"), "Saved to \"Kickoff\"");
         assert_eq!(Text::StartRecording.get(Locale::Nb), "Start opptak");
+    }
+
+    #[test]
+    fn a_meeting_is_offered_by_its_title_or_without_one() {
+        assert_eq!(take_notes_for(Locale::En, "Weekly sync"), "Take notes for Weekly sync?");
+        assert_eq!(take_notes_for(Locale::En, ""), "Take notes for your meeting?");
+        assert_eq!(due_to_end(Locale::En, "Weekly sync"), "Weekly sync was due to end");
+        assert_eq!(due_to_end(Locale::En, ""), "The meeting was due to end");
+        for locale in [Locale::En, Locale::Nb, Locale::ZhHans] {
+            for sentence in [take_notes_for, saved_first, due_to_end] {
+                assert!(sentence(locale, "Weekly sync").contains("Weekly sync"));
+            }
+        }
     }
 
     #[test]

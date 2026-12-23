@@ -117,6 +117,12 @@ pub async fn permissions_status(app: AppHandle) -> Result<PermissionsStatus, Str
     Ok(status)
 }
 
+/// The notifications answer alone, which needs no sidecar.
+#[tauri::command]
+pub async fn notifications_status() -> &'static str {
+    notifications::status().await.label()
+}
+
 #[tauri::command]
 pub async fn permissions_request(app: AppHandle, kind: String) -> Result<PermissionsStatus, String> {
     let mode = match kind.as_str() {
@@ -129,6 +135,7 @@ pub async fn permissions_request(app: AppHandle, kind: String) -> Result<Permiss
         }
         "notifications" => {
             notifications::request().await;
+            calendar::look_again(&app);
             return permissions_status(app).await;
         }
         "calendar" => {

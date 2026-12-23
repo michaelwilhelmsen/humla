@@ -185,6 +185,11 @@ export type SettingsKey =
   // "true" once Humla has read the calendar. Home's Hide writes "false", which
   // stops it saying that the calendar can't be read any more.
   | "calendar_connected"
+  // Whether a notification offers to take notes when a meeting on the calendar
+  // starts. Default on; only the string "false" turns it off.
+  | "calendar_prompts"
+  // "seen" once the calendar was offered, in the onboarding wizard or on Home.
+  | "calendar_notice"
   | "keep_audio"
   // Skip transcription while recording and run it later from the note's
   // Transcribe action (#146). Only ever in force while `keep_audio` is on —
@@ -795,6 +800,10 @@ export const ipc = {
   /** Record a detected meeting (#86): into `noteId` while nothing has been
    * recorded into it, else into a new note. Resolves to the note recording. */
   meetingRecord: (noteId: string | null) => invoke<Note>("meeting_record", { noteId }),
+  windowNotifications: () => invoke<WindowNotification[]>("window_notifications"),
+  /** `action` is the button pressed, or null when it was closed. */
+  windowNotificationAnswer: (id: string, action: string | null) =>
+    invoke<void>("window_notification_answer", { id, action }),
   recordingStop: () => invoke<void>("recording_stop"),
   // Import an existing audio file into a NEW note and run it through the full
   // transcription pipeline. Language + expected speaker count come from the
@@ -957,13 +966,17 @@ export const ipc = {
   chatEmbedMissing: () => invoke<number>("chat_embed_missing"),
 
   permissionsStatus: () => invoke<PermissionsStatus>("permissions_status"),
+  notificationsStatus: () => invoke<PermissionStatus>("notifications_status"),
   permissionsRequest: (kind: PermissionKind) => invoke<PermissionsStatus>("permissions_request", { kind }),
   permissionsOpenSettings: (kind: PermissionKind) => invoke<void>("permissions_open_settings", { kind }),
 
+  calendarAccess: () => invoke<PermissionStatus>("calendar_access"),
   calendarUpNext: () => invoke<UpNext>("calendar_up_next"),
   calendarSettings: () => invoke<CalendarSettings>("calendar_settings"),
   calendarSetEnabled: (ids: string[], enabled: boolean) =>
     invoke<void>("calendar_set_enabled", { ids, enabled }),
+  /** Offers to take notes in the silenced series `id` again. */
+  calendarUnsilence: (id: string) => invoke<void>("calendar_unsilence", { id }),
   /** The meeting's note, made if it has none. */
   calendarOpenNote: ({ keys, startsAt, title }: UpNextMeeting) =>
     invoke<Note>("calendar_open_note", { keys, startsAt, title }),
@@ -1039,7 +1052,12 @@ export type CalendarAccount = {
     limit: "managed" | "no_guests" | null;
   }[];
 };
-export type CalendarSettings = { access: PermissionStatus; accounts: CalendarAccount[] };
+export type CalendarSettings = {
+  access: PermissionStatus;
+  accounts: CalendarAccount[];
+  /** The series the user wants no offer for. */
+  silenced: { id: string; title: string }[];
+};
 
 // ── AI chat (issues #46, #47) ────────────────────────────────────────────
 // A message's content is a typed parts array (opencode v2 shape): text parts
@@ -1372,6 +1390,29 @@ export function onToggleRecord(cb: () => void): Promise<UnlistenFn> {
 /** The calendar, Humla's access to it or a calendar's switch changed. */
 export function onCalendarChanged(cb: () => void): Promise<UnlistenFn> {
   return listen("calendar_changed", () => cb());
+}
+
+/** A recording whose meeting was due to end by now, and that no app says the
+ *  end of. */
+export type MeetingDueToEnd = { noteId: string; title: string };
+/** `null` once there is none any more. */
+export function onMeetingDueToEnd(cb: (meeting: MeetingDueToEnd | null) => void): Promise<UnlistenFn> {
+  return listen<MeetingDueToEnd | null>("meeting_due_to_end", (e) => cb(e.payload));
+}
+/** That offer's notification (`STOP_ID` in `calendar/banner.rs`). */
+export const DUE_TO_END_ID = "meeting-due-to-end";
+
+/** A notification the window shows, since Humla is the app in front and macOS
+ *  may leave out its banner. */
+export type WindowNotification = {
+  id: string;
+  title: string;
+  body: string;
+  actions: { id: string; title: string }[];
+};
+/** Every one that is up, each time one comes or goes. */
+export function onWindowNotifications(cb: (up: WindowNotification[]) => void): Promise<UnlistenFn> {
+  return listen<WindowNotification[]>("window_notifications", (e) => cb(e.payload));
 }
 
 // A detected meeting's prompt was accepted with the window on screen (#86).

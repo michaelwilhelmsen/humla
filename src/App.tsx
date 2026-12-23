@@ -8,6 +8,7 @@ import {
 } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { Layout } from "./components/Layout";
+import { WindowNotifications } from "./components/WindowNotifications";
 import { Home } from "./pages/Home";
 import { AllNotes } from "./pages/AllNotes";
 import { Chat, FolderChat } from "./pages/Chat";
@@ -79,11 +80,12 @@ export default function App() {
 
   // Fresh install: full-window takeover. Completing swaps to the normal app in
   // place (no reload) via the state flip.
-  if (!onboardingDone) {
-    return <OnboardingTakeover onDone={() => setOnboardingDone(true)} />;
-  }
-
-  return <AppRoutes />;
+  return (
+    <>
+      {onboardingDone ? <AppRoutes /> : <OnboardingTakeover onDone={() => setOnboardingDone(true)} />}
+      <WindowNotifications />
+    </>
+  );
 }
 
 // Home stand-in when `/settings` is opened with no prior in-app view

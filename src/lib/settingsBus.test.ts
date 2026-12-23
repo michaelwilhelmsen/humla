@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { renderHook, waitFor, act } from "@testing-library/react";
-import { broadcastSettingChange, onSettingChange, useLiveSetting, writeSetting } from "./settingsBus";
+import { broadcastSettingChange, onSettingChange, useLiveSetting, useSwitch, writeSetting } from "./settingsBus";
 import { mockTauri } from "../test/tauri";
 
 describe("useLiveSetting", () => {
@@ -43,6 +43,70 @@ describe("useLiveSetting", () => {
     // No throw, and nothing to assert on a torn-down hook — this guards the
     // removeEventListener, which a leaked listener would silently skip.
     expect(() => broadcastSettingChange("keep_audio", "true")).not.toThrow();
+  });
+});
+
+describe("useSwitch", () => {
+  const stored = (value: string | null | Error) => {
+    const writes: Record<string, string> = {};
+    mockTauri({
+      settings_get: () => {
+        if (value instanceof Error) throw value;
+        return value;
+      },
+      settings_set: (args) => {
+        const { key, value } = args as { key: string; value: string };
+        writes[key] = value;
+        return null;
+      },
+    });
+    return writes;
+  };
+
+  it.each([
+    ["true", false, true],
+    ["false", false, false],
+    [null, false, false],
+    [null, true, true],
+    ["false", true, false],
+    [new Error("unreadable"), true, true],
+  ])("reads %s, with %s for one never set, as %s", async (value, byDefault, on) => {
+    stored(value);
+    const { result } = renderHook(() => useSwitch("close_to_tray", byDefault));
+    expect(result.current[0]).toBeNull();
+    await waitFor(() => expect(result.current[0]).toBe(on));
+  });
+
+  it("shows a change at once and stores it", async () => {
+    const writes = stored("false");
+    const { result } = renderHook(() => useSwitch("close_to_tray"));
+    await waitFor(() => expect(result.current[0]).toBe(false));
+    act(() => result.current[1](true));
+    expect(result.current[0]).toBe(true);
+    await waitFor(() => expect(writes).toEqual({ close_to_tray: "true" }));
+  });
+
+  it("follows a change made elsewhere", async () => {
+    stored("false");
+    const { result } = renderHook(() => useSwitch("close_to_tray"));
+    await waitFor(() => expect(result.current[0]).toBe(false));
+    act(() => broadcastSettingChange("close_to_tray", "true"));
+    expect(result.current[0]).toBe(true);
+  });
+
+  it("goes back when the change can't be saved", async () => {
+    mockTauri({
+      settings_get: () => "false",
+      settings_set: () => {
+        throw new Error("disk full");
+      },
+    });
+    const { result } = renderHook(() => useSwitch("close_to_tray"));
+    await waitFor(() => expect(result.current[0]).toBe(false));
+
+    act(() => result.current[1](true));
+    expect(result.current[0]).toBe(true);
+    await waitFor(() => expect(result.current[0]).toBe(false));
   });
 });
 
