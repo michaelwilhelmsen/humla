@@ -15,6 +15,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 // in this root module and are reached from submodules via `super::` / `crate::`.
 mod api_keys;
 mod assets;
+mod calendar;
 mod capture;
 mod chat;
 mod boundaries;
@@ -60,6 +61,7 @@ mod unify;
 mod webhook;
 pub use api_keys::*;
 pub use assets::*;
+pub use calendar::*;
 pub use capture::*;
 pub use chat::*;
 pub use clean::*;

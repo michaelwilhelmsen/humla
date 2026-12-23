@@ -57,7 +57,7 @@ import { Permissions } from "./components/Permissions";
 import { Section } from "./pages/settings/components/Section";
 import { TranscriptionStep } from "./pages/onboarding/steps/Transcription";
 import { STEP_ORDER, type StepContext, type StepId } from "./pages/onboarding/types";
-import type { CleanItem, CleanView, DiarizeEngine, Note, ProviderConfig, RecordingStatus, Step, TimelineEntry } from "./lib/ipc";
+import type { CalendarAccount, CleanItem, CleanView, DiarizeEngine, Note, PermissionStatus, ProviderConfig, RecordingStatus, Step, TimelineEntry, UpNext } from "./lib/ipc";
 import { DEMO_CLIENTS, DEMO_FOLDERS, demoNotes } from "./test/noteLibrary";
 
 import { DEMO_RECOVERY_CODES, DEMO_TWO_FACTOR_SETUP } from "./test/twoFactorFixtures";
@@ -1240,6 +1240,80 @@ function meetingsCase(where: "onboarding" | "home", notifications: string): Scen
   return { step: "meetings", render: (ctx) => <MeetingsStep ctx={ctx} />, ipc: { permissions_status } };
 }
 
+// ---- the calendar (#298) ----------------------------------------------------
+// Home's Up next in each state, and Settings → Calendar under each kind of
+// access.
+function upNextCase(answer: () => UpNext): Scenario {
+  return {
+    route: "/",
+    render: () => null,
+    ipc: { notes_list: () => demoNotes(), folders_list: () => DEMO_FOLDERS, calendar_up_next: answer },
+  };
+}
+
+function demoMeetings(): UpNext {
+  const minute = 60_000;
+  const hour = 60 * minute;
+  const at = (days: number, hours: number) => new Date().setHours(hours, 0, 0, 0) + days * 24 * hour;
+  const meeting = (title: string, startsAt: number, length: number) => ({
+    keys: [title],
+    title,
+    startsAt,
+    endsAt: startsAt + length,
+  });
+  return {
+    state: "meetings",
+    meetings: [
+      meeting("Weekly sync", Date.now() - 10 * minute, 30 * minute),
+      meeting("Oppstartsmøte med Hege om lanseringsplanen og alt som gjenstår før jul", at(1, 9), hour),
+      meeting("", at(1, 13), 45 * minute),
+      meeting("Design review", at(3, 14), hour),
+    ],
+  };
+}
+
+function calendarSettingsCase(access: PermissionStatus, accounts: CalendarAccount[] = []): Scenario {
+  return {
+    route: "/settings?tab=calendar",
+    render: () => null,
+    ipc: {
+      permissions_status: () => systemAudioPermissions("granted", "granted"),
+      calendar_settings: () => ({ access, accounts }),
+    },
+  };
+}
+
+const DEMO_CALENDARS: CalendarAccount[] = [
+  {
+    id: "exchange",
+    title: "Exchange",
+    quiet: true,
+    calendars: [
+      { id: "e1", title: "Calendar", on: true, limit: null },
+      { id: "e2", title: "Helligdager i Norge", on: false, limit: "no_guests" },
+    ],
+  },
+  {
+    id: "google",
+    title: "kari@example.com",
+    quiet: false,
+    calendars: [
+      { id: "g2", title: "Kari Nordmann", on: true, limit: null },
+      { id: "g3", title: "Møterom og felles kalender for hele avdelingen i Oslo og Bergen", on: true, limit: "no_guests" },
+      { id: "g1", title: "Hege Nordmann", on: false, limit: "managed" },
+    ],
+  },
+  {
+    id: "icloud",
+    title: "iCloud",
+    quiet: false,
+    calendars: [
+      { id: "i1", title: "Familie", on: false, limit: null },
+      { id: "i2", title: "Hjemme", on: true, limit: null },
+    ],
+  },
+];
+
 // ---- workspace-creation axis: the sheet's five stages ----------------------
 // Five separate scenarios rather than one clickable flow: the stages are DERIVED
 // from cloud status, so seeding the status is how you reach one — and each is a
@@ -1748,6 +1822,20 @@ const CASES: Record<string, Scenario> = {
   "meeting-notice": meetingsCase("home", "not_determined"),
   "meeting-notice-denied": meetingsCase("home", "denied"),
   "meeting-notice-granted": meetingsCase("home", "granted"),
+  "up-next": upNextCase(demoMeetings),
+  "up-next-empty": upNextCase(() => ({ state: "meetings", meetings: [] })),
+  "up-next-later": upNextCase(() => {
+    const demo = demoMeetings();
+    return demo.state === "meetings" ? { ...demo, meetings: demo.meetings.slice(1) } : demo;
+  }),
+  "up-next-blocked": upNextCase(() => ({ state: "blocked", access: "denied" })),
+  "up-next-reconnect": upNextCase(() => ({ state: "blocked", access: "not_determined" })),
+  "calendar-settings": calendarSettingsCase("granted", DEMO_CALENDARS),
+  "calendar-settings-empty": calendarSettingsCase("granted"),
+  "calendar-settings-unasked": calendarSettingsCase("not_determined"),
+  "calendar-settings-denied": calendarSettingsCase("denied"),
+  "calendar-settings-write-only": calendarSettingsCase("write_only"),
+  "calendar-settings-old-macos": calendarSettingsCase("unsupported"),
   "offer-home": nemotronOfferCase(),
   "offer-downloading": nemotronOfferCase({ stage: "downloading", fraction: 0.42, phase: "downloading" }),
   "offer-warming": nemotronOfferCase({ stage: "downloading", fraction: 0, phase: "warming" }),

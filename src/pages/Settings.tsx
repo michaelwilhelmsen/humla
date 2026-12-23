@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { SettingsLayout } from "./settings/SettingsLayout";
 import { SECTIONS, type SectionId } from "./settings/sections";
+import { CalendarTab } from "./settings/tabs/Calendar";
 import { GeneralTab } from "./settings/tabs/General";
 import { IntegrationsSection } from "./settings/tabs/Integrations";
 import { RecordingSection } from "./settings/tabs/Recording";
@@ -24,6 +25,7 @@ export function Settings() {
     templates: <TemplatesSection language={settings.s.language} />,
     vocabulary: <VocabularySection s={settings.s} update={settings.update} />,
     recording: <RecordingSection s={settings.s} update={settings.update} />,
+    calendar: <CalendarTab />,
     transcription: (
       <TranscriptionTab {...settings} onOpenSummaries={() => setParams({ tab: "summaries" }, { replace: true })} />
     ),

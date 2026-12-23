@@ -182,6 +182,9 @@ export type SettingsKey =
   // "seen" once the explanation of meeting detection (#88) was shown, in the
   // onboarding wizard or as Home's card.
   | "meeting_notice"
+  // "true" once Humla has read the calendar. Home's Hide writes "false", which
+  // stops it saying that the calendar can't be read any more.
+  | "calendar_connected"
   | "keep_audio"
   // Skip transcription while recording and run it later from the note's
   // Transcribe action (#146). Only ever in force while `keep_audio` is on —
@@ -957,6 +960,14 @@ export const ipc = {
   permissionsRequest: (kind: PermissionKind) => invoke<PermissionsStatus>("permissions_request", { kind }),
   permissionsOpenSettings: (kind: PermissionKind) => invoke<void>("permissions_open_settings", { kind }),
 
+  calendarUpNext: () => invoke<UpNext>("calendar_up_next"),
+  calendarSettings: () => invoke<CalendarSettings>("calendar_settings"),
+  calendarSetEnabled: (ids: string[], enabled: boolean) =>
+    invoke<void>("calendar_set_enabled", { ids, enabled }),
+  /** The meeting's note, made if it has none. */
+  calendarOpenNote: ({ keys, startsAt, title }: UpNextMeeting) =>
+    invoke<Note>("calendar_open_note", { keys, startsAt, title }),
+
   /** The policies for notes in `workspaceId` (Personal when empty), and what applies app-wide. */
   orgStatus: (workspaceId = "") => invoke<OrgStatus>("org_status", { workspaceId: workspaceId || null }),
   auditNoteOpened: (noteId: string) => invoke<void>("audit_note_opened", { noteId }),
@@ -985,12 +996,14 @@ export const ipc = {
     invoke<void>("org_vocabulary_edit", { orgId, add, remove }),
 };
 
-export type PermissionKind = "microphone" | "screen" | "systemAudio" | "notifications";
+export type PermissionKind = "microphone" | "screen" | "systemAudio" | "notifications" | "calendar";
 export type PermissionStatus =
   | "granted"
   | "denied"
   | "restricted"
   | "not_determined"
+  // The calendar's only: Humla may add events, which reads nothing.
+  | "write_only"
   | "unsupported"
   | "unknown";
 export type PermissionsStatus = {
@@ -1000,6 +1013,33 @@ export type PermissionsStatus = {
   systemAudio: PermissionStatus;
   notifications: PermissionStatus;
 };
+
+// ── The calendar (#298) ──────────────────────────────────────────────────
+// Answered by src-tauri/src/calendar/mod.rs; `calendarVectors.json` pins the
+// shape on both sides.
+/** One meeting. `keys` are all it goes by, for finding its note. */
+export type UpNextMeeting = { keys: string[]; title: string; startsAt: number; endsAt: number };
+export type UpNext =
+  /** Never let in, or every calendar is switched off. */
+  | { state: "off" }
+  /** Humla has read the calendar before and can't now. */
+  | { state: "blocked"; access: PermissionStatus }
+  | { state: "meetings"; meetings: UpNextMeeting[] };
+export type CalendarAccount = {
+  id: string;
+  title: string;
+  /** An Exchange account that may have stopped syncing: nothing on it has
+   *  changed for two weeks. */
+  quiet: boolean;
+  calendars: {
+    id: string;
+    title: string;
+    on: boolean;
+    /** Why nothing on it can be offered. */
+    limit: "managed" | "no_guests" | null;
+  }[];
+};
+export type CalendarSettings = { access: PermissionStatus; accounts: CalendarAccount[] };
 
 // ── AI chat (issues #46, #47) ────────────────────────────────────────────
 // A message's content is a typed parts array (opencode v2 shape): text parts
@@ -1327,6 +1367,11 @@ export function onNotesPurged(cb: (ids: string[]) => void): Promise<UnlistenFn> 
 // fires.) See `resolveHotkeyAction` and `src-tauri/src/menubar.rs`.
 export function onToggleRecord(cb: () => void): Promise<UnlistenFn> {
   return listen("menubar://toggle-record", () => cb());
+}
+
+/** The calendar, Humla's access to it or a calendar's switch changed. */
+export function onCalendarChanged(cb: () => void): Promise<UnlistenFn> {
+  return listen("calendar_changed", () => cb());
 }
 
 // A detected meeting's prompt was accepted with the window on screen (#86).

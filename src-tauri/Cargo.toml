@@ -52,6 +52,7 @@ uuid = { version = "1", features = ["v4", "v5"] }
 anyhow = "1"
 async-trait = "0.1"
 chrono = "0.4"
+percent-encoding = "2"
 parking_lot = "0.12"
 dirs = "7"
 libc = "0.2"
@@ -121,7 +122,8 @@ block2 = "0.6"
 core-foundation = "0.10"
 core-foundation-sys = "0.8"
 objc2 = "0.6"
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSError", "NSSet", "NSString"] }
+objc2-event-kit = { version = "0.3", default-features = false, features = ["std", "bitflags", "block2", "EKCalendar", "EKCalendarItem", "EKEvent", "EKEventStore", "EKObject", "EKParticipant", "EKSource", "EKTypes"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "block2", "NSArray", "NSDate", "NSError", "NSNotification", "NSOperation", "NSPredicate", "NSSet", "NSString", "NSURL"] }
 objc2-user-notifications = { version = "0.3", default-features = false, features = ["std", "block2", "UNNotification", "UNNotificationAction", "UNNotificationCategory", "UNNotificationContent", "UNNotificationRequest", "UNNotificationResponse", "UNNotificationSettings", "UNNotificationTrigger", "UNUserNotificationCenter"] }
 
 [profile.dev]

@@ -1,12 +1,12 @@
 //! macOS permission commands: the microphone, screen recording and system audio
-//! recording through the audio-capture sidecar, notifications in this process
-//! (`crate::notifications`), plus a deep-link into System Settings.
+//! recording through the audio-capture sidecar, notifications and the calendar
+//! in this process, plus a deep-link into System Settings.
 
 use std::process::Stdio;
 use tauri::AppHandle;
 
 use crate::interface_language::errors::ErrorText;
-use crate::notifications;
+use crate::{calendar, notifications};
 
 #[derive(serde::Serialize, serde::Deserialize, Default)]
 pub struct PermissionsStatus {
@@ -104,7 +104,7 @@ pub(crate) async fn capture_permissions(app: &AppHandle) -> Result<PermissionsSt
 }
 
 /// A failed sidecar reads as `unknown` for its two, so the notifications
-/// answer still arrives.
+/// answer still arrives. The calendar's comes with what is read from it.
 #[tauri::command]
 pub async fn permissions_status(app: AppHandle) -> Result<PermissionsStatus, String> {
     let mut status = capture_permissions(&app).await.unwrap_or_else(|_| PermissionsStatus {
@@ -131,6 +131,10 @@ pub async fn permissions_request(app: AppHandle, kind: String) -> Result<Permiss
             notifications::request().await;
             return permissions_status(app).await;
         }
+        "calendar" => {
+            calendar::request(&app).await;
+            return permissions_status(app).await;
+        }
         _ => return Err("unknown kind".into()),
     };
     let _ = run_sidecar_cmd(&app, mode).await; // result ignored; we re-query
@@ -146,6 +150,7 @@ pub async fn permissions_open_settings(kind: String) -> Result<(), String> {
             "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"
         }
         "notifications" => "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=no.humla.app",
+        "calendar" => "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars",
         _ => return Err("unknown kind".into()),
     };
     tokio::process::Command::new("open")

@@ -777,16 +777,8 @@ fn create_headless_note(app: &AppHandle, title: &str) -> Result<String, String> 
     let state = app.state::<AppState>();
     let id = {
         let conn = state.db.lock();
-        let language = db::get_setting(&conn, "language")
-            .map_err(|e| format!("{e}"))?
-            .unwrap_or_else(|| crate::commands::DEFAULT_LANGUAGE.to_string());
-        let preset = db::get_setting(&conn, "default_summary_preset")
-            .map_err(|e| format!("{e}"))?
-            .filter(|s| !s.trim().is_empty())
-            .unwrap_or_else(|| "meeting".to_string());
-        let workspace = crate::commands::cloud::active_workspace(&conn);
-        let note =
-            db::create_note(&conn, &language, &preset, &workspace).map_err(|e| format!("{e}"))?;
+        let note = crate::commands::notes::create_with_defaults(&conn, None)
+            .map_err(|e| format!("{e}"))?;
         db::update_note(
             &conn,
             &note.id,
@@ -795,7 +787,7 @@ fn create_headless_note(app: &AppHandle, title: &str) -> Result<String, String> 
         .map_err(|e| format!("{e}"))?;
         // The menu-bar recorder gets the same sticky visibility as the note view
         // (#191): a run of private 1:1s stays private whichever surface starts it.
-        if crate::commands::notes::default_private(&conn, &workspace) {
+        if crate::commands::notes::default_private(&conn, &note.workspace_id) {
             db::set_note_private(&conn, &note.id, true).map_err(|e| format!("{e}"))?;
         }
         note.id

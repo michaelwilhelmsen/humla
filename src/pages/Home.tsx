@@ -9,6 +9,7 @@ import { NemotronOffer } from "../components/NemotronOffer";
 import { MeetingNotice } from "../components/MeetingNotice";
 import { ReleaseNotes } from "../components/ReleaseNotes";
 import { SystemAudioOffer } from "../components/SystemAudioOffer";
+import { UpNext } from "../components/UpNext";
 import humlaIcon from "../../src-tauri/icons/icon.png";
 
 export function Home() {
@@ -51,6 +52,7 @@ export function Home() {
             <Trans>New note</Trans>
           </button>
         </div>
+        <UpNext />
         <SystemAudioOffer />
         <MeetingNotice />
         <NemotronOffer />

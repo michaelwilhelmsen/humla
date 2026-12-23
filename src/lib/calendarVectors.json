@@ -1,0 +1,38 @@
+{
+  "upNext": [
+    { "state": "off" },
+    { "state": "blocked", "access": "denied" },
+    {
+      "state": "meetings",
+      "meetings": [
+        {
+          "keys": ["invitation", "copy"],
+          "title": "Weekly sync",
+          "startsAt": 1815393600000,
+          "endsAt": 1815395400000
+        }
+      ]
+    }
+  ],
+  "settings": {
+    "access": "granted",
+    "accounts": [
+      {
+        "id": "exchange-1",
+        "title": "Exchange",
+        "quiet": true,
+        "calendars": [{ "id": "4", "title": "Calendar", "on": true, "limit": null }]
+      },
+      {
+        "id": "google-1",
+        "title": "Google",
+        "quiet": false,
+        "calendars": [
+          { "id": "2", "title": "Team", "on": true, "limit": "no_guests" },
+          { "id": "1", "title": "Work", "on": false, "limit": null },
+          { "id": "3", "title": "Hege", "on": false, "limit": "managed" }
+        ]
+      }
+    ]
+  }
+}

@@ -5,14 +5,17 @@ import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 
-const LABEL: Record<PermissionKind, MessageDescriptor> = {
+/** What recording uses. The calendar's is asked for in Settings → Calendar. */
+type Kind = Exclude<PermissionKind, "calendar">;
+
+const LABEL: Record<Kind, MessageDescriptor> = {
   microphone: msg`Microphone`,
   screen: msg`Screen Recording`,
   systemAudio: msg`System audio`,
   notifications: msg`Notifications`,
 };
 
-const HELP: Record<PermissionKind, MessageDescriptor> = {
+const HELP: Record<Kind, MessageDescriptor> = {
   microphone: msg`Required to record your voice.`,
   screen: msg`Required to capture system audio (the other side of meetings).`,
   systemAudio: msg`Required to capture the other side of meetings.`,
@@ -32,7 +35,7 @@ function statusLabel(s: PermissionStatus): { text: MessageDescriptor; tone: "ok"
 export function Permissions() {
   const { t, i18n } = useLingui();
   const [status, setStatus] = useState<PermissionsStatus | null>(null);
-  const [busy, setBusy] = useState<PermissionKind | null>(null);
+  const [busy, setBusy] = useState<Kind | null>(null);
   // macOS's notification prompt waits for an answer, so it never holds the
   // other rows.
   const [askingNotifications, setAskingNotifications] = useState(false);
@@ -61,7 +64,7 @@ export function Permissions() {
     };
   }, []);
 
-  async function request(kind: PermissionKind) {
+  async function request(kind: Kind) {
     const mark = (on: boolean) =>
       kind === "notifications" ? setAskingNotifications(on) : setBusy(on ? kind : null);
     mark(true);
@@ -81,7 +84,7 @@ export function Permissions() {
     }
   }
 
-  async function open(kind: PermissionKind) {
+  async function open(kind: Kind) {
     await ipc.permissionsOpenSettings(kind);
   }
 
@@ -92,7 +95,7 @@ export function Permissions() {
   // hairlines between its children.
   return (
     <>
-      {(["microphone", audioKind, "notifications"] as PermissionKind[]).map((kind) => {
+      {(["microphone", audioKind, "notifications"] as Kind[]).map((kind) => {
         const s = statusLabel(status[kind]);
         // Microphone can be prompted only when it's "not_determined". Screen
         // Recording always reports "denied" until CGRequestScreenCaptureAccess

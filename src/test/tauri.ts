@@ -64,6 +64,10 @@ export function mockTauri(
         return "";
       case "permissions_status":
         return { microphone: "granted", screen: "granted", systemAudio: "granted", notifications: "granted" };
+      case "calendar_up_next":
+        return { state: "off" };
+      case "calendar_settings":
+        return { access: "not_determined", accounts: [] };
       case "cloud_status":
         return {
           configured: false,

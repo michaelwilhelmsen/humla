@@ -12,12 +12,13 @@ On `transcribe_status` (`step` / `index` / `count` / `doneMs` / `totalMs` / `tak
 
 ## Anchored panels: `src/components/ui/`
 
-Every anchored panel goes through one of four wrappers that dress Radix in Humla's tokens and share one surface look via `surface.ts`. Don't hand-roll another popover.
+Every anchored panel goes through one of five wrappers that dress Radix in Humla's tokens and share one surface look via `surface.ts`. Don't hand-roll another popover.
 
 - `Menu` — a list of choices. Defaults to `modal={false}`.
 - `Popover` — arbitrary content.
 - `Select` — a value picker. Radix `Select` is modal: the page behind is inert and aria-hidden, so tests must press outside rather than click through.
 - `Combobox` (#116, built on `Popover`) — when the user must type a value not in the list. Focus stays in the input; the highlight is `aria-activedescendant`.
+- `Hint` (built on `Popover`) — a round icon that stands in for a line of text, in an `info` or a `warning` tone. The text is the icon's accessible name, and shows while the pointer is on either of them, or the keyboard on the icon.
 
 `Select` options may carry a `group` (rendered as labelled runs), an `icon` and a `trailing` slot; that is how the transcriber picker shows "On this Mac" and "Cloud" with flags and sizes. Settings' other shared pieces: `Flag` / `FlagStack` and `InlineProgress` in `ui/`; `ApiKeyRow` / `AddKeyChip` / `KeyPopover` and `CustomEndpointPopover` in `components/provider/`; `StatusChip`, `ModelRow`, `ThresholdRow` and `TranscriberPicker` in `pages/settings/components/`.
 

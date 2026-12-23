@@ -6,6 +6,9 @@
     <false/>
     <key>com.apple.security.device.audio-input</key>
     <true/>
+    <!-- Without it macOS never shows its calendar prompt, and says nothing. -->
+    <key>com.apple.security.personal-information.calendars</key>
+    <true/>
     <key>com.apple.security.network.client</key>
     <true/>
 

@@ -7,6 +7,13 @@ Use the same word for the same thing everywhere. A term not listed here gets add
 | note | notat | 笔记 |
 | notes (the library) | notater | 笔记 |
 | meeting | møte | 会议 |
+| calendar | kalender | 日历 |
+| event (in a calendar) | hendelse | 日程 |
+| Up next (the coming meetings) | Neste møter | 接下来 |
+| full access (to the calendar) | full tilgang | 完全访问 |
+| connect (the calendar) | koble til | 连接 |
+| Home (the start page) | Hjem | 主页 |
+| the Calendar app | Kalender-appen | “日历”App |
 | recording (the act / the audio) | opptak | 录音 |
 | take (one recording in a note) | opptak | 录音片段 |
 | record / start recording | ta opp / start opptak | 录音 / 开始录音 |

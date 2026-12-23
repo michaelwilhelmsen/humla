@@ -14,5 +14,7 @@
     <string>Humla captures system audio (the other side of meetings) to transcribe and summarize them. No video is recorded.</string>
     <key>NSAudioCaptureUsageDescription</key>
     <string>Humla captures system audio (the other side of meetings) to transcribe and summarize them.</string>
+    <key>NSCalendarsFullAccessUsageDescription</key>
+    <string>Humla reads your calendar to offer notes for your meetings. It never changes your calendar.</string>
 </dict>
 </plist>

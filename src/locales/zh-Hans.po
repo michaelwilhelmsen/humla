@@ -474,6 +474,10 @@ msgstr "添加术语"
 msgid "Add a term for {orgName}"
 msgstr "为 {orgName} 添加术语"
 
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "Add an account in the Calendar app on this Mac to see its meetings on Home."
+msgstr "在这台 Mac 的“日历”App 中添加账户，即可在“主页”查看其中的会议。"
+
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "Add header"
 msgstr "添加标头"
@@ -836,6 +840,18 @@ msgstr "内置"
 msgid "Bullet list"
 msgstr "项目符号列表"
 
+#: src/pages/settings/sections.ts
+msgid "Calendar"
+msgstr "日历"
+
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "Calendar may have stopped syncing this account. A Microsoft 365 administrator can allow it again until April 2027."
+msgstr "“日历”可能已停止同步此账户。Microsoft 365 管理员可以重新允许同步，截止到 2027 年 4 月。"
+
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "Calendar needs macOS 14 or later"
+msgstr "日历需要 macOS 14 或更高版本"
+
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Can create and edit notes."
 msgstr "可以创建和编辑笔记。"
@@ -1193,9 +1209,21 @@ msgstr "确认转让"
 msgid "Connect"
 msgstr "连接"
 
+#: src/components/CalendarAccessButton.tsx
+msgid "Connect calendar"
+msgstr "连接日历"
+
+#: src/components/UpNext.tsx
+msgid "Connect it again to see your meetings here."
+msgstr "重新连接后，即可在此查看你的会议。"
+
 #: src/pages/settings/tabs/Account.tsx
 msgid "Connect to sync"
 msgstr "连接以同步"
+
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "Connect your calendar"
+msgstr "连接你的日历"
 
 #: src/components/provider/OllamaConnect.tsx
 #: src/pages/onboarding/steps/Summary.tsx
@@ -1209,6 +1237,10 @@ msgstr "已连接：{providerName}"
 #: src/components/provider/ProviderKeyCard.tsx
 msgid "Connected ✓"
 msgstr "已连接 ✓"
+
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "Connected to the Calendar app on this Mac"
+msgstr "已连接到这台 Mac 上的“日历”App"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/onboarding/steps/Cloud.tsx
@@ -1350,6 +1382,10 @@ msgstr "无法连接 {baseUrl} 上的本地服务器。请启动它，或检查�
 #: src/components/provider/useChatReadiness.ts
 msgid "Couldn't reach the local server at {baseUrl} — start it, or check the URL in Settings → Chat."
 msgstr "无法连接 {baseUrl} 上的本地服务器。请启动它，或检查“设置”→“聊天”中的 URL。"
+
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "Couldn't read your calendars"
+msgstr "无法读取你的日历"
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Couldn't save this choice: {configError}. Select the card again to retry, or set the model in Settings → Transcription."
@@ -2123,6 +2159,14 @@ msgstr "GitHub 登录代码"
 msgid "GitHub sign-in was declined. Sign in again to use Copilot."
 msgstr "GitHub 登录被拒绝。请重新登录以使用 Copilot。"
 
+#: src/components/UpNext.tsx
+msgid "Give it full access in System Settings to see your meetings here."
+msgstr "在“系统设置”中允许完全访问，即可在此查看你的会议。"
+
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "Give it full access in System Settings to see your meetings on Home."
+msgstr "在“系统设置”中允许完全访问，即可在“主页”查看你的会议。"
+
 #: src/pages/Folder.tsx
 msgid "Go home"
 msgstr "返回首页"
@@ -2183,6 +2227,10 @@ msgstr "标题 3"
 msgid "Heading 4"
 msgstr "标题 4"
 
+#: src/components/UpNext.tsx
+msgid "Hide"
+msgstr "隐藏"
+
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Higher means more speakers. Default 0.5."
 msgstr "值越高，说话人越多。默认 0.5。"
@@ -2204,9 +2252,18 @@ msgstr "Humla {0} 已可安装。"
 msgid "Humla can notice your meetings"
 msgstr "Humla 可以察觉你的会议"
 
+#: src/components/UpNext.tsx
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "Humla can't read your calendar"
+msgstr "Humla 无法读取你的日历"
+
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Humla is free on your Mac — Cloud is for teams: $5 per seat/mo after a 14-day trial."
 msgstr "Humla 在你的 Mac 上免费，Cloud 面向团队：14 天试用后每席位每月 $5。"
+
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "Humla needs full access to your calendar"
+msgstr "Humla 需要完全访问你的日历"
 
 #: src/components/MeetingNotice.tsx
 msgid "Humla now notices meetings"
@@ -2374,6 +2431,10 @@ msgstr "你开始会议时，它会提示你做笔记，但绝不会自行录音
 msgid "It receives the notes, summary and transcript, with who spoke. Audio is never sent."
 msgstr "它会收到笔记、摘要和转录，以及谁说了什么。从不发送音频。"
 
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "Its events don't say who is invited, so Humla can't tell which are yours."
+msgstr "其中的日程没有显示受邀者，因此 Humla 无法判断哪些是你的。"
+
 #: src/components/OrgInviteCard.tsx
 msgid "Join {workspace}"
 msgstr "加入 {workspace}"
@@ -2474,6 +2535,10 @@ msgstr "离开工作区"
 #: src/lib/presets.ts
 msgid "Lecture"
 msgstr "讲座"
+
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "Left out, since you manage it for someone else."
+msgstr "已排除，因为这是你代他人管理的日历。"
 
 #: src/pages/onboarding/steps/Meetings.tsx
 msgid "Let Humla offer to take notes when you start a meeting. It never starts recording on its own."
@@ -2619,6 +2684,10 @@ msgstr "自动成文的会议笔记：你做笔记，Humla 在旁录音、转录
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Meetings"
 msgstr "会议"
+
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "Meetings from {name}"
+msgstr "来自 {name} 的会议"
 
 #: src/pages/onboarding/steps/Done.tsx
 msgid "Meetings in several languages? Set per-language transcription in Settings → Transcription."
@@ -2894,6 +2963,10 @@ msgstr "此录音没有保存音频。"
 msgid "No audio stored."
 msgstr "未存储音频。"
 
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "No calendars yet"
+msgstr "还没有日历"
+
 #: src/components/NoteFilters.tsx
 #: src/pages/Note.tsx
 msgid "No client"
@@ -2929,6 +3002,10 @@ msgstr "本次发布没有关联的议题。"
 #: src/lib/slash.tsx
 msgid "No matches"
 msgstr "无匹配项"
+
+#: src/components/UpNext.tsx
+msgid "No meetings in the next 7 days."
+msgstr "未来 7 天没有会议。"
 
 #: src/components/NoMatches.tsx
 msgid "No notes in this folder match “{query}” with these filters."
@@ -3102,6 +3179,11 @@ msgstr "Humla 的通知已关闭，因此你不会看到提示。"
 msgid "Nova-3 and Nova-2 cloud transcription."
 msgstr "Nova-3 和 Nova-2 云端转录。"
 
+#. A meeting that is on
+#: src/components/UpNext.tsx
+msgid "Now"
+msgstr "进行中"
+
 #: src/lib/slash.tsx
 msgid "Numbered list"
 msgstr "编号列表"
@@ -3236,6 +3318,14 @@ msgstr "在访达中打开诊断文件夹"
 msgid "Open in Finder"
 msgstr "在访达中打开"
 
+#: src/components/UpNext.tsx
+msgid "Open note"
+msgstr "打开笔记"
+
+#: src/components/UpNext.tsx
+msgid "Open note for {title}"
+msgstr "打开笔记：{title}"
+
 #: src/lib/chatPrompts.ts
 msgid "Open questions"
 msgstr "未决问题"
@@ -3263,6 +3353,7 @@ msgstr "打开边栏"
 msgid "Open source. Use, modify, and share freely. See the LICENSE file in the repo for the full text."
 msgstr "开源。可自由使用、修改和分享。完整文本见仓库中的 LICENSE 文件。"
 
+#: src/components/CalendarAccessButton.tsx
 #: src/components/MeetingNotice.tsx
 #: src/components/Permissions.tsx
 #: src/pages/onboarding/steps/Meetings.tsx
@@ -3332,6 +3423,10 @@ msgstr "组织"
 #: src/pages/settings/tabs/Vocabulary.tsx
 msgid "Organisation terms"
 msgstr "组织术语"
+
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "Other calendars"
+msgstr "其他日历"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Other languages"
@@ -4063,6 +4158,10 @@ msgstr "正在搜索你的笔记…"
 msgid "Seats"
 msgstr "席位"
 
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "See your next meetings on Home, each with its own note. Humla reads them from the Calendar app on this Mac."
+msgstr "在“主页”查看接下来的会议，每个会议都有自己的笔记。Humla 从这台 Mac 上的“日历”App 读取会议。"
+
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Sees when a meeting app uses the microphone, never what it hears."
 msgstr "能看到会议 App 何时使用麦克风，但绝不会听到它的内容。"
@@ -4217,6 +4316,10 @@ msgstr "与转录和摘要共用。"
 #: src/components/ChatKeyEntry.tsx
 msgid "Shares your own OpenAI key with this workspace. Everyone's chat then runs on your OpenAI account."
 msgstr "将你自己的 OpenAI 密钥共享给这个工作区。之后所有人的聊天都使用你的 OpenAI 账户。"
+
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "Show meetings from"
+msgstr "显示以下日历中的会议"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/components/WorkspaceSwitcher.tsx
@@ -4798,6 +4901,7 @@ msgstr "时间"
 msgid "Title"
 msgstr "标题"
 
+#: src/lib/meetingTime.ts
 #: src/lib/noteDate.ts
 #: src/pages/Note.tsx
 msgid "Today"
@@ -4806,6 +4910,10 @@ msgstr "今天"
 #: src/pages/Note.tsx
 msgid "Toggle context panel"
 msgstr "显示或隐藏上下文面板"
+
+#: src/lib/meetingTime.ts
+msgid "Tomorrow"
+msgstr "明天"
 
 #: src/pages/SaveAudioModal.tsx
 #: src/pages/settings/tabs/Organization.tsx
@@ -4946,6 +5054,7 @@ msgstr "试用已开始"
 
 #: src/components/ErrorBoundary.tsx
 #: src/components/provider/CopilotCard.tsx
+#: src/pages/settings/tabs/Calendar.tsx
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Try again"
 msgstr "重试"
@@ -5040,9 +5149,17 @@ msgstr "未解决、受阻或等你处理"
 msgid "Untitled"
 msgstr "未命名"
 
+#: src/components/UpNext.tsx
+msgid "Untitled meeting"
+msgstr "未命名会议"
+
 #: src/components/ChatPanel.tsx
 msgid "Untitled note"
 msgstr "未命名笔记"
+
+#: src/components/UpNext.tsx
+msgid "Up next"
+msgstr "接下来"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Up to date ✓"
@@ -5201,6 +5318,7 @@ msgstr "正在等待结账…请在浏览器中完成。"
 msgid "Waiting for GitHub… <0>Open {verificationHost}</0>"
 msgstr "正在等待 GitHub… <0>打开 {verificationHost}</0>"
 
+#: src/components/CalendarAccessButton.tsx
 #: src/components/MeetingNotice.tsx
 #: src/components/SystemAudioOffer.tsx
 #: src/pages/onboarding/steps/Meetings.tsx

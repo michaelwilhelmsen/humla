@@ -15,11 +15,10 @@ use objc2_user_notifications::{
     UNNotificationPresentationOptions, UNNotificationRequest, UNNotificationResponse,
     UNNotificationSettings, UNUserNotificationCenter, UNUserNotificationCenterDelegate,
 };
-use parking_lot::Mutex;
 use tauri::AppHandle;
-use tokio::sync::oneshot;
 
 use super::{Authorization, Category, Notification};
+use crate::reply::{reply, within};
 
 /// How long a request waits for the user to answer macOS's prompt.
 const ANSWER_WAIT: Duration = Duration::from_secs(300);
@@ -133,27 +132,6 @@ fn center() -> Retained<UNUserNotificationCenter> {
 
 fn in_app_bundle(exe: &Path) -> bool {
     exe.to_string_lossy().contains(".app/Contents/MacOS/")
-}
-
-/// A completion handler's way back to the task waiting on it. Handlers are
-/// `Fn` blocks, so the sender is taken out on the first call.
-struct Reply<T>(Mutex<Option<oneshot::Sender<T>>>);
-
-impl<T> Reply<T> {
-    fn send(&self, value: T) {
-        if let Some(tx) = self.0.lock().take() {
-            let _ = tx.send(value);
-        }
-    }
-}
-
-fn reply<T>() -> (Reply<T>, oneshot::Receiver<T>) {
-    let (tx, rx) = oneshot::channel();
-    (Reply(Mutex::new(Some(tx))), rx)
-}
-
-async fn within<T>(wait: Duration, answer: oneshot::Receiver<T>) -> Option<T> {
-    tokio::time::timeout(wait, answer).await.ok().and_then(Result::ok)
 }
 
 define_class!(

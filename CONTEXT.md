@@ -9,7 +9,7 @@ A single meeting record: the user's typed notes, the audio transcript, and an AI
 _Avoid_: Meeting, recording, entry
 
 **Title**:
-A Note's name, as it shows in the notes list and above the body. Either **user-owned** — typed by the user, or carried in from an imported file's own name or a `humla://record/start` link's `name` — or **generated**, written by Humla for a Note that had no name of its own: the `Recording 19 Aug 14:32` a menu-bar capture starts with, the `Meeting 19 Aug 14:32` a Note made for a detected Meeting starts with, the `Imported audio` an import falls back to when the file had no usable name of its own, and the short phrase derived from the Note's content (the head of its notes, excerpts from across its transcript, and its summary when it has one) once it has content. Only a generated Title is ever overwritten automatically; a user-owned one changes only when the user edits it or explicitly asks for a new one. The distinction is read off the Title's *shape* at the moment it matters — Humla stores no flag recording who wrote it, so a generated Title that happens to look human-written is treated as human-written.
+A Note's name, as it shows in the notes list and above the body. Either **user-owned** — typed by the user, or carried in from an imported file's own name, a `humla://record/start` link's `name` or the title of the Event the Note was opened for — or **generated**, written by Humla for a Note that had no name of its own: the `Recording 19 Aug 14:32` a menu-bar capture starts with, the `Meeting 19 Aug 14:32` a Note made for a detected Meeting, or for an Event without a title, starts with, the `Imported audio` an import falls back to when the file had no usable name of its own, and the short phrase derived from the Note's content (the head of its notes, excerpts from across its transcript, and its summary when it has one) once it has content. Only a generated Title is ever overwritten automatically; a user-owned one changes only when the user edits it or explicitly asks for a new one. The distinction is read off the Title's *shape* at the moment it matters — Humla stores no flag recording who wrote it, so a generated Title that happens to look human-written is treated as human-written.
 _Avoid_: Name, heading, subject, label
 
 **Folder**:
@@ -33,7 +33,7 @@ People talking together: on a call in a meeting app — Zoom, Teams, a browser t
 _Avoid_: Call, conference
 
 **Event**:
-An entry in the user's calendar, read through EventKit: a plan, not an observation. An Event with other people in it is a likely Meeting, never a certain one — it may be a hold, a meeting the user skips, or one that moved. A Note can belong to one occurrence of an Event; the Event's details stay in the calendar and are read from there. The people on an Event are its invitees, never Speakers: an invitation is not attendance.
+An entry in the user's calendar, read through EventKit: a plan, not an observation. An Event with other people on it, or a link to a call, is a likely Meeting, never a certain one — it may be a hold, a meeting the user skips, or one that moved. A Note can belong to one occurrence of an Event; the Event's details stay in the calendar and are read from there. The people on an Event are its invitees, never Speakers: an invitation is not attendance.
 _Avoid_: Appointment, invite, calendar meeting
 
 **Timeline**:
