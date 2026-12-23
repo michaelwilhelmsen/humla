@@ -231,6 +231,11 @@ pub(crate) fn slept(app: &AppHandle) {
         state.follow.lock().recording(&live, db::now_ms());
         return;
     }
+    offer_to_resume(app);
+}
+
+/// Asks about the take that sleep paused, again if it has been asked before.
+fn offer_to_resume(app: &AppHandle) {
     let locale = interface_language::for_app(app);
     let resume = Action { id: RESUME_ACTION.into(), title: Text::Resume.get(locale).into() };
     let (title, body) = (Text::RecordingPaused.get(locale), Text::MacWentToSleep.get(locale));
@@ -242,6 +247,7 @@ pub(crate) fn slept(app: &AppHandle) {
 /// notifications, and its stop chain landing on Idle runs what waited for it.
 pub(crate) fn on_phase(app: &AppHandle, phase: Phase) {
     let Some(state) = app.try_state::<AutoDetect>() else { return };
+    let calls = prompted_calls(app);
     if phase != Phase::Idle {
         let withdrawn = state.prompts.lock().withdraw_all();
         for id in withdrawn {
@@ -249,7 +255,7 @@ pub(crate) fn on_phase(app: &AppHandle, phase: Phase) {
         }
     }
     match phase {
-        Phase::Starting => calendar::withdraw_banners(app),
+        Phase::Starting => calendar::withdraw_banners(app, &calls),
         Phase::Recording => {
             let live = Live::read(app);
             state.follow.lock().recording(&live, db::now_ms());
@@ -311,7 +317,7 @@ pub(crate) fn follow_meeting_of_note(app: &AppHandle) {
 fn follow_meeting(app: &AppHandle, take: Option<String>, meeting: Meeting) {
     let Some(take) = take else { return };
     let state = app.state::<AutoDetect>();
-    calendar::recorded(app, &meeting);
+    calendar::recorded(app, Some(&meeting));
     let call = state.mic.lock().on_call_of(&meeting);
     state.follow.lock().start_meeting(take, meeting, call);
 }
@@ -350,6 +356,7 @@ fn carry_out(app: &AppHandle, step: FollowStep) {
                 eprintln!("[auto-detect] couldn't resume: {}", errors::unmark(&e).0);
             }
         }
+        FollowStep::OfferToResume => offer_to_resume(app),
         FollowStep::Finish(next) => {
             eprintln!("[auto-detect] {} began another meeting; saving this one", next.app_name);
             app.state::<AutoDetect>().after_save.lock().next = Some(next);
@@ -486,9 +493,7 @@ async fn record(app: &AppHandle, accepted: Accepted, open: Option<String>) -> Re
     let take = app.state::<AppState>().recording.lock().session_id.clone();
     match (accepted, take) {
         (Accepted::Call(origin), Some(take)) => {
-            if let Some(meeting) = &meeting {
-                calendar::recorded(app, meeting);
-            }
+            calendar::recorded(app, meeting.as_ref());
             let state = app.state::<AutoDetect>();
             let on_mic = state.mic.lock().app_on_mic(origin);
             state.follow.lock().start(take, on_mic, meeting);
@@ -770,7 +775,8 @@ struct Followed {
     found_at: Option<i64>,
     /// The meeting on the calendar.
     meeting: Option<Meeting>,
-    /// Another meeting app on the microphone meanwhile, the meeting that comes next.
+    /// Another meeting app on the microphone meanwhile: the meeting that comes
+    /// next, or this one, if the user goes on with a take that slept.
     other: Option<AppOnMic>,
     stage: Stage,
     /// How many times its app has let go, so a pause it came back before is void.
@@ -798,6 +804,8 @@ pub(crate) enum FollowStep {
     /// Pause, and offer to summarize.
     Pause,
     Resume,
+    /// Ask whether to go on with a take paused for sleep.
+    OfferToResume,
     /// Save the take, and prompt for the meeting `Origin` began once it is saved.
     Finish(Origin),
 }
@@ -905,11 +913,15 @@ impl Follow {
             if !is_own {
                 return FollowStep::Nothing;
             }
-            followed.on_mic = Some(AppOnMic::new(origin.clone()));
-            followed.found_at = Some(now);
-            // Humla paused it for sleep: nothing else pauses a take without an app.
-            let slept = std::mem::replace(&mut followed.stage, Stage::InMeeting) != Stage::InMeeting;
-            return if slept { FollowStep::Resume } else { FollowStep::Nothing };
+            if followed.stage == Stage::InMeeting {
+                followed.on_mic = Some(AppOnMic::new(origin.clone()));
+                followed.found_at = Some(now);
+            } else if followed.joins_meanwhile(origin) {
+                // Paused for sleep, and the call can be another conversation.
+                followed.found_at = Some(now);
+                return FollowStep::OfferToResume;
+            }
+            return FollowStep::Nothing;
         };
         let same_app = on_mic.is_app_of(origin);
         let was_gone = on_mic.holders.is_empty();
@@ -925,10 +937,7 @@ impl Follow {
                 FollowStep::Nothing
             }
             (Stage::InMeeting, false) => {
-                match &mut followed.other {
-                    Some(other) if other.is_app_of(origin) => other.took(origin.clone()),
-                    other => *other = Some(AppOnMic::new(origin.clone())),
-                }
+                followed.joins_meanwhile(origin);
                 FollowStep::Nothing
             }
             (Stage::Paused(_), true) if is_next => {
@@ -952,11 +961,10 @@ impl Follow {
 
     pub(crate) fn app_stopped(&mut self, origin: &Origin, live: &Live, now: i64) -> FollowStep {
         let Some(followed) = self.live_or_forget(live) else { return FollowStep::Nothing };
-        let Some(on_mic) = &mut followed.on_mic else { return FollowStep::Nothing };
-        if !on_mic.is_app_of(origin) {
+        let Some(on_mic) = followed.on_mic.as_mut().filter(|own| own.is_app_of(origin)) else {
             followed.other.take_if(|other| other.is_app_of(origin) && other.let_go(origin.pid));
             return FollowStep::Nothing;
-        }
+        };
         if !on_mic.let_go(origin.pid) || followed.stage != Stage::InMeeting {
             return FollowStep::Nothing;
         }
@@ -1003,6 +1011,9 @@ impl Follow {
             if matches!(followed.stage, Stage::Paused(_)) {
                 followed.stage = Stage::InMeeting;
                 followed.resumed_at = Some(now);
+                if followed.on_mic.is_none() {
+                    followed.on_mic = followed.other.take();
+                }
             }
         }
     }
@@ -1013,6 +1024,21 @@ impl Followed {
     /// user went on recording.
     fn app(&self) -> Option<&AppOnMic> {
         self.on_mic.as_ref().filter(|app| self.stage != Stage::InMeeting || !app.holders.is_empty())
+    }
+
+    /// `origin`'s app is on the microphone besides the take's own. True when
+    /// none of its processes was before.
+    fn joins_meanwhile(&mut self, origin: &Origin) -> bool {
+        match &mut self.other {
+            Some(other) if other.is_app_of(origin) => {
+                other.took(origin.clone());
+                false
+            }
+            other => {
+                *other = Some(AppOnMic::new(origin.clone()));
+                true
+            }
+        }
     }
 
     /// Whether the call an app is in at `now` is this take's meeting. Of two it
@@ -1673,13 +1699,66 @@ mod tests {
         assert_eq!(joined, FollowStep::Finish(zoom(100)));
     }
 
+    /// The call can be another conversation: only its time says it is the
+    /// meeting's.
     #[test]
-    fn a_take_paused_for_sleep_resumes_as_its_call_begins() {
+    fn a_take_paused_for_sleep_is_the_users_to_resume_as_a_call_begins() {
+        let own = sync();
+        for (call_of, minutes) in [(Some(&own), 4), (Some(&own), 8), (None, 4), (None, 8)] {
+            let joined = NOW + minutes * MINUTE;
+            let mut follow = in_person();
+            assert_eq!(follow.slept(&recording("t1"), NOW), FollowStep::Nothing);
+            let step = follow.app_started(&zoom(100), call_of, true, &paused("t1"), joined);
+            assert_eq!(step, FollowStep::OfferToResume);
+            // Another of its processes.
+            let same = follow.app_started(&zoom(101), call_of, false, &paused("t1"), joined);
+            assert_eq!(same, FollowStep::Nothing);
+            // Nothing else about the take has changed.
+            assert_eq!(follow.slot(&paused("t1")), Slot::Paused);
+            assert_eq!(follow.scheduled_end(&paused("t1")), Some(own.ends_at));
+        }
+    }
+
+    #[test]
+    fn a_take_paused_for_sleep_is_asked_about_again_when_an_app_that_tested_the_microphone_joins() {
         let mut follow = in_person();
-        assert_eq!(follow.slept(&recording("t1"), NOW), FollowStep::Nothing);
-        assert_eq!(follow.slot(&paused("t1")), Slot::Paused);
-        let joined = follow.app_started(&zoom(100), Some(&sync()), true, &paused("t1"), NOW + 8 * MINUTE);
-        assert_eq!(joined, FollowStep::Resume);
+        follow.slept(&recording("t1"), NOW);
+        follow.app_started(&zoom(100), Some(&sync()), true, &paused("t1"), NOW + 4 * MINUTE);
+        follow.app_stopped(&zoom(100), &paused("t1"), NOW + 4 * MINUTE + 10 * SECOND);
+        let joined = follow.app_started(&zoom(100), Some(&sync()), false, &paused("t1"), NOW + 8 * MINUTE);
+        assert_eq!(joined, FollowStep::OfferToResume);
+    }
+
+    #[test]
+    fn a_take_the_user_resumes_during_its_call_ends_with_it() {
+        let mut follow = in_person();
+        follow.slept(&recording("t1"), NOW);
+        follow.app_started(&zoom(100), Some(&sync()), true, &paused("t1"), NOW + 8 * MINUTE);
+        follow.recording(&recording("t1"), NOW + 20 * MINUTE);
+        assert_eq!(follow.slot(&recording("t1")), Slot::Taken);
+        // Soon after, but no test: it has been in the call for twelve minutes.
+        let left = follow.app_stopped(&zoom(100), &recording("t1"), NOW + 20 * MINUTE + 30 * SECOND);
+        assert_eq!(left, FollowStep::PauseLater(1));
+    }
+
+    #[test]
+    fn a_take_the_user_resumes_is_in_person_when_the_app_only_tested_the_microphone() {
+        let mut follow = in_person();
+        follow.slept(&recording("t1"), NOW);
+        follow.app_started(&zoom(100), Some(&sync()), true, &paused("t1"), NOW + 4 * MINUTE);
+        follow.recording(&recording("t1"), NOW + 4 * MINUTE + 20 * SECOND);
+        let tested = follow.app_stopped(&zoom(100), &recording("t1"), NOW + 4 * MINUTE + 30 * SECOND);
+        assert_eq!((tested, follow.slot(&recording("t1"))), (FollowStep::Nothing, Slot::InPerson));
+    }
+
+    #[test]
+    fn a_take_the_user_resumes_after_another_conversation_is_in_person() {
+        let mut follow = in_person();
+        follow.slept(&recording("t1"), NOW);
+        follow.app_started(&zoom(100), None, true, &paused("t1"), NOW + 4 * MINUTE);
+        follow.app_stopped(&zoom(100), &paused("t1"), NOW + 12 * MINUTE);
+        follow.recording(&recording("t1"), NOW + 13 * MINUTE);
+        assert_eq!(follow.slot(&recording("t1")), Slot::InPerson);
     }
 
     #[test]

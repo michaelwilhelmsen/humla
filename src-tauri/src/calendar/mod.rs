@@ -32,7 +32,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
 pub(crate) use banner::{
-    look_again, meeting_of_call, meeting_of_note, pressed, recorded, shut_out, withdraw_banners,
+    closed, look_again, meeting_of_call, meeting_of_note, pressed, recorded, shut_out, withdraw_banners,
 };
 use details::Details;
 use overview::Account;

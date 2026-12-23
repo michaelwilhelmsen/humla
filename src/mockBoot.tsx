@@ -661,7 +661,7 @@ function demoLargeMeeting(): NoteMeeting {
     startsAt,
     endsAt: startsAt + 90 * 60_000,
     cancelled: true,
-    link: "https://teams.microsoft.com/l/meetup-join/19%3ameeting_ZjQ4YzQ3NzMtYjg0OS00%40thread.v2/0?context=%7b%22Tid%22%3a%22abc%22%7d",
+    link: "https://teams.microsoft.com/l/meetup-join/19%3ameeting_ExampleExampleExample%40thread.v2/0?context=%7b%22Tid%22%3a%22abc%22%7d",
     people: names.map((name, i) => ({
       name,
       address: `person${i}@example.no`,

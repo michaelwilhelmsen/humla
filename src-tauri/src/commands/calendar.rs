@@ -59,8 +59,9 @@ fn remember_access(conn: &Connection) -> anyhow::Result<()> {
 
 /// The note an occurrence has, else the note `open`, else a new one, and
 /// whether that wrote to it. `open` is left alone if it is another
-/// occurrence's. In a shared workspace a new one starts private: the event's
-/// title says who is meeting about what, and nobody has chosen to share it.
+/// occurrence's, or if teammates can see it. In a shared workspace a new one
+/// starts private: the event's title says who is meeting about what, and
+/// nobody has chosen to share it.
 fn note_for(
     conn: &Connection,
     keys: &[String],
@@ -72,7 +73,9 @@ fn note_for(
     let workspace = super::cloud::active_workspace(conn);
     let tx = conn.unchecked_transaction()?;
     let found = match (db::note_for_event(conn, keys, &workspace)?, open) {
-        (None, Some(open)) if db::event_keys(conn, open)?.is_empty() => Some(db::get_note(conn, open)?),
+        (None, Some(open)) if db::event_keys(conn, open)?.is_empty() => {
+            Some(db::get_note(conn, open)?).filter(is_only_mine)
+        }
         (own, _) => own,
     };
     let (id, title) = match found {
@@ -101,8 +104,12 @@ fn note_for(
 /// Whether the event's title may be written to the note it has already: not
 /// over one the user chose, nor where teammates can see it.
 fn takes_title(note: &db::Note) -> bool {
-    let only_mine = note.workspace_id.is_empty() || (note.private && note.shared_with.is_empty());
-    only_mine && crate::menubar::is_replaceable_title(&note.title)
+    is_only_mine(note) && crate::menubar::is_replaceable_title(&note.title)
+}
+
+/// Whether no teammate can see `note`.
+fn is_only_mine(note: &db::Note) -> bool {
+    note.workspace_id.is_empty() || (note.private && note.shared_with.is_empty())
 }
 
 /// The title for an event without one, which Humla may still replace.
@@ -433,6 +440,26 @@ mod tests {
         assert_ne!(next.id, mine.id);
         let blank = crate::commands::notes::create_with_defaults(&conn, None).unwrap();
         assert_eq!(record(&conn, "b", "Design review", &blank.id).id, next.id);
+    }
+
+    /// The transcript and the summary would sync to them.
+    #[test]
+    fn a_meeting_never_records_into_a_note_on_screen_that_teammates_can_see() {
+        let (_dir, conn) = conn();
+        db::set_setting(&conn, "cloud_workspace_id", "w1").unwrap();
+        let on_screen = |private: bool, shared_with: &[String]| {
+            let id = crate::commands::notes::create_with_defaults(&conn, None).unwrap().id;
+            db::set_note_private(&conn, &id, private).unwrap();
+            db::set_note_shared_with(&conn, &id, shared_with).unwrap();
+            id
+        };
+        for (key, seen) in [("a", on_screen(false, &[])), ("b", on_screen(true, &["kari".to_string()]))] {
+            let note = record(&conn, key, "Salary review", &seen);
+            assert_ne!(note.id, seen, "{key}");
+            assert!(note.private && note.shared_with.is_empty(), "{key}");
+        }
+        let mine = on_screen(true, &[]);
+        assert_eq!(record(&conn, "c", "Salary review", &mine).id, mine);
     }
 
     #[test]

@@ -316,18 +316,26 @@ async fn answered(app: &AppHandle, id: &str, silence: bool) {
     look_again(app);
 }
 
-/// A recording is starting, so nothing is on offer.
-pub(crate) fn withdraw_banners(app: &AppHandle) {
-    let withdrawn = banners(app).map(|b| b.planner.lock().withdraw_all());
+/// A recording is starting, so nothing is on offer. That goes for the prompts
+/// for `calls` too.
+pub(crate) fn withdraw_banners(app: &AppHandle, calls: &[Call]) {
+    let withdrawn = banners(app).map(|b| b.planner.lock().withdraw_all(calls));
     for id in withdrawn.into_iter().flatten() {
         notifications::dismiss(app, &id);
     }
 }
 
-/// `meeting` is being recorded.
-pub(crate) fn recorded(app: &AppHandle, meeting: &Meeting) {
+/// The user is recording `meeting`, or a call of none.
+pub(crate) fn recorded(app: &AppHandle, meeting: Option<&Meeting>) {
     if let Some(banners) = banners(app) {
-        banners.planner.lock().recorded(meeting);
+        banners.planner.lock().chosen(meeting);
+    }
+}
+
+/// The user closed notification `id` in Humla's own window.
+pub(crate) fn closed(app: &AppHandle, id: &str) {
+    if let Some(banners) = banners(app) {
+        banners.planner.lock().closed(id);
     }
 }
 

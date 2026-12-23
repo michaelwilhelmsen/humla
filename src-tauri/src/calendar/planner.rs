@@ -126,8 +126,9 @@ pub(crate) struct Planner {
     /// Offered or recorded, at the time they had then: a meeting that moves is
     /// offered again.
     offered: Vec<Meeting>,
-    /// Whose banner made way for a prompt for their call: offered again when
-    /// that goes, unless a recording has started.
+    /// Whose banner or prompt was taken back before anyone answered it, for a
+    /// prompt for their call or for a recording: offered again when that is
+    /// over, unless the user chose to record something else.
     made_way: Vec<Meeting>,
     /// The banners on screen, by notification id.
     shown: BTreeMap<String, Meeting>,
@@ -183,10 +184,10 @@ impl Planner {
             }
             false
         };
-        for (id, meeting) in self.shown.extract_if(.., |_, m| goes(m)) {
+        let gone: Vec<(String, Meeting)> = self.shown.extract_if(.., |_, m| goes(m)).collect();
+        for (id, meeting) in gone {
             if call_of(&meeting).is_some() {
-                self.offered.retain(|m| !is_same_time(m, &meeting));
-                self.made_way.push(meeting);
+                self.make_way(meeting);
             }
             turn.withdraw.push(id);
         }
@@ -239,6 +240,22 @@ impl Planner {
         }
     }
 
+    /// The user is recording `meeting`, or a call of none, and chose it over
+    /// those that made way.
+    pub(crate) fn chosen(&mut self, meeting: Option<&Meeting>) {
+        for meeting in std::mem::take(&mut self.made_way).iter().chain(meeting) {
+            self.recorded(meeting);
+        }
+    }
+
+    /// What `meeting` had on screen goes, and it can be offered again.
+    fn make_way(&mut self, meeting: Meeting) {
+        for list in [&mut self.offered, &mut self.made_way] {
+            list.retain(|m| !is_same_time(m, &meeting));
+        }
+        self.made_way.push(meeting);
+    }
+
     fn was_offered(&self, meeting: &Meeting) -> bool {
         self.offered.iter().any(|m| is_same_time(m, meeting))
     }
@@ -247,12 +264,21 @@ impl Planner {
         self.pressed.iter().any(|id| *id == banner_id(meeting))
     }
 
-    /// Every banner on screen, to take back as a recording starts.
-    pub(crate) fn withdraw_all(&mut self) -> Vec<String> {
-        for meeting in std::mem::take(&mut self.made_way) {
-            self.recorded(&meeting);
+    /// Every banner on screen, to take back as a recording starts. The prompts
+    /// for `calls` are taken back with them.
+    pub(crate) fn withdraw_all(&mut self, calls: &[Call]) -> Vec<String> {
+        let (ids, mut meetings): (Vec<String>, Vec<Meeting>) = std::mem::take(&mut self.shown).into_iter().unzip();
+        let prompted = calls.iter().filter_map(|call| self.meeting_of_call(call));
+        meetings.extend(prompted.filter(|m| self.was_offered(m)).cloned());
+        for meeting in meetings {
+            self.make_way(meeting);
         }
-        std::mem::take(&mut self.shown).into_keys().collect()
+        ids
+    }
+
+    /// The user closed banner `id`, which answers it.
+    pub(crate) fn closed(&mut self, id: &str) {
+        self.shown.remove(id);
     }
 
     /// Banner `id` was pressed. Nothing is offered before [`Self::accept`]
@@ -584,15 +610,83 @@ mod tests {
         assert_eq!(planned([review()]).turn(TEN + 29 * MINUTE, &during(Slot::Paused)).offer.len(), 1);
     }
 
+    /// Nobody had answered it, and the memo wasn't the meeting.
     #[test]
-    fn a_recording_that_starts_takes_back_every_banner_for_good() {
+    fn a_banner_that_a_memo_took_back_comes_again() {
+        let mut planner = planned([sync()]);
+        let banner = post(&mut planner, TEN - MINUTE, &IDLE);
+        assert_eq!(planner.withdraw_all(&[]), banner);
+        assert_eq!(planner.turn(TEN - 41 * SECOND, &during(Slot::Taken)), Turn::default());
+        let memo = during(Slot::ByHand(TEN - 40 * SECOND));
+        assert!(planner.turn(TEN - 30 * SECOND, &memo).offer.is_empty());
+        assert_eq!(post(&mut planner, TEN - 20 * SECOND, &IDLE), banner);
+    }
+
+    #[test]
+    fn a_banner_that_a_recording_by_hand_of_its_meeting_took_back_doesnt_come_again() {
+        let mut planner = planned([sync()]);
+        post(&mut planner, TEN - MINUTE, &IDLE);
+        planner.withdraw_all(&[]);
+        let by_hand = during(Slot::ByHand(TEN - 40 * SECOND));
+        assert_eq!(planner.turn(TEN + 5 * MINUTE, &by_hand), Turn::default());
+        assert_eq!(planner.turn(TEN + 10 * MINUTE, &IDLE), Turn::default());
+    }
+
+    /// The prompt was the meeting's, since it was up as the meeting began.
+    #[test]
+    fn a_meeting_whose_prompt_a_memo_took_back_gets_a_banner() {
+        let mut planner = planned([sync()]);
+        let calls = [Call::begun(TEN - 2 * MINUTE)];
+        planner.turn(TEN, &Around { calls: &calls, ..IDLE });
+        assert!(planner.withdraw_all(&calls).is_empty());
+        assert_eq!(planner.turn(TEN + 2 * MINUTE, &IDLE).offer.len(), 1);
+    }
+
+    #[test]
+    fn a_banner_the_user_closed_never_comes_again() {
+        let mut planner = planned([sync()]);
+        let banner = post(&mut planner, TEN - MINUTE, &IDLE).remove(0);
+        planner.closed(&banner);
+        assert!(planner.withdraw_all(&[]).is_empty());
+        assert_eq!(planner.turn(TEN + MINUTE, &IDLE), Turn::default());
+    }
+
+    #[test]
+    fn a_meeting_that_is_recorded_takes_back_every_banner_for_good() {
         let mut planner = planned([sync(), at("other", "Interview", TEN)]);
         let mut banners = post(&mut planner, TEN - MINUTE, &IDLE);
-        let mut taken_back = planner.withdraw_all();
+        let mut taken_back = planner.withdraw_all(&[]);
         banners.sort();
         taken_back.sort();
         assert_eq!(taken_back, banners);
+
+        let own = sync();
+        planner.chosen(Some(&own));
+        let recorded = Around { recording: Some(&own), ..during(Slot::InPerson) };
+        assert_eq!(planner.turn(TEN, &recorded), Turn::default());
         assert_eq!(planner.turn(TEN + 5 * MINUTE, &IDLE), Turn::default());
+    }
+
+    /// It can be the meeting's own, joined too late to be known as that.
+    #[test]
+    fn a_call_of_no_meeting_that_is_recorded_takes_back_every_banner_for_good() {
+        let mut planner = planned([sync()]);
+        post(&mut planner, TEN - MINUTE, &IDLE);
+        planner.withdraw_all(&[]);
+        planner.chosen(None);
+        assert_eq!(planner.turn(TEN + 20 * MINUTE, &during(Slot::Taken)), Turn::default());
+        assert_eq!(planner.turn(TEN + 25 * MINUTE, &IDLE), Turn::default());
+    }
+
+    /// Joined early, with ten minutes left of the one being recorded.
+    #[test]
+    fn a_prompt_before_the_start_doesnt_use_up_the_banner_when_another_is_recorded() {
+        let mut planner = planned([sync(), review()]);
+        let calls = [Call::begun(TEN + 20 * MINUTE)];
+        planner.turn(TEN + 20 * MINUTE, &Around { calls: &calls, ..IDLE });
+        planner.withdraw_all(&calls);
+        planner.chosen(Some(&sync()));
+        assert_eq!(titles(&planner.turn(TEN + 30 * MINUTE, &during(Slot::InPerson)).offer), ["Design review"]);
     }
 
     #[test]
@@ -724,13 +818,14 @@ mod tests {
         assert!(Slot::Taken.is_recording());
     }
 
-    /// Two meetings at the same time, say, and the user recorded the other.
+    /// Two meetings at the same time, say, and the user records the other.
     #[test]
-    fn a_banner_that_made_way_for_a_prompt_is_gone_for_good_once_a_recording_starts() {
+    fn a_banner_that_made_way_for_a_prompt_is_gone_for_good_once_a_meeting_is_recorded() {
         let mut planner = planned([sync()]);
         post(&mut planner, TEN - MINUTE, &IDLE);
         planner.turn(TEN - 30 * SECOND, &Around { calls: &[Call::begun(TEN - 30 * SECOND)], ..IDLE });
-        assert!(planner.withdraw_all().is_empty());
+        assert!(planner.withdraw_all(&[]).is_empty());
+        planner.chosen(Some(&at("other", "Interview", TEN)));
         assert_eq!(planner.turn(TEN + 5 * MINUTE, &IDLE), Turn::default());
     }
 
