@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { User } from "lucide-react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { CalendarDays, User } from "lucide-react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { extractSpeakerLabels } from "../lib/speakers";
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from "./ui/Menu";
@@ -8,6 +8,7 @@ import { Combobox, type ComboboxOption } from "./ui/Combobox";
 import {
   caseVariantTarget,
   suggestSpeakerLabels,
+  type SpeakerSuggestion,
   type SpeakerSuggestionSource,
 } from "../lib/speakerSuggest";
 import { isPerRecordingLabel } from "../lib/crossNoteRename";
@@ -44,6 +45,7 @@ export function SpeakerLabels({
   otherNotesWithLabel,
   readOnly,
   suggestions,
+  readInvited,
 }: {
   transcript: string;
   // Both rename and merge report through here. For a merge, `newLabel` is
@@ -59,6 +61,9 @@ export function SpeakerLabels({
   readOnly?: boolean;
   /** Omitted → the rename input is plain free text, exactly as before. */
   suggestions?: SpeakerSuggestionSource;
+  /** Reads the names on the meeting's invitation, each time a name is opened.
+   *  Has to be the same function on every render. */
+  readInvited?: () => Promise<string[]>;
 }) {
   const labels = useMemo(() => extractSpeakerLabels(transcript), [transcript]);
   const colors = useMemo(() => speakerColorMap(labels), [labels]);
@@ -83,6 +88,7 @@ export function SpeakerLabels({
           onMerge={(target) => onRename(label, target)}
           readOnly={readOnly}
           suggestions={suggestions}
+          readInvited={readInvited}
           inNoteLabels={labels}
         />
       ))}
@@ -101,6 +107,7 @@ function SpeakerChip({
   onMerge,
   readOnly,
   suggestions,
+  readInvited,
   inNoteLabels,
 }: {
   label: string;
@@ -114,6 +121,7 @@ function SpeakerChip({
   onMerge: (target: string) => void;
   readOnly?: boolean;
   suggestions?: SpeakerSuggestionSource;
+  readInvited?: () => Promise<string[]>;
   inNoteLabels: string[];
 }) {
   const { t } = useLingui();
@@ -131,43 +139,26 @@ function SpeakerChip({
     setPendingName(null);
   }, [label]);
 
+  const invited = useInvited(editing, readInvited);
   const ranked = useMemo(
     () =>
-      suggestions
-        ? suggestSpeakerLabels({
-            query: draft,
-            stats: suggestions.stats,
-            roster: suggestions.roster,
-            inNoteLabels,
-            renaming: label,
-          })
-        : [],
-    [suggestions, draft, inNoteLabels, label],
+      suggestSpeakerLabels({
+        query: draft,
+        stats: suggestions?.stats ?? [],
+        roster: suggestions?.roster,
+        invited: invited ?? [],
+        inNoteLabels,
+        renaming: label,
+      }),
+    [suggestions, invited, draft, inNoteLabels, label],
   );
 
-  const options: ComboboxOption[] = ranked.map((s) => ({
-    value: s.label,
-    label: s.label,
-    // The distinction is carried by form, not metadata — no note counts or
-    // dates. Every row reads "@Name", so anything left in the input WITHOUT an
-    // "@" is visibly a new label. That is the whole cue.
-    content: (
-      <>
-        {s.kind === "member" && (
-          // A member you've never labelled, marked so it doesn't read as a name
-          // you already chose.
-          <User size={12} strokeWidth={1.75} aria-hidden className="opacity-60" />
-        )}
-        <span>@{s.label}</span>
-        {s.inNote && (
-          // Picking this has a different consequence: it folds two pills into
-          // one. Shown, not hidden — typing the name in full merges anyway.
-          <span className="ml-auto text-[11px] opacity-60">
-            <Trans>Merge</Trans>
-          </span>
-        )}
-      </>
-    ),
+  const dot = (name: string) => <SpeakerDot color={colors.get(name) ?? SPEAKER_COLORS[0]} />;
+  const rows: NameRow[] = ranked.map((s) => ({
+    name: s.label,
+    fullName: s.fullName,
+    mark: s.inNote ? dot(s.label) : KIND_MARK[s.kind],
+    merges: s.inNote,
   }));
 
   // The note's other speakers, as merges, unless a suggestion already names
@@ -177,24 +168,14 @@ function SpeakerChip({
   for (const target of otherLabels) {
     if (suggested.has(target.toLowerCase())) continue;
     if (draft !== label && !target.toLowerCase().includes(query)) continue;
-    options.push({
-      value: target,
-      label: target,
-      content: (
-        <>
-          <span
-            className="inline-block h-2 w-2 shrink-0 rounded-full"
-            style={{ background: colors.get(target) ?? SPEAKER_COLORS[0] }}
-            aria-hidden
-          />
-          <span>@{target}</span>
-          <span className="ml-auto text-[11px] opacity-60">
-            <Trans>Merge</Trans>
-          </span>
-        </>
-      ),
-    });
+    rows.push({ name: target, mark: dot(target), merges: true });
   }
+  const marked = rows.some((row) => row.mark);
+  const options: ComboboxOption[] = rows.map((row) => ({
+    value: row.name,
+    label: row.fullName ? `${row.name}, ${row.fullName}` : row.name,
+    content: <NameRowContent {...row} marked={marked} />,
+  }));
 
   // Enter normally commits exactly what was typed. The one exception is a pure
   // case/diacritic variant of a name that already exists — "åse" beside "Åse" is
@@ -306,7 +287,7 @@ function SpeakerChip({
         <Combobox
           value={draft}
           onValueChange={setDraft}
-          options={options}
+          options={invited ? options : []}
           preselect={preselect}
           onCommit={commit}
           onCancel={() => {
@@ -333,6 +314,68 @@ function SpeakerChip({
       <SpeakerDot color={color} />
       {label}
     </button>
+  );
+}
+
+/** How long the list waits for the calendar. */
+const INVITED_WAIT_MS = 300;
+
+/** Who is invited, read when `editing` starts. `null` until that is known, which
+ *  is once and for all: a list that changed while it is up would move under the
+ *  pointer. */
+function useInvited(editing: boolean, read?: () => Promise<string[]>): string[] | null {
+  const [invited, setInvited] = useState<string[] | null>(null);
+  useEffect(() => {
+    if (!editing || !read) return;
+    let waiting = true;
+    const settle = (names: string[]) => {
+      if (waiting) setInvited(names);
+      waiting = false;
+    };
+    const timer = window.setTimeout(() => settle([]), INVITED_WAIT_MS);
+    read().then(settle, () => settle([]));
+    return () => {
+      waiting = false;
+      window.clearTimeout(timer);
+      setInvited(null);
+    };
+  }, [editing, read]);
+  return read ? invited : NOBODY;
+}
+
+const NOBODY: string[] = [];
+
+type NameRow = {
+  name: string;
+  /** Who the name is, where it is a first name. */
+  fullName?: string;
+  mark?: ReactNode;
+  /** Picking it folds two of the note's speakers into one. */
+  merges: boolean;
+};
+
+/** What marks a name by where it comes from. One you have used has no mark, so
+ *  a member you have never named doesn't read as one. */
+const KIND_MARK: Record<SpeakerSuggestion["kind"], ReactNode> = {
+  used: null,
+  member: <User size={12} strokeWidth={1.75} aria-hidden className="opacity-60" />,
+  invited: <CalendarDays size={12} strokeWidth={1.75} aria-hidden className="opacity-60" />,
+};
+
+/** Every row reads "@Name", so a name in the input without an "@" is visibly a
+ *  new one. The names line up when any row is `marked`. */
+function NameRowContent({ name, fullName, mark, merges, marked }: NameRow & { marked: boolean }) {
+  return (
+    <>
+      {marked && <span className="grid w-3 shrink-0 place-items-center">{mark}</span>}
+      <span>@{name}</span>
+      {fullName && <span className="text-[color:var(--color-text-muted)]">{fullName}</span>}
+      {merges && (
+        <span className="ml-auto text-[11px] opacity-60">
+          <Trans>Merge</Trans>
+        </span>
+      )}
+    </>
   );
 }
 

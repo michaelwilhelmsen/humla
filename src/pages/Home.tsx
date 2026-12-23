@@ -5,10 +5,13 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ipc } from "../lib/ipc";
 import { useNotesStore } from "../lib/store";
+import { CalendarNotice } from "../components/CalendarNotice";
+import { HomeCards } from "../components/HomeCards";
 import { NemotronOffer } from "../components/NemotronOffer";
 import { MeetingNotice } from "../components/MeetingNotice";
 import { ReleaseNotes } from "../components/ReleaseNotes";
 import { SystemAudioOffer } from "../components/SystemAudioOffer";
+import { UpNext } from "../components/UpNext";
 import humlaIcon from "../../src-tauri/icons/icon.png";
 
 export function Home() {
@@ -51,9 +54,13 @@ export function Home() {
             <Trans>New note</Trans>
           </button>
         </div>
-        <SystemAudioOffer />
-        <MeetingNotice />
-        <NemotronOffer />
+        <UpNext />
+        <HomeCards>
+          <CalendarNotice />
+          <MeetingNotice />
+          <SystemAudioOffer />
+          <NemotronOffer />
+        </HomeCards>
         <ReleaseNotes />
       </div>
     </div>

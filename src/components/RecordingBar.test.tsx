@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { ROW_STEPS, RecordingBar, indicatorState, noAudioWarning } from "./RecordingBar";
 import { useRecordingStore, type ReplayRun } from "../lib/store";
 import type { RecordingStatus } from "../lib/ipc";
+import { mockTauri } from "../test/tauri";
 
 // #174. The warning fired correctly and said nothing useful: a pair of
 // headphones in another room held the macOS default input, and "check your
@@ -516,5 +518,54 @@ describe("the bar on a named step", () => {
     seedStep({ step: "writing_playback" });
     render(<RecordingBar noteId="n1" />);
     expect(screen.queryByTitle("Writing playback…")).toBeNull();
+  });
+});
+
+describe("the bar once the meeting was due to end (#298)", () => {
+  /** Note n1 is in `phase`, its meeting `title` was due to end, and `noteId`
+   *  is open. */
+  function dueToEnd(title: string, phase: RecordingStatus["phase"] = "recording", noteId = "n1") {
+    const stopped = vi.fn(() => null);
+    mockTauri({ recording_stop: stopped, window_notification_answer: closed });
+    useRecordingStore.setState({ status: { noteId: "n1", phase }, dueToEnd: { noteId: "n1", title } });
+    render(<RecordingBar noteId={noteId} />);
+    return stopped;
+  }
+  const closed = vi.fn((_: unknown) => null);
+  const offered = () => screen.queryByRole("button", { name: "Stop recording" });
+
+  it.each(["recording", "paused"] as const)("offers to stop while %s", async (phase) => {
+    const stopped = dueToEnd("Weekly sync", phase);
+    expect(screen.getByText("Weekly sync was due to end")).toBeTruthy();
+    expect(stopped).not.toHaveBeenCalled();
+    await userEvent.click(offered()!);
+    expect(stopped).toHaveBeenCalledOnce();
+  });
+
+  it("names no meeting that has no title", () => {
+    dueToEnd("");
+    expect(screen.getByText("The meeting was due to end")).toBeTruthy();
+  });
+
+  it("shortens a long title, so the pill keeps its shape", () => {
+    dueToEnd("M".repeat(200));
+    expect(screen.getByText(`${"M".repeat(39)}… was due to end`)).toBeTruthy();
+  });
+
+  it("goes when it is closed, and the recording goes on", async () => {
+    const stopped = dueToEnd("Weekly sync");
+    await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(offered()).toBeNull();
+    expect(stopped).not.toHaveBeenCalled();
+    // The rest of the window would go on offering it.
+    expect(closed).toHaveBeenCalledWith({ id: "meeting-due-to-end", action: null });
+  });
+
+  it.each([
+    ["the recording is being saved", "stopping", "n1"],
+    ["another note is open", "recording", "n2"],
+  ] as const)("isn't there when %s", (_, phase, noteId) => {
+    dueToEnd("Weekly sync", phase, noteId);
+    expect(offered()).toBeNull();
   });
 });

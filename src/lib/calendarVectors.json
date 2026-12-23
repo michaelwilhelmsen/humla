@@ -1,0 +1,61 @@
+{
+  "upNext": [
+    { "state": "off" },
+    { "state": "blocked", "access": "denied" },
+    {
+      "state": "meetings",
+      "meetings": [
+        {
+          "keys": ["invitation", "copy"],
+          "title": "Weekly sync",
+          "startsAt": 1815393600000,
+          "endsAt": 1815395400000
+        }
+      ]
+    }
+  ],
+  "noteMeeting": [
+    {
+      "state": "found",
+      "meeting": {
+        "title": "Weekly sync",
+        "startsAt": 1815393600000,
+        "endsAt": 1815395400000,
+        "cancelled": false,
+        "link": "https://meet.google.com/abc-defg-hij",
+        "people": [
+          { "name": "Ola Nordmann", "address": "ola@example.com", "organizer": false, "declined": false },
+          { "name": "Kari Hansen", "address": "kari@example.com", "organizer": true, "declined": false }
+        ],
+        "agenda": "1. Budget\n2. Hiring"
+      }
+    },
+    { "state": "missing" },
+    { "state": "blocked", "access": "denied" }
+  ],
+  "settings": {
+    "access": "granted",
+    "accounts": [
+      {
+        "id": "exchange-1",
+        "title": "Exchange",
+        "quiet": true,
+        "calendars": [{ "id": "4", "title": "Calendar", "on": true, "limit": null }]
+      },
+      {
+        "id": "google-1",
+        "title": "Google",
+        "quiet": false,
+        "calendars": [
+          { "id": "2", "title": "Team", "on": true, "limit": "no_guests" },
+          { "id": "1", "title": "Work", "on": false, "limit": null },
+          { "id": "3", "title": "Hege", "on": false, "limit": "managed" }
+        ]
+      }
+    ],
+    "silenced": [
+      { "id": "standup", "title": "Stand-up" },
+      { "id": "weekly", "title": "Weekly sync" }
+    ]
+  }
+}

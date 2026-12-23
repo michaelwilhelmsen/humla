@@ -19,6 +19,7 @@ pub enum ErrorText {
     RecordingProducedNoText,
     RecordingStoppedUnexpectedly,
     MeetingPromptExpired,
+    CalendarNotAnswering,
     // Setup a recording needs
     MicPermissionRequired,
     SystemAudioNotAllowed,
@@ -282,6 +283,11 @@ impl ErrorText {
                 "The meeting prompt has expired.",
                 "Møtevarselet har utløpt.",
                 "会议提醒已过期。",
+            ],
+            ErrorText::CalendarNotAnswering => [
+                "The calendar didn't answer. Try again in a moment.",
+                "Kalenderen svarte ikke. Prøv igjen om et øyeblikk.",
+                "日历没有响应，请稍后再试。",
             ],
             ErrorText::MicPermissionRequired => [
                 "Humla needs permission to use the microphone. Grant it in Settings → Recording → Permissions.",

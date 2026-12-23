@@ -195,6 +195,92 @@ describe("suggestSpeakerLabels sources", () => {
   });
 });
 
+describe("suggestSpeakerLabels in a meeting's note", () => {
+  const labels = (args: Parameters<typeof suggestSpeakerLabels>[0]) =>
+    suggestSpeakerLabels(args).map((s) => s.label);
+
+  it("offers who was invited ahead of the other names that match as well", () => {
+    const source = { stats: [stat("Hans Berg", 9)], roster: ["Halvor Lie"], invited: ["Hanne Vik"] };
+    const out = suggestSpeakerLabels({ query: "ha", ...source });
+    expect(out.map((s) => [s.label, s.kind])).toEqual([
+      ["Hanne Vik", "invited"],
+      ["Hans Berg", "used"],
+      ["Halvor Lie", "member"],
+    ]);
+    // A name that matches better still comes first.
+    expect(labels({ query: "vik", ...source, stats: [stat("Vik")] })).toEqual(["Vik", "Hanne Vik"]);
+  });
+
+  it("offers everyone invited before anything is typed, but for who the note names", () => {
+    const source = {
+      stats: [stat("Hans Berg", 9), stat("Ola Nordmann", 3)],
+      invited: ["Hanne Vik", "Kari Hansen", "Ola Nordmann"],
+      inNoteLabels: ["Speaker 1", "Kari Hansen"],
+      renaming: "Speaker 1",
+    };
+    expect(labels({ query: "Speaker 1", ...source })).toEqual(["Ola Nordmann", "Hanne Vik"]);
+    expect(labels({ query: "", ...source })).toHaveLength(4);
+    expect(labels({ query: "sp", ...source })).toEqual([]);
+  });
+
+  it("keeps the spelling a name already has on a note", () => {
+    const source = { stats: [stat("Åse berg", 2)], invited: ["Åse Berg"], renaming: "Speaker 1" };
+    for (const query of ["Speaker 1", "ase"]) {
+      expect(suggestSpeakerLabels({ query, ...source })).toEqual([
+        { label: "Åse berg", kind: "invited", inNote: false },
+      ]);
+    }
+  });
+
+  it("offers a first name that is in use, with the invitation's name beside it", () => {
+    const source = { stats: [stat("Hege", 12)], invited: ["Hege Tronshaugen"], renaming: "Speaker 1" };
+    for (const query of ["Speaker 1", "he", "hege"]) {
+      expect(suggestSpeakerLabels({ query, ...source })).toEqual([
+        { label: "Hege", kind: "invited", inNote: false, fullName: "Hege Tronshaugen" },
+      ]);
+    }
+    // Typing past it asks for the whole name.
+    expect(labels({ query: "hege t", ...source })).toEqual(["Hege Tronshaugen"]);
+    expect(labels({ query: "tron", ...source })).toEqual(["Hege Tronshaugen"]);
+    // As does renaming the first name itself.
+    expect(labels({ query: "Hege", ...source, renaming: "Hege" })).toEqual(["Hege Tronshaugen"]);
+  });
+
+  it("knows someone by the first name the note has just given them", () => {
+    const source = {
+      stats: [],
+      invited: ["Hege Tronshaugen", "Kari Hansen"],
+      inNoteLabels: ["Hege", "Speaker 2"],
+      renaming: "Speaker 2",
+    };
+    expect(labels({ query: "Speaker 2", ...source })).toEqual(["Kari Hansen"]);
+  });
+
+  it("doesn't guess which of two a first name is", () => {
+    const source = { stats: [stat("Hege", 12)], invited: ["Hege Tronshaugen", "Hege Berg"] };
+    expect(labels({ query: "Speaker 1", ...source, renaming: "Speaker 1" })).toEqual([
+      "Hege Berg",
+      "Hege Tronshaugen",
+    ]);
+  });
+
+  it("goes by the whole name where that is in use too", () => {
+    const source = {
+      stats: [stat("Hege", 12), stat("Hege Tronshaugen")],
+      invited: ["Hege Tronshaugen"],
+      renaming: "Speaker 1",
+    };
+    expect(suggestSpeakerLabels({ query: "Speaker 1", ...source })).toEqual([
+      { label: "Hege Tronshaugen", kind: "invited", inNote: false },
+    ]);
+  });
+
+  it("leaves out what a transcript couldn't carry as a name", () => {
+    const invited = ["Salg: Oslo", "Navn ".repeat(9), "You", " ", "Kari Hansen"];
+    expect(labels({ query: "", stats: [], invited })).toEqual(["Kari Hansen"]);
+  });
+});
+
 describe("caseVariantTarget", () => {
   it("preselects an existing label the typed text differs from only in case", () => {
     // "åse" next to "Åse" is never a deliberate second person.

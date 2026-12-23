@@ -5,6 +5,7 @@
 import {
   AudioLines,
   BookA,
+  CalendarDays,
   LayoutTemplate,
   Mic,
   MessageCircle,
@@ -20,6 +21,7 @@ export type SectionId =
   | "templates"
   | "vocabulary"
   | "recording"
+  | "calendar"
   | "transcription"
   | "summaries"
   | "chat"
@@ -40,6 +42,7 @@ export const SECTION_GROUPS: { label: MessageDescriptor; sections: SectionSpec[]
     label: msg`Setup`,
     sections: [
       { id: "recording", label: msg`Recording`, icon: Mic },
+      { id: "calendar", label: msg`Calendar`, icon: CalendarDays },
       { id: "transcription", label: msg`Transcription`, icon: AudioLines },
       { id: "summaries", label: msg`Summaries`, icon: Sparkles },
       { id: "chat", label: msg`Chat`, icon: MessageCircle },

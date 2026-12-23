@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { formatTime, useCaptureElapsed } from "../lib/captureClock";
-import { MicOff, Pause, Play, Square } from "lucide-react";
+import { CalendarClock, MicOff, Pause, Play, Square, X } from "lucide-react";
 import { plural, t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
-import { ipc, type RecordingPhase, type RecordingStatus, type Step } from "../lib/ipc";
+import { DUE_TO_END_ID, ipc, type RecordingPhase, type RecordingStatus, type Step } from "../lib/ipc";
 import { useRecordingStore, type ReplayRun } from "../lib/store";
 import { failure } from "../lib/commandError";
 import { STEP_LABELS, inProgress } from "../lib/recordingSteps";
@@ -20,7 +20,14 @@ const NO_AUDIO_WARN_MS = 10_000;
 // against the narrowest body column the layout allows (`BODY_MIN`, 420px) via
 // the harness's `?case=noaudio-long`: at the clamp the warning wraps to two
 // lines and still fits, so a longer name buys nothing but a taller pill.
-const MAX_DEVICE_NAME = 40;
+const MAX_NAME = 40;
+
+/** `name` at a length the pills above the row have room for. Cut between
+ *  characters, since cutting an emoji in half shows as a broken one. */
+function clamped(name: string): string {
+  const chars = Array.from(name);
+  return chars.length > MAX_NAME ? `${chars.slice(0, MAX_NAME - 1).join("").trimEnd()}…` : name;
+}
 
 /**
  * The no-audio warning's copy, which turns on whether the sidecar could name
@@ -35,16 +42,7 @@ const MAX_DEVICE_NAME = 40;
 export function noAudioWarning(device?: string | null): string {
   const name = device?.trim();
   if (!name) return t`No audio detected — check your microphone`;
-  // Clamp by code point, not by UTF-16 code unit: people put emoji in device
-  // names, and `slice` can cut a surrogate pair in half, which renders as a
-  // U+FFFD replacement glyph — a broken character inside a warning reads as a
-  // second bug. `trimEnd` so a name clamped mid-space doesn't strand one
-  // before the ellipsis.
-  const chars = Array.from(name);
-  const shown =
-    chars.length > MAX_DEVICE_NAME
-      ? `${chars.slice(0, MAX_DEVICE_NAME - 1).join("").trimEnd()}…`
-      : name;
+  const shown = clamped(name);
   return t`No audio from ${shown} — check your input device in System Settings`;
 }
 
@@ -531,6 +529,11 @@ export function RecordingBar({ noteId }: { noteId: string }) {
   }, [phase, micHeard, activeSince, activeAccumMs]);
 
   const elapsed = useCaptureElapsed();
+  const dueToEnd = useRecordingStore((s) => (s.dueToEnd?.noteId === noteId ? s.dueToEnd : null));
+  const closeDueToEnd = () => {
+    useRecordingStore.getState().setDueToEnd(null);
+    void ipc.windowNotificationAnswer(DUE_TO_END_ID, null);
+  };
 
   async function pause() {
     try { await ipc.recordingPause(); }
@@ -610,6 +613,10 @@ export function RecordingBar({ noteId }: { noteId: string }) {
           <MicOff size={14} strokeWidth={1.8} className="shrink-0" />
           <span>{noAudioWarning(inputDevice)}</span>
         </div>
+      )}
+
+      {hasControls && dueToEnd && (
+        <DueToEnd title={dueToEnd.title} onStop={stop} onDismiss={closeDueToEnd} />
       )}
 
       <div className="flex items-center gap-2.5 pointer-events-auto">
@@ -721,6 +728,43 @@ export function RecordingBar({ noteId }: { noteId: string }) {
         counterFallback={steps.counterFallback}
       />
       </div>
+    </div>
+  );
+}
+
+/** Offers to stop a recording whose meeting was due to end by now. */
+function DueToEnd({
+  title,
+  onStop,
+  onDismiss,
+}: {
+  title: string;
+  onStop: () => void;
+  onDismiss: () => void;
+}) {
+  const meeting = clamped(title);
+  return (
+    <div className="nd-recpill no-drag pointer-events-auto max-w-full flex items-center gap-2 min-h-[38px] py-1.5 pl-4 pr-1.5 rounded-full border border-[var(--color-line-visible)] text-[13px] leading-snug">
+      <CalendarClock size={14} strokeWidth={1.8} aria-hidden className="shrink-0 text-[var(--color-text-muted)]" />
+      <span role="status" className="min-w-0 text-balance">
+        {meeting ? t`${meeting} was due to end` : t`The meeting was due to end`}
+      </span>
+      <button
+        type="button"
+        className="no-drag ml-1 h-7 shrink-0 whitespace-nowrap rounded-full border border-[var(--color-line-visible)] px-3 font-medium transition-colors hover:border-[var(--color-text-muted)]"
+        onClick={onStop}
+      >
+        {t`Stop recording`}
+      </button>
+      <button
+        type="button"
+        className="nd-btn-icon nd-btn-icon-sm no-drag shrink-0"
+        aria-label={t`Dismiss`}
+        title={t`Dismiss`}
+        onClick={onDismiss}
+      >
+        <X size={14} strokeWidth={1.8} />
+      </button>
     </div>
   );
 }

@@ -15,8 +15,8 @@ export function useNotificationPermission(active = true) {
     if (!active) return;
     let live = true;
     const read = () =>
-      ipc.permissionsStatus().then(
-        (s) => live && setStatus(s.notifications),
+      ipc.notificationsStatus().then(
+        (s) => live && setStatus(s),
         () => live && setStatus((was) => was ?? "unknown"),
       );
     void read();

@@ -15,12 +15,6 @@ function setup(opts: {
   const asked: string[] = [];
   const opened: string[] = [];
   const macOS = { notifications: opts.notifications ?? "granted" };
-  const status = (notifications: string) => ({
-    microphone: "granted",
-    screen: "granted",
-    systemAudio: "granted",
-    notifications,
-  });
   mockTauri({
     settings_get: (args) => {
       const key = (args as { key: string }).key;
@@ -38,11 +32,11 @@ function setup(opts: {
       if (opts.supported === "error") throw new Error("no answer");
       return opts.supported ?? true;
     },
-    permissions_status: () => status(macOS.notifications),
+    notifications_status: () => macOS.notifications,
     permissions_request: (args) => {
       asked.push((args as { kind: string }).kind);
       if (opts.answer === "error") throw new Error("macOS didn't answer");
-      return status(opts.answer ?? "granted");
+      return { notifications: opts.answer ?? "granted" };
     },
     permissions_open_settings: (args) => {
       opened.push((args as { kind: string }).kind);

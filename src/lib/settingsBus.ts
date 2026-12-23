@@ -38,6 +38,32 @@ export function onSettingChange(cb: (key: SettingsKey, value: string) => void): 
   return () => window.removeEventListener(SETTING_CHANGED, onChange);
 }
 
+/** A setting that is on or off, `null` until it is read, and the way to change
+ *  it, which shows at once, and goes back if it can't be saved. */
+export function useSwitch(key: SettingsKey, byDefault = false): [boolean | null, (on: boolean) => void] {
+  const [on, setOn] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    const show = (v: string | null) => live && setOn(byDefault ? v !== "false" : v === "true");
+    ipc.getSetting(key).then(show, () => show(null));
+    const off = onSettingChange((changed, v) => {
+      if (changed === key) show(v);
+    });
+    return () => {
+      live = false;
+      off();
+    };
+  }, [key, byDefault]);
+
+  function change(next: boolean) {
+    setOn(next);
+    void writeSetting(key, next ? "true" : "false").catch(() => setOn(!next));
+  }
+
+  return [on, change];
+}
+
 /**
  * One settings value, read on mount and kept current as it's written elsewhere
  * in the app. Returns `null` until the first read resolves, so callers can tell

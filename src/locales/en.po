@@ -249,6 +249,10 @@ msgstr "{m} min"
 msgid "{m} min {s} s"
 msgstr "{m} min {s} s"
 
+#: src/components/RecordingBar.tsx
+msgid "{meeting} was due to end"
+msgstr "{meeting} was due to end"
+
 #: src/components/NoteAccess.tsx
 msgid "{memberCount, plural, one {# person} other {# people}}"
 msgstr "{memberCount, plural, one {# person} other {# people}}"
@@ -474,6 +478,10 @@ msgstr "Add a term"
 msgid "Add a term for {orgName}"
 msgstr "Add a term for {orgName}"
 
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "Add an account in the Calendar app on this Mac to see its meetings on Home."
+msgstr "Add an account in the Calendar app on this Mac to see its meetings on Home."
+
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "Add header"
 msgstr "Add header"
@@ -546,6 +554,10 @@ msgstr "Admin"
 msgid "Advanced"
 msgstr "Advanced"
 
+#: src/components/MeetingDetails.tsx
+msgid "Agenda"
+msgstr "Agenda"
+
 #: src/pages/settings/tabs/Chat.tsx
 msgid "AI Chat"
 msgstr "AI Chat"
@@ -582,7 +594,7 @@ msgid "Allow microphone access to continue — Humla can't record without it."
 msgstr "Allow microphone access to continue — Humla can't record without it."
 
 #: src/components/MeetingNotice.tsx
-#: src/pages/onboarding/steps/Meetings.tsx
+#: src/components/NotificationAccessButton.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Allow notifications"
 msgstr "Allow notifications"
@@ -836,6 +848,23 @@ msgstr "Built-in"
 msgid "Bullet list"
 msgstr "Bullet list"
 
+#: src/pages/onboarding/steps/Meetings.tsx
+#: src/pages/settings/sections.ts
+msgid "Calendar"
+msgstr "Calendar"
+
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "Calendar may have stopped syncing this account. A Microsoft 365 administrator can allow it again until April 2027."
+msgstr "Calendar may have stopped syncing this account. A Microsoft 365 administrator can allow it again until April 2027."
+
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "Calendar needs macOS 14 or later"
+msgstr "Calendar needs macOS 14 or later"
+
+#: src/components/MeetingDetails.tsx
+msgid "Call link copied"
+msgstr "Call link copied"
+
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Can create and edit notes."
 msgstr "Can create and edit notes."
@@ -898,6 +927,11 @@ msgstr "Cancel download"
 #: src/pages/settings/tabs/Organization.tsx
 msgid "Canceled"
 msgstr "Canceled"
+
+#: src/components/MeetingDetails.tsx
+msgctxt "meeting"
+msgid "Cancelled"
+msgstr "Cancelled"
 
 #: src/components/provider/ApiKeyRow.tsx
 msgid "Change"
@@ -1138,6 +1172,11 @@ msgstr "Close settings"
 msgid "Closing the window keeps Humla in the menu bar."
 msgstr "Closing the window keeps Humla in the menu bar."
 
+#: src/components/CalendarNotice.tsx
+#: src/pages/onboarding/steps/Meetings.tsx
+msgid "Closing the window quits Humla, and then it can't offer to take notes."
+msgstr "Closing the window quits Humla, and then it can't offer to take notes."
+
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Closing the window quits Humla."
 msgstr "Closing the window quits Humla."
@@ -1193,11 +1232,25 @@ msgstr "Confirm transfer"
 msgid "Connect"
 msgstr "Connect"
 
+#: src/components/CalendarAccessButton.tsx
+msgid "Connect calendar"
+msgstr "Connect calendar"
+
+#: src/components/UpNext.tsx
+msgid "Connect it again to see your meetings here."
+msgstr "Connect it again to see your meetings here."
+
 #: src/pages/settings/tabs/Account.tsx
 msgid "Connect to sync"
 msgstr "Connect to sync"
 
+#: src/components/CalendarNotice.tsx
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "Connect your calendar"
+msgstr "Connect your calendar"
+
 #: src/components/provider/OllamaConnect.tsx
+#: src/pages/onboarding/steps/Meetings.tsx
 #: src/pages/onboarding/steps/Summary.tsx
 msgid "Connected"
 msgstr "Connected"
@@ -1209,6 +1262,10 @@ msgstr "Connected — {providerName}"
 #: src/components/provider/ProviderKeyCard.tsx
 msgid "Connected ✓"
 msgstr "Connected ✓"
+
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "Connected to the Calendar app on this Mac"
+msgstr "Connected to the Calendar app on this Mac"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/onboarding/steps/Cloud.tsx
@@ -1275,6 +1332,10 @@ msgstr "Copilot CLI download"
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Copy"
 msgstr "Copy"
+
+#: src/components/MeetingDetails.tsx
+msgid "Copy call link"
+msgstr "Copy call link"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "Copy code"
@@ -1350,6 +1411,11 @@ msgstr "Couldn't reach the local server at {baseUrl} — start it, or check the 
 #: src/components/provider/useChatReadiness.ts
 msgid "Couldn't reach the local server at {baseUrl} — start it, or check the URL in Settings → Chat."
 msgstr "Couldn't reach the local server at {baseUrl} — start it, or check the URL in Settings → Chat."
+
+#: src/components/MeetingDetails.tsx
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "Couldn't read your calendars"
+msgstr "Couldn't read your calendars"
 
 #: src/pages/onboarding/steps/Transcription.tsx
 msgid "Couldn't save this choice: {configError}. Select the card again to retry, or set the model in Settings → Transcription."
@@ -1499,6 +1565,11 @@ msgstr "Decisions log"
 #: src/components/OrgInviteCard.tsx
 msgid "Decline"
 msgstr "Decline"
+
+#: src/components/MeetingDetails.tsx
+msgctxt "invitation"
+msgid "Declined"
+msgstr "Declined"
 
 #: src/components/provider/ProviderKeyCard.tsx
 #: src/pages/onboarding/steps/Transcription.tsx
@@ -1665,8 +1736,10 @@ msgstr "Disconnect server"
 msgid "Discussed out loud but not in your notes"
 msgstr "Discussed out loud but not in your notes"
 
+#: src/components/RecordingBar.tsx
 #: src/components/Toaster.tsx
 #: src/components/Updater.tsx
+#: src/components/WindowNotifications.tsx
 msgid "Dismiss"
 msgstr "Dismiss"
 
@@ -2123,6 +2196,14 @@ msgstr "GitHub sign-in code"
 msgid "GitHub sign-in was declined. Sign in again to use Copilot."
 msgstr "GitHub sign-in was declined. Sign in again to use Copilot."
 
+#: src/components/UpNext.tsx
+msgid "Give it full access in System Settings to see your meetings here."
+msgstr "Give it full access in System Settings to see your meetings here."
+
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "Give it full access in System Settings to see your meetings on Home."
+msgstr "Give it full access in System Settings to see your meetings on Home."
+
 #: src/pages/Folder.tsx
 msgid "Go home"
 msgstr "Go home"
@@ -2183,6 +2264,10 @@ msgstr "Heading 3"
 msgid "Heading 4"
 msgstr "Heading 4"
 
+#: src/components/UpNext.tsx
+msgid "Hide"
+msgstr "Hide"
+
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Higher means more speakers. Default 0.5."
 msgstr "Higher means more speakers. Default 0.5."
@@ -2204,9 +2289,23 @@ msgstr "Humla {0} is ready to install."
 msgid "Humla can notice your meetings"
 msgstr "Humla can notice your meetings"
 
+#: src/components/MeetingDetails.tsx
+msgid "Humla can't find this meeting in Calendar."
+msgstr "Humla can't find this meeting in Calendar."
+
+#: src/components/MeetingDetails.tsx
+#: src/components/UpNext.tsx
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "Humla can't read your calendar"
+msgstr "Humla can't read your calendar"
+
 #: src/pages/onboarding/steps/Cloud.tsx
 msgid "Humla is free on your Mac — Cloud is for teams: $5 per seat/mo after a 14-day trial."
 msgstr "Humla is free on your Mac — Cloud is for teams: $5 per seat/mo after a 14-day trial."
+
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "Humla needs full access to your calendar"
+msgstr "Humla needs full access to your calendar"
 
 #: src/components/MeetingNotice.tsx
 msgid "Humla now notices meetings"
@@ -2366,6 +2465,10 @@ msgstr "Invited by {inviter} as admin"
 msgid "invited by email"
 msgstr "invited by email"
 
+#: src/components/MeetingDetails.tsx
+msgid "Invitees"
+msgstr "Invitees"
+
 #: src/components/MeetingNotice.tsx
 msgid "It offers to take notes when you start a meeting, and never records on its own."
 msgstr "It offers to take notes when you start a meeting, and never records on its own."
@@ -2373,6 +2476,10 @@ msgstr "It offers to take notes when you start a meeting, and never records on i
 #: src/pages/SendToWebhookModal.tsx
 msgid "It receives the notes, summary and transcript, with who spoke. Audio is never sent."
 msgstr "It receives the notes, summary and transcript, with who spoke. Audio is never sent."
+
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "Its events don't say who is invited, so Humla can't tell which are yours."
+msgstr "Its events don't say who is invited, so Humla can't tell which are yours."
 
 #: src/components/OrgInviteCard.tsx
 msgid "Join {workspace}"
@@ -2394,6 +2501,10 @@ msgstr "Just me, on this Mac"
 msgid "just now"
 msgstr "just now"
 
+#: src/components/CalendarNotice.tsx
+msgid "Keep Humla running in the menu bar"
+msgstr "Keep Humla running in the menu bar"
+
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Keep Mac awake while recording"
 msgstr "Keep Mac awake while recording"
@@ -2403,6 +2514,11 @@ msgstr "Keep Mac awake while recording"
 msgid "Keep recorded audio"
 msgstr "Keep recorded audio"
 
+#: src/components/CalendarNotice.tsx
+msgid "Keep running"
+msgstr "Keep running"
+
+#: src/pages/onboarding/steps/Meetings.tsx
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Keep running in the menu bar"
 msgstr "Keep running in the menu bar"
@@ -2475,9 +2591,17 @@ msgstr "Leave workspace"
 msgid "Lecture"
 msgstr "Lecture"
 
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "Left out, since you manage it for someone else."
+msgstr "Left out, since you manage it for someone else."
+
 #: src/pages/onboarding/steps/Meetings.tsx
 msgid "Let Humla offer to take notes when you start a meeting. It never starts recording on its own."
 msgstr "Let Humla offer to take notes when you start a meeting. It never starts recording on its own."
+
+#: src/components/CalendarNotice.tsx
+msgid "Let Humla tell you when a meeting starts"
+msgstr "Let Humla tell you when a meeting starts"
 
 #: src/pages/settings/tabs/About.tsx
 msgid "License"
@@ -2608,6 +2732,10 @@ msgstr "Me"
 msgid "Meeting"
 msgstr "Meeting"
 
+#: src/components/MeetingDetails.tsx
+msgid "Meeting details"
+msgstr "Meeting details"
+
 #: src/pages/onboarding/steps/Language.tsx
 msgid "Meeting language"
 msgstr "Meeting language"
@@ -2619,6 +2747,10 @@ msgstr "Meeting notes that write themselves — you take notes, Humla records, t
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Meetings"
 msgstr "Meetings"
+
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "Meetings from {name}"
+msgstr "Meetings from {name}"
 
 #: src/pages/onboarding/steps/Done.tsx
 msgid "Meetings in several languages? Set per-language transcription in Settings → Transcription."
@@ -2894,6 +3026,10 @@ msgstr "No audio saved for this recording."
 msgid "No audio stored."
 msgstr "No audio stored."
 
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "No calendars yet"
+msgstr "No calendars yet"
+
 #: src/components/NoteFilters.tsx
 #: src/pages/Note.tsx
 msgid "No client"
@@ -2929,6 +3065,10 @@ msgstr "No linked issues for this release."
 #: src/lib/slash.tsx
 msgid "No matches"
 msgstr "No matches"
+
+#: src/components/UpNext.tsx
+msgid "No meetings in the next 7 days."
+msgstr "No meetings in the next 7 days."
 
 #: src/components/NoMatches.tsx
 msgid "No notes in this folder match “{query}” with these filters."
@@ -3024,6 +3164,7 @@ msgstr "Not cleaned: {error}"
 msgid "Not granted"
 msgstr "Not granted"
 
+#: src/components/CalendarNotice.tsx
 #: src/components/NemotronOffer.tsx
 #: src/components/NewWorkspaceModal.tsx
 #: src/components/SystemAudioOffer.tsx
@@ -3090,17 +3231,28 @@ msgstr "Nothing to search yet"
 #: src/components/Permissions.tsx
 #: src/pages/onboarding/steps/Meetings.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
+#: src/pages/settings/tabs/Calendar.tsx
 msgid "Notifications"
 msgstr "Notifications"
 
 #: src/components/MeetingNotice.tsx
 #: src/pages/onboarding/steps/Meetings.tsx
+#: src/pages/settings/tabs/Calendar.tsx
 msgid "Notifications are off for Humla, so you won't see the offer."
 msgstr "Notifications are off for Humla, so you won't see the offer."
+
+#: src/components/CalendarNotice.tsx
+msgid "Notifications are off for Humla."
+msgstr "Notifications are off for Humla."
 
 #: src/components/provider/ProviderKeyCard.tsx
 msgid "Nova-3 and Nova-2 cloud transcription."
 msgstr "Nova-3 and Nova-2 cloud transcription."
+
+#. A meeting that is on
+#: src/components/UpNext.tsx
+msgid "Now"
+msgstr "Now"
 
 #: src/lib/slash.tsx
 msgid "Numbered list"
@@ -3110,6 +3262,10 @@ msgstr "Numbered list"
 #: src/lib/orgPolicy.ts
 msgid "Off"
 msgstr "Off"
+
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "Offer to take notes when a meeting starts"
+msgstr "Offer to take notes when a meeting starts"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Offered in"
@@ -3236,6 +3392,14 @@ msgstr "Open diagnostics folder in Finder"
 msgid "Open in Finder"
 msgstr "Open in Finder"
 
+#: src/components/UpNext.tsx
+msgid "Open note"
+msgstr "Open note"
+
+#: src/components/UpNext.tsx
+msgid "Open note for {title}"
+msgstr "Open note for {title}"
+
 #: src/lib/chatPrompts.ts
 msgid "Open questions"
 msgstr "Open questions"
@@ -3263,9 +3427,10 @@ msgstr "Open sidebar"
 msgid "Open source. Use, modify, and share freely. See the LICENSE file in the repo for the full text."
 msgstr "Open source. Use, modify, and share freely. See the LICENSE file in the repo for the full text."
 
+#: src/components/CalendarAccessButton.tsx
 #: src/components/MeetingNotice.tsx
+#: src/components/NotificationAccessButton.tsx
 #: src/components/Permissions.tsx
-#: src/pages/onboarding/steps/Meetings.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Open System Settings"
 msgstr "Open System Settings"
@@ -3332,6 +3497,14 @@ msgstr "Organisation"
 #: src/pages/settings/tabs/Vocabulary.tsx
 msgid "Organisation terms"
 msgstr "Organisation terms"
+
+#: src/components/MeetingDetails.tsx
+msgid "Organizer"
+msgstr "Organizer"
+
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "Other calendars"
+msgstr "Other calendars"
 
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Other languages"
@@ -3616,6 +3789,10 @@ msgstr "Read-only until this workspace’s plan is live — nothing syncs and no
 #: src/components/ChatPanel.tsx
 msgid "Reading a note…"
 msgstr "Reading a note…"
+
+#: src/components/MeetingDetails.tsx
+msgid "Reading your calendar…"
+msgstr "Reading your calendar…"
 
 #. Beside a workspace's name
 #: src/components/NewWorkspaceModal.tsx
@@ -4063,6 +4240,18 @@ msgstr "Searching your notes…"
 msgid "Seats"
 msgstr "Seats"
 
+#: src/components/CalendarNotice.tsx
+msgid "See your next meetings here, with an offer to take notes when they start."
+msgstr "See your next meetings here, with an offer to take notes when they start."
+
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "See your next meetings on Home, each with its own note. Humla reads them from the Calendar app on this Mac."
+msgstr "See your next meetings on Home, each with its own note. Humla reads them from the Calendar app on this Mac."
+
+#: src/pages/onboarding/steps/Meetings.tsx
+msgid "See your next meetings on Home, with an offer to take notes when they start."
+msgstr "See your next meetings on Home, with an offer to take notes when they start."
+
 #: src/pages/settings/tabs/Recording.tsx
 msgid "Sees when a meeting app uses the microphone, never what it hears."
 msgstr "Sees when a meeting app uses the microphone, never what it hears."
@@ -4217,6 +4406,14 @@ msgstr "Shared with transcription and summaries."
 #: src/components/ChatKeyEntry.tsx
 msgid "Shares your own OpenAI key with this workspace. Everyone's chat then runs on your OpenAI account."
 msgstr "Shares your own OpenAI key with this workspace. Everyone's chat then runs on your OpenAI account."
+
+#: src/components/MeetingDetails.tsx
+msgid "Show all {count}"
+msgstr "Show all {count}"
+
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "Show meetings from"
+msgstr "Show meetings from"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/components/WorkspaceSwitcher.tsx
@@ -4448,6 +4645,10 @@ msgstr "Stop"
 msgid "Stop generating"
 msgstr "Stop generating"
 
+#: src/components/RecordingBar.tsx
+msgid "Stop recording"
+msgstr "Stop recording"
+
 #: src/pages/Note.tsx
 msgid "Stopping"
 msgstr "Stopping"
@@ -4669,6 +4870,10 @@ msgstr "The download failed."
 msgid "The latest from Humla"
 msgstr "The latest from Humla"
 
+#: src/components/RecordingBar.tsx
+msgid "The meeting was due to end"
+msgstr "The meeting was due to end"
+
 #: src/pages/Note.tsx
 msgid "The model checks where speakers change and rewrites every paragraph anew."
 msgstr "The model checks where speakers change and rewrites every paragraph anew."
@@ -4798,6 +5003,7 @@ msgstr "Time"
 msgid "Title"
 msgstr "Title"
 
+#: src/lib/meetingTime.ts
 #: src/lib/noteDate.ts
 #: src/pages/Note.tsx
 msgid "Today"
@@ -4806,6 +5012,10 @@ msgstr "Today"
 #: src/pages/Note.tsx
 msgid "Toggle context panel"
 msgstr "Toggle context panel"
+
+#: src/lib/meetingTime.ts
+msgid "Tomorrow"
+msgstr "Tomorrow"
 
 #: src/pages/SaveAudioModal.tsx
 #: src/pages/settings/tabs/Organization.tsx
@@ -4945,7 +5155,9 @@ msgid "trial started"
 msgstr "trial started"
 
 #: src/components/ErrorBoundary.tsx
+#: src/components/MeetingDetails.tsx
 #: src/components/provider/CopilotCard.tsx
+#: src/pages/settings/tabs/Calendar.tsx
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Try again"
 msgstr "Try again"
@@ -4971,6 +5183,7 @@ msgid "Turn off…"
 msgstr "Turn off…"
 
 #: src/pages/onboarding/TelemetryNotice.tsx
+#: src/pages/settings/tabs/Calendar.tsx
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Turn on"
 msgstr "Turn on"
@@ -4978,6 +5191,10 @@ msgstr "Turn on"
 #: src/components/ChatPanel.tsx
 msgid "Turn on chat for this workspace with your own OpenAI key — your team's chat runs on your OpenAI relationship, free and unmetered."
 msgstr "Turn on chat for this workspace with your own OpenAI key — your team's chat runs on your OpenAI relationship, free and unmetered."
+
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "Turn on for {title}"
+msgstr "Turn on for {title}"
 
 #: src/pages/SaveAudioModal.tsx
 msgid "Turn on Keep recorded audio in Settings → Recording to keep the audio of your next recording."
@@ -4994,6 +5211,10 @@ msgstr "Turn on two-factor authentication for your own account first, under Two-
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Turn on…"
 msgstr "Turn on…"
+
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "Turned off for"
+msgstr "Turned off for"
 
 #: src/components/NewWorkspaceModal.tsx
 #: src/pages/settings/tabs/Account.tsx
@@ -5040,9 +5261,18 @@ msgstr "Unresolved, blocked, or waiting on you"
 msgid "Untitled"
 msgstr "Untitled"
 
+#: src/components/UpNext.tsx
+#: src/pages/settings/tabs/Calendar.tsx
+msgid "Untitled meeting"
+msgstr "Untitled meeting"
+
 #: src/components/ChatPanel.tsx
 msgid "Untitled note"
 msgstr "Untitled note"
+
+#: src/components/UpNext.tsx
+msgid "Up next"
+msgstr "Up next"
 
 #: src/pages/settings/tabs/Chat.tsx
 msgid "Up to date ✓"
@@ -5201,9 +5431,10 @@ msgstr "Waiting for checkout… complete it in your browser."
 msgid "Waiting for GitHub… <0>Open {verificationHost}</0>"
 msgstr "Waiting for GitHub… <0>Open {verificationHost}</0>"
 
+#: src/components/CalendarAccessButton.tsx
 #: src/components/MeetingNotice.tsx
+#: src/components/NotificationAccessButton.tsx
 #: src/components/SystemAudioOffer.tsx
-#: src/pages/onboarding/steps/Meetings.tsx
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Waiting for macOS…"
 msgstr "Waiting for macOS…"
@@ -5322,6 +5553,7 @@ msgid "Withdraw"
 msgstr "Withdraw"
 
 #: src/pages/onboarding/steps/Meetings.tsx
+#: src/pages/settings/tabs/Calendar.tsx
 msgid "Without notifications, you won't see the offer."
 msgstr "Without notifications, you won't see the offer."
 
@@ -5391,6 +5623,10 @@ msgstr "Yesterday"
 #: src/components/NewWorkspaceModal.tsx
 msgid "You can invite more people any time in Settings → Account."
 msgstr "You can invite more people any time in Settings → Account."
+
+#: src/components/CalendarNotice.tsx
+msgid "You get a notification that offers to take notes."
+msgstr "You get a notification that offers to take notes."
 
 #: src/pages/settings/tabs/Organization.tsx
 msgid "You lose access to its shared notes. Your local copies stay."

@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { t } from "@lingui/core/macro";
 import { languageName } from "./languages";
-import { ipc, onRecordingDiagnostic, onRecordingError, onTranscriptionKeptLocal, onTranscriptionLanguageFallback, onRecordingStatus, onSummary, onSummaryStatus, onTitleStatus, onCleanStatus, onTranscribeStatus, onDiarizeStatus, onTranscript, onTranscriptReplaced, onNotesChanged, onSyncStatus, onSyncConflict, onLocalModelProgress, onLocalModelDownloadError, type Client, type Folder, type LanguageFallbackEvent, type Note, type RecordingDiagnostic, type RecordingStatus, type Step } from "./ipc";
+import { ipc, onRecordingDiagnostic, onRecordingError, onTranscriptionKeptLocal, onTranscriptionLanguageFallback, onRecordingStatus, onSummary, onSummaryStatus, onTitleStatus, onCleanStatus, onTranscribeStatus, onDiarizeStatus, onTranscript, onTranscriptReplaced, onNotesChanged, onSyncStatus, onSyncConflict, onLocalModelProgress, onLocalModelDownloadError, onMeetingDueToEnd, onWindowNotifications, type Client, type Folder, type LanguageFallbackEvent, type MeetingDueToEnd, type Note, type RecordingDiagnostic, type RecordingStatus, type Step, type WindowNotification } from "./ipc";
 import { onOrgInvitesChanged, useCloudStore } from "./cloud";
 
 type NotesState = {
@@ -201,6 +201,12 @@ export type RecordingState = {
   flashes: Flash[];
   pushFlash: (message: string) => void;
   dismissFlash: (id: number) => void;
+  /** The recording whose meeting was due to end by now, until the user has
+   *  answered. */
+  dueToEnd: MeetingDueToEnd | null;
+  setDueToEnd: (meeting: MeetingDueToEnd | null) => void;
+  /** The notifications up in the window. */
+  notifications: WindowNotification[];
   diag: RecordingDiagnostic | null;
   setDiag: (d: RecordingDiagnostic | null) => void;
   // Live audio-level (peak) for the meter in the recording bar. Fed off the
@@ -324,6 +330,9 @@ export const useRecordingStore = create<RecordingState>((set, get) => ({
     );
   },
   dismissFlash: (id) => set((s) => ({ flashes: s.flashes.filter((x) => x.id !== id) })),
+  dueToEnd: null,
+  setDueToEnd: (dueToEnd) => set({ dueToEnd }),
+  notifications: [],
   diag: null,
   setDiag: (d) => set({ diag: d }),
   micLevel: 0,
@@ -512,6 +521,17 @@ export function bindBackendListeners() {
   onRecordingError(({ noteId, message, settings, notice }) =>
     useRecordingStore.getState().pushError({ noteId, message, settings, notice }),
   );
+  void onMeetingDueToEnd((meeting) => useRecordingStore.getState().setDueToEnd(meeting));
+  // One can be up before the window listens. An event is newer than the answer.
+  let isTold = false;
+  void onWindowNotifications((notifications) => {
+    isTold = true;
+    useRecordingStore.setState({ notifications });
+  })
+    .then(ipc.windowNotifications)
+    .then((notifications) => {
+      if (!isTold) useRecordingStore.setState({ notifications });
+    });
   onTranscriptionKeptLocal(({ source }) => useRecordingStore.getState().pushFlash(keptLocalMessage(source)));
   onTranscriptionLanguageFallback((e) => useRecordingStore.getState().pushFlash(languageFallbackMessage(e)));
   onRecordingDiagnostic((d) => {

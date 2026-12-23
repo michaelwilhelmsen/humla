@@ -38,11 +38,14 @@ export type EditableKey = Exclude<
   | "onboarding_step"
   | "telemetry_enabled"
   | "record_hotkey"
-  // Owned by Home's offer cards (src/lib/nemotronOffer.ts,
-  // src/components/SystemAudioOffer.tsx, src/lib/meetingNotice.ts).
+  // Owned by Home's cards (src/lib/nemotronOffer.ts,
+  // src/components/SystemAudioOffer.tsx, src/lib/notices.ts,
+  // src/components/UpNext.tsx).
   | "nemotron_offer"
   | "system_audio_offer"
   | "meeting_notice"
+  | "calendar_connected"
+  | "calendar_notice"
 >;
 
 export type { Provider } from "../../lib/providers";
@@ -60,6 +63,7 @@ export const DEFAULTS: Record<EditableKey, string> = {
   speaker_check: "true",
   close_to_tray: "false",
   auto_detect_meetings: "true",
+  calendar_prompts: "true",
   sync_audio: "true",
   custom_vocabulary: "",
   summary_model: "gpt-5.4-mini",

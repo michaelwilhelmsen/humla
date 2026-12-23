@@ -18,8 +18,11 @@ mod recording;
 mod menubar;
 mod mic_monitor;
 mod auto_detect;
+mod calendar;
 mod deep_link;
 mod notifications;
+#[cfg(target_os = "macos")]
+mod reply;
 mod sessions;
 mod commands;
 mod stt;
@@ -349,7 +352,6 @@ where
             }
             notifications::install(app.handle());
             auto_detect::install(app.handle());
-            mic_monitor::install(app.handle());
             // Tray + global hotkey. Last in setup so a failure here can't stop
             // the app from coming up — the menu bar is an extra surface, not a
             // precondition for using Humla.
@@ -361,6 +363,9 @@ where
                 }
             };
             menubar::present_at_launch(app.handle(), tray_installed);
+            // After the menu bar: until it's there, no prompt is let through.
+            mic_monitor::install(app.handle());
+            calendar::install(app.handle());
             {
                 use tauri_plugin_deep_link::DeepLinkExt;
                 app.manage(deep_link::Held::default());
@@ -409,6 +414,14 @@ where
             commands::interface_language_set,
             commands::meeting_detection_supported,
             commands::meeting_record,
+            commands::calendar_access,
+            commands::calendar_up_next,
+            commands::calendar_settings,
+            commands::calendar_set_enabled,
+            commands::calendar_open_note,
+            commands::calendar_has_meeting,
+            commands::calendar_note_meeting,
+            commands::calendar_unsilence,
             commands::webhook_get_endpoint,
             commands::webhook_set_endpoint,
             commands::webhook_destination,
@@ -558,6 +571,9 @@ where
             commands::chat_unembedded_note_count,
             commands::chat_embed_missing,
             commands::permissions_status,
+            commands::notifications_status,
+            commands::window_notifications,
+            commands::window_notification_answer,
             commands::permissions_request,
             commands::permissions_open_settings,
             commands::record_hotkey_get,

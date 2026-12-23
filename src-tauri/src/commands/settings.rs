@@ -1,8 +1,8 @@
 //! Settings key-value commands over `db::*`, surfaced to the frontend via
 //! `commands::settings_*` (re-exported from the parent module). Writing a
-//! setting the meeting monitor reads restarts it.
+//! setting the meeting monitor or the calendar banner goes by tells it.
 
-use crate::{db, interface_language, mic_monitor, AppState};
+use crate::{calendar, db, interface_language, mic_monitor, AppState};
 use serde::Serialize;
 use tauri::{AppHandle, State};
 
@@ -20,6 +20,9 @@ pub fn settings_set(app: AppHandle, state: State<AppState>, key: String, value: 
     }
     if mic_monitor::watches(&key) {
         mic_monitor::refresh(&app);
+    }
+    if key == super::PROMPTS {
+        calendar::look_again(&app);
     }
     Ok(())
 }

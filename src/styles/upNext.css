@@ -1,0 +1,29 @@
+.up-next { width: min(100%, 540px); text-align: left; }
+.up-next h2 { margin-bottom: 12px; padding: 0 16px; font-size: 14px; font-weight: 600; }
+.up-next p { padding: 0 16px; font-size: 12px; color: var(--color-text-muted); }
+.up-next .up-next-error { margin-top: 10px; color: var(--color-danger); }
+.up-next :is(ol, ul) { margin: 0; padding: 0; list-style: none; }
+.up-next ol { padding: 6px; border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow-card); }
+.up-next ol > li { display: grid; grid-template-columns: 96px minmax(0, 1fr); padding: 4px 0; }
+.up-next ol > li + li { position: relative; margin-top: 4px; padding-top: 9px; }
+.up-next ol > li + li::before { content: ""; position: absolute; inset: 0 10px auto; border-top: 1px solid var(--color-line); }
+.up-next-day { padding: 8px 0 8px 10px; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
+.up-next-day > * { display: block; }
+.up-next-day strong { margin-bottom: 2px; font-size: 14px; font-weight: 600; color: var(--color-text); }
+.up-next-day strong::first-letter { text-transform: uppercase; }
+.up-next-meeting { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; border-radius: calc(var(--radius-card) - 6px); text-align: start; cursor: pointer; transition: background-color 120ms; }
+.up-next-meeting:hover { background: var(--color-pill-hover); }
+.up-next-meeting:hover .nd-btn { border-color: var(--color-text-muted); }
+.up-next-meeting:focus-visible { outline: 2px solid var(--color-accent-text); outline-offset: -2px; }
+.up-next-meeting::before { content: ""; flex: none; align-self: stretch; width: 3px; border-radius: 2px; background: var(--color-line-visible); }
+.up-next-meeting > svg { flex: none; margin-inline-end: 2px; color: var(--color-text-muted); }
+.up-next-meeting.is-on { background: var(--color-accent-soft); }
+.up-next-meeting.is-on::before { background: var(--color-accent); }
+.up-next-copy { flex: 1; min-width: 0; }
+.up-next-title { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 14px; font-weight: 500; }
+.up-next-hours { display: block; margin-top: 2px; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
+.up-next-hours strong { font-weight: 600; color: var(--color-accent-text); }
+@media (prefers-contrast: more) {
+  .up-next ol { border: 1px solid var(--color-line-visible); box-shadow: none; }
+  .up-next-meeting.is-on { box-shadow: inset 0 0 0 1px var(--color-text-muted); }
+}

@@ -10,18 +10,20 @@ import {
   loadNemotronOffer,
   useNemotronOffer,
 } from "../lib/nemotronOffer";
+import { useHomeCard } from "./HomeCards";
 import { ProgressTrack } from "./ui/ProgressTrack";
 
 // Home's card offering an upgraded install the switch to Nemotron 3.
 export function NemotronOffer() {
   const { t } = useLingui();
   const offer = useNemotronOffer((s) => s.offer);
+  const shown = useHomeCard("speaker-labels", offer.stage !== "hidden");
 
   useEffect(() => {
     void loadNemotronOffer();
   }, []);
 
-  if (offer.stage === "hidden") return null;
+  if (!shown || offer.stage === "hidden") return null;
 
   if (offer.stage === "done") {
     return (

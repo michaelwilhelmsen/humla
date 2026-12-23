@@ -43,6 +43,10 @@ impl Center {
         match self.0 {}
     }
 
+    pub(super) async fn delivered(self) -> Vec<String> {
+        match self.0 {}
+    }
+
     pub(super) fn remove(self, _id: &str) {
         match self.0 {}
     }

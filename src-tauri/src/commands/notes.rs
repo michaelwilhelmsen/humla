@@ -61,33 +61,29 @@ pub(crate) fn default_private(conn: &rusqlite::Connection, workspace: &str) -> b
         == Some("1")
 }
 
+/// A new note with the user's default language and summary preset, both of
+/// which can be changed per note, in the active workspace: it syncs there and
+/// only shows there. Personal ("") notes stay local.
+pub(crate) fn create_with_defaults(
+    conn: &rusqlite::Connection,
+    folder_id: Option<&str>,
+) -> anyhow::Result<Note> {
+    let language =
+        db::get_setting(conn, "language")?.unwrap_or_else(|| DEFAULT_LANGUAGE.to_string());
+    let preset = db::get_setting(conn, "default_summary_preset")?
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or_else(|| "meeting".to_string());
+    let workspace = super::cloud::active_workspace(conn);
+    db::create_note_in_folder(conn, &language, &preset, &workspace, folder_id)
+}
+
 #[tauri::command]
 pub fn notes_create(state: State<AppState>, folder_id: Option<String>) -> Result<Note, String> {
-    // New notes inherit the user's defaults for language + summary preset.
-    // Both are overridable per-note from the note view; pre-feature notes
-    // (empty language) fall back at transcribe / summary time.
     let note = {
         let conn = state.db.lock();
-        let default_language = db::get_setting(&conn, "language")
-            .map_err(super::conn_command_err(&conn))?
-            .unwrap_or_else(|| DEFAULT_LANGUAGE.to_string());
-        let default_preset = db::get_setting(&conn, "default_summary_preset")
-            .map_err(super::conn_command_err(&conn))?
-            .filter(|s| !s.trim().is_empty())
-            .unwrap_or_else(|| "meeting".to_string());
-        // Stamp the note with the active workspace so it syncs there (and only
-        // shows there). Personal ("") notes stay local.
-        let workspace = super::cloud::active_workspace(&conn);
         let folder = folder_id.as_deref().filter(|s| !s.is_empty());
-        let note = db::create_note_in_folder(
-            &conn,
-            &default_language,
-            &default_preset,
-            &workspace,
-            folder,
-        )
-        .map_err(super::conn_command_err(&conn))?;
-        if default_private(&conn, &workspace) {
+        let note = create_with_defaults(&conn, folder).map_err(super::conn_command_err(&conn))?;
+        if default_private(&conn, &note.workspace_id) {
             db::set_note_private(&conn, &note.id, true).map_err(super::conn_command_err(&conn))?;
             db::get_note(&conn, &note.id).map_err(super::conn_command_err(&conn))?
         } else {

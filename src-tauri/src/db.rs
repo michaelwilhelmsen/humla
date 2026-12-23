@@ -183,6 +183,16 @@ pub fn open(path: &Path) -> Result<Connection> {
         CREATE INDEX IF NOT EXISTS idx_note_revisions_note
             ON note_revisions(note_id, created_at DESC);
 
+        -- The calendar event a note was made for (#298), local to this Mac. One
+        -- occurrence can go by several keys: its copies in other calendars.
+        CREATE TABLE IF NOT EXISTS note_events (
+            note_id     TEXT NOT NULL,
+            event_key   TEXT NOT NULL,
+            starts_at   INTEGER NOT NULL,
+            PRIMARY KEY (note_id, event_key)
+        );
+        CREATE INDEX IF NOT EXISTS idx_note_events_key ON note_events(event_key);
+
         -- AI chat (issue #46). opencode's v2 model: a conversation row plus one
         -- messages row per message whose `content` is a typed JSON parts array
         -- ordered by a monotonic `seq` (no separate parts table). The
@@ -1098,13 +1108,15 @@ pub fn purge_note(conn: &Connection, id: &str) -> Result<()> {
 }
 
 /// Delete a note and what is keyed to it: its chunks and their search index,
-/// its version history, and its Chat tab's conversations (ADR-0002: erasing a
-/// note erases what it said). `chunk_embeddings` is keyed by text hash, not
-/// note, and holds vectors only, so it stays. Opens no transaction; the caller
-/// holds one (`purge_note`, or the sync worker's).
+/// its version history, its link to a calendar event, and its Chat tab's
+/// conversations (ADR-0002: erasing a note erases what it said).
+/// `chunk_embeddings` is keyed by text hash, not note, and holds vectors only,
+/// so it stays. Opens no transaction; the caller holds one (`purge_note`, or
+/// the sync worker's).
 pub fn purge_note_rows(conn: &Connection, id: &str) -> Result<()> {
     remove_note_chunks(conn, id)?;
     conn.execute("DELETE FROM note_revisions WHERE note_id = ?1", params![id])?;
+    conn.execute("DELETE FROM note_events WHERE note_id = ?1", params![id])?;
     conn.execute(
         "DELETE FROM messages WHERE conversation_id IN
            (SELECT id FROM conversations WHERE scope = ?1 AND scope_id = ?2)",
@@ -1126,6 +1138,47 @@ pub fn notes_created_before(conn: &Connection, workspace_id: &str, cutoff: i64) 
         conn.prepare("SELECT id FROM notes WHERE workspace_id = ?1 AND created_at >= ?3 AND created_at < ?2 ORDER BY id")?;
     let ids = stmt.query_map(params![workspace_id, cutoff, crate::org_policy::MIN_EPOCH_MS], |r| r.get(0))?;
     Ok(ids.collect::<rusqlite::Result<_>>()?)
+}
+
+/// Tie a note to an occurrence of a calendar event, under every key the
+/// occurrence goes by. Local only: the event is in this Mac's calendar.
+pub fn link_note_to_event(conn: &Connection, note_id: &str, keys: &[String], starts_at: i64) -> Result<()> {
+    let mut stmt = conn.prepare_cached(
+        "INSERT INTO note_events (note_id, event_key, starts_at) VALUES (?1, ?2, ?3)
+         ON CONFLICT(note_id, event_key) DO UPDATE SET starts_at = excluded.starts_at",
+    )?;
+    for key in keys {
+        stmt.execute(params![note_id, key, starts_at])?;
+    }
+    Ok(())
+}
+
+/// The note an occurrence has already: the active workspace's first, then the
+/// newest. One in the Trash doesn't count.
+pub fn note_for_event(conn: &Connection, keys: &[String], workspace: &str) -> Result<Option<Note>> {
+    let placeholders = vec!["?"; keys.len()].join(",");
+    let mut stmt = conn.prepare(&format!(
+        "SELECT {NOTE_COLS} FROM notes
+         WHERE deleted_at IS NULL
+           AND id IN (SELECT note_id FROM note_events WHERE event_key IN ({placeholders}))
+         ORDER BY workspace_id = ? DESC, created_at DESC LIMIT 1"
+    ))?;
+    let args = keys.iter().map(String::as_str).chain([workspace]);
+    Ok(stmt.query_row(rusqlite::params_from_iter(args), map_note).optional()?)
+}
+
+/// The keys of the occurrence a note is tied to; none for another note.
+pub fn event_keys(conn: &Connection, note_id: &str) -> Result<Vec<String>> {
+    let mut stmt = conn.prepare_cached("SELECT event_key FROM note_events WHERE note_id = ?1")?;
+    let keys = stmt.query_map(params![note_id], |r| r.get(0))?;
+    Ok(keys.collect::<rusqlite::Result<_>>()?)
+}
+
+/// When the occurrence a note is tied to started, as last known. `None` for
+/// another note.
+pub fn event_start(conn: &Connection, note_id: &str) -> Result<Option<i64>> {
+    let mut stmt = conn.prepare_cached("SELECT MAX(starts_at) FROM note_events WHERE note_id = ?1")?;
+    Ok(stmt.query_row(params![note_id], |r| r.get(0))?)
 }
 
 /// Whether a note's row exists at all — live or in the Trash.
@@ -4766,6 +4819,88 @@ mod tests {
         }
         assert!(get_conversation_by_id(&conn, &kept.id).unwrap().is_some());
         assert!(get_conversation_by_id(&conn, &folder.id).unwrap().is_some(), "only the note scope");
+    }
+
+    fn event_keys(keys: &[&str]) -> Vec<String> {
+        keys.iter().map(|k| k.to_string()).collect()
+    }
+
+    #[test]
+    fn a_note_is_found_by_any_key_of_its_event() {
+        let dir = tempfile::tempdir().unwrap();
+        let conn = open(&dir.path().join("t.sqlite")).unwrap();
+        let note = create_note(&conn, "en", "meeting", "").unwrap().id;
+        let other = create_note(&conn, "en", "meeting", "").unwrap();
+        let found = |keys: &[&str]| note_for_event(&conn, &event_keys(keys), "").unwrap().map(|n| n.id);
+        assert_eq!(found(&["invitation"]), None);
+
+        link_note_to_event(&conn, &note, &event_keys(&["invitation", "copy"]), 1_000).unwrap();
+
+        // The invitation's calendar can be switched off, leaving only the copy.
+        for keys in [&["invitation"][..], &["copy"], &["new", "copy"]] {
+            assert_eq!(found(keys).as_ref(), Some(&note), "{keys:?}");
+        }
+        assert_eq!(found(&["another"]), None);
+        assert_eq!(found(&[]), None);
+        // Opening it again later is not a second link.
+        assert_eq!(event_start(&conn, &note).unwrap(), Some(1_000));
+        link_note_to_event(&conn, &note, &event_keys(&["invitation", "new"]), 2_000).unwrap();
+        assert_eq!(found(&["new"]).as_ref(), Some(&note));
+        assert_eq!(event_start(&conn, &note).unwrap(), Some(2_000));
+        assert_eq!(event_start(&conn, &other.id).unwrap(), None);
+    }
+
+    #[test]
+    fn a_trashed_note_is_not_its_events_note() {
+        let dir = tempfile::tempdir().unwrap();
+        let conn = open(&dir.path().join("t.sqlite")).unwrap();
+        let note = create_note(&conn, "en", "meeting", "").unwrap().id;
+        let keys = event_keys(&["a"]);
+        link_note_to_event(&conn, &note, &keys, 1_000).unwrap();
+
+        delete_note(&conn, &note).unwrap();
+        assert!(note_for_event(&conn, &keys, "").unwrap().is_none());
+
+        restore_note(&conn, &note).unwrap();
+        assert_eq!(note_for_event(&conn, &keys, "").unwrap().unwrap().id, note);
+    }
+
+    #[test]
+    fn an_events_note_is_the_active_workspaces_before_the_newest() {
+        let dir = tempfile::tempdir().unwrap();
+        let conn = open(&dir.path().join("t.sqlite")).unwrap();
+        let keys = event_keys(&["a"]);
+        let note = |workspace: &str, created_at: i64| {
+            let id = create_note(&conn, "en", "meeting", workspace).unwrap().id;
+            conn.execute("UPDATE notes SET created_at = ?1 WHERE id = ?2", params![created_at, id]).unwrap();
+            link_note_to_event(&conn, &id, &keys, 1_000).unwrap();
+            id
+        };
+        let older = note("w1", 1);
+        let newer = note("w1", 2);
+        let personal = note("", 3);
+        let in_workspace = |workspace: &str| note_for_event(&conn, &keys, workspace).unwrap().unwrap().id;
+        assert_eq!(in_workspace("w1"), newer);
+        assert_eq!(in_workspace(""), personal);
+        // From a third workspace, the newest there is.
+        assert_eq!(in_workspace("w2"), personal);
+        assert_ne!(older, newer);
+    }
+
+    #[test]
+    fn purging_a_note_takes_its_event_link_with_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let conn = open(&dir.path().join("t.sqlite")).unwrap();
+        let doomed = create_note(&conn, "en", "meeting", "").unwrap().id;
+        let keeper = create_note(&conn, "en", "meeting", "").unwrap().id;
+        link_note_to_event(&conn, &doomed, &event_keys(&["a", "b"]), 1_000).unwrap();
+        link_note_to_event(&conn, &keeper, &event_keys(&["c"]), 1_000).unwrap();
+
+        purge_note(&conn, &doomed).unwrap();
+
+        let links: i64 = conn.query_row("SELECT COUNT(*) FROM note_events", [], |r| r.get(0)).unwrap();
+        assert_eq!(links, 1, "an event's key must not outlive the note");
+        assert_eq!(note_for_event(&conn, &event_keys(&["c"]), "").unwrap().unwrap().id, keeper);
     }
 
     #[test]

@@ -57,7 +57,7 @@ import { Permissions } from "./components/Permissions";
 import { Section } from "./pages/settings/components/Section";
 import { TranscriptionStep } from "./pages/onboarding/steps/Transcription";
 import { STEP_ORDER, type StepContext, type StepId } from "./pages/onboarding/types";
-import type { CleanItem, CleanView, DiarizeEngine, Note, ProviderConfig, RecordingStatus, Step, TimelineEntry } from "./lib/ipc";
+import type { CalendarAccount, CalendarMeeting, CleanItem, CleanView, DiarizeEngine, Note, NoteMeeting, PermissionStatus, ProviderConfig, RecordingStatus, Step, TimelineEntry, UpNext, WindowNotification } from "./lib/ipc";
 import { DEMO_CLIENTS, DEMO_FOLDERS, demoNotes } from "./test/noteLibrary";
 
 import { DEMO_RECOVERY_CODES, DEMO_TWO_FACTOR_SETUP } from "./test/twoFactorFixtures";
@@ -586,6 +586,90 @@ function noteShareCase(owner: string, isPrivate: boolean, sharedWith: string[]):
       ],
     },
   };
+}
+
+// #298: a meeting's note, with its details from the calendar, and the invitees
+// offered as names for its speakers.
+function noteMeetingCase(answer: () => NoteMeeting | Promise<NoteMeeting>): Scenario {
+  const note = makeNote({
+    id: "n1",
+    title: "Oppstart ny nettside",
+    body: "<p>Hege viser utkastet til forsiden.</p>",
+    transcript:
+      "Speaker 1: Skal vi ta gjennomgangen nå?\nSpeaker 2: Ja, jeg har notatene klare.\nSpeaker 3: Fint, da starter vi.",
+    language: "no",
+    created_at: Date.now(),
+  });
+  return {
+    route: "/note/n1",
+    render: () => null, // unused — `route` renders the app
+    ipc: {
+      notes_list: () => [note],
+      notes_get: () => note,
+      note_timeline: () => [],
+      note_sessions: () => [],
+      calendar_has_meeting: () => true,
+      calendar_note_meeting: answer,
+      speaker_label_stats: () => [
+        { label: "Hege", note_count: 12, last_used_at: 1_767_000_000 },
+        { label: "Michael", note_count: 31, last_used_at: 1_767_000_000 },
+      ],
+    },
+  };
+}
+
+function demoMeeting(change: Partial<CalendarMeeting> = {}): NoteMeeting {
+  const startsAt = new Date().setHours(9, 0, 0, 0);
+  const invitee = (name: string, more: { organizer?: boolean; declined?: boolean } = {}) => ({
+    name,
+    address: `${name.split(" ")[0].toLowerCase()}@example.no`,
+    organizer: false,
+    declined: false,
+    ...more,
+  });
+  return {
+    state: "found",
+    meeting: {
+      title: "Oppstart ny nettside",
+      startsAt,
+      endsAt: startsAt + 45 * 60_000,
+      cancelled: false,
+      link: "https://meet.google.com/abc-defg-hij",
+      people: [
+        invitee("Michael Wilhelmsen"),
+        invitee("Hege Tronshaugen", { organizer: true }),
+        invitee("Petter Hansen", { declined: true }),
+        { name: "", address: "post@kunden.example.no", organizer: false, declined: false },
+        invitee("Anne Kristiansen"),
+      ],
+      agenda:
+        "Vi går gjennom:\n\n1. Mål for den nye siden\n2. Innhold og struktur\n3. Fremdrift fram til lansering\n\nTa gjerne med eksempler på sider dere liker.",
+      ...change,
+    },
+  };
+}
+
+function demoLargeMeeting(): NoteMeeting {
+  const names = [
+    "Kari Nordmann-Hansen", "Ola Nordmann", "Stian Berg", "Anne Kristiansen", "Kari Lie", "Petter Hansen",
+    "Maximilian Alexander Vestergaard-Kristoffersen", "Ingrid Solberg", "Jonas Dahl", "Sofie Lund", "Åse Bakke",
+    "Øyvind Moen", "Hanne Vik",
+  ];
+  const startsAt = new Date(new Date().getFullYear() + 1, 0, 4, 13).getTime();
+  return demoMeeting({
+    title: "Halvårsgjennomgang med alle avdelingene og kunden om hva som står igjen før lanseringen",
+    startsAt,
+    endsAt: startsAt + 90 * 60_000,
+    cancelled: true,
+    link: "https://teams.microsoft.com/l/meetup-join/19%3ameeting_ExampleExampleExample%40thread.v2/0?context=%7b%22Tid%22%3a%22abc%22%7d",
+    people: names.map((name, i) => ({
+      name,
+      address: `person${i}@example.no`,
+      organizer: i === 6,
+      declined: i === 1 || i === 9,
+    })),
+    agenda: Array.from({ length: 14 }, (_, i) => `${i + 1}. Status fra avdeling ${i + 1}, med tall og plan videre`).join("\n"),
+  });
 }
 
 // #272: tables in a note's body, a narrow one and one wider than the column.
@@ -1171,6 +1255,13 @@ function TranscriptionHarness({ downloading }: { downloading: boolean }) {
 
 const ENGINE_SIZE: Record<DiarizeEngine, number> = { nemotron3: 193_000_000, community1: 21_776_918 };
 
+// Home shows one card at a time, so a scenario about one of them has to have
+// answered those before it.
+const seen =
+  (...notices: string[]) =>
+  (args: unknown) =>
+    notices.includes((args as { key: string }).key) ? "seen" : null;
+
 function nemotronOfferCase(offer?: NemotronOfferState): Scenario {
   return {
     route: "/",
@@ -1182,7 +1273,7 @@ function nemotronOfferCase(offer?: NemotronOfferState): Scenario {
         const key = (args as { key: string }).key;
         if (key === "nemotron_offer") return "pending";
         if (key === "diarize_model") return "community1";
-        return null;
+        return seen("calendar_notice", "meeting_notice")(args);
       },
       diarize_download: () => new Promise(() => {}),
     },
@@ -1203,7 +1294,12 @@ function systemAudioCase(where: "onboarding" | "settings" | "home", systemAudio:
     return {
       route: "/",
       render: () => null,
-      ipc: { notes_list: () => demoNotes(), folders_list: () => DEMO_FOLDERS, permissions_status },
+      ipc: {
+        notes_list: () => demoNotes(),
+        folders_list: () => DEMO_FOLDERS,
+        permissions_status,
+        settings_get: seen("calendar_notice", "meeting_notice"),
+      },
     };
   }
   if (where === "settings") {
@@ -1223,22 +1319,144 @@ function systemAudioCase(where: "onboarding" | "settings" | "home", systemAudio:
 // ---- meeting detection explained (#88) --------------------------------------
 // The wizard's step and Home's card, in each notification permission state,
 // since meeting prompts are notifications.
-function meetingsCase(where: "onboarding" | "home", notifications: string): Scenario {
-  const permissions_status = () => ({ microphone: "granted", screen: "granted", systemAudio: "granted", notifications });
+function meetingsCase(
+  where: "onboarding" | "home",
+  notifications: PermissionStatus,
+  calendar: PermissionStatus = "not_determined",
+): Scenario {
+  const ipc = {
+    notifications_status: () => notifications,
+    calendar_access: () => calendar,
+    permissions_request: () => ({ notifications: "granted" }),
+  };
   if (where === "home") {
     return {
       route: "/",
       render: () => null,
       ipc: {
+        ...ipc,
         notes_list: () => demoNotes(),
         folders_list: () => DEMO_FOLDERS,
-        permissions_status,
         meeting_detection_supported: () => true,
+        settings_get: seen("calendar_notice"),
       },
     };
   }
-  return { step: "meetings", render: (ctx) => <MeetingsStep ctx={ctx} />, ipc: { permissions_status } };
+  return { step: "meetings", render: (ctx) => <MeetingsStep ctx={ctx} />, ipc };
 }
+
+// ---- the calendar (#298) ----------------------------------------------------
+// Home's Up next in each state, and Settings → Calendar under each kind of
+// access.
+function upNextCase(answer: () => UpNext): Scenario {
+  return {
+    route: "/",
+    render: () => null,
+    ipc: {
+      notes_list: () => demoNotes(),
+      folders_list: () => DEMO_FOLDERS,
+      calendar_up_next: answer,
+      settings_get: seen("calendar_notice", "meeting_notice"),
+    },
+  };
+}
+
+function demoMeetings(): UpNext {
+  const minute = 60_000;
+  const hour = 60 * minute;
+  const at = (days: number, hours: number) => new Date().setHours(hours, 0, 0, 0) + days * 24 * hour;
+  const meeting = (title: string, startsAt: number, length: number) => ({
+    keys: [title],
+    title,
+    startsAt,
+    endsAt: startsAt + length,
+  });
+  return {
+    state: "meetings",
+    meetings: [
+      meeting("Weekly sync", Date.now() - 10 * minute, 30 * minute),
+      meeting("Oppstartsmøte med Hege om lanseringsplanen og alt som gjenstår før jul", at(1, 9), hour),
+      meeting("", at(1, 13), 45 * minute),
+      meeting("Design review", at(3, 14), hour),
+    ],
+  };
+}
+
+function calendarSettingsCase(
+  access: PermissionStatus,
+  accounts: CalendarAccount[] = [],
+  notifications: PermissionStatus = "granted",
+): Scenario {
+  return {
+    route: "/settings?tab=calendar",
+    render: () => null,
+    ipc: {
+      permissions_status: () => systemAudioPermissions("granted", "granted"),
+      notifications_status: () => notifications,
+      calendar_settings: () => ({ access, accounts, silenced: accounts.length ? DEMO_SILENCED : [] }),
+    },
+  };
+}
+
+const DEMO_SILENCED = [
+  { id: "s1", title: "Weekly sync" },
+  { id: "s2", title: "Statusmøte med alle avdelingslederne i Oslo, Bergen og Trondheim" },
+  { id: "s3", title: "" },
+];
+
+// Home's card for an install that never met the calendar in the wizard, at
+// each of its questions.
+function calendarNoticeCase(
+  access: PermissionStatus,
+  notifications: PermissionStatus = "granted",
+  keepsRunning = false,
+): Scenario {
+  return {
+    route: "/",
+    render: () => null,
+    ipc: {
+      notes_list: () => demoNotes(),
+      folders_list: () => DEMO_FOLDERS,
+      meeting_detection_supported: () => true,
+      calendar_access: () => access,
+      calendar_up_next: () => (access === "granted" ? demoMeetings() : { state: "off" }),
+      notifications_status: () => notifications,
+      settings_get: (args) =>
+        (args as { key: string }).key === "close_to_tray" ? String(keepsRunning) : null,
+    },
+  };
+}
+
+const DEMO_CALENDARS: CalendarAccount[] = [
+  {
+    id: "exchange",
+    title: "Exchange",
+    quiet: true,
+    calendars: [
+      { id: "e1", title: "Calendar", on: true, limit: null },
+      { id: "e2", title: "Helligdager i Norge", on: false, limit: "no_guests" },
+    ],
+  },
+  {
+    id: "google",
+    title: "kari@example.com",
+    quiet: false,
+    calendars: [
+      { id: "g2", title: "Kari Nordmann", on: true, limit: null },
+      { id: "g3", title: "Møterom og felles kalender for hele avdelingen i Oslo og Bergen", on: true, limit: "no_guests" },
+      { id: "g1", title: "Hege Nordmann", on: false, limit: "managed" },
+    ],
+  },
+  {
+    id: "icloud",
+    title: "iCloud",
+    quiet: false,
+    calendars: [
+      { id: "i1", title: "Familie", on: false, limit: null },
+      { id: "i2", title: "Hjemme", on: true, limit: null },
+    ],
+  },
+];
 
 // ---- workspace-creation axis: the sheet's five stages ----------------------
 // Five separate scenarios rather than one clickable flow: the stages are DERIVED
@@ -1522,6 +1740,8 @@ function recBarCase(
     step?: Step;
     index?: number;
     count?: number;
+    /** The recording's meeting was due to end by now. */
+    dueToEnd?: string;
     // A capture that ran with "Transcribe manually" on: its stop draws no bar
     // at all, so this scenario is a row that must be EMPTY.
     deferred?: boolean;
@@ -1551,6 +1771,7 @@ function recBarCase(
     step,
     index,
     count,
+    dueToEnd,
   } = opts;
   const phase = opts.phase ?? (paused ? "paused" : "recording");
   return {
@@ -1588,6 +1809,7 @@ function recBarCase(
       // chunk count) and a timer past the hour.
       useRecordingStore.setState({
         status: { noteId: "n1", phase, pending, done, deferred, step, index, count },
+        dueToEnd: dueToEnd === undefined ? null : { noteId: "n1", title: dueToEnd },
         summarizing: summarizing ? { n1: true } : {},
         transcribing: replay
           ? {
@@ -1689,7 +1911,60 @@ function chatPinsCase(pinned: boolean): Scenario {
   };
 }
 
+// ---- notifications while Humla is the app in front --------------------------
+const NOTIFICATION = {
+  offer: {
+    id: "calendar-event:1",
+    title: "Ta notater fra Ukesmøte?",
+    body: "",
+    actions: [
+      { id: "take-notes", title: "Ta notater" },
+      { id: "not-this-series", title: "Ikke for denne serien" },
+    ],
+  },
+  long: {
+    id: "calendar-event:2",
+    title: "Ta notater fra Oppstartsmøte med Hege om lanseringsplanen og alt som gjenstår før jul?",
+    body: "Budsjettgjennomgang, hele året lagres først.",
+    actions: [
+      { id: "take-notes", title: "Ta notater" },
+      { id: "not-this-series", title: "Ikke for denne serien" },
+    ],
+  },
+  detected: {
+    id: "meeting-1",
+    title: "Møte oppdaget",
+    body: "Zoom",
+    actions: [{ id: "take-notes", title: "Ta notater" }],
+  },
+  plain: { id: "saved", title: "Opptaket er lagret", body: "Lagret i «Ukesmøte»", actions: [] },
+} satisfies Record<string, WindowNotification>;
+
+function windowNotificationCase(route: string, ...up: WindowNotification[]): Scenario {
+  return {
+    route,
+    render: () => null, // unused — `route` renders the app
+    ipc: {
+      notes_list: () => demoNotes(),
+      notes_get: () => demoNotes()[0],
+      folders_list: () => DEMO_FOLDERS,
+      settings_get: seen("calendar_notice", "meeting_notice"),
+      window_notifications: () => up,
+    },
+  };
+}
+
 const CASES: Record<string, Scenario> = {
+  "window-notification": windowNotificationCase("/", NOTIFICATION.offer),
+  "window-notification-note": windowNotificationCase(`/note/${demoNotes()[0].id}`, NOTIFICATION.offer),
+  "window-notification-stack": windowNotificationCase(
+    "/all-notes",
+    NOTIFICATION.long,
+    NOTIFICATION.detected,
+    NOTIFICATION.plain,
+  ),
+  "window-notification-settings": windowNotificationCase("/settings?tab=calendar", NOTIFICATION.offer),
+  "window-notification-onboarding": windowNotificationCase("/onboarding", NOTIFICATION.offer),
   home: {
     route: "/",
     render: () => null,
@@ -1745,9 +2020,32 @@ const CASES: Record<string, Scenario> = {
   "meetings-onboarding": meetingsCase("onboarding", "not_determined"),
   "meetings-onboarding-denied": meetingsCase("onboarding", "denied"),
   "meetings-onboarding-granted": meetingsCase("onboarding", "granted"),
+  "meetings-onboarding-connected": meetingsCase("onboarding", "granted", "granted"),
+  "meetings-onboarding-connected-denied": meetingsCase("onboarding", "denied", "granted"),
+  "meetings-onboarding-calendar-denied": meetingsCase("onboarding", "granted", "denied"),
+  "calendar-notice": calendarNoticeCase("not_determined"),
+  "calendar-notice-notifications": calendarNoticeCase("granted", "not_determined"),
+  "calendar-notice-notifications-denied": calendarNoticeCase("granted", "denied"),
+  "calendar-notice-menu-bar": calendarNoticeCase("granted"),
   "meeting-notice": meetingsCase("home", "not_determined"),
   "meeting-notice-denied": meetingsCase("home", "denied"),
   "meeting-notice-granted": meetingsCase("home", "granted"),
+  "up-next": upNextCase(demoMeetings),
+  "up-next-empty": upNextCase(() => ({ state: "meetings", meetings: [] })),
+  "up-next-later": upNextCase(() => {
+    const demo = demoMeetings();
+    return demo.state === "meetings" ? { ...demo, meetings: demo.meetings.slice(1) } : demo;
+  }),
+  "up-next-blocked": upNextCase(() => ({ state: "blocked", access: "denied" })),
+  "up-next-reconnect": upNextCase(() => ({ state: "blocked", access: "not_determined" })),
+  "calendar-settings": calendarSettingsCase("granted", DEMO_CALENDARS),
+  "calendar-settings-notifications": calendarSettingsCase("granted", DEMO_CALENDARS, "not_determined"),
+  "calendar-settings-notifications-denied": calendarSettingsCase("granted", DEMO_CALENDARS, "denied"),
+  "calendar-settings-empty": calendarSettingsCase("granted"),
+  "calendar-settings-unasked": calendarSettingsCase("not_determined"),
+  "calendar-settings-denied": calendarSettingsCase("denied"),
+  "calendar-settings-write-only": calendarSettingsCase("write_only"),
+  "calendar-settings-old-macos": calendarSettingsCase("unsupported"),
   "offer-home": nemotronOfferCase(),
   "offer-downloading": nemotronOfferCase({ stage: "downloading", fraction: 0.42, phase: "downloading" }),
   "offer-warming": nemotronOfferCase({ stage: "downloading", fraction: 0, phase: "warming" }),
@@ -1864,6 +2162,16 @@ const CASES: Record<string, Scenario> = {
   "note-retention": noteRetentionCase(),
   "note-retention-move": noteRetentionCase(true),
   "note-player": notePlayerCase(),
+  "note-meeting": noteMeetingCase(demoMeeting),
+  "note-meeting-large": noteMeetingCase(demoLargeMeeting),
+  "note-meeting-bare": noteMeetingCase(() => demoMeeting({ title: "", link: null, people: [], agenda: "" })),
+  "note-meeting-missing": noteMeetingCase(() => ({ state: "missing" })),
+  "note-meeting-blocked": noteMeetingCase(() => ({ state: "blocked", access: "denied" })),
+  "note-meeting-failed": noteMeetingCase(() => Promise.reject("The calendar isn't answering")),
+  "note-meeting-slow": noteMeetingCase(async () => {
+    await new Promise((done) => setTimeout(done, 1500));
+    return demoMeeting();
+  }),
   "note-table": noteTableCase(),
   "note-clean": noteCleanCase("clean"),
   "note-clean-verbatim": noteCleanCase("verbatim"),
@@ -1910,6 +2218,12 @@ const CASES: Record<string, Scenario> = {
   "recbar-380": recBarCase(380),
   "recbar-summary": recBarCase(414, { summarizing: true }),
   "recbar-summary-380": recBarCase(380, { summarizing: true }),
+  "recbar-due": recBarCase(414, { dueToEnd: "Weekly sync" }),
+  "recbar-due-untitled": recBarCase(414, { dueToEnd: "" }),
+  "recbar-due-wide": recBarCase(900, { dueToEnd: "Weekly sync" }),
+  "recbar-due-long": recBarCase(380, {
+    dueToEnd: "Oppstartsmøte med Hege om lanseringsplanen og alt som gjenstår før jul",
+  }),
   "recbar-long": recBarCase(420, { paused: true, long: true }),
   "recbar-long-summary": recBarCase(420, { paused: true, long: true, summarizing: true }),
 

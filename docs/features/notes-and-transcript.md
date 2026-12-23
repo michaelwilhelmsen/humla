@@ -23,7 +23,7 @@ The styled reader renders from the merged timelines, so transcript text no timel
 - **A turn is titled with its speaker** (#176): a coloured dot, the name and (in the timeline reader) its time in its own take, with the text full width beneath. Titled at the start of a run of consecutive turns by one speaker. The name is the identity; colour (four, cycling) is the scanning aid.
 - Both readers do this — `TranscriptPlayer` (timeline) and `TranscriptView` (fallback, mostly a teammate's note) — through one component, `TurnTitle`. Run rules differ by one thing: `groupTimeline` splits on label and session, the fallback on label alone.
 - An unlabelled turn gets no title; in the player it keeps the inline row (the pencil and delete live on the title line).
-- `SpeakerLabels`: one quiet name per speaker, derived from the transcript on every render. A click renames it in place, with the note's other speakers listed under the input as merges (a merge is a rename onto an existing label, on this note only). Rename is a line-anchored regex rewrite (`/^Speaker N: /gm` → `/^Michael: /gm`), no metadata table.
+- `SpeakerLabels`: one quiet name per speaker, derived from the transcript on every render. A click renames it in place, with the note's other speakers listed under the input as merges (a merge is a rename onto an existing label, on this note only). In a meeting's note the people invited are offered too: see [the calendar](calendar.md#the-people-invited-in-the-speaker-picker). Rename is a line-anchored regex rewrite (`/^Speaker N: /gm` → `/^Michael: /gm`), no metadata table.
 
 ## The Transcript tab
 

@@ -378,7 +378,7 @@ describe("settings dialog", () => {
       }));
     expect(groups).toEqual([
       { label: "Content", tabs: ["Templates", "Vocabulary"] },
-      { label: "Setup", tabs: ["Recording", "Transcription", "Summaries", "Chat"] },
+      { label: "Setup", tabs: ["Recording", "Calendar", "Transcription", "Summaries", "Chat"] },
       { label: "Account", tabs: ["Account", "General"] },
     ]);
     // Captions are text, not something to click.

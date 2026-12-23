@@ -3,6 +3,7 @@ import { MonitorSpeaker } from "lucide-react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ipc } from "../lib/ipc";
 import { offersSystemAudioSwitch } from "../lib/systemAudio";
+import { useHomeCard } from "./HomeCards";
 
 // Checked once per launch: every status read spawns the audio-capture sidecar.
 let offered: Promise<boolean> | null = null;
@@ -23,13 +24,14 @@ export function resetSystemAudioOffer() {
 // they allow it, recordings keep using Screen Recording.
 export function SystemAudioOffer() {
   const { t } = useLingui();
-  const [show, setShow] = useState(false);
+  const [due, setDue] = useState<boolean | null>(null);
   const [asking, setAsking] = useState(false);
+  const shown = useHomeCard("system-audio", due);
 
   useEffect(() => {
     let live = true;
     offered ??= shouldOffer();
-    void offered.then((v) => live && setShow(v));
+    void offered.then((v) => live && setDue(v));
     return () => {
       live = false;
     };
@@ -37,7 +39,7 @@ export function SystemAudioOffer() {
 
   function hide() {
     offered = Promise.resolve(false);
-    setShow(false);
+    setDue(false);
   }
 
   async function allow() {
@@ -57,7 +59,7 @@ export function SystemAudioOffer() {
     hide();
   }
 
-  if (!show) return null;
+  if (!shown) return null;
 
   return (
     <section className="home-offer" aria-labelledby="system-audio-offer-heading">

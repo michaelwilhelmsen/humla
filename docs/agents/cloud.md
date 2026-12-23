@@ -28,8 +28,9 @@ the `pnpm` wrapper leaves its Vite child holding the port, while a bare `vite`
 is one process to stop.
 
 Off macOS, whisper.cpp builds for the CPU instead of Metal, notifications only
-ever take the plugin's plain-banner path, and the tests that run
-`/usr/bin/afconvert` are compiled out.
+ever take the plugin's plain-banner path, there is never a calendar to read
+(`calendar/store_other.rs`), and the tests that run `/usr/bin/afconvert` are
+compiled out.
 
 ## What needs a Mac
 
@@ -39,7 +40,8 @@ ever take the plugin's plain-banner path, and the tests that run
 - Metal and the Neural Engine: on-device Whisper on the GPU, `default.metallib`,
   the diarize models.
 - Running the app: `pnpm tauri dev`, the Keychain, permission prompts,
-  notifications with buttons, AAC encoding through `afconvert`.
+  notifications with buttons, the calendar (`calendar/store.rs`), AAC encoding
+  through `afconvert`.
 - Signing, notarising and releasing.
 - The `#[ignore]` live tests, which use real accounts and spend real requests.
 
