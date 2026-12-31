@@ -55,6 +55,7 @@ Pick the transcription engine that fits, and you can mix-and-match **per languag
 - **OpenAI** — `whisper-1`, `gpt-4o-transcribe`, `gpt-4o-mini-transcribe`, `gpt-4o-transcribe-diarize`.
 - **Deepgram** — Nova-3 / Nova-2, native diarization, very strong on conversational English.
 - **Groq** — `whisper-large-v3-turbo` at OpenAI-compatible endpoints — same Whisper quality, ~10× cheaper and faster than OpenAI's hosted Whisper.
+- **Custom endpoint** — any OpenAI-compatible `/audio/transcriptions` endpoint, for example NexRoute (`https://nexroute.run/v1`, `whisper-large-v3-turbo`) at $0.000079 per minute of audio, billed per second with a 6-second minimum per request.
 
 Set a **default provider** in Settings, then add **per-language overrides** if you want — e.g. *Norwegian → Local NB Whisper, English → Deepgram, fallback → OpenAI*. Humla picks the right one automatically based on the recording's language.
 
